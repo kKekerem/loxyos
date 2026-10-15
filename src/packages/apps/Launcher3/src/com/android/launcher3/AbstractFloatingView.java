@@ -80,6 +80,7 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
             TYPE_TASKBAR_OVERFLOW,
             TYPE_DIALOG_LISTENER,
             TYPE_LOXY_SEARCH,
+            TYPE_LOXY_MIX,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface FloatingViewType {}
@@ -113,6 +114,8 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
     public static final int TYPE_DIALOG_LISTENER = 1 << 26;
     // Loxy: home pull-down search sheet.
     public static final int TYPE_LOXY_SEARCH = 1 << 27;
+    // Loxy: widget mixer target picker.
+    public static final int TYPE_LOXY_MIX = 1 << 28;
 
     public static final int TYPE_ALL = TYPE_FOLDER | TYPE_ACTION_POPUP
             | TYPE_WIDGETS_BOTTOM_SHEET | TYPE_WIDGET_RESIZE_FRAME
@@ -122,7 +125,8 @@ public abstract class AbstractFloatingView extends LinearLayout implements Touch
             | TYPE_TASKBAR_EDUCATION_DIALOG | TYPE_TASKBAR_ALL_APPS | TYPE_OPTIONS_POPUP_DIALOG
             | TYPE_ADD_TO_HOME_CONFIRMATION | TYPE_TASKBAR_OVERLAY_PROXY
             | TYPE_TASKBAR_PINNING_POPUP | TYPE_PIN_IME_POPUP | TYPE_ONE_GRID_MIGRATION_EDU
-            | TYPE_NUDGE | TYPE_TASKBAR_OVERFLOW | TYPE_DIALOG_LISTENER | TYPE_LOXY_SEARCH;
+            | TYPE_NUDGE | TYPE_TASKBAR_OVERFLOW | TYPE_DIALOG_LISTENER | TYPE_LOXY_SEARCH
+            | TYPE_LOXY_MIX;
 
     // Type of popups which should be kept open during launcher rebind
     public static final int TYPE_REBIND_SAFE = TYPE_WIDGETS_BOTTOM_SHEET
