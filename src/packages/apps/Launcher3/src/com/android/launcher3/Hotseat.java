@@ -26,6 +26,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -35,6 +36,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewDebug;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import androidx.annotation.IntDef;
@@ -45,6 +47,7 @@ import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.SystemDragItemInfo;
 import com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt;
+import com.android.launcher3.loxy.LoxyDrawerButton;
 import com.android.launcher3.loxy.LoxyGlassPainter;
 import com.android.launcher3.loxy.LoxyLauncherSettings;
 import com.android.launcher3.model.data.ItemInfo;
@@ -57,6 +60,7 @@ import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.widget.PendingAddWidgetInfo;
+import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
 
@@ -117,9 +121,21 @@ public class Hotseat extends CellLayout implements Insettable {
     private final float mLoxyDockPadV;
     @Nullable private Drawable mLoxyDockBlur;
     private int mLoxyDockBlurRadius = -1;
+    private boolean mLoxyDockBlurEdge;
+    private final LoxyDrawerButton mLoxyDrawerButton;
+    // Loxy: the drawer button follows the icons' state alpha (all apps, overview...).
+    private final ViewTreeObserver.OnPreDrawListener mLoxyButtonAlphaSync = () -> {
+        syncLoxyDrawerButtonAlpha();
+        return true;
+    };
+    @Nullable private Rect mLoxyLastInsets;
     private final LoxyLauncherSettings.Listener mLoxyListener = key -> {
         if (LoxyKeys.HOME_SEARCH.equals(key)) {
             updateLoxyQsbVisibility();
+        }
+        if (LoxyKeys.DRAWER_BUTTON.equals(key) && mLoxyLastInsets != null) {
+            // Re-applies the dock padding with / without the drawer button space.
+            setInsets(new Rect(mLoxyLastInsets));
         }
         updateLoxyDock();
         invalidate();
@@ -156,6 +172,37 @@ public class Hotseat extends CellLayout implements Insettable {
         mLoxyDockPadH = 6 * density;
         mLoxyDockPadV = 8 * density;
         updateLoxyDock();
+
+        // Loxy: app drawer button at the end of the dock (loxy_drawer_button, default on).
+        mLoxyDrawerButton = new LoxyDrawerButton(context);
+        addView(mLoxyDrawerButton);
+        mLoxyDrawerButton.setVisibility(View.GONE);
+    }
+
+    private void syncLoxyDrawerButtonAlpha() {
+        View icons = getShortcutsAndWidgets();
+        float alpha = icons.getVisibility() == View.VISIBLE ? icons.getAlpha() : 0f;
+        if (mLoxyDrawerButton != null && mLoxyDrawerButton.getAlpha() != alpha) {
+            mLoxyDrawerButton.setAlpha(alpha);
+        }
+    }
+
+    /** Loxy: true when the dock shows the drawer button (phones, horizontal dock only). */
+    private boolean shouldShowLoxyDrawerButton() {
+        if (mHasVerticalHotseat || !mLoxySettings.isDrawerButtonEnabled()) {
+            return false;
+        }
+        DeviceProfile dp = mActivity.getDeviceProfile();
+        return !dp.isVerticalBarLayout()
+                && !dp.getHotseatProfile().isQsbInline()
+                && !dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
+    }
+
+    /** Loxy: horizontal space reserved at the end of the dock for the drawer button. */
+    private int getLoxyDrawerButtonSpace() {
+        DeviceProfile dp = mActivity.getDeviceProfile();
+        return dp.getWorkspaceProfile().getIconSizePx()
+                + Math.max(dp.getHotseatProfile().getBorderSpace(), Math.round(mLoxyDockPadH));
     }
 
     @Override
@@ -163,11 +210,13 @@ public class Hotseat extends CellLayout implements Insettable {
         super.onAttachedToWindow();
         mLoxySettings.addListener(mLoxyListener);
         updateLoxyDock();
+        getViewTreeObserver().addOnPreDrawListener(mLoxyButtonAlphaSync);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         mLoxySettings.removeListener(mLoxyListener);
+        getViewTreeObserver().removeOnPreDrawListener(mLoxyButtonAlphaSync);
         releaseLoxyDockBlur();
         super.onDetachedFromWindow();
     }
@@ -211,7 +260,8 @@ public class Hotseat extends CellLayout implements Insettable {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        if (!mHasVerticalHotseat && mLoxyDockPainter.isVisible()) {
+        if (!mHasVerticalHotseat && mLoxyDockPainter.isVisible()
+                && !LoxyLauncherSettings.DOCK_NONE.equals(mLoxySettings.getDockStyle())) {
             drawLoxyDock(canvas);
         }
         super.dispatchDraw(canvas);
@@ -227,9 +277,32 @@ public class Hotseat extends CellLayout implements Insettable {
         if (rowHeight <= 0) {
             rowHeight = icons.getHeight();
         }
-        mLoxyDockRect.set(icons.getLeft() - mLoxyDockPadH, icons.getTop() - mLoxyDockPadV,
-                icons.getRight() + mLoxyDockPadH, icons.getTop() + rowHeight + mLoxyDockPadV);
-        float radius = mLoxyDockRect.height() / 2f;
+        float radius;
+        boolean edge = LoxyLauncherSettings.DOCK_EDGE.equals(mLoxySettings.getDockStyle());
+        if (edge) {
+            // Loxy: edge-to-edge panel; it runs past the bottom of the view so only the top
+            // corners (LTD xl squircle) are visible.
+            radius = LoxyDesign.dp(getContext(), LoxyDesign.RADIUS_XL);
+            mLoxyDockRect.set(0, icons.getTop() - mLoxyDockPadV * 1.5f, getWidth(),
+                    getHeight() + radius);
+        } else {
+            // Loxy: floating pill detached from the edges (default).
+            float pillLeft = icons.getLeft();
+            float pillRight = icons.getRight();
+            if (mLoxyDrawerButton.getVisibility() == View.VISIBLE) {
+                pillLeft = Math.min(pillLeft, mLoxyDrawerButton.getLeft());
+                pillRight = Math.max(pillRight, mLoxyDrawerButton.getRight());
+            }
+            mLoxyDockRect.set(pillLeft - mLoxyDockPadH, icons.getTop() - mLoxyDockPadV,
+                    pillRight + mLoxyDockPadH,
+                    icons.getTop() + rowHeight + mLoxyDockPadV);
+            radius = mLoxyDockRect.height() / 2f;
+        }
+        if (edge != mLoxyDockBlurEdge) {
+            // The blur drawable bakes its corner radius in, rebuild it for the new shape.
+            releaseLoxyDockBlur();
+            mLoxyDockBlurEdge = edge;
+        }
 
         // Backdrop blur needs a hardware canvas (it draws a RenderNode).
         if (mLoxyDockBlurRadius > 0 && canvas.isHardwareAccelerated()) {
@@ -429,7 +502,14 @@ public class Hotseat extends CellLayout implements Insettable {
         }
 
         Rect padding = grid.getHotseatLayoutPadding(getContext());
-        setPadding(padding.left, padding.top + topOverlap, padding.right, padding.bottom);
+        // Loxy: the drawer button takes the end of the dock, the icons share the rest.
+        mLoxyLastInsets = new Rect(insets);
+        boolean loxyButton = shouldShowLoxyDrawerButton();
+        mLoxyDrawerButton.setVisibility(loxyButton ? View.VISIBLE : View.GONE);
+        int loxyButtonSpace = loxyButton ? getLoxyDrawerButtonSpace() : 0;
+        boolean rtl = Utilities.isRtl(getResources());
+        setPadding(padding.left + (rtl ? loxyButtonSpace : 0), padding.top + topOverlap,
+                padding.right + (rtl ? 0 : loxyButtonSpace), padding.bottom);
         setLayoutParams(lp);
         InsettableFrameLayout.dispatchInsets(this, insets);
     }
@@ -470,6 +550,25 @@ public class Hotseat extends CellLayout implements Insettable {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (!mHasVerticalHotseat && mBorderSpace != null) {
+            // Loxy: with the drawer button the dock is narrower; tighten the icon gaps so the
+            // cells never get smaller than the icons.
+            DeviceProfile ldp = mActivity.getDeviceProfile();
+            int base = ldp.getHotseatProfile().getBorderSpace();
+            int bs = base;
+            if (mLoxyDrawerButton.getVisibility() != View.GONE && mCountX > 1) {
+                int icon = ldp.getWorkspaceProfile().getIconSizePx();
+                int child = MeasureSpec.getSize(widthMeasureSpec)
+                        - getPaddingLeft() - getPaddingRight();
+                if (mCountX * icon + (mCountX - 1) * base > child) {
+                    bs = Math.max(0, (child - mCountX * icon) / (mCountX - 1));
+                }
+            }
+            if (mBorderSpace.x != bs) {
+                mBorderSpace = new Point(bs, mBorderSpace.y);
+                mCellWidth = -1; // forces CellLayout to push the new cell dimensions
+            }
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
         DeviceProfile dp = mActivity.getDeviceProfile();
@@ -477,6 +576,12 @@ public class Hotseat extends CellLayout implements Insettable {
                 makeMeasureSpec(dp.getHotseatProfile().getQsbWidth(), MeasureSpec.EXACTLY),
                 makeMeasureSpec(dp.getHotseatProfile().getQsbHeight(), MeasureSpec.EXACTLY)
         );
+        if (mLoxyDrawerButton.getVisibility() != View.GONE) {
+            int size = dp.getWorkspaceProfile().getIconSizePx();
+            mLoxyDrawerButton.setGlyphSize(Math.round(size * 0.46f));
+            mLoxyDrawerButton.measure(makeMeasureSpec(size, MeasureSpec.EXACTLY),
+                    makeMeasureSpec(size, MeasureSpec.EXACTLY));
+        }
     }
 
     @Override
@@ -498,6 +603,21 @@ public class Hotseat extends CellLayout implements Insettable {
         int bottom = b - t - dp.getQsbOffsetY();
         int top = bottom - dp.getHotseatProfile().getQsbHeight();
         mQsb.layout(left, top, right, bottom);
+
+        if (mLoxyDrawerButton.getVisibility() != View.GONE) {
+            // Loxy: centred on the icon row, in the space reserved by setInsets.
+            int size = mLoxyDrawerButton.getMeasuredWidth();
+            View icons = getShortcutsAndWidgets();
+            int rowHeight = Math.min(dp.getHotseatProfile().getCellHeightPx(),
+                    icons.getHeight() > 0 ? icons.getHeight() : Integer.MAX_VALUE);
+            int centerY = icons.getTop() + rowHeight / 2;
+            int bLeft = Utilities.isRtl(getResources())
+                    ? icons.getLeft() - getLoxyDrawerButtonSpace()
+                            + (getLoxyDrawerButtonSpace() - size) / 2
+                    : icons.getRight() + (getLoxyDrawerButtonSpace() - size) / 2;
+            mLoxyDrawerButton.layout(bLeft, centerY - size / 2, bLeft + size,
+                    centerY - size / 2 + size);
+        }
     }
 
     /**

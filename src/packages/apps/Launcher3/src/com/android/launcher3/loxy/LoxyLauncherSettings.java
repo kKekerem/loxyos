@@ -59,6 +59,17 @@ public final class LoxyLauncherSettings {
 
     public static final String FP_PRESSURE_RIPPLE = "pressure_ripple";
 
+    public static final String DOCK_FLOAT = "float";
+    public static final String DOCK_EDGE = "edge";
+    public static final String DOCK_NONE = "none";
+
+    public static final String DRAWER_VERTICAL = "vertical";
+    public static final String DRAWER_PAGED = "paged";
+    public static final String DRAWER_ALPHA = "alpha";
+
+    public static final String RECENTS_STACK = "stack";
+    public static final String RECENTS_CAROUSEL = "carousel";
+
     public static final int ICON_SIZE_DEFAULT = 100;
     public static final int ICON_SIZE_MIN = 70;
     public static final int ICON_SIZE_MAX = 130;
@@ -90,6 +101,11 @@ public final class LoxyLauncherSettings {
             LoxyKeys.MOTION_APP_CLOSE,
             LoxyKeys.MOTION_SPEED,
             LoxyKeys.MOTION_BOUNCE,
+            LoxyKeys.DOCK_STYLE,
+            LoxyKeys.DRAWER_BUTTON,
+            LoxyKeys.DRAWER_LAYOUT,
+            LoxyKeys.ICON_ANIM,
+            LoxyKeys.RECENTS_STYLE,
     };
 
     /** Listener notified on the main thread after a value was refreshed. */
@@ -142,6 +158,11 @@ public final class LoxyLauncherSettings {
     private volatile String mIconPack = "";
     private volatile String mUnlockAnim = UNLOCK_ZOOM;
     private volatile String mFpAnim = FP_PRESSURE_RIPPLE;
+    private volatile String mDockStyle = DOCK_FLOAT;
+    private volatile boolean mDrawerButton = true;
+    private volatile String mDrawerLayout = DRAWER_VERTICAL;
+    private volatile boolean mIconAnim = true;
+    private volatile String mRecentsStyle = RECENTS_STACK;
 
     private final ContentObserver mObserver;
 
@@ -228,6 +249,24 @@ public final class LoxyLauncherSettings {
                     break;
                 case LoxyKeys.FP_ANIM:
                     mFpAnim = LoxyKeys.getString(mResolver, key, FP_PRESSURE_RIPPLE);
+                    break;
+                case LoxyKeys.DOCK_STYLE:
+                    mDockStyle = oneOf(LoxyKeys.getString(mResolver, key, DOCK_FLOAT),
+                            DOCK_FLOAT, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
+                    break;
+                case LoxyKeys.DRAWER_BUTTON:
+                    mDrawerButton = LoxyKeys.getBool(mResolver, key, true);
+                    break;
+                case LoxyKeys.DRAWER_LAYOUT:
+                    mDrawerLayout = oneOf(LoxyKeys.getString(mResolver, key, DRAWER_VERTICAL),
+                            DRAWER_VERTICAL, DRAWER_VERTICAL, DRAWER_PAGED, DRAWER_ALPHA);
+                    break;
+                case LoxyKeys.ICON_ANIM:
+                    mIconAnim = LoxyKeys.getBool(mResolver, key, true);
+                    break;
+                case LoxyKeys.RECENTS_STYLE:
+                    mRecentsStyle = oneOf(LoxyKeys.getString(mResolver, key, RECENTS_STACK),
+                            RECENTS_STACK, RECENTS_STACK, RECENTS_CAROUSEL);
                     break;
                 default:
                     if (isMaterialKey(key)) {
@@ -355,6 +394,61 @@ public final class LoxyLauncherSettings {
 
     public boolean isPressureRippleEnabled() {
         return FP_PRESSURE_RIPPLE.equals(mFpAnim);
+    }
+
+    // ------------------------------------------------------------------------- home & drawer
+
+    /** One of {@link #DOCK_FLOAT} (default), {@link #DOCK_EDGE}, {@link #DOCK_NONE}. */
+    @NonNull
+    public String getDockStyle() {
+        return mDockStyle;
+    }
+
+    /** True when the dock shows the app drawer button. Default true. */
+    public boolean isDrawerButtonEnabled() {
+        return mDrawerButton;
+    }
+
+    /** One of {@link #DRAWER_VERTICAL} (AOSP, default), {@link #DRAWER_PAGED}, ALPHA. */
+    @NonNull
+    public String getDrawerLayout() {
+        return mDrawerLayout;
+    }
+
+    public boolean isDrawerPaged() {
+        return DRAWER_PAGED.equals(mDrawerLayout);
+    }
+
+    public boolean isDrawerAlphabetic() {
+        return DRAWER_ALPHA.equals(mDrawerLayout);
+    }
+
+    /** Static variant usable from the apps list; vertical (AOSP) until loaded. */
+    @NonNull
+    public static String drawerLayoutOrDefault() {
+        LoxyLauncherSettings s = sInstance;
+        return s == null ? DRAWER_VERTICAL : s.mDrawerLayout;
+    }
+
+    /** Animated icons (live clock / calendar, tap bounce). Default true. */
+    public boolean isIconAnimEnabled() {
+        return mIconAnim;
+    }
+
+    public static boolean isIconAnimEnabledOrDefault() {
+        LoxyLauncherSettings s = sInstance;
+        return s == null || s.mIconAnim;
+    }
+
+    /** One of {@link #RECENTS_STACK} (default), {@link #RECENTS_CAROUSEL} (AOSP). */
+    @NonNull
+    public String getRecentsStyle() {
+        return mRecentsStyle;
+    }
+
+    public static boolean isRecentsStackOrDefault() {
+        LoxyLauncherSettings s = sInstance;
+        return s == null || RECENTS_STACK.equals(s.mRecentsStyle);
     }
 
     @NonNull
