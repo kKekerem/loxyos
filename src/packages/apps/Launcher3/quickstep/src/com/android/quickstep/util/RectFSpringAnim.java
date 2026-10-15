@@ -129,6 +129,9 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
     protected final float mDampingX;
     protected final float mDampingY;
     protected final float mRectStiffness;
+    // Loxy: digital (stepped) close path, see SpringConfig#loxyStepPx.
+    private final float mLoxyStepPx;
+    private final RectF mLoxyHeldRect = new RectF();
 
     public RectFSpringAnim(SpringConfig config) {
         mStartRect = config.startRect;
@@ -143,6 +146,7 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         mDampingX = config.dampingX;
         mDampingY = config.dampingY;
         mRectStiffness = config.rectStiffness;
+        mLoxyStepPx = config.loxyStepPx;
 
         mCurrentY = getTrackedYFromRect(mStartRect);
     }
@@ -346,6 +350,19 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
                             mCurrentY + currentHeight / 2);
                     break;
             }
+            if (mLoxyStepPx > 0f) {
+                // Loxy: hold the rect until it moved a whole step (stop motion "digital" path),
+                // continuous again for the final morph into the icon.
+                float moved = Math.abs(mCurrentRect.centerX() - mLoxyHeldRect.centerX())
+                        + Math.abs(mCurrentRect.centerY() - mLoxyHeldRect.centerY())
+                        + Math.abs(mCurrentRect.width() - mLoxyHeldRect.width());
+                if (mLoxyHeldRect.isEmpty() || mCurrentScaleProgress >= 0.97f
+                        || moved >= mLoxyStepPx) {
+                    mLoxyHeldRect.set(mCurrentRect);
+                } else {
+                    mCurrentRect.set(mLoxyHeldRect);
+                }
+            }
             for (OnUpdateListener onUpdateListener : mOnUpdateListeners) {
                 onUpdateListener.onUpdate(mCurrentRect, mCurrentScaleProgress);
             }
@@ -419,6 +436,8 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         protected float rectStiffness;
         protected float minVisChange;
         protected int maxVelocityPxPerS;
+        /** Loxy close variant 7: path quantisation step in px, 0 = continuous (AOSP). */
+        protected float loxyStepPx;
 
         private SpringConfig(Context context, RectF start, RectF target) {
             startRect = start;
@@ -448,17 +467,20 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
             rectStiffness = rp.getFloat(R.dimen.swipe_up_rect_scale_stiffness_v2);
 
             // Loxy: Motion Studio close variant (loxy_motion_close + speed/bounce). The AOSP
-            // ratios between the x, y and scale springs are kept, only their scale changes.
-            float[] loxy = context == null ? null
-                    : com.android.launcher3.loxy.LoxyMotion.appSpring(context, false);
-            if (loxy != null && stiffnessY > 0f) {
-                float ratioX = stiffnessX / stiffnessY;
-                float ratioRect = rectStiffness / stiffnessY;
-                stiffnessY = loxy[0];
-                stiffnessX = loxy[0] * ratioX;
-                rectStiffness = loxy[0] * ratioRect;
+            // ratios between the x, y and scale springs are kept and shaped per variant
+            // (parabolic: slow x / fast y, overshoot: low damping, clean: critical...).
+            try {
+                float[] loxy = {stiffnessX, dampingX, stiffnessY, dampingY, rectStiffness};
+                com.android.launcher3.loxy.LoxyAppTransition.tuneCloseSprings(context, loxy);
+                stiffnessX = loxy[0];
                 dampingX = loxy[1];
-                dampingY = loxy[1];
+                stiffnessY = loxy[2];
+                dampingY = loxy[3];
+                rectStiffness = loxy[4];
+                loxyStepPx = com.android.launcher3.loxy.LoxyAppTransition.closeStepPx(
+                        context, startRect);
+            } catch (RuntimeException e) {
+                // Keep the AOSP springs.
             }
 
             this.startRect = startRect;
