@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="loxy_search_hint">Uygulama, ayar ve kişi ara</string>
+    <string name="loxy_search_apps">Uygulamalar</string>
+    <string name="loxy_search_settings">Ayarlar</string>
+    <string name="loxy_search_contacts">Kişiler</string>
+    <string name="loxy_search_contacts_permission">Kişilerde aramak için erişim izni ver</string>
+    <string name="loxy_search_no_results">Sonuç yok</string>
+    <string name="loxy_widget_mix">Karıştır</string>
+    <string name="loxy_widget_unmix">Ayır</string>
+    <string name="loxy_widget_mix_pick">Karıştırmak için başka bir widget'a dokunun</string>
+    <string name="loxy_widget_mix_cancel">İptal</string>
+    <string name="loxy_widget_stack_rotate">Otomatik döndür</string>
+</resources>
