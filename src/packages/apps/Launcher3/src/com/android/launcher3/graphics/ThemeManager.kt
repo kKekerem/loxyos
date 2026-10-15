@@ -118,7 +118,14 @@ constructor(
         val loxySettings = LoxyLauncherSettings.get(context)
         val loxyListener =
             LoxyLauncherSettings.Listener { key ->
-                if (key == LoxyKeys.ICON_RECOLOR || key == LoxyKeys.ICON_PACK) verifyIconState()
+                if (
+                    key == LoxyKeys.ICON_RECOLOR ||
+                        key == LoxyKeys.ICON_PACK ||
+                        key == LoxyKeys.ACCENT_COLOR ||
+                        key == LoxyKeys.THEME_MODE ||
+                        key == LoxyKeys.EXTRA_DARK_ACTIVE
+                )
+                    verifyIconState()
             }
         loxySettings.addListener(loxyListener)
         lifecycle.addCloseable { loxySettings.removeListener(loxyListener) }
@@ -204,6 +211,10 @@ constructor(
             if (loxyController != null) loxyController.themeID
             else themeKey?.toString() ?: "no-theme"
         if (loxyPack.isNotEmpty()) themeCode = "$themeCode|pack:$loxyPack"
+        // Loxy: the built-in icon set is drawn with the accent and the light / dark surface.
+        if (loxyPack == com.android.launcher3.loxy.LoxySystemIcons.PACK_ID) {
+            themeCode = "$themeCode|" + com.android.launcher3.loxy.LoxySystemIcons.stateCode(context)
+        }
 
         val iconControllerFactory =
             if (oldState?.themeCode == themeCode) {

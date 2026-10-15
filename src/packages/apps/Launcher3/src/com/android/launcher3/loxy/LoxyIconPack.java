@@ -61,6 +61,10 @@ public final class LoxyIconPack {
         if (TextUtils.isEmpty(packName)) {
             return null;
         }
+        if (LoxySystemIcons.PACK_ID.equals(packName)) {
+            // Loxy built-in system icon set.
+            return LoxySystemIcons.getIcon(context, appInfo.packageName);
+        }
         LoxyIconPack pack;
         synchronized (LOCK) {
             if (sLoaded == null || !packName.equals(sLoaded.mPackageName)) {

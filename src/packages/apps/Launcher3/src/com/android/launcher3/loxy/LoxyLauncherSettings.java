@@ -106,6 +106,9 @@ public final class LoxyLauncherSettings {
             LoxyKeys.DRAWER_LAYOUT,
             LoxyKeys.ICON_ANIM,
             LoxyKeys.RECENTS_STYLE,
+            LoxyKeys.ACCENT_COLOR,
+            LoxyKeys.THEME_MODE,
+            LoxyKeys.EXTRA_DARK_ACTIVE,
     };
 
     /** Listener notified on the main thread after a value was refreshed. */
