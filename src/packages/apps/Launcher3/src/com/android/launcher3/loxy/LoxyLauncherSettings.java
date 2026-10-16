@@ -70,6 +70,18 @@ public final class LoxyLauncherSettings {
     public static final String RECENTS_STACK = "stack";
     public static final String RECENTS_CAROUSEL = "carousel";
 
+    /** Gesture handle styles (loxy_nav_pill). */
+    public static final String NAV_PILL_AOSP = "aosp";
+    public static final String NAV_PILL_THIN = "thin";
+    public static final String NAV_PILL_LONG = "long";
+    public static final String NAV_PILL_HIDDEN = "hidden";
+
+    /** 3-button glyph sets (loxy_nav_buttons). */
+    public static final String NAV_BUTTONS_AOSP = "aosp";
+    public static final String NAV_BUTTONS_LOXY = "loxy";
+    public static final String NAV_BUTTONS_DOTS = "dots";
+    public static final String NAV_BUTTONS_LINES = "lines";
+
     public static final int ICON_SIZE_DEFAULT = 100;
     public static final int ICON_SIZE_MIN = 70;
     public static final int ICON_SIZE_MAX = 130;
@@ -79,6 +91,7 @@ public final class LoxyLauncherSettings {
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DOCK,
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DRAWER,
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.FOLDER,
+            LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.NAVBAR,
             LoxyKeys.GLASS_BLUR_RADIUS,
             LoxyKeys.GLASS_TINT_ALPHA,
             LoxyKeys.TRANSLUCENT_ALPHA,
@@ -106,6 +119,8 @@ public final class LoxyLauncherSettings {
             LoxyKeys.DRAWER_LAYOUT,
             LoxyKeys.ICON_ANIM,
             LoxyKeys.RECENTS_STYLE,
+            LoxyKeys.NAV_PILL,
+            LoxyKeys.NAV_BUTTONS,
             LoxyKeys.ACCENT_COLOR,
             LoxyKeys.THEME_MODE,
             LoxyKeys.EXTRA_DARK_ACTIVE,
@@ -166,6 +181,8 @@ public final class LoxyLauncherSettings {
     private volatile String mDrawerLayout = DRAWER_VERTICAL;
     private volatile boolean mIconAnim = true;
     private volatile String mRecentsStyle = RECENTS_STACK;
+    private volatile String mNavPill = NAV_PILL_THIN;
+    private volatile String mNavButtons = NAV_BUTTONS_AOSP;
 
     private final ContentObserver mObserver;
 
@@ -270,6 +287,16 @@ public final class LoxyLauncherSettings {
                 case LoxyKeys.RECENTS_STYLE:
                     mRecentsStyle = oneOf(LoxyKeys.getString(mResolver, key, RECENTS_STACK),
                             RECENTS_STACK, RECENTS_STACK, RECENTS_CAROUSEL);
+                    break;
+                case LoxyKeys.NAV_PILL:
+                    mNavPill = oneOf(LoxyKeys.getString(mResolver, key, NAV_PILL_THIN),
+                            NAV_PILL_THIN, NAV_PILL_AOSP, NAV_PILL_THIN, NAV_PILL_LONG,
+                            NAV_PILL_HIDDEN);
+                    break;
+                case LoxyKeys.NAV_BUTTONS:
+                    mNavButtons = oneOf(LoxyKeys.getString(mResolver, key, NAV_BUTTONS_AOSP),
+                            NAV_BUTTONS_AOSP, NAV_BUTTONS_AOSP, NAV_BUTTONS_LOXY,
+                            NAV_BUTTONS_DOTS, NAV_BUTTONS_LINES);
                     break;
                 default:
                     if (isMaterialKey(key)) {
@@ -452,6 +479,26 @@ public final class LoxyLauncherSettings {
     public static boolean isRecentsStackOrDefault() {
         LoxyLauncherSettings s = sInstance;
         return s == null || RECENTS_STACK.equals(s.mRecentsStyle);
+    }
+
+    // ------------------------------------------------------------------------- navigation bar
+
+    /**
+     * Gesture handle style: {@link #NAV_PILL_THIN} (default), {@link #NAV_PILL_AOSP},
+     * {@link #NAV_PILL_LONG} or {@link #NAV_PILL_HIDDEN}.
+     */
+    @NonNull
+    public String getNavPill() {
+        return mNavPill;
+    }
+
+    /**
+     * 3-button glyph set: {@link #NAV_BUTTONS_AOSP} (default), {@link #NAV_BUTTONS_LOXY},
+     * {@link #NAV_BUTTONS_DOTS} or {@link #NAV_BUTTONS_LINES}.
+     */
+    @NonNull
+    public String getNavButtons() {
+        return mNavButtons;
     }
 
     @NonNull

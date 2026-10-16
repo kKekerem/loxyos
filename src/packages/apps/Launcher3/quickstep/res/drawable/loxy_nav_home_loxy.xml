@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+
+  Loxy nav glyph "loxy" / home: rounded square outline. The outline is a superellipse
+  (n ~ 3.8, four cubic segments, no circular arcs) like every other Loxy squircle.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,3.5C15.79,3.5 16.5,4.21 16.5,10C16.5,15.79 15.79,16.5 10,16.5C4.21,16.5 3.5,15.79 3.5,10C3.5,4.21 4.21,3.5 10,3.5Z"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>
