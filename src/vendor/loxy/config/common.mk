@@ -6,13 +6,17 @@
 #
 
 PRODUCT_PACKAGES += \
+    LoxyFrameworkThemeOverlay \
     LoxyServices \
     privapp-permissions-loxy.xml \
     default-permissions-loxy.xml \
     init.loxy.rc \
     LoxyClocks \
     LoxyWallpapers \
+    privapp-permissions-com.loxy.wallpapers.xml \
     LoxyWidgets \
+    LoxyCamera \
+    LoxyCalendar \
     LoxyShapeSquircleOverlay \
     LoxyShapeCircleOverlay \
     LoxyShapeRoundedOverlay \

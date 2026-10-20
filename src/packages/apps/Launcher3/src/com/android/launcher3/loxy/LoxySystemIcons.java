@@ -7,13 +7,14 @@ package com.android.launcher3.loxy;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.drawable.AdaptiveIconDrawable;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 
@@ -28,12 +29,8 @@ import java.util.Map;
 
 /**
  * Built-in Loxy system icon set (loxy_icon_pack = "loxy"): adaptive icons whose background is
- * the LTD card colour (light #FFFFFF / dark #1C1D21, tinted 6-8 % with the accent) and whose
- * foreground is a rounded line glyph (~1.5 dp stroke) in the accent colour. The glyph is also
- * the monochrome layer, so themed icons keep working.
- *
- * <p>Glyphs are drawn on a 24 x 24 grid in the style of rounded outlined symbols; they are
- * original path data written for Loxy.
+ * a subtle gradient on the LTD card surface and whose foreground is a crisp rounded line glyph
+ * in the accent colour with a soft inner glow.
  */
 public final class LoxySystemIcons {
 
@@ -43,9 +40,9 @@ public final class LoxySystemIcons {
     public static final String PACK_ID = "loxy";
 
     /** Glyph stroke on the 24 unit grid. */
-    private static final float STROKE = 1.3f;
+    private static final float STROKE = 1.65f;
     /** Share of the adaptive layer covered by the 24 unit glyph box. */
-    private static final float GLYPH_SCALE = 0.40f;
+    private static final float GLYPH_SCALE = 0.42f;
 
     private static final String SETTINGS =
             "M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8z"
@@ -88,9 +85,35 @@ public final class LoxySystemIcons {
             + "M12 3.5c2.3 2.3 3.6 5.3 3.6 8.5s-1.3 6.2-3.6 8.5"
             + "M3.5 12h17M5 7.8h14M5 16.2h14";
     private static final String STORE =
-            "M6.5 8h11c0.6 0 1 0.4 1 1l-0.8 9.2c-0.1 1-0.9 1.8-2 1.8H8.3"
+            "M6.5 8h11c0.6 0 1 1 1 1l-0.8 9.2c-0.1 1-0.9 1.8-2 1.8H8.3"
             + "c-1 0-1.9-0.8-2-1.8L5.5 9c0-0.6 0.4-1 1-1z"
             + "M9 8V7c0-1.7 1.3-3 3-3s3 1.3 3 3v1";
+    private static final String CALCULATOR =
+            "M6 3.5h12c1.1 0 2 0.9 2 2v13c0 1.1-0.9 2-2 2H6c-1.1 0-2-0.9-2-2v-13c0-1.1 0.9-2 2-2z"
+            + "M7.5 7h9v3h-9z"
+            + "M8 13.5h1.5M11.25 13.5h1.5M14.5 13.5h1.5"
+            + "M8 17h1.5M11.25 17h1.5M14.5 17h1.5";
+    private static final String MUSIC =
+            "M9 17.5V6.5l10-2v11"
+            + "M6.5 15a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z"
+            + "M16.5 13a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z";
+    private static final String RECORDER =
+            "M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z"
+            + "M6 11v1a6 6 0 0 0 12 0v-1M12 18v3M8.5 21h7";
+    private static final String SIM_TOOLKIT =
+            "M7 3.5h6.5L18.5 8.5V19c0 1.1-0.9 2-2 2h-9c-1.1 0-2-0.9-2-2V5.5c0-1.1 0.9-2 2-2z"
+            + "M8.5 11.5h7v6h-7zM12 11.5v6M8.5 14.5h7";
+    private static final String EMAIL =
+            "M4.5 6h15c1.1 0 2 0.9 2 2v8c0 1.1-0.9 2-2 2h-15c-1.1 0-2-0.9-2-2V8c0-1.1 0.9-2 2-2z"
+            + "M3 7l9 6l9-6";
+    private static final String SEARCH =
+            "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z"
+            + "M15.2 15.2L20 20";
+    private static final String DOWNLOADS =
+            "M12 4v11M7.5 11L12 15.5L16.5 11"
+            + "M5 19.5h14";
+    private static final String DEV_TOOLS =
+            "M8 8L4 12l4 4M16 8l4 4l-4 4M13.5 6l-3 12";
 
     private static final Map<String, String> GLYPHS = new HashMap<>();
 
@@ -110,6 +133,14 @@ public final class LoxySystemIcons {
         put(BROWSER, "com.android.browser", "com.android.chrome", "org.chromium.chrome",
                 "org.chromium.webview_shell");
         put(STORE, "com.android.vending");
+        put(CALCULATOR, "com.android.calculator2", "com.google.android.calculator");
+        put(MUSIC, "com.android.music", "com.google.android.music", "com.loxy.music");
+        put(RECORDER, "com.android.soundrecorder");
+        put(SIM_TOOLKIT, "com.android.stk");
+        put(EMAIL, "com.android.email", "com.google.android.gm");
+        put(SEARCH, "com.android.quicksearchbox", "com.google.android.googlequicksearchbox");
+        put(DOWNLOADS, "com.android.providers.downloads.ui");
+        put(DEV_TOOLS, "com.android.development", "com.android.terminal");
     }
 
     private static void put(String glyph, String... packages) {
@@ -123,7 +154,8 @@ public final class LoxySystemIcons {
     /** Part of the icon theme code so cached icons follow accent / light-dark changes. */
     @NonNull
     public static String stateCode(@NonNull Context context) {
-        return Integer.toHexString(LoxyDesign.accent(context)) + "-" + LoxyDesign.theme(context);
+        return "v3-" + Integer.toHexString(LoxyDesign.accent(context))
+                + "-" + LoxyDesign.theme(context);
     }
 
     /** The Loxy icon for {@code packageName}, or null when the set has none. */
@@ -139,13 +171,53 @@ public final class LoxySystemIcons {
                 return null;
             }
             int accent = LoxyDesign.accent(context);
-            Drawable background = new ColorDrawable(LoxyDesign.card(context));
+            int card = LoxyDesign.card(context);
+            int topBg = LoxyDesign.tint(card, accent, 0.14f);
+            Drawable background = new GradientBgDrawable(topBg, card);
             Drawable foreground = new GlyphDrawable(glyph, accent);
             Drawable monochrome = new GlyphDrawable(glyph, 0xFFFFFFFF);
             return new AdaptiveIconDrawable(background, foreground, monochrome);
         } catch (RuntimeException e) {
             Log.w(TAG, "Unable to build icon for " + packageName, e);
             return null;
+        }
+    }
+
+    private static final class GradientBgDrawable extends Drawable {
+        private final int mTop;
+        private final int mBottom;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GradientBgDrawable(int top, int bottom) {
+            mTop = top;
+            mBottom = bottom;
+        }
+
+        @Override
+        protected void onBoundsChange(@NonNull Rect b) {
+            super.onBoundsChange(b);
+            mPaint.setShader(new LinearGradient(
+                    b.left, b.top, b.right, b.bottom, mTop, mBottom, Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            canvas.drawRect(getBounds(), mPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mPaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            mPaint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
         }
     }
 

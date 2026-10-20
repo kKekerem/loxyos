@@ -171,13 +171,13 @@ public final class LoxyLauncherSettings {
     private volatile int mIconSizePct = ICON_SIZE_DEFAULT;
     private volatile String mHomeGrid = "";
     private volatile String mFolderStyle = FOLDER_NORMAL;
-    private volatile boolean mHomeSearch = true;
+    private volatile boolean mHomeSearch = false;
     private volatile String mIconRecolor = RECOLOR_OFF;
-    private volatile String mIconPack = "";
+    private volatile String mIconPack = LoxySystemIcons.PACK_ID;
     private volatile String mUnlockAnim = UNLOCK_ZOOM;
     private volatile String mFpAnim = FP_PRESSURE_RIPPLE;
-    private volatile String mDockStyle = DOCK_FLOAT;
-    private volatile boolean mDrawerButton = true;
+    private volatile String mDockStyle = DOCK_NONE;
+    private volatile boolean mDrawerButton = false;
     private volatile String mDrawerLayout = DRAWER_VERTICAL;
     private volatile boolean mIconAnim = true;
     private volatile String mRecentsStyle = RECENTS_STACK;
@@ -253,7 +253,7 @@ public final class LoxyLauncherSettings {
                             FOLDER_NORMAL, FOLDER_NORMAL, FOLDER_LARGE2, FOLDER_LARGE3);
                     break;
                 case LoxyKeys.HOME_SEARCH:
-                    mHomeSearch = LoxyKeys.getBool(mResolver, key, true);
+                    mHomeSearch = LoxyKeys.getBool(mResolver, key, false);
                     break;
                 case LoxyKeys.ICON_RECOLOR:
                     mIconRecolor = oneOf(LoxyKeys.getString(mResolver, key, RECOLOR_OFF),
@@ -261,7 +261,7 @@ public final class LoxyLauncherSettings {
                             RECOLOR_GLASS);
                     break;
                 case LoxyKeys.ICON_PACK:
-                    mIconPack = LoxyKeys.getString(mResolver, key, "").trim();
+                    mIconPack = LoxyKeys.getString(mResolver, key, LoxySystemIcons.PACK_ID).trim();
                     break;
                 case LoxyKeys.UNLOCK_ANIM:
                     mUnlockAnim = oneOf(LoxyKeys.getString(mResolver, key, UNLOCK_ZOOM),
@@ -271,11 +271,11 @@ public final class LoxyLauncherSettings {
                     mFpAnim = LoxyKeys.getString(mResolver, key, FP_PRESSURE_RIPPLE);
                     break;
                 case LoxyKeys.DOCK_STYLE:
-                    mDockStyle = oneOf(LoxyKeys.getString(mResolver, key, DOCK_FLOAT),
-                            DOCK_FLOAT, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
+                    mDockStyle = oneOf(LoxyKeys.getString(mResolver, key, DOCK_NONE),
+                            DOCK_NONE, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
                     break;
                 case LoxyKeys.DRAWER_BUTTON:
-                    mDrawerButton = LoxyKeys.getBool(mResolver, key, true);
+                    mDrawerButton = LoxyKeys.getBool(mResolver, key, false);
                     break;
                 case LoxyKeys.DRAWER_LAYOUT:
                     mDrawerLayout = oneOf(LoxyKeys.getString(mResolver, key, DRAWER_VERTICAL),

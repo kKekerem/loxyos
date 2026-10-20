@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="camera_black">#FF000000</color>
+    <color name="camera_surface">#FF10141A</color>
+    <color name="camera_accent">#FF00E5FF</color>
+    <color name="camera_text_primary">#FFF0F4F8</color>
+    <color name="camera_text_secondary">#FF8A99AD</color>
+    <color name="camera_pill_bg">#99161D26</color>
+</resources>

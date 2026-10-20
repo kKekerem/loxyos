@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kamera</string>
+    <string name="mode_pro">PRO</string>
+    <string name="mode_night">GECE</string>
+    <string name="mode_photo">FOTOĞRAF</string>
+    <string name="mode_video">VİDEO</string>
+    <string name="mode_portrait">PORTRE</string>
+    <string name="mode_50mp">50MP</string>
+
+    <string name="flash_auto">⚡ OTO</string>
+    <string name="flash_on">⚡ AÇIK</string>
+    <string name="flash_off">⚡ KAPALI</string>
+
+    <string name="timer_off">⏱ KAPALI</string>
+    <string name="timer_3s">⏱ 3sn</string>
+    <string name="timer_10s">⏱ 10sn</string>
+
+    <string name="ratio_4_3">4:3</string>
+    <string name="ratio_16_9">16:9</string>
+    <string name="ratio_1_1">1:1</string>
+    <string name="ratio_full">TAM</string>
+
+    <string name="hdr_auto">HDR OTO</string>
+    <string name="hdr_on">HDR</string>
+    <string name="hdr_off">HDR KAPALI</string>
+
+    <string name="photo_saved">Fotoğraf kaydedildi</string>
+    <string name="camera_permission_required">Kamera İzni Gerekli</string>
+    <string name="camera_permission_rationale">Fotoğraf çekebilmek için kamera ve medya depolama izinleri gereklidir.</string>
+    <string name="grant_permission">İzin Ver</string>
+    <string name="no_photos_yet">Kayıtlı fotoğraf yok</string>
+</resources>
