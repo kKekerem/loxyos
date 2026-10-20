@@ -176,8 +176,9 @@ public final class LoxyLauncherSettings {
     private volatile String mIconPack = LoxySystemIcons.PACK_ID;
     private volatile String mUnlockAnim = UNLOCK_ZOOM;
     private volatile String mFpAnim = FP_PRESSURE_RIPPLE;
-    private volatile String mDockStyle = DOCK_NONE;
-    private volatile boolean mDrawerButton = false;
+    // User decision (LOXY_TASARIM_DILI.md §8b/§8c): floating pill dock, drawer button on.
+    private volatile String mDockStyle = DOCK_FLOAT;
+    private volatile boolean mDrawerButton = true;
     private volatile String mDrawerLayout = DRAWER_VERTICAL;
     private volatile boolean mIconAnim = true;
     private volatile String mRecentsStyle = RECENTS_STACK;
@@ -271,11 +272,11 @@ public final class LoxyLauncherSettings {
                     mFpAnim = LoxyKeys.getString(mResolver, key, FP_PRESSURE_RIPPLE);
                     break;
                 case LoxyKeys.DOCK_STYLE:
-                    mDockStyle = oneOf(LoxyKeys.getString(mResolver, key, DOCK_NONE),
-                            DOCK_NONE, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
+                    mDockStyle = oneOf(LoxyKeys.getString(mResolver, key, DOCK_FLOAT),
+                            DOCK_FLOAT, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
                     break;
                 case LoxyKeys.DRAWER_BUTTON:
-                    mDrawerButton = LoxyKeys.getBool(mResolver, key, false);
+                    mDrawerButton = LoxyKeys.getBool(mResolver, key, true);
                     break;
                 case LoxyKeys.DRAWER_LAYOUT:
                     mDrawerLayout = oneOf(LoxyKeys.getString(mResolver, key, DRAWER_VERTICAL),
