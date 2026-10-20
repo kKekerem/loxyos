@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2016 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License
+  -->
+
+<resources>
+
+  <color name="paginator_dot">#FFF</color>
+  <color name="paginator_path">#66FFFFFF</color>
+
+  <style name="DialpadContainer">
+    <item name="android:layout_alignParentTop">true</item>
+  </style>
+
+  <!-- Loxy: in-call control (mute, keypad, speaker, add call, hold, ...): Material 3 Expressive
+       tonal toggle icon button. Unchecked = secondary container, checked = selected (secondary)
+       container; the round-to-squircle press/check morph is the library's spring motion. -->
+  <style name="Widget.Loxy.Incall.Button" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
+    <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium</item>
+    <item name="iconSize">28dp</item>
+    <item name="iconGravity">textStart</item>
+    <item name="iconPadding">0dp</item>
+    <item name="android:paddingStart">0dp</item>
+    <item name="android:paddingEnd">0dp</item>
+    <item name="android:paddingTop">0dp</item>
+    <item name="android:paddingBottom">0dp</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="android:minWidth">0dp</item>
+    <item name="android:minHeight">0dp</item>
+  </style>
+
+  <!-- Loxy: the big end-call button, a Material 3 Expressive filled icon button in the error
+       role (pill shape, spring press morph). -->
+  <style name="Widget.Loxy.Incall.EndCall" parent="Widget.Material3Expressive.Button.IconButton.Filled">
+    <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Large</item>
+    <item name="backgroundTint">?attr/colorError</item>
+    <item name="iconTint">?attr/colorOnError</item>
+    <item name="rippleColor">?attr/colorOnError</item>
+    <item name="icon">@drawable/quantum_ic_call_end_white_36</item>
+    <item name="iconSize">32dp</item>
+    <item name="iconGravity">textStart</item>
+    <item name="iconPadding">0dp</item>
+    <item name="android:layout_width">@dimen/loxy_incall_end_call_width</item>
+    <item name="android:layout_height">@dimen/loxy_incall_end_call_height</item>
+    <item name="android:paddingStart">0dp</item>
+    <item name="android:paddingEnd">0dp</item>
+    <item name="android:paddingTop">0dp</item>
+    <item name="android:paddingBottom">0dp</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="android:minWidth">0dp</item>
+    <item name="android:minHeight">0dp</item>
+  </style>
+</resources>
