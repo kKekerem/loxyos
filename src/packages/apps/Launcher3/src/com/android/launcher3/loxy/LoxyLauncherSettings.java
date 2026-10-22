@@ -177,8 +177,8 @@ public final class LoxyLauncherSettings {
     private volatile String mIconPack = LoxySystemIcons.PACK_ID;
     private volatile String mUnlockAnim = UNLOCK_ZOOM;
     private volatile String mFpAnim = FP_PRESSURE_RIPPLE;
-    // User decision (LOXY_TASARIM_DILI.md §8b/§8c): floating pill dock, drawer button on.
-    private volatile String mDockStyle = DOCK_FLOAT;
+    // User decision 22 Oct (One UI home): no dock background by default; drawer button on.
+    private volatile String mDockStyle = DOCK_NONE;
     private volatile boolean mDrawerButton = true;
     private volatile String mDrawerLayout = DRAWER_VERTICAL;
     private volatile boolean mIconAnim = true;
@@ -274,8 +274,8 @@ public final class LoxyLauncherSettings {
                     mFpAnim = LoxyKeys.getString(mResolver, key, FP_PRESSURE_RIPPLE);
                     break;
                 case LoxyKeys.DOCK_STYLE:
-                    mDockStyle = oneOf(LoxyKeys.getString(mResolver, key, DOCK_FLOAT),
-                            DOCK_FLOAT, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
+                    mDockStyle = oneOf(LoxyKeys.getString(mResolver, key, DOCK_NONE),
+                            DOCK_NONE, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
                     break;
                 case LoxyKeys.DRAWER_BUTTON:
                     mDrawerButton = LoxyKeys.getBool(mResolver, key, true);
