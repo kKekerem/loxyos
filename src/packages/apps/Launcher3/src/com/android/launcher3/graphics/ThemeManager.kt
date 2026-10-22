@@ -16,7 +16,9 @@
 
 package com.android.launcher3.graphics
 
+import android.content.ComponentCallbacks
 import android.content.Context
+import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.annotation.AnyThread
 import com.android.launcher3.LauncherPrefChangeListener
@@ -37,7 +39,8 @@ import com.android.launcher3.icons.DotRenderer.IconShapeInfo
 import com.android.launcher3.icons.GraphicsUtils.generateIconShape
 import com.android.launcher3.icons.IconShape
 import com.android.launcher3.icons.IconThemeController
-import com.android.launcher3.loxy.LoxyIconThemeController
+import com.android.launcher3.loxy.LoxyGlassIconThemeController
+import com.android.launcher3.loxy.LoxyIconStyle
 import com.android.launcher3.loxy.LoxyLauncherSettings
 import com.android.launcher3.shapes.IconShapeModel.Companion.DEFAULT_ICON_RADIUS
 import com.android.launcher3.shapes.ShapesProvider
@@ -113,13 +116,15 @@ constructor(
             iconState.closeController()
         }
 
-        // Loxy: icon recolour and icon pack are part of the icon theme, a change goes through
-        // the regular theme change path (icon cache cleared, model reloaded).
+        // Loxy: icon mode / glass values and icon pack are part of the icon theme, a change goes
+        // through the regular theme change path (icon cache cleared, model reloaded). Values
+        // that are only drawn live (clear modes, tilt) leave the theme code as it is and are
+        // applied by LoxyLayeredIconDrawable.
         val loxySettings = LoxyLauncherSettings.get(context)
         val loxyListener =
             LoxyLauncherSettings.Listener { key ->
                 if (
-                    key == LoxyKeys.ICON_RECOLOR ||
+                    LoxyIconStyle.isStyleKey(key) ||
                         key == LoxyKeys.ICON_PACK ||
                         key == LoxyKeys.ACCENT_COLOR ||
                         key == LoxyKeys.THEME_MODE ||
@@ -129,6 +134,16 @@ constructor(
             }
         loxySettings.addListener(loxyListener)
         lifecycle.addCloseable { loxySettings.removeListener(loxyListener) }
+
+        // Loxy: the baked icon colours follow light / dark, which is a configuration change.
+        val loxyConfigCallbacks =
+            object : ComponentCallbacks {
+                override fun onConfigurationChanged(newConfig: Configuration) = verifyIconState()
+
+                @Deprecated("Deprecated in Java") override fun onLowMemory() {}
+            }
+        context.registerComponentCallbacks(loxyConfigCallbacks)
+        lifecycle.addCloseable { context.unregisterComponentCallbacks(loxyConfigCallbacks) }
     }
 
     private fun verifyIconState() {
@@ -202,13 +217,22 @@ constructor(
                 }
 
         val themeKey = themePreference.value
-        // Loxy: forced recolour replaces the user icon theme, the icon pack is appended so that
-        // the icon cache state (LauncherIconProvider.updateSystemState) changes with it.
+        // Loxy: the glass icon renderer (loxy_icon_mode and the glass keys, legacy
+        // loxy_icon_recolor values map onto its modes) replaces the user icon theme. Its theme
+        // id carries the hash of every baked value, the colours, light / dark and the shape, so
+        // the icon cache (LauncherIconProvider.updateSystemState) is rebuilt when one changes.
+        // The icon pack is appended for the same reason.
         val loxySettings = LoxyLauncherSettings.get(context)
-        val loxyController = LoxyIconThemeController.forMode(loxySettings.iconRecolor)
+        val loxyStyle =
+            try {
+                LoxyIconStyle.read(context.contentResolver)
+            } catch (e: RuntimeException) {
+                LoxyIconStyle.DEFAULT
+            }
+        val loxyGlass = loxyStyle.isActive(themeKey != null)
         val loxyPack = loxySettings.iconPack
         var themeCode =
-            if (loxyController != null) loxyController.themeID
+            if (loxyGlass) LoxyGlassIconThemeController.themeIdFor(context, loxyStyle, iconMask)
             else themeKey?.toString() ?: "no-theme"
         if (loxyPack.isNotEmpty()) themeCode = "$themeCode|pack:$loxyPack"
         // Loxy: the built-in icon set is drawn with the accent and the light / dark surface.
@@ -221,8 +245,11 @@ constructor(
                 oldState.themeController
             } else {
                 oldState?.closeController()
-                loxyController
-                    ?: themeKey?.run { iconThemeFactories[factoryId]?.createController(themeId) }
+                if (loxyGlass) {
+                    LoxyGlassIconThemeController.create(context, loxyStyle, iconShape, themeCode)
+                } else {
+                    themeKey?.run { iconThemeFactories[factoryId]?.createController(themeId) }
+                }
             }
 
         return IconState(

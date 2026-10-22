@@ -213,10 +213,12 @@ public final class LoxyLauncherSettings {
             }
         };
         try {
-            for (String key : OBSERVED_KEYS) {
-                mResolver.registerContentObserver(LoxyKeys.uri(key), false, mObserver);
-            }
-            for (String key : MATERIAL_KEYS) {
+            // Each key once: a key registered twice would be reported twice.
+            Set<String> keys = new java.util.LinkedHashSet<>();
+            Collections.addAll(keys, OBSERVED_KEYS);
+            Collections.addAll(keys, MATERIAL_KEYS);
+            Collections.addAll(keys, LoxyIconStyle.KEYS);
+            for (String key : keys) {
                 mResolver.registerContentObserver(LoxyKeys.uri(key), false, mObserver);
             }
         } catch (RuntimeException e) {
