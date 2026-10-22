@@ -15,4 +15,5 @@
     <string name="loxy_widget_mix_pick">Tap another widget to mix it in</string>
     <string name="loxy_widget_mix_cancel">Cancel</string>
     <string name="loxy_widget_stack_rotate">Auto rotate</string>
+    <string name="loxy_home_locked">Home screen layout is locked</string>
 </resources>

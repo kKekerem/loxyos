@@ -412,6 +412,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public boolean onLongClick(View v) {
         // Return if global dragging is not enabled
         if (!getIsLauncherDraggingEnabled()) return true;
+        // Loxy: locked home layout (loxy_home_lock), folder content can not be moved either.
+        if (com.android.launcher3.loxy.LoxyHomeLock.blockIfLocked(getContext())) {
+            if (v instanceof com.android.launcher3.BubbleTextView btv
+                    && btv.canShowLongPressPopup()
+                    && mActivityContext instanceof com.android.launcher3.Launcher launcher) {
+                btv.startLongPressAction(launcher.getPopupControllerForAppIcons());
+            }
+            return true;
+        }
         return startDrag(v, new DragOptions());
     }
 
@@ -1070,6 +1079,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     public boolean acceptDrop(DragObject d) {
+        // Loxy: locked home layout (loxy_home_lock), nothing is added to a home folder.
+        if (com.android.launcher3.loxy.LoxyHomeLock.blockIfLocked(getContext())) {
+            return false;
+        }
         return willAcceptItemType(d.dragInfo.itemType);
     }
 

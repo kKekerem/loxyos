@@ -15,4 +15,5 @@
     <string name="loxy_widget_mix_pick">Karıştırmak için başka bir widget\'a dokunun</string>
     <string name="loxy_widget_mix_cancel">İptal</string>
     <string name="loxy_widget_stack_rotate">Otomatik döndür</string>
+    <string name="loxy_home_locked">Ana ekran düzeni kilitli</string>
 </resources>

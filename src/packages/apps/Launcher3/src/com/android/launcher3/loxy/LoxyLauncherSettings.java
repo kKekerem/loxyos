@@ -124,6 +124,7 @@ public final class LoxyLauncherSettings {
             LoxyKeys.ACCENT_COLOR,
             LoxyKeys.THEME_MODE,
             LoxyKeys.EXTRA_DARK_ACTIVE,
+            LoxyKeys.HOME_LOCK,
     };
 
     /** Listener notified on the main thread after a value was refreshed. */
@@ -184,6 +185,7 @@ public final class LoxyLauncherSettings {
     private volatile String mRecentsStyle = RECENTS_STACK;
     private volatile String mNavPill = NAV_PILL_THIN;
     private volatile String mNavButtons = NAV_BUTTONS_AOSP;
+    private volatile boolean mHomeLock = false;
 
     private final ContentObserver mObserver;
 
@@ -298,6 +300,9 @@ public final class LoxyLauncherSettings {
                     mNavButtons = oneOf(LoxyKeys.getString(mResolver, key, NAV_BUTTONS_AOSP),
                             NAV_BUTTONS_AOSP, NAV_BUTTONS_AOSP, NAV_BUTTONS_LOXY,
                             NAV_BUTTONS_DOTS, NAV_BUTTONS_LINES);
+                    break;
+                case LoxyKeys.HOME_LOCK:
+                    mHomeLock = LoxyKeys.getBool(mResolver, key, false);
                     break;
                 default:
                     if (isMaterialKey(key)) {
@@ -480,6 +485,14 @@ public final class LoxyLauncherSettings {
     public static boolean isRecentsStackOrDefault() {
         LoxyLauncherSettings s = sInstance;
         return s == null || RECENTS_STACK.equals(s.mRecentsStyle);
+    }
+
+    /**
+     * loxy_home_lock: when true the workspace and hotseat layout is locked (no drag, drop,
+     * remove or resize). Default false.
+     */
+    public boolean isHomeLocked() {
+        return mHomeLock;
     }
 
     // ------------------------------------------------------------------------- navigation bar
