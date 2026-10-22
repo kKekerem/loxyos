@@ -161,8 +161,11 @@
     </grid-option>
 
     <!-- Loxy OS: extra phone grids selectable from Loxy UI (Settings.Secure loxy_home_grid).
-         They are never picked as default (canBeDefault is false), each one has its own
-         database so the regular grid migration moves the items. -->
+         canBeDefault is false so the AOSP size based pick never lands on them; the Loxy
+         default "4x5" (loxy_home_grid unset) selects loxy_4_by_5 by name. Each one has its own
+         database so the regular grid migration moves the items. The 4 column grids start
+         with the One UI style Loxy layout and One UI sized icons (large icons, 12-13 sp
+         labels). -->
     <grid-option
         launcher:name="loxy_4_by_5"
         launcher:numRows="5"
@@ -173,15 +176,15 @@
         launcher:numExtendedHotseatIcons="6"
         launcher:dbFile="launcher_loxy_4_by_5.db"
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
-        launcher:defaultLayoutId="@xml/default_workspace_4x4"
+        launcher:defaultLayoutId="@xml/default_workspace_loxy_4x5"
         launcher:deviceCategory="phone" >
 
         <display-option
             launcher:name="Loxy Small Phone"
             launcher:minWidthDps="296"
             launcher:minHeightDps="491.33"
-            launcher:iconImageSize="48"
-            launcher:iconTextSize="13.0"
+            launcher:iconImageSize="52"
+            launcher:iconTextSize="12.0"
             launcher:allAppsBorderSpace="16"
             launcher:allAppsCellHeight="104"
             launcher:canBeDefault="false" />
@@ -190,8 +193,8 @@
             launcher:name="Loxy Phone"
             launcher:minWidthDps="359"
             launcher:minHeightDps="567"
-            launcher:iconImageSize="54"
-            launcher:iconTextSize="13.0"
+            launcher:iconImageSize="58"
+            launcher:iconTextSize="12.5"
             launcher:allAppsBorderSpace="16"
             launcher:allAppsCellHeight="104"
             launcher:canBeDefault="false" />
@@ -200,8 +203,8 @@
             launcher:name="Loxy Large Phone"
             launcher:minWidthDps="406"
             launcher:minHeightDps="694"
-            launcher:iconImageSize="56"
-            launcher:iconTextSize="14.4"
+            launcher:iconImageSize="60"
+            launcher:iconTextSize="13.0"
             launcher:allAppsBorderSpace="16"
             launcher:allAppsCellHeight="104"
             launcher:canBeDefault="false" />
@@ -218,7 +221,7 @@
         launcher:numExtendedHotseatIcons="6"
         launcher:dbFile="launcher_loxy_4_by_6.db"
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
-        launcher:defaultLayoutId="@xml/default_workspace_4x4"
+        launcher:defaultLayoutId="@xml/default_workspace_loxy_4x5"
         launcher:deviceCategory="phone" >
 
         <display-option

@@ -170,7 +170,10 @@ public final class LoxyLauncherSettings {
     private volatile Set<String> mHiddenApps = Collections.emptySet();
     private volatile String mIconLabels = LABELS_SHOW;
     private volatile int mIconSizePct = ICON_SIZE_DEFAULT;
-    private volatile String mHomeGrid = "";
+    /** User decision 22 Oct (One UI home photo): 4 columns, 5 rows by default. */
+    public static final String HOME_GRID_DEFAULT = "4x5";
+
+    private volatile String mHomeGrid = HOME_GRID_DEFAULT;
     private volatile String mFolderStyle = FOLDER_NORMAL;
     private volatile boolean mHomeSearch = false;
     private volatile String mIconRecolor = RECOLOR_OFF;
@@ -251,7 +254,7 @@ public final class LoxyLauncherSettings {
                             ICON_SIZE_MIN, ICON_SIZE_MAX);
                     break;
                 case LoxyKeys.HOME_GRID:
-                    mHomeGrid = LoxyKeys.getString(mResolver, key, "").trim();
+                    mHomeGrid = LoxyKeys.getString(mResolver, key, HOME_GRID_DEFAULT).trim();
                     break;
                 case LoxyKeys.FOLDER_STYLE:
                     mFolderStyle = oneOf(LoxyKeys.getString(mResolver, key, FOLDER_NORMAL),
@@ -357,7 +360,8 @@ public final class LoxyLauncherSettings {
     }
 
     /**
-     * Requested home grid as {columns, rows}, or null to keep the AOSP / user selected grid.
+     * Requested home grid as {columns, rows} (default {@link #HOME_GRID_DEFAULT}), or null for
+     * a malformed value (the AOSP / user selected grid is kept).
      */
     @Nullable
     public int[] getHomeGrid() {
