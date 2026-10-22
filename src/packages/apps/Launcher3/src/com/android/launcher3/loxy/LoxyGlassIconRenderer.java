@@ -1,0 +1,572 @@
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.android.launcher3.loxy;
+
+import android.annotation.TargetApi;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Picture;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.android.launcher3.graphics.ShapeDelegate;
+import com.android.launcher3.icons.IconNormalizer;
+import com.android.launcher3.icons.MonochromeIconFactory;
+import com.android.launcher3.icons.SourceHint;
+import com.loxy.common.LoxyGlassShader;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
+/**
+ * Builds the layers of one icon for the Loxy glass renderer and bakes the static modes
+ * (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1.1, §1.4).
+ *
+ * <p>Layers live in "content space", the square the icon shape fills (the adaptive icon view
+ * port at the icon bitmap size). The background and foreground of an adaptive icon are kept
+ * apart; the tinted / duo / trio / clear modes use a monochrome glyph instead of the
+ * foreground: the adaptive icon's monochrome layer, else the Lawnicons glyph of the app, else
+ * a silhouette generated from the icon.
+ *
+ * <p>Baked bitmaps use the bounds space of the launcher icons: the content square is drawn at
+ * {@link #AREA} of the bitmap around its centre, exactly like
+ * {@code GraphicsUtils.resizeToContentSize}, so a baked icon is drawn into the icon bounds as
+ * is.
+ */
+public final class LoxyGlassIconRenderer {
+
+    private static final String TAG = "LoxyGlassIcon";
+
+    /** Share of the icon bounds covered by the content square (icon normalisation). */
+    public static final float AREA = IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
+
+    private static final int MAGIC = 0x4C584731; // "LXG1"
+    static final int KIND_BAKED = 1;
+    static final int KIND_LAYERED = 2;
+
+    private LoxyGlassIconRenderer() { }
+
+    // ------------------------------------------------------------------ shape
+
+    /** The launcher icon shape as the shader sees it. */
+    public static final class ShapeSpec {
+        public final int kind;
+        public final float param;
+        /** The shape at {@link ShapeDelegate#DEFAULT_PATH_SIZE}, for clipping and textures. */
+        private final Path mPath100;
+        private Bitmap mSdf;
+        private int mSdfSize;
+
+        private ShapeSpec(int kind, float param, Path path100) {
+            this.kind = kind;
+            this.param = param;
+            mPath100 = path100;
+        }
+
+        @NonNull
+        public static ShapeSpec from(@Nullable ShapeDelegate shape) {
+            if (shape instanceof ShapeDelegate.Circle) {
+                return new ShapeSpec(LoxyGlassShader.SHAPE_CIRCLE, 1f, shape.getPath(100f));
+            }
+            if (shape instanceof ShapeDelegate.RoundedSquare rounded) {
+                return new ShapeSpec(LoxyGlassShader.SHAPE_ROUNDED_SQUARE,
+                        rounded.getRadiusRatio(), shape.getPath(100f));
+            }
+            if (shape != null) {
+                return new ShapeSpec(LoxyGlassShader.SHAPE_TEXTURE, 0f, shape.getPath(100f));
+            }
+            Path squircle = new Path();
+            com.loxy.common.LoxySquircle.addRect(squircle, new RectF(0f, 0f, 100f, 100f),
+                    29f, LoxyGlassShader.SQUIRCLE_N);
+            return new ShapeSpec(LoxyGlassShader.SHAPE_SQUIRCLE, LoxyGlassShader.SQUIRCLE_N,
+                    squircle);
+        }
+
+        /** The shape scaled to {@code size}. */
+        @NonNull
+        public Path pathFor(float size) {
+            Path p = new Path(mPath100);
+            Matrix m = new Matrix();
+            m.setScale(size / 100f, size / 100f);
+            p.transform(m);
+            return p;
+        }
+
+        /** Sets the shape uniforms of {@code program} for content size {@code size}. */
+        @TargetApi(Build.VERSION_CODES.TIRAMISU)
+        public void apply(LoxyGlassShader.Program program, int size) {
+            if (kind != LoxyGlassShader.SHAPE_TEXTURE) {
+                program.setShape(kind, param);
+                return;
+            }
+            Bitmap sdf = sdfFor(size);
+            BitmapShader shader = new BitmapShader(sdf, Shader.TileMode.CLAMP,
+                    Shader.TileMode.CLAMP);
+            shader.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+            program.setShapeTexture(shader, sdf.getWidth() / (float) size,
+                    LoxyGlassShader.SDF_RANGE * size);
+        }
+
+        private synchronized Bitmap sdfFor(int size) {
+            if (mSdf == null || mSdfSize != size) {
+                mSdf = LoxyGlassShader.sdfTexture(pathFor(size), size, size);
+                mSdfSize = size;
+            }
+            return mSdf;
+        }
+    }
+
+    // ------------------------------------------------------------------ layers
+
+    /** The separated layers of one icon, in content space. */
+    public static final class Layers {
+        public final int size;
+        /** Background layer, null in the clear modes (the wallpaper is the plate). */
+        @Nullable public final Bitmap bg;
+        /** Foreground layer or coloured glyph. */
+        @NonNull public final Bitmap fg;
+        /** Blurred foreground silhouette at half size (alpha). */
+        @NonNull public final Bitmap shadow;
+        /** Average colour of the foreground (chromatic shadow). */
+        public final int fgAverage;
+        /** True when the base under the glass is dark (auto specular placement). */
+        public final boolean darkBase;
+
+        Layers(int size, @Nullable Bitmap bg, @NonNull Bitmap fg, @NonNull Bitmap shadow,
+                int fgAverage, boolean darkBase) {
+            this.size = size;
+            this.bg = bg;
+            this.fg = fg;
+            this.shadow = shadow;
+            this.fgAverage = fgAverage;
+            this.darkBase = darkBase;
+        }
+
+        /** Hardware copies for drawing (the software layers are released). */
+        @NonNull
+        Layers toHardware() {
+            return new Layers(size, hw(bg), hw(fg), hw(shadow), fgAverage, darkBase);
+        }
+    }
+
+    @Nullable
+    private static Bitmap hw(@Nullable Bitmap b) {
+        if (b == null || b.getConfig() == Bitmap.Config.HARDWARE) {
+            return b;
+        }
+        Bitmap copy = b.copy(Bitmap.Config.HARDWARE, false);
+        if (copy == null) {
+            return b;
+        }
+        b.recycle();
+        return copy;
+    }
+
+    /**
+     * Separates the layers of {@code icon} for the resolved style.
+     *
+     * @param hint source of the icon, used to find the Lawnicons glyph
+     * @param dpi density of the icon pack drawables
+     */
+    @NonNull
+    public static Layers buildLayers(@NonNull Context context, @NonNull AdaptiveIconDrawable icon,
+            int size, @NonNull LoxyIconStyle.Resolved r, @NonNull ShapeSpec shape,
+            @Nullable SourceHint hint, int dpi) {
+        LoxyGlassShader.Params p = r.style.params;
+        String mode = p.mode;
+        // Force the child bounds: the layers are 1.5x the view port around it.
+        icon.setBounds(0, 0, 1, 1);
+        icon.setBounds(0, 0, size, size);
+
+        Bitmap bg = null;
+        boolean darkBase;
+        if (!p.isClearMode()) {
+            bg = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bg);
+            if (LoxyGlassShader.MODE_DEFAULT.equals(mode)) {
+                Drawable back = icon.getBackground();
+                if (back != null) {
+                    back.draw(c);
+                }
+            } else {
+                c.drawColor(r.bg);
+                if (LoxyGlassShader.MODE_TRIO.equals(mode) && Color.alpha(r.detail) != 0) {
+                    // Trio: the detail colour runs along the inside of the edge.
+                    Path path = shape.pathFor(size);
+                    Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    ring.setStyle(Paint.Style.STROKE);
+                    ring.setStrokeWidth(size * 0.09f);
+                    ring.setColor(r.detail);
+                    c.save();
+                    c.clipPath(path);
+                    c.drawPath(path, ring);
+                    c.restore();
+                }
+            }
+            c.setBitmap(null);
+            darkBase = luminance(averageColor(bg)) < 0.42f;
+        } else {
+            darkBase = true;
+        }
+
+        Bitmap fg = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas fc = new Canvas(fg);
+        if (p.usesGlyph()) {
+            Bitmap alpha = glyphAlpha(context, icon, size, hint, dpi);
+            Paint gp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            gp.setColor(p.isClearMode() ? Color.WHITE : r.glyph);
+            fc.drawBitmap(alpha, 0f, 0f, gp);
+            alpha.recycle();
+        } else {
+            Drawable front = icon.getForeground();
+            if (front != null) {
+                front.draw(fc);
+            }
+        }
+        fc.setBitmap(null);
+
+        int fgAverage = averageColor(fg);
+        Bitmap shadow = silhouette(fg, size, p);
+        if (LoxyGlassShader.MODE_TRIO.equals(mode) && Color.alpha(r.detail) != 0) {
+            // Trio: the glyph shadow takes the detail colour.
+            fgAverage = r.detail;
+        }
+        return new Layers(size, bg, fg, shadow, fgAverage, darkBase);
+    }
+
+    /** Monochrome glyph as an alpha mask: monochrome layer, Lawnicons glyph, silhouette. */
+    @NonNull
+    private static Bitmap glyphAlpha(Context context, AdaptiveIconDrawable icon, int size,
+            @Nullable SourceHint hint, int dpi) {
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8);
+        Canvas c = new Canvas(out);
+        Drawable mono = icon.getMonochrome();
+        if (mono != null) {
+            // Child bounds were set by buildLayers (1.5x the view port).
+            mono.draw(c);
+            c.setBitmap(null);
+            return out;
+        }
+        Drawable packGlyph = null;
+        if (hint != null && hint.getKey() != null && hint.getKey().componentName != null) {
+            try {
+                packGlyph = LoxyIconPack.getGlyph(context,
+                        hint.getKey().componentName.getPackageName(),
+                        hint.getKey().componentName.getClassName(), dpi);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Lawnicons glyph lookup failed", e);
+            }
+        }
+        if (packGlyph != null) {
+            int inset = size / 4;
+            packGlyph.setBounds(-inset, -inset, size + inset, size + inset);
+            packGlyph.draw(c);
+            c.setBitmap(null);
+            return out;
+        }
+        Drawable generated = new MonochromeIconFactory(size).wrap(icon);
+        generated.setBounds(0, 0, size, size);
+        generated.draw(c);
+        c.setBitmap(null);
+        return out;
+    }
+
+    /** Half size blurred silhouette of {@code fg} (black with the foreground alpha). */
+    @NonNull
+    private static Bitmap silhouette(Bitmap fg, int size, LoxyGlassShader.Params p) {
+        int half = Math.max(8, size / 2);
+        Bitmap small = Bitmap.createBitmap(half, half, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(small);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        paint.setColorFilter(new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN));
+        c.drawBitmap(fg, null, new RectF(0f, 0f, half, half), paint);
+        c.setBitmap(null);
+        Bitmap blurred = LoxyGlassShader.kawaseBlur(small, 2, 1f + p.depth);
+        small.recycle();
+        return blurred;
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    /** BitmapShaders of a set of layers in content space. */
+    public static final class LayerShaders {
+        @Nullable final BitmapShader bg;
+        final BitmapShader fg;
+        final BitmapShader shadow;
+
+        @TargetApi(Build.VERSION_CODES.TIRAMISU)
+        LayerShaders(@NonNull Layers l) {
+            bg = l.bg == null ? null : linear(new BitmapShader(l.bg, Shader.TileMode.CLAMP,
+                    Shader.TileMode.CLAMP));
+            fg = linear(new BitmapShader(l.fg, Shader.TileMode.DECAL, Shader.TileMode.DECAL));
+            shadow = linear(new BitmapShader(l.shadow, Shader.TileMode.DECAL,
+                    Shader.TileMode.DECAL));
+            Matrix m = new Matrix();
+            m.setScale(l.size / (float) l.shadow.getWidth(),
+                    l.size / (float) l.shadow.getHeight());
+            shadow.setLocalMatrix(m);
+        }
+
+        @TargetApi(Build.VERSION_CODES.TIRAMISU)
+        private static BitmapShader linear(BitmapShader s) {
+            s.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+            return s;
+        }
+    }
+
+    /**
+     * Draws the icon with the AGSL program. The canvas must be in content space; the drawn rect
+     * covers the icon bounds around the content square so the outside rim light fits.
+     *
+     * @param pxSize one output pixel in content units
+     * @param backdrop blurred wallpaper in content space (clear modes), or null
+     */
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    static void drawShader(@NonNull Canvas canvas, @NonNull LoxyGlassShader.Program program,
+            @NonNull Paint paint, @NonNull Layers l, @NonNull LayerShaders shaders,
+            @NonNull LoxyIconStyle.Resolved r, @NonNull LoxyGlassShader.Params p,
+            @NonNull ShapeSpec shape, float pxSize, @Nullable Shader backdrop,
+            float shimmer, float fgDx, float fgDy) {
+        int size = l.size;
+        program.setSize(size, pxSize);
+        shape.apply(program, size);
+        program.setLayers(shaders.bg, shaders.fg, shaders.shadow);
+        if (p.isClearMode()) {
+            program.setPlate(backdrop, r.clearTint, r.clearTintAmount, 0.95f);
+        } else {
+            program.setPlate(null, 0, 0f, 1f);
+        }
+        program.setGlass(p, size, l.darkBase, l.fgAverage, shimmer, fgDx, fgDy);
+        paint.setShader(program.shader());
+        float margin = size * (1f / AREA - 1f) / 2f;
+        canvas.drawRect(-margin, -margin, size + margin, size + margin, paint);
+        paint.setShader(null);
+    }
+
+    private static final Paint sLayerPaint =
+            new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private static final RectF sRect = new RectF();
+
+    /**
+     * Canvas fallback (no RuntimeShader, quality tier 2+): layers clipped to the shape, the layer
+     * shadow and the edge light; no refraction, dispersion or tilt. The clear modes become an
+     * opaque acrylic plate of {@code acrylic}. The canvas must be in content space.
+     */
+    static void drawFallback(@NonNull Canvas canvas, @NonNull Layers l,
+            @NonNull LoxyIconStyle.Resolved r, @NonNull LoxyGlassShader.Params p,
+            @NonNull Path shapePath, int acrylic, float fgDx, float fgDy, int alpha) {
+        synchronized (sLayerPaint) {
+            int size = l.size;
+            Paint paint = sLayerPaint;
+            paint.setColorFilter(null);
+            paint.setAlpha(alpha);
+            int save = canvas.save();
+            canvas.clipPath(shapePath);
+            sRect.set(0f, 0f, size, size);
+            if (p.isClearMode()) {
+                int plate = blend(acrylic, r.clearTint, r.clearTintAmount);
+                paint.setColor(plate);
+                paint.setAlpha(alpha);
+                canvas.drawRect(sRect, paint);
+            } else if (l.bg != null) {
+                canvas.drawBitmap(l.bg, null, sRect, paint);
+            }
+            if (!LoxyGlassShader.SHADOW_NONE.equals(p.shadow) && p.shadowAmt > 0f) {
+                float[] light = p.lightVector(0f);
+                float[] off = LoxyGlassShader.shadowOffset(p, size, light);
+                int sc = LoxyGlassShader.SHADOW_CHROMATIC.equals(p.shadow) ? l.fgAverage
+                        : Color.BLACK;
+                paint.setColorFilter(new PorterDuffColorFilter(sc, PorterDuff.Mode.SRC_IN));
+                paint.setAlpha(Math.round(alpha * Math.min(1f, p.shadowAmt * 0.9f)));
+                canvas.drawBitmap(l.shadow, null, new RectF(off[0] + fgDx, off[1] + fgDy,
+                        size + off[0] + fgDx, size + off[1] + fgDy), paint);
+                paint.setColorFilter(null);
+            }
+            paint.setAlpha(Math.round(alpha * (p.isClearMode() ? 0.95f : 1f)));
+            float s = LoxyGlassShader.foregroundScale(p);
+            canvas.save();
+            canvas.translate(fgDx, fgDy);
+            canvas.scale(s, s, size / 2f, size / 2f);
+            canvas.drawBitmap(l.fg, null, sRect, paint);
+            canvas.restore();
+            canvas.restoreToCount(save);
+            paint.setAlpha(255);
+            LoxyGlassShader.drawRimFallback(canvas, shapePath, size, p, l.darkBase);
+        }
+    }
+
+    /**
+     * Bakes a static mode into a bitmap of the icon bounds (content square at {@link #AREA}).
+     * Uses the AGSL program on API 33+ unless the quality tier is 2 or more.
+     */
+    @NonNull
+    static Bitmap bake(@NonNull Layers l, @NonNull LoxyIconStyle.Resolved r,
+            @NonNull ShapeSpec shape) {
+        int size = l.size;
+        LoxyGlassShader.Params p = r.style.params;
+        Picture picture = new Picture();
+        Canvas c = picture.beginRecording(size, size);
+        c.scale(AREA, AREA, size / 2f, size / 2f);
+        if (LoxyGlassShader.isSupported() && !p.lowTier()) {
+            bakeWithShader(c, l, r, p, shape);
+        } else {
+            drawFallback(c, l, r, p, shape.pathFor(size), Color.GRAY, 0f, 0f, 255);
+        }
+        picture.endRecording();
+        return Bitmap.createBitmap(picture, size, size, Bitmap.Config.HARDWARE);
+    }
+
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    private static void bakeWithShader(Canvas c, Layers l, LoxyIconStyle.Resolved r,
+            LoxyGlassShader.Params p, ShapeSpec shape) {
+        LoxyGlassShader.Program program = new LoxyGlassShader.Program();
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        drawShader(c, program, paint, l, new LayerShaders(l), r, p, shape, 1f / AREA, null,
+                0f, 0f, 0f);
+    }
+
+    // ------------------------------------------------------------------ colour helpers
+
+    /** Alpha weighted average colour (opaque) of a bitmap. */
+    static int averageColor(Bitmap b) {
+        Bitmap small = Bitmap.createScaledBitmap(b, 8, 8, true);
+        int[] px = new int[64];
+        small.getPixels(px, 0, 8, 0, 0, 8, 8);
+        if (small != b) {
+            small.recycle();
+        }
+        double r = 0;
+        double g = 0;
+        double bl = 0;
+        double w = 0;
+        for (int c : px) {
+            double a = Color.alpha(c) / 255.0;
+            r += Color.red(c) * a;
+            g += Color.green(c) * a;
+            bl += Color.blue(c) * a;
+            w += a;
+        }
+        if (w <= 0.0001) {
+            return Color.BLACK;
+        }
+        return Color.rgb((int) Math.round(r / w), (int) Math.round(g / w),
+                (int) Math.round(bl / w));
+    }
+
+    static float luminance(int c) {
+        return (0.2126f * Color.red(c) + 0.7152f * Color.green(c) + 0.0722f * Color.blue(c))
+                / 255f;
+    }
+
+    static int blend(int base, int over, float amount) {
+        float a = Math.max(0f, Math.min(1f, amount));
+        return Color.rgb(
+                Math.round(Color.red(base) + (Color.red(over) - Color.red(base)) * a),
+                Math.round(Color.green(base) + (Color.green(over) - Color.green(base)) * a),
+                Math.round(Color.blue(base) + (Color.blue(over) - Color.blue(base)) * a));
+    }
+
+    // ------------------------------------------------------------------ serialisation
+
+    /** Serialised form: magic, kind, two ints of metadata, then PNG blobs. */
+    @NonNull
+    static byte[] pack(int kind, int meta0, int meta1, Bitmap... bitmaps) {
+        try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                DataOutputStream out = new DataOutputStream(bytes)) {
+            out.writeInt(MAGIC);
+            out.writeInt(kind);
+            out.writeInt(meta0);
+            out.writeInt(meta1);
+            out.writeInt(bitmaps.length);
+            for (Bitmap b : bitmaps) {
+                if (b == null) {
+                    out.writeInt(0);
+                    continue;
+                }
+                ByteArrayOutputStream png = new ByteArrayOutputStream();
+                if (!b.compress(Bitmap.CompressFormat.PNG, 100, png)) {
+                    return new byte[0];
+                }
+                byte[] data = png.toByteArray();
+                out.writeInt(data.length);
+                out.write(data);
+            }
+            out.flush();
+            return bytes.toByteArray();
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Unable to serialise a glass icon", e);
+            return new byte[0];
+        }
+    }
+
+    /** Parsed form of {@link #pack}. */
+    static final class Unpacked {
+        int kind;
+        int meta0;
+        int meta1;
+        Bitmap[] bitmaps;
+    }
+
+    @Nullable
+    static Unpacked unpack(@Nullable byte[] data) {
+        if (data == null || data.length < 20) {
+            return null;
+        }
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
+            if (in.readInt() != MAGIC) {
+                return null;
+            }
+            Unpacked u = new Unpacked();
+            u.kind = in.readInt();
+            u.meta0 = in.readInt();
+            u.meta1 = in.readInt();
+            int n = in.readInt();
+            if (n < 0 || n > 8) {
+                return null;
+            }
+            u.bitmaps = new Bitmap[n];
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inPreferredConfig = Bitmap.Config.HARDWARE;
+            for (int i = 0; i < n; i++) {
+                int len = in.readInt();
+                if (len == 0) {
+                    continue;
+                }
+                if (len < 0 || len > data.length) {
+                    return null;
+                }
+                byte[] png = new byte[len];
+                in.readFully(png);
+                u.bitmaps[i] = BitmapFactory.decodeByteArray(png, 0, len, opts);
+                if (u.bitmaps[i] == null) {
+                    return null;
+                }
+            }
+            return u;
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Unable to read a glass icon", e);
+            return null;
+        }
+    }
+}
