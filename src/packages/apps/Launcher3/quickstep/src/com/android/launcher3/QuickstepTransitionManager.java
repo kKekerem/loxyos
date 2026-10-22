@@ -777,6 +777,15 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         } else if (mLauncher.isInState(OVERVIEW)) {
             endListener = composeViewContentAnimator(launcherAnimator, alphas, scales);
         } else {
+            // Loxy: home shrinks on the tuned scale spring (loxy_motion_home_scale) instead of
+            // the eased fixed-length AOSP scale.
+            LoxyAppTransition.SpringClock loxyClock = null;
+            try {
+                loxyClock = LoxyAppTransition.contentScaleClock(mLauncher, isAppOpening);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Loxy content scale spring unavailable", e);
+            }
+            final LoxyAppTransition.SpringClock loxyScaleClock = loxyClock;
             List<View> viewsToAnimate = new ArrayList<>();
             viewsToAnimate.add(mLauncher.getWorkspace());
 
@@ -811,6 +820,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 ObjectAnimator scaleAnim = ObjectAnimator.ofFloat(view, SCALE_PROPERTY, scale)
                         .setDuration(CONTENT_SCALE_DURATION);
                 scaleAnim.setInterpolator(DECELERATE_1_5);
+                if (loxyScaleClock != null) {
+                    scaleAnim.setDuration(loxyScaleClock.durationMs);
+                    scaleAnim.setInterpolator(loxyScaleClock);
+                }
                 launcherAnimator.play(scaleAnim);
             });
 
@@ -971,9 +984,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             }
         });
 
-        // Loxy: Motion Studio open variants 1..9. The animator above is then only a clock whose
-        // length is the variant's spring settle time; every geometric value follows the spring.
-        // Variant 0 (default) and rotated / inset-cropped launches keep the AOSP path.
+        // Loxy: Motion Studio open variants 0..9 with the move / scale tuning. The animator
+        // above is then only a clock whose length is the springs' settle time; every geometric
+        // value follows a spring. Rotated / inset-cropped launches keep the AOSP path.
         final RectF loxyIconScreenBounds = new RectF(launcherIconBounds);
         loxyIconScreenBounds.offset(dragLayerBounds[0], dragLayerBounds[1]);
         final LoxyAppTransition loxyOpen = (rotationChange == 0 && !cropToInset)
@@ -1063,7 +1076,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 }
 
                 if (loxyOpen != null) {
-                    // Loxy: spring driven geometry of the selected open variant (detached
+                    // Loxy: spring driven geometry of the selected open variant: position on
+                    // the move spring, size / crop / corners on the scale spring (detached
                     // variants start from the resting placement and transform it below).
                     float g = loxyOpen.geometryProgress(percent);
                     mDx.value = prop.dX * loxyOpen.xProgress(percent);
@@ -1078,8 +1092,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                             prop.cropWidthStart, prop.cropWidthEnd);
                     mCropRectHeight.value = Utilities.mapRange(g,
                             prop.cropHeightStart, prop.cropHeightEnd);
-                    mWindowRadius.value = Utilities.mapRange(g,
+                    mWindowRadius.value = loxyOpen.windowRadius(percent,
                             initialWindowRadius, getWindowCornerRadius(mLauncher));
+                    // The icon fades over the window in the first 30 % of the path.
+                    mIconAlpha.value = loxyOpen.iconAlpha(percent, prop.iconAlphaStart);
                 }
 
                 // Calculate the size of the scaled icon.
@@ -1470,9 +1486,17 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         boolean allowBlurringLauncher =
                 launcherState != OVERVIEW && BlurUtils.supportsBlursOnWindows();
 
+        // Loxy: loxy_motion_wall_scale sets how far the wallpaper zooms (1.06 = AOSP depth).
+        float loxyDepth = BACKGROUND_APP.getDepth(mLauncher);
+        try {
+            loxyDepth = Math.max(0f, Math.min(1f,
+                    loxyDepth * LoxyAppTransition.wallpaperDepthFactor(mLauncher)));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Loxy wallpaper depth unavailable", e);
+        }
         ObjectAnimator backgroundRadiusAnim = ObjectAnimator.ofFloat(
                         mLauncher.getDepthController().stateDepth, MULTI_PROPERTY_VALUE,
-                        BACKGROUND_APP.getDepth(mLauncher))
+                        loxyDepth)
                 .setDuration(APP_LAUNCH_DURATION);
 
         if (allowBlurringLauncher) {

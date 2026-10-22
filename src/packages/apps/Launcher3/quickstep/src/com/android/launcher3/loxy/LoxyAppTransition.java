@@ -18,13 +18,17 @@ import androidx.annotation.Nullable;
 /**
  * Loxy Motion Studio app open / close variants (loxy_motion_open / loxy_motion_close, 0..9).
  *
- * <p>Opening: AOSP drives the launch with a progress animator. For the variants 1..9 the
- * animator is only used as a clock: its length is the settle time of the variant's spring and
- * every geometric value is taken from the analytic step response of that spring (no easing
- * curves, no design durations). Variant 0 keeps the AOSP path (with the squircle start radius).
+ * <p>Opening: AOSP drives the launch with a progress animator. For every variant the animator
+ * is only used as a clock: its length is the settle time of the variant's springs and every
+ * geometric value is taken from the analytic step response of a spring (no easing curves, no
+ * design durations). Two springs, both from {@link LoxyMotionTuning}: the <b>move</b> spring
+ * places the window, the <b>scale</b> spring sizes it, crops it and morphs its corners from the
+ * icon shape to the screen corners. Rotated and inset-cropped launches keep the AOSP path.
  *
  * <ul>
- *   <li>0 squircle bloom from the icon (AOSP path)</li>
+ *   <li>0 Loxy (default): the window grows out of the icon, slides without bounce (ζ 1.0),
+ *       squircle corners morph into the screen corners, the icon fades over the window in the
+ *       first 30 % of the path</li>
  *   <li>1 parabolic rise: separate x / y springs, the window travels on a curve</li>
  *   <li>2 spring overshoot: under damped, the window grows ~3 % past the screen and settles</li>
  *   <li>3 depth push: home recedes and shrinks while the app comes forward</li>
@@ -36,9 +40,12 @@ import androidx.annotation.Nullable;
  *   <li>9 massive zoom: starts large and zooms down</li>
  * </ul>
  *
- * <p>Closing uses {@code RectFSpringAnim} (already spring based); the variants change the x / y
- * springs, the target (centre, bottom edge, side), the path quantisation (grid) and the home
- * reveal scale.
+ * <p>Closing uses {@code RectFSpringAnim} (already spring based, it keeps the gesture velocity):
+ * its x / y springs take the tuned move spring, its rect scale spring the tuned scale spring
+ * (both ζ 0.85 at the defaults, a light bounce). The rect scale never passes 1, so the window
+ * lands exactly on the icon and the icon fades in under it during the flight (no pop-in at the
+ * end). The variants change the springs, the target (centre, bottom edge, side), the path
+ * quantisation (grid) and the home reveal scale.
  */
 public final class LoxyAppTransition {
 
@@ -67,8 +74,14 @@ public final class LoxyAppTransition {
         public float iconAlpha;
     }
 
+    /** Share of the move path over which the launching icon fades out (§2.1). */
+    private static final float ICON_FADE_PATH = 0.30f;
+
     private final int mVariant;
+    private final LoxyMotionTuning mTuning;
+    /** Scale spring: window size, crop and corners. */
     private final Spring mMain;
+    /** Move springs: window position (separate x / y for the parabolic variant). */
     private final Spring mX;
     private final Spring mY;
     private final long mDurationMs;
@@ -80,36 +93,42 @@ public final class LoxyAppTransition {
     private final Matrix mTmpMatrix = new Matrix();
     private final float[] mTmpPt = new float[2];
 
-    private LoxyAppTransition(int variant, float k, float z, @NonNull RectF iconScreen,
-            float displayRadius) {
+    private LoxyAppTransition(int variant, @NonNull LoxyMotionTuning tuning,
+            @NonNull RectF iconScreen, float displayRadius) {
         mVariant = variant;
+        mTuning = tuning;
         mIconScreen = new RectF(iconScreen);
         mDisplayRadius = displayRadius;
+        float mk = tuning.move[0];
+        float mz = tuning.move[1];
+        float sk = tuning.scale[0];
+        float sz = tuning.scale[1];
         switch (variant) {
             case V_PARABOLIC:
-                mMain = new Spring(k * 0.85f, Math.max(z, 0.8f));
-                mX = new Spring(k * 0.42f, Math.max(z, 0.92f));
-                mY = new Spring(k * 1.5f, Math.max(z, 0.8f));
+                // Slow x, fast y: the window rises on a curve.
+                mMain = new Spring(sk, Math.max(sz, 0.8f));
+                mX = new Spring(mk * 0.45f, Math.max(mz, 0.92f));
+                mY = new Spring(mk * 1.5f, Math.max(mz, 0.8f));
                 break;
             case V_OVERSHOOT:
-                mMain = new Spring(k, clamp(z, 0.5f, 0.78f));
-                mX = mMain;
-                mY = mMain;
+                mMain = new Spring(sk, clamp(sz, 0.5f, 0.78f));
+                mX = new Spring(mk, mz);
+                mY = mX;
                 break;
             case V_DEPTH:
-                mMain = new Spring(k * 0.9f, Math.max(z, 0.8f));
-                mX = mMain;
-                mY = mMain;
+                mMain = new Spring(sk, Math.max(sz, 0.8f));
+                mX = new Spring(mk, Math.max(mz, 0.8f));
+                mY = mX;
                 break;
             case V_CLEAN:
-                mMain = new Spring(k, 1f);
-                mX = mMain;
-                mY = mMain;
+                mMain = new Spring(sk, 1f);
+                mX = new Spring(mk, 1f);
+                mY = mX;
                 break;
             default:
-                mMain = new Spring(k, z);
-                mX = mMain;
-                mY = mMain;
+                mMain = new Spring(sk, sz);
+                mX = new Spring(mk, mz);
+                mY = mX;
                 break;
         }
         float settle = Math.max(mMain.settleSec(), Math.max(mX.settleSec(), mY.settleSec()));
@@ -119,8 +138,8 @@ public final class LoxyAppTransition {
     }
 
     /**
-     * Returns the open transition for the selected variant, or null for variant 0 / any problem
-     * (the caller then keeps the AOSP path).
+     * Returns the open transition for the selected variant (0..9), or null on any problem (the
+     * caller then keeps the AOSP path).
      *
      * @param iconScreenBounds launcher icon bounds in screen coordinates
      * @param displayCornerRadius window corner radius at rest
@@ -130,19 +149,41 @@ public final class LoxyAppTransition {
             @NonNull RectF iconScreenBounds, float displayCornerRadius) {
         try {
             int variant = LoxyMotion.appVariant(context, true);
-            if (variant == V_SQUIRCLE_BLOOM) {
-                return null;
-            }
-            float[] s = LoxyMotion.appSpring(context, true);
-            if (s == null) {
-                return null;
-            }
-            return new LoxyAppTransition(variant, s[0], s[1], iconScreenBounds,
+            LoxyMotionTuning tuning = LoxyMotionTuning.read(context, variant, true);
+            return new LoxyAppTransition(variant, tuning, iconScreenBounds,
                     displayCornerRadius);
         } catch (RuntimeException e) {
             Log.w(TAG, "Open variant unavailable, using AOSP", e);
             return null;
         }
+    }
+
+    @NonNull
+    public LoxyMotionTuning tuning() {
+        return mTuning;
+    }
+
+    /**
+     * Alpha of the launching icon over the window: it fades out during the first 30 % of the
+     * move path (§2.1). Detached variants handle their icon in {@link #applyDetached}.
+     */
+    public float iconAlpha(float fraction, float startAlpha) {
+        if (fraction <= 0f) {
+            return startAlpha;
+        }
+        float path = clamp(Math.max(xProgress(fraction), yProgress(fraction)), 0f, 1f);
+        return startAlpha * (1f - clamp(path / ICON_FADE_PATH, 0f, 1f));
+    }
+
+    /**
+     * Window corner radius: from the icon shape radius to the screen corner radius on the scale
+     * spring; loxy_motion_corner sets how much of that morph is used (0 = screen corners all
+     * the way).
+     */
+    public float windowRadius(float fraction, float iconRadius, float screenRadius) {
+        float start = screenRadius + (iconRadius - screenRadius) * mTuning.corner;
+        float g = geometryProgress(fraction);
+        return start + (screenRadius - start) * g;
     }
 
     public int variant() {
@@ -318,9 +359,22 @@ public final class LoxyAppTransition {
 
     // ---------------------------------------------------------------------------- home content
 
+    /** Home scale behind the app for a variant: loxy_motion_home_scale, deeper for 3, 9 zooms. */
+    private static float homeScaleFor(int variant, LoxyMotionTuning tuning) {
+        if (variant == V_DEPTH) {
+            // Depth push: further back than the tuned scale (0.92 -> 0.80 at the defaults).
+            return tuning.homeScale * (LoxyLauncherStyle.MOTION_DEPTH_HOME_SCALE
+                    / LoxyMotionTuning.HOME_SCALE_DEFAULT);
+        } else if (variant == V_ZOOM) {
+            return LoxyLauncherStyle.MOTION_ZOOM_HOME_SCALE;
+        }
+        return tuning.homeScale;
+    }
+
     /**
-     * Adjusts the AOSP launcher content scales {from, to} in place for the depth push (3) and
-     * massive zoom (9) variants. Opening changes the end scale, closing the start scale.
+     * Sets the AOSP launcher content scales {from, to} in place: home shrinks to
+     * loxy_motion_home_scale behind an opening app (depth push 3 further, massive zoom 9 grows
+     * instead). Opening changes the end scale, closing the start scale.
      */
     public static void adjustContentScales(@NonNull Context context, boolean opening,
             @NonNull float[] scales) {
@@ -328,14 +382,7 @@ public final class LoxyAppTransition {
             return;
         }
         int v = LoxyMotion.appVariant(context, opening);
-        float target;
-        if (v == V_DEPTH) {
-            target = LoxyLauncherStyle.MOTION_DEPTH_HOME_SCALE;
-        } else if (v == V_ZOOM) {
-            target = LoxyLauncherStyle.MOTION_ZOOM_HOME_SCALE;
-        } else {
-            return;
-        }
+        float target = homeScaleFor(v, LoxyMotionTuning.read(context, v, opening));
         if (opening) {
             scales[1] = target;
         } else {
@@ -345,41 +392,92 @@ public final class LoxyAppTransition {
 
     /** Start scale of the home reveal when returning home (AOSP 0.85). */
     public static float homeRevealFromSize(@NonNull Context context, float aospFromSize) {
-        int v = LoxyMotion.appVariant(context, false);
-        if (v == V_DEPTH) {
-            return LoxyLauncherStyle.MOTION_DEPTH_HOME_SCALE * 0.9f;
-        } else if (v == V_ZOOM) {
-            return LoxyLauncherStyle.MOTION_ZOOM_HOME_SCALE;
+        try {
+            int v = LoxyMotion.appVariant(context, false);
+            LoxyMotionTuning tuning = LoxyMotionTuning.read(context, v, false);
+            if (v == V_DEPTH) {
+                return homeScaleFor(v, tuning) * 0.9f;
+            }
+            return homeScaleFor(v, tuning);
+        } catch (RuntimeException e) {
+            return aospFromSize;
         }
-        return aospFromSize;
+    }
+
+    /**
+     * Spring clock for the home content scale: an interpolator that follows the step response
+     * of the tuned scale spring, and the animator length (its settle time). Replaces the AOSP
+     * eased fixed-length content scale.
+     */
+    public static final class SpringClock implements android.animation.TimeInterpolator {
+        private final Spring mSpring;
+        public final long durationMs;
+        private final float mDurationSec;
+
+        SpringClock(Spring spring) {
+            mSpring = spring;
+            long ms = Math.round(spring.settleSec() * 1000f);
+            durationMs = Math.max(MIN_DURATION_MS, Math.min(MAX_DURATION_MS, ms));
+            mDurationSec = durationMs / 1000f;
+        }
+
+        @Override
+        public float getInterpolation(float fraction) {
+            return fraction >= 1f ? 1f : mSpring.value(fraction * mDurationSec);
+        }
+    }
+
+    /** Clock of the home content scale for an opening / closing transition. */
+    @NonNull
+    public static SpringClock contentScaleClock(@NonNull Context context, boolean opening) {
+        int v = LoxyMotion.appVariant(context, opening);
+        LoxyMotionTuning tuning = LoxyMotionTuning.read(context, v, opening);
+        float z = v == V_CLEAN ? 1f : tuning.scale[1];
+        return new SpringClock(new Spring(tuning.scale[0], z));
+    }
+
+    /**
+     * Wallpaper zoom factor for the app launch depth: loxy_motion_wall_scale relative to its
+     * default (1.06 keeps the AOSP depth, 1.00 no zoom, 1.40 the strongest zoom). Clamped by
+     * the caller.
+     */
+    public static float wallpaperDepthFactor(@NonNull Context context) {
+        try {
+            int v = LoxyMotion.appVariant(context, true);
+            LoxyMotionTuning tuning = LoxyMotionTuning.read(context, v, true);
+            return (tuning.wallScale - 1f) / (LoxyMotionTuning.WALL_SCALE_DEFAULT - 1f);
+        } catch (RuntimeException e) {
+            return 1f;
+        }
     }
 
     // ---------------------------------------------------------------------------- closing
 
     /**
-     * Tunes the RectFSpringAnim springs for the selected close variant.
+     * Tunes the RectFSpringAnim springs for the selected close variant: the x / y springs take
+     * the tuned move spring, the rect scale spring the tuned scale spring. The AOSP stiffnesses
+     * are scaled by the tuned stiffness over its default (the defaults keep the AOSP speed of a
+     * return home), the damping ratios are the tuned ones (0.85 at the defaults).
      *
-     * @param cfg {stiffnessX, dampingX, stiffnessY, dampingY, rectStiffness}, AOSP values on
-     *            entry, modified in place. Untouched when the settings cannot be read.
+     * @param cfg {stiffnessX, dampingX, stiffnessY, dampingY, rectStiffness, rectDamping}, AOSP
+     *            values on entry (rectDamping may be NaN = AOSP), modified in place. Untouched
+     *            when the settings cannot be read.
      */
     public static void tuneCloseSprings(@Nullable Context context, @NonNull float[] cfg) {
-        if (context == null || cfg.length < 5 || cfg[2] <= 0f) {
-            return;
-        }
-        float[] s = LoxyMotion.appSpring(context, false);
-        if (s == null) {
+        if (context == null || cfg.length < 6 || cfg[2] <= 0f) {
             return;
         }
         int v = LoxyMotion.appVariant(context, false);
-        float ratioX = cfg[0] / cfg[2];
-        float ratioRect = cfg[4] / cfg[2];
-        float k = s[0];
-        float z = s[1];
-        float kx = k * ratioX;
-        float ky = k;
-        float kr = k * ratioRect;
+        LoxyMotionTuning t = LoxyMotionTuning.read(context, v, false);
+        float moveFactor = t.move[0] / LoxyMotionTuning.MOVE_STIFFNESS_DEFAULT;
+        float scaleFactor = t.scale[0] / LoxyMotionTuning.SCALE_STIFFNESS_DEFAULT;
+        float kx = cfg[0] * moveFactor;
+        float ky = cfg[2] * moveFactor;
+        float kr = cfg[4] * scaleFactor;
+        float z = t.move[1];
         float zx = z;
         float zy = z;
+        float zr = t.scale[1];
         switch (v) {
             case V_PARABOLIC:
                 // Slow x, fast y: the window falls into the icon on a curve.
@@ -394,6 +492,7 @@ public final class LoxyAppTransition {
             case V_CLEAN:
                 zx = 1f;
                 zy = 1f;
+                zr = 1f;
                 break;
             case V_DEPTH:
                 zx = Math.max(z, 0.8f);
@@ -407,6 +506,7 @@ public final class LoxyAppTransition {
         cfg[2] = ky;
         cfg[3] = zy;
         cfg[4] = kr;
+        cfg[5] = zr;
     }
 
     /** Close variant 7: path quantisation step in px, 0 when not used. */

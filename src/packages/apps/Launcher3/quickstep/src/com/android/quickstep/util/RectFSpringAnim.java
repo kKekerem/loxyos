@@ -131,6 +131,8 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
     protected final float mRectStiffness;
     // Loxy: digital (stepped) close path, see SpringConfig#loxyStepPx.
     private final float mLoxyStepPx;
+    // Loxy: tuned damping of the rect scale spring, NaN = AOSP.
+    private final float mLoxyScaleDamping;
     private final RectF mLoxyHeldRect = new RectF();
 
     public RectFSpringAnim(SpringConfig config) {
@@ -147,6 +149,7 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         mDampingY = config.dampingY;
         mRectStiffness = config.rectStiffness;
         mLoxyStepPx = config.loxyStepPx;
+        mLoxyScaleDamping = config.loxyScaleDamping;
 
         mCurrentY = getTrackedYFromRect(mStartRect);
     }
@@ -261,7 +264,11 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
                         .setStartVelocity(yVelocityPxPerS)
                         .addEndListener(onYEndListener);
 
-        float dampingZ = rp.getFloat(R.dimen.swipe_up_rect_scale_damping_ratio_v2);
+        // Loxy: the tuned scale damping; the max value of 1 keeps the window from growing past
+        // the icon, so a bouncy scale spring still lands exactly on it.
+        float dampingZ = Float.isNaN(mLoxyScaleDamping)
+                ? rp.getFloat(R.dimen.swipe_up_rect_scale_damping_ratio_v2)
+                : mLoxyScaleDamping;
         mRectScaleAnim =
                 new SpringAnimation(this, RECT_SCALE_PROGRESS)
                         .setSpring(
@@ -438,6 +445,8 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         protected int maxVelocityPxPerS;
         /** Loxy close variant 7: path quantisation step in px, 0 = continuous (AOSP). */
         protected float loxyStepPx;
+        /** Loxy tuned damping ratio of the rect scale spring, NaN = AOSP resource value. */
+        protected float loxyScaleDamping = Float.NaN;
 
         private SpringConfig(Context context, RectF start, RectF target) {
             startRect = start;
@@ -466,17 +475,19 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
             dampingY = rp.getFloat(R.dimen.swipe_up_rect_y_damping_ratio);
             rectStiffness = rp.getFloat(R.dimen.swipe_up_rect_scale_stiffness_v2);
 
-            // Loxy: Motion Studio close variant (loxy_motion_close + speed/bounce). The AOSP
-            // ratios between the x, y and scale springs are kept and shaped per variant
-            // (parabolic: slow x / fast y, overshoot: low damping, clean: critical...).
+            // Loxy: Motion Studio close variant (loxy_motion_close + the move / scale tuning).
+            // x / y take the tuned move spring, the rect scale the tuned scale spring, shaped
+            // per variant (parabolic: slow x / fast y, overshoot: low damping, clean: critical).
             try {
-                float[] loxy = {stiffnessX, dampingX, stiffnessY, dampingY, rectStiffness};
+                float[] loxy = {stiffnessX, dampingX, stiffnessY, dampingY, rectStiffness,
+                        Float.NaN};
                 com.android.launcher3.loxy.LoxyAppTransition.tuneCloseSprings(context, loxy);
                 stiffnessX = loxy[0];
                 dampingX = loxy[1];
                 stiffnessY = loxy[2];
                 dampingY = loxy[3];
                 rectStiffness = loxy[4];
+                loxyScaleDamping = loxy[5];
                 loxyStepPx = com.android.launcher3.loxy.LoxyAppTransition.closeStepPx(
                         context, startRect);
             } catch (RuntimeException e) {
