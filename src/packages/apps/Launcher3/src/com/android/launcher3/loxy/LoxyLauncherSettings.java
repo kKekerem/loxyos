@@ -177,9 +177,9 @@ public final class LoxyLauncherSettings {
     private volatile String mIconPack = LoxySystemIcons.PACK_ID;
     private volatile String mUnlockAnim = UNLOCK_ZOOM;
     private volatile String mFpAnim = FP_PRESSURE_RIPPLE;
-    // User decision 22 Oct (One UI home): no dock background by default; drawer button on.
+    // User decision 22 Oct (One UI home photo): no dock background, no drawer button by default.
     private volatile String mDockStyle = DOCK_NONE;
-    private volatile boolean mDrawerButton = true;
+    private volatile boolean mDrawerButton = false;
     private volatile String mDrawerLayout = DRAWER_VERTICAL;
     private volatile boolean mIconAnim = true;
     private volatile String mRecentsStyle = RECENTS_STACK;
@@ -278,7 +278,7 @@ public final class LoxyLauncherSettings {
                             DOCK_NONE, DOCK_FLOAT, DOCK_EDGE, DOCK_NONE);
                     break;
                 case LoxyKeys.DRAWER_BUTTON:
-                    mDrawerButton = LoxyKeys.getBool(mResolver, key, true);
+                    mDrawerButton = LoxyKeys.getBool(mResolver, key, false);
                     break;
                 case LoxyKeys.DRAWER_LAYOUT:
                     mDrawerLayout = oneOf(LoxyKeys.getString(mResolver, key, DRAWER_VERTICAL),
