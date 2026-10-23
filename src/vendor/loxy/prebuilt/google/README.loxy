@@ -1,0 +1,13 @@
+Google apps used as the Loxy OS system apps (user decision 23 Oct 2026: Pixel UI apps).
+Source: Google Play emulator system image system-images;android-37.0;google_apis_playstore;x86_64
+  https://dl.google.com/android/repository/sys-img/google_apis_playstore/x86_64-37.0_r08.zip
+  SHA-1 7ba53fe131fad2cfc3de2b88e32fde5c529fc9c7 (matches Google's repository index sys-img2-5.xml)
+Taken from /product of that image; every APK verifies with apksigner (Google Inc. certificates).
+  GoogleDialer.apk     product/priv-app/GoogleDialer            com.google.android.dialer
+  GoogleContacts.apk   product/app/GoogleContacts               com.google.android.contacts
+  GoogleMessages.apk   product/priv-app/PrebuiltBugle           com.google.android.apps.messaging
+  GoogleCalendar.apk   product/app/CalendarGooglePrebuilt       com.google.android.calendar
+  GooglePhotos.apk     product/app/Photos                       com.google.android.apps.photos
+  GoogleClock.apk      product/priv-app/PrebuiltDeskClockGoogle com.google.android.deskclock
+Native code: x86_64 only for Dialer, Messages and Photos (an arm64 device needs other builds).
+The com.google.android.dialer.support library comes from vendor/gapps (MindTheGapps).
