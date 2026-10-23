@@ -48,6 +48,9 @@ public final class LoxyIconPack {
     /** Package of the bundled Lawnicons icon pack. */
     public static final String LAWNICONS = "app.lawnchair.lawnicons";
 
+    /** Package of the bundled Delta Icons pack, the default colored pack (user decision 23 Oct). */
+    public static final String DELTA = "website.leifs.delta.foss";
+
     /** An installed / updated pack is noticed within this time. */
     private static final long RECHECK_MS = 3000L;
 

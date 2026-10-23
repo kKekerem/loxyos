@@ -177,7 +177,8 @@ public final class LoxyLauncherSettings {
     private volatile String mFolderStyle = FOLDER_NORMAL;
     private volatile boolean mHomeSearch = false;
     private volatile String mIconRecolor = RECOLOR_OFF;
-    private volatile String mIconPack = LoxySystemIcons.PACK_ID;
+    // User decision 23 Oct: the Delta Icons pack on One UI squircles by default.
+    private volatile String mIconPack = LoxyIconPack.DELTA;
     private volatile String mUnlockAnim = UNLOCK_ZOOM;
     private volatile String mFpAnim = FP_PRESSURE_RIPPLE;
     // User decision 22 Oct (One UI home photo): no dock background, no drawer button by default.
@@ -269,7 +270,7 @@ public final class LoxyLauncherSettings {
                             RECOLOR_GLASS);
                     break;
                 case LoxyKeys.ICON_PACK:
-                    mIconPack = LoxyKeys.getString(mResolver, key, LoxySystemIcons.PACK_ID).trim();
+                    mIconPack = LoxyKeys.getString(mResolver, key, LoxyIconPack.DELTA).trim();
                     break;
                 case LoxyKeys.UNLOCK_ANIM:
                     mUnlockAnim = oneOf(LoxyKeys.getString(mResolver, key, UNLOCK_ZOOM),

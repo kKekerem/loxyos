@@ -133,6 +133,9 @@
     </array>
 
     <string-array name="filtered_components" translatable="false">
+        <!-- Loxy: icon packs are not apps (they are picked in Loxy UI > Screens > Icons) -->
+        <item>app.lawnchair.lawnicons</item>
+        <item>website.leifs.delta.foss</item>
         <!-- Developer & Debug Applications -->
         <item>com.android.development</item>
         <item>com.android.customlocale2</item>
