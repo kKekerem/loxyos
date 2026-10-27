@@ -180,6 +180,7 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
             case LoxyGlassShader.MODE_TINTED:
             case LoxyGlassShader.MODE_DUO:
             case LoxyGlassShader.MODE_TRIO:
+            case LoxyGlassShader.MODE_PIXEL:
                 return mResolved.glyph;
             case LoxyGlassShader.MODE_DARK:
                 return layers.fgAverage;
@@ -204,6 +205,7 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
             case LoxyGlassShader.MODE_TINTED:
             case LoxyGlassShader.MODE_DUO:
             case LoxyGlassShader.MODE_TRIO:
+            case LoxyGlassShader.MODE_PIXEL:
                 bg = r.bg | 0xFF000000;
                 fg = r.glyph | 0xFF000000;
                 break;

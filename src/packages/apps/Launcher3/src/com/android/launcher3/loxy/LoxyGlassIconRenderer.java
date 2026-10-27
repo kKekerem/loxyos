@@ -392,7 +392,8 @@ public final class LoxyGlassIconRenderer {
             } else if (l.bg != null) {
                 canvas.drawBitmap(l.bg, null, sRect, paint);
             }
-            if (!LoxyGlassShader.SHADOW_NONE.equals(p.shadow) && p.shadowAmt > 0f) {
+            if (!p.flat() && !LoxyGlassShader.SHADOW_NONE.equals(p.shadow)
+                    && p.shadowAmt > 0f) {
                 float[] light = p.lightVector(0f);
                 float[] off = LoxyGlassShader.shadowOffset(p, size, light);
                 int sc = LoxyGlassShader.SHADOW_CHROMATIC.equals(p.shadow) ? l.fgAverage

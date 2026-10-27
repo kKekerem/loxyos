@@ -135,9 +135,9 @@ public final class LoxyIconStyle {
     public static final class Resolved {
         @NonNull public final LoxyIconStyle style;
         public final boolean night;
-        /** Plate / background colour (dark, tinted, duo, trio). */
+        /** Plate / background colour (dark, tinted, duo, trio, pixel). */
         public final int bg;
-        /** Glyph colour (tinted, duo, trio). */
+        /** Glyph colour (tinted, duo, trio, pixel). */
         public final int glyph;
         /** Detail / edge colour (trio). */
         public final int detail;
@@ -193,6 +193,12 @@ public final class LoxyIconStyle {
                 glyph = color(context, colorGlyph,
                         sys(context, night ? "accent1_200" : "accent1_600",
                                 LoxyDesign.ACCENT_DEFAULT));
+                detail = 0;
+                break;
+            case LoxyGlassShader.MODE_PIXEL:
+                // The accent's secondary tone 40 (a calm, slightly grey accent) and white.
+                bg = color(context, colorBg, sys(context, "accent2_600", 0xFF565E71));
+                glyph = color(context, colorGlyph, 0xFFFFFFFF);
                 detail = 0;
                 break;
             case LoxyGlassShader.MODE_DUO:
