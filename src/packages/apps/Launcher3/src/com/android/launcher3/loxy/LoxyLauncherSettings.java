@@ -95,6 +95,7 @@ public final class LoxyLauncherSettings {
             LoxyKeys.GLASS_BLUR_RADIUS,
             LoxyKeys.GLASS_TINT_ALPHA,
             LoxyKeys.TRANSLUCENT_ALPHA,
+            LoxyKeys.GLASS_LIQUID,
             LoxyKeys.QUALITY_TIER,
     };
 
