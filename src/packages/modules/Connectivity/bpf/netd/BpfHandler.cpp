@@ -108,6 +108,11 @@ static void getsockoptTest() {
     if (errno != expected) abort();
 }
 
+// Loxy legacy kernel attach: on 4.14 a missing program is logged instead of stopping netd.
+#define RETURN_IF_NOT_OK_UNLESS_LEGACY(x) do { auto _r = (x); if (!_r.ok()) { \
+    if (isAtLeastKernelVersion(4, 19)) return _r.error(); \
+    ALOGW("Legacy kernel: %s", _r.error().message().c_str()); } } while (0)
+
 static Result<void> initPrograms(const char* cg2_path) {
     if (!cg2_path) return Error() << "cg2_path is NULL";
 
@@ -144,12 +149,12 @@ static Result<void> initPrograms(const char* cg2_path) {
     unique_fd cg_fd(open(cg2_path, O_DIRECTORY | O_RDONLY | O_CLOEXEC));
     if (!cg_fd.ok()) return Error(errno) << "Opening cgroup dir failed";
 
-    RETURN_IF_NOT_OK(checkProgramAccessible(XT_BPF_ALLOWLIST_PROG_PATH));
-    RETURN_IF_NOT_OK(checkProgramAccessible(XT_BPF_DENYLIST_PROG_PATH));
-    RETURN_IF_NOT_OK(checkProgramAccessible(XT_BPF_EGRESS_PROG_PATH));
-    RETURN_IF_NOT_OK(checkProgramAccessible(XT_BPF_INGRESS_PROG_PATH));
-    RETURN_IF_NOT_OK(attachProgramToCgroup(BPF_EGRESS_PROG_PATH, cg_fd, BPF_CGROUP_INET_EGRESS));
-    RETURN_IF_NOT_OK(attachProgramToCgroup(BPF_INGRESS_PROG_PATH, cg_fd, BPF_CGROUP_INET_INGRESS));
+    RETURN_IF_NOT_OK_UNLESS_LEGACY(checkProgramAccessible(XT_BPF_ALLOWLIST_PROG_PATH));
+    RETURN_IF_NOT_OK_UNLESS_LEGACY(checkProgramAccessible(XT_BPF_DENYLIST_PROG_PATH));
+    RETURN_IF_NOT_OK_UNLESS_LEGACY(checkProgramAccessible(XT_BPF_EGRESS_PROG_PATH));
+    RETURN_IF_NOT_OK_UNLESS_LEGACY(checkProgramAccessible(XT_BPF_INGRESS_PROG_PATH));
+    RETURN_IF_NOT_OK_UNLESS_LEGACY(attachProgramToCgroup(BPF_EGRESS_PROG_PATH, cg_fd, BPF_CGROUP_INET_EGRESS));
+    RETURN_IF_NOT_OK_UNLESS_LEGACY(attachProgramToCgroup(BPF_INGRESS_PROG_PATH, cg_fd, BPF_CGROUP_INET_INGRESS));
 
     // For the devices that support cgroup socket filter, the socket filter
     // should be loaded successfully by bpfloader. So we attach the filter to
@@ -157,7 +162,7 @@ static Result<void> initPrograms(const char* cg2_path) {
     // TODO: delete the if statement once all devices should support cgroup
     // socket filter (ie. the minimum kernel version required is 4.14).
     if (isAtLeastKernelVersion(4, 14)) {
-        RETURN_IF_NOT_OK(attachProgramToCgroup(CGROUP_INET_CREATE_PROG_PATH,
+        RETURN_IF_NOT_OK_UNLESS_LEGACY(attachProgramToCgroup(CGROUP_INET_CREATE_PROG_PATH,
                                     cg_fd, BPF_CGROUP_INET_SOCK_CREATE));
     }
 
