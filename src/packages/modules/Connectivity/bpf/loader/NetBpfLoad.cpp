@@ -1861,7 +1861,9 @@ static int doLoad(char** argv, char * const envp[]) {
         if (writeToMapEntry(bpfKernelStatsMapFd, &key, &value, BPF_ANY)) {
             ALOGE("Critical kernel bug - failure to write into index 1 of 2 element bpf map array."
                   "[%d, %s]", errno, strerror(errno));
-            if (isAtLeastT) return 40;
+            // Loxy legacy kernel: the MIUI 4.14 kernel rejects this write (EINVAL);
+            // only treat it as fatal where the kernel is new enough to have the fix.
+            if (isAtLeastT && isAtLeastKernelVersion(5, 4)) return 40;
         }
     }
 
