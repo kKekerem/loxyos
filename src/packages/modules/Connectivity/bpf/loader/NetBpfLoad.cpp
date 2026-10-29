@@ -911,7 +911,7 @@ static int createMaps(const ElfObject& elfObj, const span<const struct bpf_map_d
         // We assume failure is due to pinned map mismatch, hence the 'NOT UNIQUE' return code.
         if (!mapMatchesExpectations(fd, md[i], type)) return -ENOTUNIQ;
 
-        fillLegacyArrayMap(fd, md[i]);
+        fillLegacyArrayMap(fd.get(), md[i]);
         ret = pinMap(fd, md[i]);
         if (ret) return ret;
 
