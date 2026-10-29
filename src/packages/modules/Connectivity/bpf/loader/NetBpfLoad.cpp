@@ -742,7 +742,36 @@ static bool isMapTypeSupported(enum bpf_map_type type) {
     return true;
 }
 
+// Loxy legacy kernel: ARRAY map writes beyond index 0 fail with EINVAL on the begonia
+// MIUI 4.14 kernel (from userspace and bpf programs alike); HASH maps work. Probe once and,
+// if broken, create ARRAY maps as HASH maps with every index filled with zeros, which keeps
+// the array semantics (all keys exist and start at 0) for bpf programs and userspace.
+static bool arrayUpdateBroken() {
+    static const bool broken = [] {
+        if (isAtLeastKernelVersion(4, 19)) return false;
+        unique_fd map(createMap(BPF_MAP_TYPE_ARRAY, sizeof(uint32_t), sizeof(uint32_t), 2, 0));
+        if (!map.ok()) return false;
+        uint32_t key = 1, value = 0;
+        const bool b = writeToMapEntry(map, &key, &value, BPF_ANY) && errno == EINVAL;
+        if (b) ALOGW("Legacy kernel: ARRAY map writes past index 0 fail, using HASH maps");
+        return b;
+    }();
+    return broken;
+}
+
+static void fillLegacyArrayMap(int fd, const struct bpf_map_def& md) {
+    if (md.type != BPF_MAP_TYPE_ARRAY || !arrayUpdateBroken()) return;
+    std::vector<char> zero(md.value_size, 0);
+    for (uint32_t key = 0; key < md.max_entries; key++) {
+        if (writeToMapEntry(fd, &key, zero.data(), BPF_NOEXIST) && errno != EEXIST) {
+            ALOGE("Legacy kernel: filling %s[%u] failed, errno %d", md.name(), key, errno);
+            return;
+        }
+    }
+}
+
 static enum bpf_map_type sanitizeMapType(enum bpf_map_type type) {
+    if (type == BPF_MAP_TYPE_ARRAY && arrayUpdateBroken()) return BPF_MAP_TYPE_HASH;
     if (type == BPF_MAP_TYPE_DEVMAP && !isAtLeastKernelVersion(4, 14)) {
         // On Linux Kernels older than 4.14 this map type doesn't exist, but it can kind
         // of be approximated: ARRAY has the same userspace api, though it is not usable
@@ -882,6 +911,7 @@ static int createMaps(const ElfObject& elfObj, const span<const struct bpf_map_d
         // We assume failure is due to pinned map mismatch, hence the 'NOT UNIQUE' return code.
         if (!mapMatchesExpectations(fd, md[i], type)) return -ENOTUNIQ;
 
+        fillLegacyArrayMap(fd, md[i]);
         ret = pinMap(fd, md[i]);
         if (ret) return ret;
 
@@ -1213,6 +1243,7 @@ static int pinMaps(const struct bpf_object* obj, const span<const struct bpf_map
             return -1;
         }
 
+        fillLegacyArrayMap(bpf_map__fd(m), md[i]);
         int ret = pinMap(bpf_map__fd(m), md[i]);
         if (ret) return ret;
     }

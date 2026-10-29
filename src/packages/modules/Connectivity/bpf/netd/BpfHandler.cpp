@@ -344,7 +344,14 @@ Result<void> BpfHandler::init(const char* cg2_path) {
         unique_fd map(bpf::createMap(BPF_MAP_TYPE_ARRAY, sizeof(key), sizeof(value), 2, 0));
         if (!map.ok()) return Error(errno) << "map create failed";
         int rv = bpf::writeToMapEntry(map, &key, &value, BPF_ANY);
-        if (rv) return Error(errno) << "map write failed (rv=" << rv << ")";
+        if (rv) {
+            // Loxy legacy kernel: ARRAY map writes past index 0 fail on the begonia MIUI 4.14
+            // kernel; NetBpfLoad creates the netd ARRAY maps as HASH maps there, so only
+            // this probe map is affected.
+            if (isAtLeastKernelVersion(4, 19))
+                return Error(errno) << "map write failed (rv=" << rv << ")";
+            ALOGW("Legacy kernel: ARRAY map write probe failed (errno %d), continuing", errno);
+        }
     }
 
     if (isAtLeast26Q2) {
