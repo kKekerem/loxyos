@@ -2354,6 +2354,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         mDragInfo.screenId : getCellLayoutId(dropTargetLayout);
                 int spanX = mDragInfo != null ? mDragInfo.spanX : 1;
                 int spanY = mDragInfo != null ? mDragInfo.spanY : 1;
+                // Loxy: a wide (2x1) app icon is a normal icon in the dock.
+                if (hasMovedIntoHotseat
+                        && com.android.launcher3.loxy.LoxyWideIcons.narrowForDock(cell, d.dragInfo)) {
+                    spanX = 1;
+                    spanY = 1;
+                    if (mDragInfo != null) {
+                        mDragInfo.spanX = 1;
+                        mDragInfo.spanY = 1;
+                    }
+                }
                 // First we find the cell nearest to point at which the item is
                 // dropped, without any consideration to whether there is an item there.
 
@@ -2461,6 +2471,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     }
                     mLauncher.getModelWriter().modifyItemInDatabase(info, container, screenId,
                             lp.getCellX(), lp.getCellY(), item.spanX, item.spanY);
+                    // Loxy: wide look on the home screen pages, normal in the dock.
+                    com.android.launcher3.loxy.LoxyWideIcons.refresh(cell);
                 } else {
                     if (!returnToOriginalCellToPreventShuffling) {
                         onNoCellFound(dropTargetLayout, d.dragInfo, d.logInstanceId);

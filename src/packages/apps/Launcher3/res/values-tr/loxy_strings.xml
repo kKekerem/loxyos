@@ -16,4 +16,8 @@
     <string name="loxy_widget_mix_cancel">İptal</string>
     <string name="loxy_widget_stack_rotate">Otomatik döndür</string>
     <string name="loxy_home_locked">Ana ekran düzeni kilitli</string>
+    <!-- Long-press entry: the app icon becomes two cells wide (2x1) / back to one cell. -->
+    <string name="loxy_icon_wide">Geniş simge</string>
+    <string name="loxy_icon_normal">Normal simge</string>
+    <string name="loxy_icon_wide_no_room">Bu simgenin yanında boş yer yok</string>
 </resources>

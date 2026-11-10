@@ -536,6 +536,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         // TODO(b/444744861): Update private space apps to have its own container.
         boolean isPinnable = itemInfo instanceof ItemInfoWithIcon info
                 && (info.runtimeStatusFlags & FLAG_NOT_PINNABLE) == 0;
+        if (container == CONTAINER_DESKTOP) {
+            // Loxy: "Geniş simge" / "Normal simge" (2x1 app icons).
+            shortcuts.add(SystemShortcut.LOXY_WIDE);
+        }
         if (container == CONTAINER_HOTSEAT || container == CONTAINER_DESKTOP
                 || /* Folder */ container > 0) {
             shortcuts.add(REMOVE);

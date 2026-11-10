@@ -16,4 +16,8 @@
     <string name="loxy_widget_mix_cancel">Cancel</string>
     <string name="loxy_widget_stack_rotate">Auto rotate</string>
     <string name="loxy_home_locked">Home screen layout is locked</string>
+    <!-- Long-press entry: the app icon becomes two cells wide (2x1) / back to one cell. -->
+    <string name="loxy_icon_wide">Wide icon</string>
+    <string name="loxy_icon_normal">Normal icon</string>
+    <string name="loxy_icon_wide_no_room">No room beside this icon</string>
 </resources>

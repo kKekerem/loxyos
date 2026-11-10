@@ -265,6 +265,10 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         }
     }
 
+    // Loxy: wide (2x1) app icons on the home screen pages ("Geniş simge" / "Normal simge").
+    public static final Factory<ActivityContext> LOXY_WIDE = (activity, itemInfo, originalView) ->
+            com.android.launcher3.loxy.LoxyWideIcons.shortcut(activity, itemInfo, originalView);
+
     // Loxy: no "Remove" while the home layout is locked (loxy_home_lock).
     public static final Factory<ActivityContext> REMOVE = (activity, itemInfo, originalView) ->
             com.android.launcher3.loxy.LoxyHomeLock.isLocked(originalView.getContext())
