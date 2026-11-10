@@ -266,7 +266,7 @@ public final class LoxyGlassIconRenderer {
             // Child bounds were set by buildLayers (1.5x the view port).
             mono.draw(c);
             c.setBitmap(null);
-            return out;
+            return normalizeGlyph(out, size);
         }
         Drawable packGlyph = null;
         if (hint != null && hint.getKey() != null && hint.getKey().componentName != null) {
@@ -283,12 +283,58 @@ public final class LoxyGlassIconRenderer {
             packGlyph.setBounds(-inset, -inset, size + inset, size + inset);
             packGlyph.draw(c);
             c.setBitmap(null);
-            return out;
+            return normalizeGlyph(out, size);
         }
         Drawable generated = new MonochromeIconFactory(size).wrap(icon);
         generated.setBounds(0, 0, size, size);
         generated.draw(c);
         c.setBitmap(null);
+        return normalizeGlyph(out, size);
+    }
+
+    /** Share of the plate every glyph's larger side takes (one visual size for all apps). */
+    private static final float GLYPH_EXTENT = 0.5f;
+    /** Alpha below this does not count as glyph (anti-aliasing fringes, faint shadows). */
+    private static final int GLYPH_ALPHA_MIN = 24;
+
+    /**
+     * Scales and centres a glyph mask so its ink fills {@link #GLYPH_EXTENT} of the plate,
+     * whatever padding the app's monochrome layer or the icon pack used (Samsung-like
+     * consistency). Returns {@code a} itself when it has no ink.
+     */
+    @NonNull
+    private static Bitmap normalizeGlyph(Bitmap a, int size) {
+        int w = a.getWidth();
+        int h = a.getHeight();
+        java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(a.getRowBytes() * h);
+        a.copyPixelsToBuffer(buf);
+        byte[] px = buf.array();
+        int stride = a.getRowBytes();
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        for (int y = 0; y < h; y++) {
+            int row = y * stride;
+            for (int x = 0; x < w; x++) {
+                if ((px[row + x] & 0xFF) > GLYPH_ALPHA_MIN) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) return a;
+        float bw = maxX - minX + 1;
+        float bh = maxY - minY + 1;
+        float scale = size * GLYPH_EXTENT / Math.max(bw, bh);
+        Matrix m = new Matrix();
+        m.setTranslate(-(minX + bw / 2f), -(minY + bh / 2f));
+        m.postScale(scale, scale);
+        m.postTranslate(size / 2f, size / 2f);
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8);
+        Canvas c = new Canvas(out);
+        c.drawBitmap(a, m, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+        c.setBitmap(null);
+        a.recycle();
         return out;
     }
 
