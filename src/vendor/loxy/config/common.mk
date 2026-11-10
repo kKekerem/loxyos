@@ -9,11 +9,10 @@ PRODUCT_PACKAGES += \
     LoxyFrameworkThemeOverlay \
     LoxyServices \
     LoxySetup \
-    LoxyCamera \
-    LoxyCalculator \
     privapp-permissions-loxy.xml \
     default-permissions-loxy.xml \
     init.loxy.rc \
+    LoxyClocks \
     LoxyWallpapers \
     privapp-permissions-com.loxy.wallpapers.xml \
     LoxyWidgets \
@@ -61,6 +60,8 @@ PRODUCT_PACKAGES += \
     loxy_depth_pair06_matrix_dark \
     loxy_depth_pair06_matrix_light \
     loxy_deeplab_v3.tflite \
+    loxy_face_detector.tflite \
+    loxy_mobilefacenet.tflite \
     loxy_wall_extra_fluid_crystal_dark \
     loxy_wall_extra_prism_crystal_light \
     loxy_wall_extra_spatial_ribbon_dark \

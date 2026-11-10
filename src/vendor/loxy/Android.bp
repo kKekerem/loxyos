@@ -14,11 +14,10 @@ android_filesystem_defaults {
         "LoxyFrameworkThemeOverlay",
         "LoxyServices",
         "LoxySetup",
-        "LoxyCamera",
-        "LoxyCalculator",
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
         "init.loxy.rc",
+        "LoxyClocks",
         "LoxyWallpapers",
         "privapp-permissions-com.loxy.wallpapers.xml",
         "LoxyWidgets",
@@ -66,6 +65,8 @@ android_filesystem_defaults {
         "loxy_depth_pair06_matrix_dark",
         "loxy_depth_pair06_matrix_light",
         "loxy_deeplab_v3.tflite",
+        "loxy_face_detector.tflite",
+        "loxy_mobilefacenet.tflite",
         "loxy_wall_extra_fluid_crystal_dark",
         "loxy_wall_extra_prism_crystal_light",
         "loxy_wall_extra_spatial_ribbon_dark",
@@ -415,6 +416,24 @@ prebuilt_etc {
     product_specific: true,
 }
 
+// Loxy 2D face unlock (LoxyServices com.loxy.services.face): MediaPipe BlazeFace (Apache-2.0)
+// and MobileFaceNet (MIT, prebuilt/models/LICENSE.mobilefacenet).
+prebuilt_etc {
+    name: "loxy_face_detector.tflite",
+    src: "prebuilt/models/face_detector.tflite",
+    sub_dir: "loxy",
+    filename: "face_detector.tflite",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "loxy_mobilefacenet.tflite",
+    src: "prebuilt/models/mobilefacenet.tflite",
+    sub_dir: "loxy",
+    filename: "mobilefacenet.tflite",
+    product_specific: true,
+}
+
 prebuilt_font {
     name: "loxy_font_inter_variable_italic",
     src: "prebuilt/fonts/Inter-Variable-Italic.ttf",
@@ -490,11 +509,6 @@ prebuilt_etc {
 android_app_import {
     name: "GoogleDialer",
     apk: "prebuilt/google/GoogleDialer.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleDialer.apk",
-        },
-    },
     presigned: true,
     preprocessed: true,
     privileged: true,
@@ -509,11 +523,6 @@ android_app_import {
 android_app_import {
     name: "GoogleContacts",
     apk: "prebuilt/google/GoogleContacts.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleContacts.apk",
-        },
-    },
     presigned: true,
     preprocessed: true,
     privileged: false,
@@ -528,11 +537,6 @@ android_app_import {
 android_app_import {
     name: "GoogleMessages",
     apk: "prebuilt/google/GoogleMessages.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleMessages.apk",
-        },
-    },
     presigned: true,
     preprocessed: true,
     privileged: true,
@@ -547,11 +551,6 @@ android_app_import {
 android_app_import {
     name: "GoogleCalendar",
     apk: "prebuilt/google/GoogleCalendar.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleCalendar.apk",
-        },
-    },
     presigned: true,
     preprocessed: true,
     privileged: false,
@@ -566,11 +565,6 @@ android_app_import {
 android_app_import {
     name: "GooglePhotos",
     apk: "prebuilt/google/GooglePhotos.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GooglePhotos.apk",
-        },
-    },
     presigned: true,
     preprocessed: true,
     privileged: false,
@@ -585,28 +579,11 @@ android_app_import {
 android_app_import {
     name: "GoogleClock",
     apk: "prebuilt/google/GoogleClock.apk",
-    arch: {
-        arm64: {
-            apk: "prebuilt/google/arm64/GoogleClock.apk",
-        },
-    },
     presigned: true,
     preprocessed: true,
     privileged: true,
     product_specific: true,
     overrides: ["DeskClock"],
-    enforce_uses_libs: false,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
-    name: "GoogleYouTube",
-    apk: "prebuilt/google/arm64/YouTube.apk",
-    presigned: true,
-    preprocessed: true,
-    product_specific: true,
     enforce_uses_libs: false,
     dex_preopt: {
         enabled: false,
