@@ -82,7 +82,8 @@ public final class LoxyLauncherSettings {
     public static final String NAV_BUTTONS_DOTS = "dots";
     public static final String NAV_BUTTONS_LINES = "lines";
 
-    public static final int ICON_SIZE_DEFAULT = 100;
+    /** Icons a little larger than stock by default (user decision 10 Nov; the UI scale is 90 %). */
+    public static final int ICON_SIZE_DEFAULT = 112;
     public static final int ICON_SIZE_MIN = 70;
     public static final int ICON_SIZE_MAX = 130;
 
