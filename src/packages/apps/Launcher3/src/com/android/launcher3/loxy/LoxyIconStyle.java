@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyGlassShader;
+import com.loxy.common.LoxyIconColors;
 import com.loxy.common.LoxyKeys;
 
 import java.util.Locale;
@@ -203,15 +204,12 @@ public final class LoxyIconStyle {
                 break;
             case LoxyGlassShader.MODE_DUO:
             case LoxyGlassShader.MODE_TRIO:
-                bg = color(context, colorBg,
-                        sys(context, night ? "accent1_800" : "accent1_100",
-                                night ? 0xFF0E2A4F : 0xFFD6E3FF));
-                glyph = color(context, colorGlyph,
-                        sys(context, night ? "accent1_200" : "accent1_700",
-                                LoxyDesign.ACCENT_DEFAULT));
+                // Flat squircles in two / three colours: the user's colours or the wallpaper's
+                // (default: wallpaper plate, white glyph, second wallpaper colour as detail).
+                bg = iconColor(context, colorBg, LoxyIconColors.DEFAULT_BG, true);
+                glyph = iconColor(context, colorGlyph, LoxyIconColors.DEFAULT_GLYPH, false);
                 detail = LoxyGlassShader.MODE_TRIO.equals(mode)
-                        ? color(context, colorDetail,
-                                sys(context, night ? "accent3_300" : "accent3_500", 0xFF7D5260))
+                        ? iconColor(context, colorDetail, LoxyIconColors.DEFAULT_DETAIL, false)
                         : 0;
                 break;
             default:
@@ -235,6 +233,25 @@ public final class LoxyIconStyle {
             clearAmount = 0.32f + 0.48f * clarity;
         }
         return new Resolved(this, night, bg, glyph, detail, clearTint, clearAmount);
+    }
+
+    /**
+     * A duo / trio colour: {@code value} ("#RRGGBB", Monet role or wallpaper role), else
+     * {@code def}. {@code plate}: the wallpaper roles take the plate tone.
+     */
+    private static int iconColor(Context context, @Nullable String value, String def,
+            boolean plate) {
+        String v = TextUtils.isEmpty(value) ? def : value.trim();
+        if (LoxyIconColors.isWallpaperRole(v)) {
+            return LoxyIconColors.wallpaper(context, v, plate);
+        }
+        int c = color(context, v, 0);
+        if (c != 0) {
+            return c;
+        }
+        return LoxyIconColors.isWallpaperRole(def)
+                ? LoxyIconColors.wallpaper(context, def, plate)
+                : color(context, def, LoxyDesign.ACCENT_DEFAULT);
     }
 
     static boolean isNight(Context context) {

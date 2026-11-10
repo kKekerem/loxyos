@@ -16,10 +16,13 @@
 
 package com.android.launcher3.graphics
 
+import android.app.WallpaperManager
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.AnyThread
 import com.android.launcher3.LauncherPrefChangeListener
 import com.android.launcher3.LauncherPrefs
@@ -50,6 +53,7 @@ import com.android.launcher3.util.ListenableRef
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.SafeCloseable
+import com.loxy.common.LoxyIconColors
 import com.loxy.common.LoxyKeys
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
@@ -144,6 +148,23 @@ constructor(
             }
         context.registerComponentCallbacks(loxyConfigCallbacks)
         lifecycle.addCloseable { context.unregisterComponentCallbacks(loxyConfigCallbacks) }
+
+        // Loxy: duo / trio icons can take their colours from the wallpaper (LoxyIconColors).
+        val wallpaperManager = context.getSystemService(WallpaperManager::class.java)
+        val loxyWallpaperColors =
+            WallpaperManager.OnColorsChangedListener { _, which ->
+                if (which and WallpaperManager.FLAG_SYSTEM != 0) {
+                    LoxyIconColors.invalidate()
+                    verifyIconState()
+                }
+            }
+        wallpaperManager?.addOnColorsChangedListener(
+            loxyWallpaperColors,
+            Handler(Looper.getMainLooper()),
+        )
+        lifecycle.addCloseable {
+            wallpaperManager?.removeOnColorsChangedListener(loxyWallpaperColors)
+        }
     }
 
     private fun verifyIconState() {
