@@ -49,6 +49,20 @@ public final class LoxyKbSettings {
     private static volatile int sAccent = LoxyDesign.ACCENT_FALLBACK;
     private static volatile int sTier = 0;
     private static volatile int sKbMaterial = LoxyMaterial.OPAQUE;
+    /** Keyboard height factor (loxy_kb_height / 100). */
+    private static volatile float sHeight = 1f;
+    /** Background: "theme", "solid" (sBgColor) or "gradient" (sBgColor into the accent). */
+    private static volatile String sBg = BG_THEME;
+    /** Custom colours, 0 = the theme's. */
+    private static volatile int sBgColor;
+    private static volatile int sKeyColor;
+    private static volatile int sTextColor;
+    private static volatile String sKeyMapRaw = "";
+    private static volatile LoxyKeyOverrides.KeyMap sKeyMap = new LoxyKeyOverrides.KeyMap();
+
+    public static final String BG_THEME = "theme";
+    public static final String BG_SOLID = "solid";
+    public static final String BG_GRADIENT = "gradient";
     private static volatile int sKbFillAlpha = 255;
 
     /** Re-reads all keys. Cheap: Settings.Secure is cached client side. */
@@ -66,6 +80,18 @@ public final class LoxyKbSettings {
                     context.getResources().getDisplayMetrics().density);
             sKbMaterial = spec.material;
             sKbFillAlpha = spec.fillAlpha;
+            sHeight = Math.max(60, Math.min(140, LoxyKeys.getInt(cr, LoxyKeys.KB_HEIGHT, 100)))
+                    / 100f;
+            sBg = LoxyKeys.getString(cr, LoxyKeys.KB_BG, BG_THEME);
+            sBgColor = LoxyDesign.parseAccent(LoxyKeys.getString(cr, LoxyKeys.KB_BG_COLOR, ""));
+            sKeyColor = LoxyDesign.parseAccent(LoxyKeys.getString(cr, LoxyKeys.KB_KEY_COLOR, ""));
+            sTextColor = LoxyDesign.parseAccent(
+                    LoxyKeys.getString(cr, LoxyKeys.KB_TEXT_COLOR, ""));
+            final String raw = LoxyKeys.getString(cr, LoxyKeys.KB_KEYMAP, "");
+            if (!raw.equals(sKeyMapRaw)) {
+                sKeyMap = LoxyKeyOverrides.parse(raw);
+                sKeyMapRaw = raw;
+            }
         } catch (Throwable t) {
             Log.w(TAG, "Cannot read Loxy keyboard settings, using AOSP keyboard", t);
             sTheme = THEME_AOSP;
@@ -116,8 +142,40 @@ public final class LoxyKbSettings {
      */
     public static String styleSignature() {
         final int style = themeStyle();
-        if (style == LoxyKbTokens.STYLE_NONE) return THEME_AOSP;
-        return style + "|" + sAccent + "|" + sTier + "|" + sKbMaterial + "|" + sKbFillAlpha;
+        // Height, colours and the key map change the layout or the drawables too.
+        final String loxy = "|" + sHeight + "|" + sBg + "|" + sBgColor + "|" + sKeyColor + "|"
+                + sTextColor + "|" + sKeyMapRaw.hashCode();
+        if (style == LoxyKbTokens.STYLE_NONE) return THEME_AOSP + loxy;
+        return style + "|" + sAccent + "|" + sTier + "|" + sKbMaterial + "|" + sKbFillAlpha
+                + loxy;
+    }
+
+    /** Keyboard height factor, 1 = stock. */
+    public static float heightScale() {
+        return sHeight;
+    }
+
+    public static String background() {
+        return sBg;
+    }
+
+    /** Custom keyboard background colour, 0 = the theme's. */
+    public static int backgroundColor() {
+        return sBgColor;
+    }
+
+    /** Custom letter key colour, 0 = the theme's. */
+    public static int keyColor() {
+        return sKeyColor;
+    }
+
+    /** Custom key text colour, 0 = the theme's. */
+    public static int textColor() {
+        return sTextColor;
+    }
+
+    static LoxyKeyOverrides.KeyMap keyMap() {
+        return sKeyMap;
     }
 
     public static int anim() {

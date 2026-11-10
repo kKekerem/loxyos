@@ -148,6 +148,23 @@ public final class LoxyKbStyler {
             p.actionPressed = p.functionalPressed;
             p.stickyOnFill = p.functionalPressed;
         }
+        // The user's own colours (Settings > Klavye > Renkler) over the theme.
+        final int bg = LoxyKbSettings.backgroundColor();
+        final int key = LoxyKbSettings.keyColor();
+        final int text = LoxyKbSettings.textColor();
+        if (bg != 0 && !LoxyKbSettings.BG_THEME.equals(LoxyKbSettings.background())) {
+            p.keyboardBg = bg;
+        }
+        if (key != 0) {
+            p.keyFill = key;
+            p.keyPressed = LoxyDesign.tint(key, p.textPrimary, 0.12f);
+            p.functionalFill = LoxyDesign.tint(key, p.textPrimary, 0.08f);
+            p.functionalPressed = LoxyDesign.tint(key, p.textPrimary, 0.18f);
+        }
+        if (text != 0) {
+            p.textPrimary = text;
+            p.textSecondary = LoxyDesign.withAlpha(text, 0.6f);
+        }
         p.panelBg = (style == LoxyKbTokens.STYLE_GLASS)
                 ? (p.keyboardBg | 0xFF000000) : p.keyFill;
         p.stripBg = 0; // the keyboard background shows through the suggestion strip
@@ -234,6 +251,14 @@ public final class LoxyKbStyler {
     public static void applyKeyboardBackground(final View view) {
         final Palette p = paletteFor(styleOf(view.getContext()));
         if (p == null) return;
+        if (LoxyKbSettings.BG_GRADIENT.equals(LoxyKbSettings.background())) {
+            // From the background colour at the top into a deep tone of the accent at the bottom.
+            final int bottom = LoxyDesign.tint(p.keyboardBg, LoxyKbSettings.accentColor(), 0.35f);
+            view.setBackground(new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[] {p.keyboardBg, bottom}));
+            return;
+        }
         view.setBackground(new ColorDrawable(p.keyboardBg));
     }
 
