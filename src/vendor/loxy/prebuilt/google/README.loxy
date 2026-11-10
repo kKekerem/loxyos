@@ -11,3 +11,16 @@ Taken from /product of that image; every APK verifies with apksigner (Google Inc
   GoogleClock.apk      product/priv-app/PrebuiltDeskClockGoogle com.google.android.deskclock
 Native code: x86_64 only for Dialer, Messages and Photos (an arm64 device needs other builds).
 The com.google.android.dialer.support library comes from vendor/gapps (MindTheGapps).
+
+arm64 builds (begonia, 10 Nov 2026): prebuilt/google/arm64/, from /product of
+  system-images;android-37.0;google_apis_playstore;arm64-v8a
+  https://dl.google.com/android/repository/sys-img/google_apis_playstore/arm64-v8a-37.0_r08.zip
+  SHA-1 ac251e27178d78cffb0b7ee577d79643491a89a6 (matches Google's sys-img2-3.xml)
+  GoogleDialer.apk     priv-app/GoogleDialer            4b51947a2450104f5c162ecdadaf3abe01e78065
+  GoogleContacts.apk   app/GoogleContacts               9bc87d5cc48307cf12e7ef66f4548cface7747b3
+  GoogleMessages.apk   priv-app/PrebuiltBugle           c72cb67a15e2d9f3ea90628e3675d3a31ddcea4b
+  GoogleCalendar.apk   app/CalendarGooglePrebuilt       4874252401a14625c7e8c3e7773a4a409dc2e5a9
+  GooglePhotos.apk     app/Photos                       b378a4b08d1289338117d0fbd10666a16feca44b
+  GoogleClock.apk      priv-app/PrebuiltDeskClockGoogle c8e974979f3709dce6bddc3db10f696be06068e7
+  YouTube.apk          app/YouTube                      f36088d4323306b2a28747dedec452affd558e31
+The arm64 APKs are not in git (about 660 MB, .gitignore); they live in ~/aosp/vendor/loxy only.
