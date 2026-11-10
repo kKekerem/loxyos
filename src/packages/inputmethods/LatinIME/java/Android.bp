@@ -54,6 +54,9 @@ android_app {
     // Loxy OS: Animated Noto Emoji (CC BY 4.0) in assets/loxy_emoji.
     asset_dirs: ["assets"],
 
+    // Loxy OS: main_tr.dict, built from the Turkish word list (dictionaries/Android.bp).
+    resource_zips: [":LatinIME_loxy_dict_tr"],
+
     // Do not compress dictionary files to mmap dict data runtime
     aaptflags: ["-0 .dict"],
 
