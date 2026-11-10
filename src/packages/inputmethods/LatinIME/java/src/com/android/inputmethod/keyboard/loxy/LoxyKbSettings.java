@@ -9,6 +9,7 @@ import android.content.Context;
 import android.util.Log;
 
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyIconColors;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
 
@@ -83,10 +84,13 @@ public final class LoxyKbSettings {
             sHeight = Math.max(60, Math.min(140, LoxyKeys.getInt(cr, LoxyKeys.KB_HEIGHT, 100)))
                     / 100f;
             sBg = LoxyKeys.getString(cr, LoxyKeys.KB_BG, BG_THEME);
-            sBgColor = LoxyDesign.parseAccent(LoxyKeys.getString(cr, LoxyKeys.KB_BG_COLOR, ""));
-            sKeyColor = LoxyDesign.parseAccent(LoxyKeys.getString(cr, LoxyKeys.KB_KEY_COLOR, ""));
-            sTextColor = LoxyDesign.parseAccent(
-                    LoxyKeys.getString(cr, LoxyKeys.KB_TEXT_COLOR, ""));
+            // "#RRGGBB", Monet or wallpaper roles (Settings colour picker).
+            sBgColor = LoxyIconColors.resolve(context,
+                    LoxyKeys.getString(cr, LoxyKeys.KB_BG_COLOR, ""), true);
+            sKeyColor = LoxyIconColors.resolve(context,
+                    LoxyKeys.getString(cr, LoxyKeys.KB_KEY_COLOR, ""), true);
+            sTextColor = LoxyIconColors.resolve(context,
+                    LoxyKeys.getString(cr, LoxyKeys.KB_TEXT_COLOR, ""), false);
             final String raw = LoxyKeys.getString(cr, LoxyKeys.KB_KEYMAP, "");
             if (!raw.equals(sKeyMapRaw)) {
                 sKeyMap = LoxyKeyOverrides.parse(raw);

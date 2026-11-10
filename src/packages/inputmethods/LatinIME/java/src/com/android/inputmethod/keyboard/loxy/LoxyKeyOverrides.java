@@ -40,7 +40,8 @@ public final class LoxyKeyOverrides {
     static final class KeyMap {
         final Map<String, String> out = new HashMap<>();
         final Map<String, Float> width = new HashMap<>();
-        final Map<Integer, List<String>> order = new HashMap<>();
+        /** Letter order per "<layout>:<row>" (Settings key editor) or plain "<row>". */
+        final Map<String, List<String>> order = new HashMap<>();
 
         boolean isEmpty() {
             return out.isEmpty() && width.isEmpty() && order.isEmpty();
@@ -77,10 +78,10 @@ public final class LoxyKeyOverrides {
                     for (int i = 0; i < a.length(); i++) {
                         letters.add(a.optString(i, "").toLowerCase(Locale.ROOT));
                     }
-                    m.order.put(Integer.parseInt(row), letters);
+                    m.order.put(row, letters);
                 }
             }
-        } catch (JSONException | NumberFormatException e) {
+        } catch (JSONException e) {
             Log.w(TAG, "Bad loxy_kb_keymap, ignored", e);
             return new KeyMap();
         }
@@ -94,6 +95,7 @@ public final class LoxyKeyOverrides {
         if (map == null || map.isEmpty() || id == null || !id.isAlphabetKeyboard()) return;
         final Locale locale = id.getLocale();
         final boolean shifted = id.mElementId != KeyboardId.ELEMENT_ALPHABET;
+        final String layout = id.mSubtype.getKeyboardLayoutSetName();
         final TreeMap<Integer, List<Key>> rows = new TreeMap<>();
         for (final Key k : p.mSortedKeys) {
             rows.computeIfAbsent(k.getY(), y -> new ArrayList<>()).add(k);
@@ -108,7 +110,10 @@ public final class LoxyKeyOverrides {
                 result.addAll(row);
                 continue;
             }
-            result.addAll(applyRow(row, map, map.order.get(letterRow++), locale, shifted));
+            List<String> order = map.order.get(layout + ":" + letterRow);
+            if (order == null) order = map.order.get(String.valueOf(letterRow));
+            letterRow++;
+            result.addAll(applyRow(row, map, order, locale, shifted));
         }
         p.mSortedKeys.clear();
         p.mSortedKeys.addAll(result);
