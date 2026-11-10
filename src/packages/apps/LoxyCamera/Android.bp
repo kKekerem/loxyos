@@ -1,5 +1,7 @@
 android_app {
-    name: "LoxyCamera",
+    // Superseded on 10 Nov by vendor/loxy/packages/LoxyCamera (CameraX + Compose M3); kept,
+    // not in any product.
+    name: "LoxyCameraOld",
     srcs: ["src/**/*.kt", "src/**/*.java"],
     resource_dirs: ["res"],
     static_libs: [
