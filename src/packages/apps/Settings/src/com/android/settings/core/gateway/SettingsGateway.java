@@ -148,7 +148,6 @@ import com.android.settings.location.LocationServices;
 import com.android.settings.location.LocationSettings;
 import com.android.settings.loxy.LoxyDashboardFragment;
 import com.android.settings.loxy.LoxyLedMatrixFragment;
-import com.android.settings.loxy.LoxyKeyboardEditorFragment;
 import com.android.settings.loxy.LoxyIconPackFragment;
 import com.android.settings.loxy.LoxyHiddenAppsFragment;
 import com.android.settings.loxy.LoxyAppStylesFragment;
@@ -165,6 +164,7 @@ import com.android.settings.loxy.LoxyNotifFiltersFragment;
 import com.android.settings.loxy.LoxyActivityLogFragment;
 import com.android.settings.loxy.LoxySettingsLayoutFragment;
 import com.android.settings.loxy.LoxySavedThemesFragment;
+import com.android.settings.loxy.LoxySecurityFragment;
 import com.android.settings.location.WifiScanningFragment;
 import com.android.settings.network.MobileNetworkListFragment;
 import com.android.settings.network.NetworkDashboardFragment;
@@ -250,7 +250,6 @@ public class SettingsGateway {
     public static final String[] ENTRY_FRAGMENTS = {
             LoxyDashboardFragment.class.getName(),
             LoxyLedMatrixFragment.class.getName(),
-            LoxyKeyboardEditorFragment.class.getName(),
             LoxyIconPackFragment.class.getName(),
             LoxyHiddenAppsFragment.class.getName(),
             LoxyAppStylesFragment.class.getName(),
@@ -267,6 +266,7 @@ public class SettingsGateway {
             LoxyActivityLogFragment.class.getName(),
             LoxySettingsLayoutFragment.class.getName(),
             LoxySavedThemesFragment.class.getName(),
+            LoxySecurityFragment.class.getName(),
             AdvancedConnectedDeviceDashboardFragment.class.getName(),
             CreateShortcut.class.getName(),
             BluetoothPairingDetail.class.getName(),
