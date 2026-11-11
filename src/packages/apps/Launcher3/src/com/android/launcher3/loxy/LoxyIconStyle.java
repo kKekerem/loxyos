@@ -170,7 +170,8 @@ public final class LoxyIconStyle {
             if (style.isDrawTime()) {
                 return "live:" + p.mode + ":" + colors + ":" + (night ? 1 : 0);
             }
-            return "bake:" + p.hash() + ":" + colors + ":" + (night ? 1 : 0);
+            // v2 (11 Nov): the trio edge ring is gone; icons baked before must be redrawn.
+            return "bake2:" + p.hash() + ":" + colors + ":" + (night ? 1 : 0);
         }
     }
 
