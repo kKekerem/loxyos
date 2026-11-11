@@ -24,3 +24,9 @@ arm64 builds (begonia, 10 Nov 2026): prebuilt/google/arm64/, from /product of
   GoogleClock.apk      priv-app/PrebuiltDeskClockGoogle c8e974979f3709dce6bddc3db10f696be06068e7
   YouTube.apk          app/YouTube                      f36088d4323306b2a28747dedec452affd558e31
 The arm64 APKs are not in git (about 660 MB, .gitignore); they live in ~/aosp/vendor/loxy only.
+
+Chrome (11 Nov 2026, user: "Chrome ekle"), from /product of the same arm64-v8a-37.0_r08 image,
+decompressed from the stub + .apk.gz pair (not in git, like the other arm64 APKs):
+  Chrome.apk           app/Chrome/Chrome.apk.gz                     1b26edd65d902e8515444047b9c7239a762ffec5
+  TrichromeLibrary.apk app/TrichromeLibrary/TrichromeLibrary.apk.gz 3b66038f27dd866d003bed7e472de222d59f4028
+  com.android.chrome / com.google.android.trichromelibrary 145.0.7632.218, versionCode 763221832.
