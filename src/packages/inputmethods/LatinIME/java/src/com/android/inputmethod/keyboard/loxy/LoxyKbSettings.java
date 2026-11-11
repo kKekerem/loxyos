@@ -52,6 +52,9 @@ public final class LoxyKbSettings {
     private static volatile int sKbMaterial = LoxyMaterial.OPAQUE;
     /** Keyboard height factor (loxy_kb_height / 100). */
     private static volatile float sHeight = 1f;
+    public static final String BG_THEME = "theme";
+    public static final String BG_SOLID = "solid";
+    public static final String BG_GRADIENT = "gradient";
     /** Background: "theme", "solid" (sBgColor) or "gradient" (sBgColor into the accent). */
     private static volatile String sBg = BG_THEME;
     /** Custom colours, 0 = the theme's. */
@@ -61,9 +64,6 @@ public final class LoxyKbSettings {
     private static volatile String sKeyMapRaw = "";
     private static volatile LoxyKeyOverrides.KeyMap sKeyMap = new LoxyKeyOverrides.KeyMap();
 
-    public static final String BG_THEME = "theme";
-    public static final String BG_SOLID = "solid";
-    public static final String BG_GRADIENT = "gradient";
     private static volatile int sKbFillAlpha = 255;
 
     /** Re-reads all keys. Cheap: Settings.Secure is cached client side. */
