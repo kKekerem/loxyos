@@ -35,7 +35,7 @@ import com.loxy.common.LoxySquircle;
  */
 public final class LoxyIconResizeFrame extends AbstractFloatingView {
     private static final float DOT_RADIUS_DP = 7f;
-    private static final float TOUCH_SLOP_DP = 28f;
+    private static final float TOUCH_SLOP_DP = 36f;
     private static final float STROKE_DP = 2f;
     private static final float CORNER_DP = 22f;
 
@@ -191,14 +191,21 @@ public final class LoxyIconResizeFrame extends AbstractFloatingView {
 
     // ------------------------------------------------------------------ touch
     private int handleAt(float x, float y) {
-        float slop = TOUCH_SLOP_DP * mDensity;
-        float cx = mShown.centerX();
-        float cy = mShown.centerY();
-        if (Math.hypot(x - mShown.left, y - cy) < slop) return LEFT;
-        if (Math.hypot(x - mShown.right, y - cy) < slop) return RIGHT;
-        if (Math.hypot(x - cx, y - mShown.top) < slop) return TOP;
-        if (Math.hypot(x - cx, y - mShown.bottom) < slop) return BOTTOM;
-        return NONE;
+        // User, 11 Nov: only the thin line around the dots took the touch. Now the whole edge
+        // is a handle, a wide band on both sides of it; the nearest edge wins.
+        float band = TOUCH_SLOP_DP * mDensity;
+        boolean inY = y > mShown.top - band && y < mShown.bottom + band;
+        boolean inX = x > mShown.left - band && x < mShown.right + band;
+        float dl = inY ? Math.abs(x - mShown.left) : Float.MAX_VALUE;
+        float dr = inY ? Math.abs(x - mShown.right) : Float.MAX_VALUE;
+        float dt = inX ? Math.abs(y - mShown.top) : Float.MAX_VALUE;
+        float db = inX ? Math.abs(y - mShown.bottom) : Float.MAX_VALUE;
+        float min = Math.min(Math.min(dl, dr), Math.min(dt, db));
+        if (min >= band) return NONE;
+        if (min == dl) return LEFT;
+        if (min == dr) return RIGHT;
+        if (min == dt) return TOP;
+        return BOTTOM;
     }
 
     @Override

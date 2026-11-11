@@ -60,6 +60,8 @@ public final class LoxyWideIcons {
     private static final float ICON_GAP_DP = 10f;
     /** Large icon: share of the free cell area its side takes. */
     private static final float LARGE_ICON_SHARE = 0.72f;
+    /** Share of the tile height the icon of a wide (one row) tile takes. */
+    private static final float WIDE_ICON_SHARE = 0.86f;
     /** Size change pop: starts a little small and springs to full size with an overshoot. */
     private static final float POP_FROM = 0.88f;
 
@@ -124,15 +126,31 @@ public final class LoxyWideIcons {
             int inset = Math.round(PLATE_INSET_DP * d);
             Drawable plate = new LoxySquircleDrawable(PLATE_COLOR, PLATE_RADIUS_DP * d);
             b.setBackground(new InsetDrawable(plate, inset));
+            // User, 11 Nov: the logo grows with the tile too, not only the label.
+            int size = wideIconSize(b, info);
+            if (size > 0) b.loxySetIconSize(size);
         } else {
-            // Large: the same icon drawn bigger, centred above its name.
-            Drawable icon = b.getIcon();
+            // Large: the same icon drawn bigger, centred above its name. The size is kept by
+            // BubbleTextView itself, so later icon updates no longer shrink it back.
             int size = largeIconSize(b, info);
-            if (icon != null && size > 0) {
-                icon.setBounds(0, 0, size, size);
-                b.setCompoundDrawables(null, icon, null, null);
+            if (size > 0) {
+                b.loxySetIconSize(size);
                 b.setGravity(Gravity.CENTER);
             }
+        }
+    }
+
+    /** Icon of a one row wide tile: as tall as the tile allows, left of the name. */
+    private static int wideIconSize(BubbleTextView b, ItemInfo info) {
+        try {
+            WorkspaceProfile wp = ActivityContext.lookupContext(b.getContext())
+                    .getDeviceProfile().getWorkspaceProfile();
+            float d = b.getResources().getDisplayMetrics().density;
+            int h = wp.getCellHeightPx() - Math.round(2 * (PLATE_INSET_DP + 6f) * d);
+            int w = info.spanX * wp.getCellWidthPx() / 2;
+            return Math.max(b.getIconSize(), Math.round(Math.min(h, w) * WIDE_ICON_SHARE));
+        } catch (RuntimeException e) {
+            return 0;
         }
     }
 
@@ -246,12 +264,7 @@ public final class LoxyWideIcons {
             b.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx);
             b.setEllipsize(ellipsize);
             b.setBackground(background);
-            Drawable icon = b.getIcon();
-            if (icon != null && mode == MODE_LARGE) {
-                int s = b.getIconSize();
-                icon.setBounds(0, 0, s, s);
-                b.setCompoundDrawables(null, icon, null, null);
-            }
+            b.loxySetIconSize(0);
         }
     }
 }

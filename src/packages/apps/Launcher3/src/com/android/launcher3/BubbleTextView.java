@@ -190,7 +190,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private boolean mLayoutHorizontal;
     private final boolean mIsRtl;
-    private final int mIconSize;
+    private int mIconSize;
+    /** The profile's icon size; Loxy resized icons override {@link #mIconSize}. */
+    private int mDefaultIconSize;
 
     @ViewDebug.ExportedProperty(category = "launcher")
     private boolean mHideBadge = false;
@@ -380,6 +382,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
         mIconSize = a.getDimensionPixelSize(R.styleable.BubbleTextView_iconSizeOverride,
                 defaultIconSize);
+        mDefaultIconSize = mIconSize;
         a.recycle();
 
         mRunningAppIndicatorHeight =
@@ -692,12 +695,26 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     protected boolean shouldUseTheme() {
-        return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER
-                || mDisplay == DISPLAY_TASKBAR
-                // Loxy: forced icon recolour also applies to the app drawer.
-                || ((mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW)
-                        && com.android.launcher3.loxy.LoxyLauncherSettings
-                                .isIconRecolorActiveOrDefault());
+        // Loxy (user, 11 Nov: drawer icons plain while the home screen showed the two colour
+        // ones): one icon look everywhere, the app drawer and its prediction row included. With
+        // no theme selected the flag changes nothing.
+        return true;
+    }
+
+    /**
+     * Loxy resized icons (LoxyWideIcons): draws the icon at {@code px} from now on, through
+     * every later icon update; 0 returns to the profile's size.
+     */
+    public void loxySetIconSize(int px) {
+        int size = px > 0 ? px : mDefaultIconSize;
+        if (size == mIconSize) return;
+        mIconSize = size;
+        if (mIcon != null) {
+            mIcon.setBounds(0, 0, mIconSize, mIconSize);
+            applyCompoundDrawables(mIcon);
+        }
+        requestLayout();
+        invalidate();
     }
 
     /**
