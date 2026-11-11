@@ -6,6 +6,7 @@ package com.android.launcher3.loxy;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -98,27 +99,94 @@ public final class LoxyLiveIcons {
         float size = iconBounds.width();
         sRect.set(iconBounds);
         sPath.reset();
-        LoxySquircle.addRect(sPath, sRect, size * LoxyLauncherStyle.ICON_RADIUS_RATIO,
-                LoxySquircle.N_ICON);
+        String pkg = view.getTag() instanceof ItemInfo info ? info.getTargetPackage() : null;
+        Colors c = colors(ctx, pkg);
+        // The system icon shape, like every other icon (user, 11 Nov: the live icons did not
+        // follow the one / two / three colour modes).
+        Path mask = iconMask(Math.round(size));
+        if (mask != null) {
+            sPath.set(mask);
+            sPath.offset(sRect.left, sRect.top);
+        } else {
+            LoxySquircle.addRect(sPath, sRect, size * LoxyLauncherStyle.ICON_RADIUS_RATIO,
+                    LoxySquircle.N_ICON);
+        }
         sFace.setStyle(Paint.Style.FILL);
-        sFace.setColor(LoxyDesign.card(ctx));
+        sFace.setColor(c.face);
         canvas.drawPath(sPath, sFace);
 
         Calendar now = Calendar.getInstance();
         if (kind == KIND_CLOCK) {
-            drawClock(canvas, ctx, now, size);
+            drawClock(canvas, c, now, size);
             // Tick on the next whole second.
             long delay = 1000L - (System.currentTimeMillis() % 1000L);
             view.postInvalidateDelayed(Math.max(16L, delay));
         } else {
-            drawCalendar(canvas, ctx, now, size);
+            drawCalendar(canvas, c, now, size);
             // Re-check the date at the next minute.
             long delay = 60_000L - (System.currentTimeMillis() % 60_000L);
             view.postInvalidateDelayed(Math.max(1000L, delay));
         }
     }
 
-    private static void drawClock(Canvas canvas, Context ctx, Calendar now, float size) {
+    /** Colours of a live face: plate, ink (hands, day), ticks, detail (second hand, weekday). */
+    private static final class Colors {
+        final int face;
+        final int ink;
+        final int ticks;
+        final int detail;
+
+        Colors(int face, int ink, int ticks, int detail) {
+            this.face = face;
+            this.ink = ink;
+            this.ticks = ticks;
+            this.detail = detail;
+        }
+    }
+
+    /**
+     * The icon mode's colours (tinted / duo / trio / pixel, with the app's own colours from the
+     * İkon Stüdyosu); the Loxy card colours in the other modes.
+     */
+    private static Colors colors(Context ctx, @Nullable String pkg) {
+        LoxyIconStyle style = LoxyIconStyle.read(ctx.getContentResolver());
+        if (style.params.flat()) {
+            LoxyIconStyle.Resolved r = style.resolve(ctx);
+            if (pkg != null) {
+                int[] own = style.appColors(ctx).get(pkg);
+                if (own != null) r = r.withColors(own[0], own[1]);
+            }
+            int ink = r.glyph | 0xFF000000;
+            int detail = Color.alpha(r.detail) != 0 ? r.detail | 0xFF000000 : ink;
+            return new Colors(r.bg | 0xFF000000, ink, (ink & 0x00FFFFFF) | 0x99000000, detail);
+        }
+        return new Colors(LoxyDesign.card(ctx), LoxyDesign.textPrimary(ctx),
+                LoxyDesign.textTertiary(ctx), LoxyDesign.accent(ctx));
+    }
+
+    private static int sMaskSize;
+    @Nullable private static Path sMask;
+
+    /** The system icon mask (shape overlay) at {@code size}, cached. */
+    @Nullable
+    private static Path iconMask(int size) {
+        if (size <= 0) return null;
+        if (sMask == null || sMaskSize != size) {
+            try {
+                android.graphics.drawable.AdaptiveIconDrawable d =
+                        new android.graphics.drawable.AdaptiveIconDrawable(
+                                new android.graphics.drawable.ColorDrawable(Color.BLACK), null);
+                d.setBounds(0, 0, size, size);
+                sMask = new Path(d.getIconMask());
+                sMaskSize = size;
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+        return sMask;
+    }
+
+    private static void drawClock(Canvas canvas, Colors c, Calendar now, float size) {
         float cx = sRect.centerX();
         float cy = sRect.centerY();
         float r = size * 0.36f;
@@ -126,7 +194,7 @@ public final class LoxyLiveIcons {
         sLine.setStrokeCap(Paint.Cap.ROUND);
 
         // 12 ticks, LTD line weight.
-        sLine.setColor(LoxyDesign.textTertiary(ctx));
+        sLine.setColor(c.ticks);
         sLine.setStrokeWidth(Math.max(1f, size * 0.022f));
         for (int i = 0; i < 12; i++) {
             double a = Math.toRadians(i * 30);
@@ -142,13 +210,13 @@ public final class LoxyLiveIcons {
         float minuteAngle = (m + s / 60f) * 6f;
         float secondAngle = s * 6f;
 
-        sLine.setColor(LoxyDesign.textPrimary(ctx));
+        sLine.setColor(c.ink);
         sLine.setStrokeWidth(size * 0.05f);
         hand(canvas, cx, cy, hourAngle, r * 0.52f);
         sLine.setStrokeWidth(size * 0.035f);
         hand(canvas, cx, cy, minuteAngle, r * 0.78f);
 
-        int accent = LoxyDesign.accent(ctx);
+        int accent = c.detail;
         sLine.setColor(accent);
         sLine.setStrokeWidth(Math.max(1f, size * 0.018f));
         hand(canvas, cx, cy, secondAngle, r * 0.86f);
@@ -162,19 +230,19 @@ public final class LoxyLiveIcons {
                 cy - (float) Math.cos(a) * length, sLine);
     }
 
-    private static void drawCalendar(Canvas canvas, Context ctx, Calendar now, float size) {
+    private static void drawCalendar(Canvas canvas, Colors c, Calendar now, float size) {
         float cx = sRect.centerX();
         sText.setTextAlign(Paint.Align.CENTER);
 
         String weekday = new SimpleDateFormat("EEE", Locale.getDefault())
                 .format(now.getTime()).toUpperCase(Locale.getDefault());
-        sText.setColor(LoxyDesign.accent(ctx));
+        sText.setColor(c.detail);
         sText.setTypeface(Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY,
                 Typeface.NORMAL), LoxyDesign.WEIGHT_TITLE, false));
         sText.setTextSize(size * 0.16f);
         canvas.drawText(weekday, cx, sRect.top + size * 0.30f, sText);
 
-        sText.setColor(LoxyDesign.textPrimary(ctx));
+        sText.setColor(c.ink);
         sText.setTypeface(Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY,
                 Typeface.NORMAL), LoxyDesign.WEIGHT_LARGE_TITLE, false));
         sText.setTextSize(size * 0.44f);
