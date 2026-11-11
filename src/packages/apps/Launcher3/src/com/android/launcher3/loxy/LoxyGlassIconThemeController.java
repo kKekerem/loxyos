@@ -58,6 +58,8 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
     private final LoxyIconStyle.Resolved mResolved;
     private final LoxyGlassIconRenderer.ShapeSpec mShape;
     private final String mThemeId;
+    /** Per-app plate / glyph colours of the flat modes (Loxy İkon Stüdyosu). */
+    private final java.util.Map<String, int[]> mAppColors;
     /** Animated clocks keep their hands: themed with the mode colours, not baked. */
     @Nullable
     private final MonoIconThemeController mClockController;
@@ -68,6 +70,7 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
         mResolved = resolved;
         mShape = shape;
         mThemeId = themeId;
+        mAppColors = resolved.style.appColors(context);
         mClockController = clockController(resolved);
     }
 
@@ -80,7 +83,9 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
             @Nullable String iconMask) {
         LoxyIconStyle.Resolved resolved = style.resolve(context);
         int mask = iconMask == null ? 0 : iconMask.hashCode();
-        return "loxy-glass-v1|" + resolved.bakeKey() + "|shape:" + Integer.toHexString(mask);
+        int apps = style.appColors == null ? 0 : style.appColors.hashCode();
+        return "loxy-glass-v1|" + resolved.bakeKey() + "|shape:" + Integer.toHexString(mask)
+                + "|apps:" + Integer.toHexString(apps);
     }
 
     /** Creates the controller; {@code shape} is the launcher icon shape (null = G2 squircle). */
@@ -117,12 +122,13 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
                         : ThemedBitmap.NOT_SUPPORTED;
             }
             int size = factory.iconBitmapSize;
+            LoxyIconStyle.Resolved resolved = forApp(sourceHint);
             LoxyGlassIconRenderer.Layers layers = LoxyGlassIconRenderer.buildLayers(mContext,
-                    icon, size, mResolved, mShape, sourceHint, factory.fullResIconDpi);
-            if (mResolved.style.isDrawTime()) {
+                    icon, size, resolved, mShape, sourceHint, factory.fullResIconDpi);
+            if (resolved.style.isDrawTime()) {
                 return new Layered(layers.toHardware(), mShape);
             }
-            Bitmap baked = LoxyGlassIconRenderer.bake(layers, mResolved, mShape);
+            Bitmap baked = LoxyGlassIconRenderer.bake(layers, resolved, mShape);
             int iconColor = iconColor(layers);
             recycle(layers);
             return new Baked(baked, isGlyphMode(), iconColor);
@@ -169,6 +175,17 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
             return originalIcon;
         }
         return null;
+    }
+
+    /** The look of one app: its own colours from the İkon Stüdyosu, if it has any. */
+    @NonNull
+    private LoxyIconStyle.Resolved forApp(@Nullable SourceHint hint) {
+        if (mAppColors.isEmpty() || hint == null || hint.getKey() == null
+                || hint.getKey().componentName == null) {
+            return mResolved;
+        }
+        int[] c = mAppColors.get(hint.getKey().componentName.getPackageName());
+        return c == null ? mResolved : mResolved.withColors(c[0], c[1]);
     }
 
     private boolean isGlyphMode() {

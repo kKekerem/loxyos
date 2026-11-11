@@ -36,6 +36,7 @@ public final class LoxyIconStyle {
             LoxyKeys.ICON_COLOR_BG,
             LoxyKeys.ICON_COLOR_GLYPH,
             LoxyKeys.ICON_COLOR_DETAIL,
+            LoxyKeys.ICON_APP_COLORS,
             LoxyKeys.ICON_GLASS,
             LoxyKeys.ICON_SPECULAR,
             LoxyKeys.ICON_HL_TOP,
@@ -58,7 +59,7 @@ public final class LoxyIconStyle {
 
     /** Everything at the defaults of the specification. */
     public static final LoxyIconStyle DEFAULT =
-            new LoxyIconStyle(new LoxyGlassShader.Params(), null, null, null);
+            new LoxyIconStyle(new LoxyGlassShader.Params(), null, null, null, null);
 
     @NonNull
     public final LoxyGlassShader.Params params;
@@ -69,13 +70,18 @@ public final class LoxyIconStyle {
     public final String colorGlyph;
     @Nullable
     public final String colorDetail;
+    /** Raw per-app colours (JSON, Loxy İkon Stüdyosu), null = none. */
+    @Nullable
+    public final String appColors;
 
     private LoxyIconStyle(@NonNull LoxyGlassShader.Params params, @Nullable String colorBg,
-            @Nullable String colorGlyph, @Nullable String colorDetail) {
+            @Nullable String colorGlyph, @Nullable String colorDetail,
+            @Nullable String appColors) {
         this.params = params;
         this.colorBg = colorBg;
         this.colorGlyph = colorGlyph;
         this.colorDetail = colorDetail;
+        this.appColors = appColors;
     }
 
     @NonNull
@@ -83,7 +89,8 @@ public final class LoxyIconStyle {
         return new LoxyIconStyle(LoxyGlassShader.Params.read(cr),
                 role(cr, LoxyKeys.ICON_COLOR_BG),
                 role(cr, LoxyKeys.ICON_COLOR_GLYPH),
-                role(cr, LoxyKeys.ICON_COLOR_DETAIL));
+                role(cr, LoxyKeys.ICON_COLOR_DETAIL),
+                role(cr, LoxyKeys.ICON_APP_COLORS));
     }
 
     @Nullable
@@ -174,6 +181,13 @@ public final class LoxyIconStyle {
             // be redrawn.
             return "bake3:" + p.hash() + ":" + colors + ":" + (night ? 1 : 0);
         }
+
+        /** This look with an app's own plate / glyph colour (0 keeps the style's colour). */
+        @NonNull
+        Resolved withColors(int plate, int glyphColor) {
+            return new Resolved(style, night, plate != 0 ? plate : bg,
+                    glyphColor != 0 ? glyphColor : glyph, detail, clearTint, clearTintAmount);
+        }
     }
 
     @NonNull
@@ -235,6 +249,48 @@ public final class LoxyIconStyle {
             clearAmount = 0.32f + 0.48f * clarity;
         }
         return new Resolved(this, night, bg, glyph, detail, clearTint, clearAmount);
+    }
+
+    /**
+     * Per-app colours of the flat modes (Loxy İkon Stüdyosu): package to {plate, glyph}, 0 for
+     * the style's own colour. Empty outside the flat modes or without overrides.
+     */
+    @NonNull
+    public java.util.Map<String, int[]> appColors(@NonNull Context context) {
+        java.util.Map<String, int[]> out = new java.util.HashMap<>();
+        if (TextUtils.isEmpty(appColors) || !params.flat()) {
+            return out;
+        }
+        try {
+            org.json.JSONObject json = new org.json.JSONObject(appColors);
+            java.util.Iterator<String> it = json.keys();
+            while (it.hasNext()) {
+                String pkg = it.next();
+                org.json.JSONObject o = json.optJSONObject(pkg);
+                if (o == null) {
+                    continue;
+                }
+                int plate = colorOrZero(context, o.optString("bg", ""), true);
+                int glyphColor = colorOrZero(context, o.optString("glyph", ""), false);
+                if (plate != 0 || glyphColor != 0) {
+                    out.put(pkg, new int[] {plate, glyphColor});
+                }
+            }
+        } catch (org.json.JSONException e) {
+            // Malformed: no per-app colours.
+        }
+        return out;
+    }
+
+    private static int colorOrZero(Context context, @Nullable String value, boolean plate) {
+        if (TextUtils.isEmpty(value)) {
+            return 0;
+        }
+        String v = value.trim();
+        if (LoxyIconColors.isWallpaperRole(v)) {
+            return LoxyIconColors.wallpaper(context, v, plate);
+        }
+        return color(context, v, 0);
     }
 
     /**
