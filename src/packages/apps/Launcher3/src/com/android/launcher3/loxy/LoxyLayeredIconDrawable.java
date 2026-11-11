@@ -172,7 +172,7 @@ public final class LoxyLayeredIconDrawable {
             canvas.translate(bounds.left, bounds.top);
             canvas.scale(bounds.width() / (float) size, bounds.height() / (float) size);
             canvas.scale(area, area, size / 2f, size / 2f);
-            boolean shaderPath = LoxyGlassShader.isSupported() && !p.lowTier()
+            boolean shaderPath = !p.flat() && LoxyGlassShader.isSupported() && !p.lowTier()
                     && (!p.isClearMode() || backdrop != null);
             if (shaderPath) {
                 drawWithShader(canvas, r, p, size, bounds.width() * area, backdrop, shimmer,

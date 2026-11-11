@@ -413,6 +413,10 @@ public final class LoxyGlassIconRenderer {
     static void drawFallback(@NonNull Canvas canvas, @NonNull Layers l,
             @NonNull LoxyIconStyle.Resolved r, @NonNull LoxyGlassShader.Params p,
             @NonNull Path shapePath, int acrylic, float fgDx, float fgDy, int alpha) {
+        if (p.flat()) {
+            drawFlat(canvas, l, r, shapePath, alpha);
+            return;
+        }
         synchronized (sLayerPaint) {
             int size = l.size;
             Paint paint = sLayerPaint;
@@ -455,6 +459,42 @@ public final class LoxyGlassIconRenderer {
     }
 
     /**
+     * Flat two / three colour icons (user, 11 Nov: "the icons look like trash, you put effects
+     * on top"; Samsung One UI and Pixel themed icons are flat): the plate colour fills the shape
+     * and the glyph sits on it, crisp. No shadow, rim, frost, specular light, refraction or depth
+     * scale. Trio adds its detail colour as a hard, unblurred offset copy of the glyph: a flat
+     * second tone, not a shadow. The canvas must be in content space.
+     */
+    static void drawFlat(@NonNull Canvas canvas, @NonNull Layers l,
+            @NonNull LoxyIconStyle.Resolved r, @NonNull Path shapePath, int alpha) {
+        synchronized (sLayerPaint) {
+            int size = l.size;
+            Paint paint = sLayerPaint;
+            paint.setColorFilter(null);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(r.bg);
+            paint.setAlpha(Math.round(Color.alpha(r.bg) * alpha / 255f));
+            canvas.drawPath(shapePath, paint);
+            int save = canvas.save();
+            canvas.clipPath(shapePath);
+            sRect.set(0f, 0f, size, size);
+            if (LoxyGlassShader.MODE_TRIO.equals(r.style.params.mode)
+                    && Color.alpha(r.detail) != 0) {
+                float off = size * 0.03f;
+                paint.setColorFilter(new PorterDuffColorFilter(r.detail | 0xFF000000,
+                        PorterDuff.Mode.SRC_IN));
+                paint.setAlpha(alpha);
+                canvas.drawBitmap(l.fg, null, new RectF(off, off, size + off, size + off), paint);
+                paint.setColorFilter(null);
+            }
+            paint.setAlpha(alpha);
+            canvas.drawBitmap(l.fg, null, sRect, paint);
+            canvas.restoreToCount(save);
+            paint.setAlpha(255);
+        }
+    }
+
+    /**
      * Bakes a static mode into a bitmap of the icon bounds (content square at {@link #AREA}).
      * Uses the AGSL program on API 33+ unless the quality tier is 2 or more.
      */
@@ -466,7 +506,9 @@ public final class LoxyGlassIconRenderer {
         Picture picture = new Picture();
         Canvas c = picture.beginRecording(size, size);
         c.scale(AREA, AREA, size / 2f, size / 2f);
-        if (LoxyGlassShader.isSupported() && !p.lowTier()) {
+        if (p.flat()) {
+            drawFlat(c, l, r, shape.pathFor(size), 255);
+        } else if (LoxyGlassShader.isSupported() && !p.lowTier()) {
             bakeWithShader(c, l, r, p, shape);
         } else {
             drawFallback(c, l, r, p, shape.pathFor(size), Color.GRAY, 0f, 0f, 255);
