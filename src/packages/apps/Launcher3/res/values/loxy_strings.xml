@@ -20,4 +20,6 @@
     <string name="loxy_icon_wide">Wide icon</string>
     <string name="loxy_icon_normal">Normal icon</string>
     <string name="loxy_icon_wide_no_room">No room beside this icon</string>
+    <!-- Long-press entry: dot handles around the app icon, like a widget. -->
+    <string name="loxy_icon_resize">Resize</string>
 </resources>

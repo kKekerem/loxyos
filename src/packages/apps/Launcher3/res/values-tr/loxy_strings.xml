@@ -20,4 +20,6 @@
     <string name="loxy_icon_wide">Geniş simge</string>
     <string name="loxy_icon_normal">Normal simge</string>
     <string name="loxy_icon_wide_no_room">Bu simgenin yanında boş yer yok</string>
+    <!-- Long-press entry: dot handles around the app icon, like a widget. -->
+    <string name="loxy_icon_resize">Boyutlandır</string>
 </resources>

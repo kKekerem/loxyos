@@ -399,7 +399,7 @@ class WorkspaceItemProcessor(
             info.rank = c.rank
             // Loxy: wide (2x1) app icons keep their span on the home screen pages.
             info.spanX = com.android.launcher3.loxy.LoxyWideIcons.loadedSpanX(info.container, c.spanX)
-            info.spanY = 1
+            info.spanY = com.android.launcher3.loxy.LoxyWideIcons.loadedSpanY(info.container, c.spanY)
             info.runtimeStatusFlags = info.runtimeStatusFlags or disabledState
             if (isSafeMode && !appInfoWrapper.isSystem()) {
                 info.runtimeStatusFlags =

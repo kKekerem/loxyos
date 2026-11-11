@@ -210,19 +210,10 @@ public final class LoxyGlassIconRenderer {
                     back.draw(c);
                 }
             } else {
+                // Flat plate only: the trio detail colour goes to the glyph shadow (below). The
+                // old inner edge ring never lined up with the launcher mask and read as a broken
+                // double outline (user, 11 Nov).
                 c.drawColor(r.bg);
-                if (LoxyGlassShader.MODE_TRIO.equals(mode) && Color.alpha(r.detail) != 0) {
-                    // Trio: the detail colour runs along the inside of the edge.
-                    Path path = shape.pathFor(size);
-                    Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    ring.setStyle(Paint.Style.STROKE);
-                    ring.setStrokeWidth(size * 0.09f);
-                    ring.setColor(r.detail);
-                    c.save();
-                    c.clipPath(path);
-                    c.drawPath(path, ring);
-                    c.restore();
-                }
             }
             c.setBitmap(null);
             darkBase = luminance(averageColor(bg)) < 0.42f;
