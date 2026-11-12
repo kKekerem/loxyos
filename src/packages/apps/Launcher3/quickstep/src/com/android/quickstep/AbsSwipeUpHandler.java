@@ -749,11 +749,37 @@ public abstract class AbsSwipeUpHandler<
         if (mGestureState.getEndTarget() == HOME && mRunningWindowAnim != null
                 && mRecentsAnimationController != null
                 && !mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
-            // Loxy (item 89): another app was tapped while this window flies home. Let it land:
-            // finishing now made the window vanish in the air. The tapped app starts when the
-            // launcher resumes, right after the landing.
+            // Loxy (item 89): another app was tapped while this window flies home. Finishing
+            // now made the window vanish in the air. The landing speeds up; the tapped app
+            // starts when the launcher resumes, right after it. If it has not landed within
+            // LOXY_LAND_WAIT_MS the close is cut and the new app opens from where the window is.
+            if (mLoxyHomeAnims != null) {
+                for (RectFSpringAnim a : mLoxyHomeAnims) {
+                    if (a != null) a.loxySpeedUp(LOXY_LAND_SPEEDUP);
+                }
+            }
+            mContext.getMainThreadHandler().removeCallbacks(mLoxyCutClose);
+            mContext.getMainThreadHandler().postDelayed(mLoxyCutClose, LOXY_LAND_WAIT_MS);
             return;
         }
+        loxyFinishForDeferredLaunch();
+    }
+
+    /** Stiffness factor of the landing when another app was tapped during a swipe home. */
+    private static final float LOXY_LAND_SPEEDUP = 4f;
+    /** After this the landing is cut and the tapped app opens from the window's place. */
+    private static final long LOXY_LAND_WAIT_MS = 120L;
+    @Nullable private RectFSpringAnim[] mLoxyHomeAnims;
+
+    private final Runnable mLoxyCutClose = () -> {
+        if (mGestureState.getEndTarget() == HOME && mRecentsAnimationController != null
+                && !mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+            com.android.launcher3.loxy.LoxyLaunchHandoff.markCloseCut();
+            loxyFinishForDeferredLaunch();
+        }
+    };
+
+    private void loxyFinishForDeferredLaunch() {
         mContainerInterface.switchRunningTaskViewToScreenshot(
                 null, () -> mTaskAnimationManager.finishRunningRecentsAnimation(
                         /* toHome= */ true,
@@ -2060,6 +2086,7 @@ public abstract class AbsSwipeUpHandler<
                     mSwipePipToHomeReleaseCheck = null;
                 }
                 windowAnim = createWindowAnimationToHome(start, homeAnimFactory);
+                mLoxyHomeAnims = windowAnim;
 
                 if (mHandOffAnimationToHome) {
                     handOffAnimation(velocityPxPerMs);

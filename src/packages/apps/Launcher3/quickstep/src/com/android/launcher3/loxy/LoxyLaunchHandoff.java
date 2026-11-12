@@ -68,6 +68,12 @@ public final class LoxyLaunchHandoff {
     /** A close frame older than this is no longer on screen. */
     private static final long CLOSE_FRESH_MS = 150L;
 
+    // A close cut short by another app's launch: that launch opens from here.
+    @Nullable private static Residual sCut;
+    private static long sCutTime;
+    /** The other app's launch has to start this soon after the cut. */
+    private static final long CUT_TAKE_MS = 700L;
+
     // Re-open during the close: set by the swipe handler while its gesture runs (UI thread).
     @Nullable private static Object sReopenOwner;
     @Nullable private static Predicate<Intent> sReopen;
@@ -130,6 +136,35 @@ public final class LoxyLaunchHandoff {
         if (r == null) return null;
         r.mOmega = omega(context);
         Log.d(TAG, "re-open task " + taskId + " from " + r.mScreen);
+        return r;
+    }
+
+    /**
+     * The swipe-home close was cut because another app was launched (user, 12 Nov: "for another
+     * app the close speeds up; if it does not land soon, the new app goes on from where it is").
+     * Freezes the closing window's last frame for that launch.
+     */
+    public static void markCloseCut() {
+        synchronized (sLock) {
+            long now = SystemClock.uptimeMillis();
+            if (sCloseTask == -1 || now - sCloseTime > CLOSE_FRESH_MS) return;
+            sCut = new Residual(sCloseTask, sCloseCrop, sCloseScreen, sCloseRadius, sCloseAlpha);
+            sCutTime = now;
+        }
+    }
+
+    /** The launch animation of the next app: the cut close's frame to open from, or null. */
+    @Nullable
+    public static Residual takeCutClose(@NonNull Context context) {
+        Residual r;
+        synchronized (sLock) {
+            r = sCut;
+            sCut = null;
+            if (r != null && SystemClock.uptimeMillis() - sCutTime > CUT_TAKE_MS) r = null;
+        }
+        if (r == null) return null;
+        r.mOmega = omega(context);
+        Log.d(TAG, "open from the cut close of task " + r.mTaskId + " at " + r.mScreen);
         return r;
     }
 
@@ -248,6 +283,27 @@ public final class LoxyLaunchHandoff {
             float wt = mOmega * (nowMs - mStart) / 1000f;
             float p = (1f + wt) * (float) Math.exp(-wt);
             return p < SETTLE ? 0f : p;
+        }
+
+        /**
+         * Launch animation of another app opening from this (cut close) frame: moves the
+         * window's {@code matrix} (scale and translation) and {@code crop} toward the frame by
+         * {@code p}. Returns the uniform scale of the result.
+         */
+        public float applyToOpen(float p, @NonNull Matrix matrix, @NonNull Rect crop,
+                @NonNull RectF tmpCrop, @NonNull RectF tmpScreen) {
+            tmpCrop.set(crop);
+            matrix.mapRect(tmpScreen, tmpCrop);
+            lerp(tmpCrop, mCrop, p);
+            lerp(tmpScreen, mScreen, p);
+            float s = tmpScreen.width() / Math.max(1f, tmpCrop.width());
+            if (s <= 0f) return 0f;
+            tmpCrop.bottom = tmpCrop.top + tmpScreen.height() / s;
+            matrix.setScale(s, s);
+            matrix.postTranslate(tmpScreen.left - tmpCrop.left * s,
+                    tmpScreen.top - tmpCrop.top * s);
+            tmpCrop.roundOut(crop);
+            return s;
         }
 
         /** Moves the gesture's crop and screen rect toward the launch frame by {@code p}. */

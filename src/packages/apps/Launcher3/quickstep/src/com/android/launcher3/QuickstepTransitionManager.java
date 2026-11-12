@@ -1001,6 +1001,12 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         final float loxyIconRadius =
                 launcherIconBounds.width() * LoxyMotion.SQUIRCLE_ICON_RADIUS_RATIO;
         final LoxyAppTransition.Frame loxyFrame = new LoxyAppTransition.Frame();
+        // Loxy (item 89): this launch cut another app's swipe-home landing: open from where
+        // that window was instead of from the icon.
+        final LoxyLaunchHandoff.Residual loxyFromClose = (rotationChange == 0 && !cropToInset)
+                ? LoxyLaunchHandoff.takeCutClose(mLauncher) : null;
+        final RectF loxyTmpCrop = new RectF();
+        final RectF loxyTmpScreen = new RectF();
 
         // Loxy: the window crop starts with the corner radius of a G2 squircle icon instead of
         // a circle (all variants, unless the icon shape itself is a circle), then relaxes to the
@@ -1200,12 +1206,29 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                             loxyOpen.applyOvershoot(percent, matrix, crop);
                         }
 
-                        floatingView.update(mIconAlpha.value, floatingIconBounds, percent, 0f,
+                        float loxyIconAlpha = mIconAlpha.value;
+                        float loxyWindowAlpha = 1f - mIconAlpha.value;
+                        float loxyRadius = mWindowRadius.value;
+                        float loxyP = loxyFromClose == null ? 0f
+                                : loxyFromClose.progress(android.os.SystemClock.uptimeMillis());
+                        if (loxyP > 0f) {
+                            float openScale = matrix.mapRadius(1f);
+                            float s = loxyFromClose.applyToOpen(loxyP, matrix, crop,
+                                    loxyTmpCrop, loxyTmpScreen);
+                            if (s > 0f) {
+                                loxyRadius = loxyFromClose.radius(loxyP,
+                                        mWindowRadius.value * openScale) / s;
+                                // The window is already there: no icon cross-fade.
+                                loxyIconAlpha *= 1f - loxyP;
+                                loxyWindowAlpha += (1f - loxyWindowAlpha) * loxyP;
+                            }
+                        }
+                        floatingView.update(loxyIconAlpha, floatingIconBounds, percent, 0f,
                                 mWindowRadius.value * scale, true /* isOpening */);
                         builder.setMatrix(matrix)
                                 .setWindowCrop(crop)
-                                .setAlpha(1f - mIconAlpha.value)
-                                .setCornerRadius(mWindowRadius.value)
+                                .setAlpha(loxyWindowAlpha)
+                                .setCornerRadius(loxyRadius)
                                 .setShadowRadius(mShadowRadius.value);
                         if (rotationChange == 0 && !cropToInset && percent < 0.995f) {
                             // Loxy: an interrupted launch hands this frame to the gesture.

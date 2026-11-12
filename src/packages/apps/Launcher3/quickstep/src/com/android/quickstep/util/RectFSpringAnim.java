@@ -295,6 +295,20 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         }
     }
 
+    /**
+     * Loxy: stiffens the running springs by {@code factor} (damping ratio unchanged), so the
+     * flight lands sooner from where it is (another app was tapped during a swipe home).
+     */
+    public void loxySpeedUp(float factor) {
+        if (!mAnimsStarted) return;
+        for (SpringAnimation a : new SpringAnimation[] {mRectXSpring, mRectYSpring,
+                mRectScaleAnim}) {
+            if (a != null && a.isRunning() && a.getSpring() != null) {
+                a.getSpring().setStiffness(a.getSpring().getStiffness() * factor);
+            }
+        }
+    }
+
     public void end() {
         if (mAnimsStarted) {
             if (mRectXSpring.canSkipToEnd()) {
