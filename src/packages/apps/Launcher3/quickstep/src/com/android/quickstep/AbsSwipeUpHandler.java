@@ -432,6 +432,7 @@ public abstract class AbsSwipeUpHandler<
                     }
                     return mRecentsView.getPagedViewOrientedState().getRecentsActivityRotation();
                 }, inputConsumer, /* onTouchDownCallback = */ () -> {
+                    if (loxyKeepLandingOnTouch()) return;
                     endRunningWindowAnim(mGestureState.getEndTarget() == HOME /* cancel */);
                     endLauncherTransitionController();
                 }, new InputProxyHandlerFactory(mContainerInterface, mGestureState));
@@ -765,6 +766,8 @@ public abstract class AbsSwipeUpHandler<
      * LOXY_LAND_WAIT_MS the close is cut and the new app opens from where the window is.
      */
     private void loxyHurryLanding() {
+        if (mLoxyHurried) return; // once per landing: the first touch sets the deadline
+        mLoxyHurried = true;
         if (mLoxyHomeAnims != null) {
             for (RectFSpringAnim a : mLoxyHomeAnims) {
                 if (a != null) a.loxySpeedUp(LOXY_LAND_SPEEDUP);
@@ -772,6 +775,27 @@ public abstract class AbsSwipeUpHandler<
         }
         mContext.getMainThreadHandler().removeCallbacks(mLoxyCutClose);
         mContext.getMainThreadHandler().postDelayed(mLoxyCutClose, LOXY_LAND_WAIT_MS);
+    }
+
+    /** The landing was already sped up (one deadline per landing). */
+    private boolean mLoxyHurried;
+
+    /**
+     * Item 97: a touch while this window flies home. Stock cancelled the window animation at
+     * once (the window vanished in the air) and only then gave the touch to the launcher, so a
+     * tap on an app icon found no landing to fly back or to hold. The landing now speeds up and
+     * the touch goes on to the launcher; the cut ends it the normal way if it has not landed.
+     */
+    private boolean loxyKeepLandingOnTouch() {
+        if (mGestureState.getEndTarget() != HOME || mRunningWindowAnim == null
+                || mLoxyHomeAnims == null || mRecentsAnimationController == null
+                || mIsSwipingPipToHome
+                || mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+            return false;
+        }
+        loxyHurryLanding();
+        Log.d(TAG, "Loxy: touch during the landing, landing hurried");
+        return true;
     }
 
     /** Launch tapped during this swipe home; started once the swipe has finished to home. */
@@ -805,15 +829,18 @@ public abstract class AbsSwipeUpHandler<
 
     /** Stiffness factor of the landing when another app was tapped during a swipe home. */
     private static final float LOXY_LAND_SPEEDUP = 4f;
-    /** After this the landing is cut and the tapped app opens from the window's place. */
-    private static final long LOXY_LAND_WAIT_MS = 120L;
+    /**
+     * After this the landing is cut and the tapped app opens from the window's place. Longer
+     * than a finger tap (down to up ~100-150 ms), so the tap reaches the launcher first.
+     */
+    private static final long LOXY_LAND_WAIT_MS = 200L;
     @Nullable private RectFSpringAnim[] mLoxyHomeAnims;
 
     private final Runnable mLoxyCutClose = () -> {
         if (mGestureState.getEndTarget() == HOME && mRecentsAnimationController != null
                 && !mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
             com.android.launcher3.loxy.LoxyLaunchHandoff.markCloseCut();
-            if (mLoxyPendingLaunch != null && mLoxyHomeAnims != null) {
+            if (mLoxyHomeAnims != null) {
                 // Land now: the swipe finishes to home the normal way (end target animation
                 // finished, then recents finished) and the held launch opens from the frame
                 // frozen above.
