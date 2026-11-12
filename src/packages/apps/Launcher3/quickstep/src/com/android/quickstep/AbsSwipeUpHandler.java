@@ -783,8 +783,10 @@ public abstract class AbsSwipeUpHandler<
     /**
      * Item 97: a touch while this window flies home. Stock cancelled the window animation at
      * once (the window vanished in the air) and only then gave the touch to the launcher, so a
-     * tap on an app icon found no landing to fly back or to hold. The landing now speeds up and
-     * the touch goes on to the launcher; the cut ends it the normal way if it has not landed.
+     * tap on an app icon found no landing to fly back or to hold. The landing now goes on and
+     * the touch goes to the launcher: a click on this app flies the window back, a click on
+     * another app is held and hurries the landing; with no click within LOXY_TOUCH_GRACE_MS
+     * (a drag, a tap on nothing) the landing hurries.
      */
     private boolean loxyKeepLandingOnTouch() {
         if (mGestureState.getEndTarget() != HOME || mRunningWindowAnim == null
@@ -793,10 +795,22 @@ public abstract class AbsSwipeUpHandler<
                 || mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
             return false;
         }
-        loxyHurryLanding();
-        Log.d(TAG, "Loxy: touch during the landing, landing hurried");
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyTouchGrace);
+        mContext.getMainThreadHandler().postDelayed(mLoxyTouchGrace, LOXY_TOUCH_GRACE_MS);
+        Log.d(TAG, "Loxy: touch during the landing, landing goes on");
         return true;
     }
+
+    /** A touch during the landing that did not become a launch within this hurries it. */
+    private static final long LOXY_TOUCH_GRACE_MS = 250L;
+
+    private final Runnable mLoxyTouchGrace = () -> {
+        if (mGestureState.getEndTarget() == HOME && mRunningWindowAnim != null
+                && mRecentsAnimationController != null
+                && !mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+            loxyHurryLanding();
+        }
+    };
 
     /** Launch tapped during this swipe home; started once the swipe has finished to home. */
     @Nullable private Runnable mLoxyPendingLaunch;
