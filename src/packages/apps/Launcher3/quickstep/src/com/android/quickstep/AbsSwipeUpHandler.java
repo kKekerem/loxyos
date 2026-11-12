@@ -823,6 +823,10 @@ public abstract class AbsSwipeUpHandler<
         if (mGestureState.getEndTarget() != HOME || mRecentsAnimationController == null
                 || mRunningWindowAnim == null
                 || mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+            Log.d(TAG, "Loxy: launch not held, end " + mGestureState.getEndTarget()
+                    + " controller " + (mRecentsAnimationController != null)
+                    + " window anim " + (mRunningWindowAnim != null) + " landed "
+                    + mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED));
             return false;
         }
         boolean first = mLoxyPendingLaunch == null;
@@ -1303,6 +1307,8 @@ public abstract class AbsSwipeUpHandler<
         String pkg = intent.getComponent() != null
                 ? intent.getComponent().getPackageName() : intent.getPackage();
         if (pkg == null || !pkg.equals(mGestureState.getRunningTask().getPackageName())) {
+            Log.d(TAG, "Loxy: no re-open, tapped " + pkg + " closing "
+                    + mGestureState.getRunningTask().getPackageName());
             return false;
         }
         if (mLoxyReopening) return true; // already flying back
@@ -1310,12 +1316,19 @@ public abstract class AbsSwipeUpHandler<
                 || mIsSwipingPipToHome || mRemoteTargetHandles == null
                 || mRemoteTargetHandles.length != 1
                 || mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+            Log.d(TAG, "Loxy: no re-open, end " + mGestureState.getEndTarget()
+                    + " controller " + (mRecentsAnimationController != null) + " landed "
+                    + mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED));
             return false;
         }
         com.android.launcher3.loxy.LoxyLaunchHandoff.Residual residual =
                 com.android.launcher3.loxy.LoxyLaunchHandoff.takeClose(
                         mContext, mGestureState.getTopRunningTaskId());
-        if (residual == null) return false;
+        if (residual == null) {
+            Log.d(TAG, "Loxy: no re-open, no close frame of task "
+                    + mGestureState.getTopRunningTaskId());
+            return false;
+        }
         endRunningWindowAnim(true /* cancel */);
         mGestureState.setEndTarget(LAST_TASK);
         if (mRecentsView != null) {

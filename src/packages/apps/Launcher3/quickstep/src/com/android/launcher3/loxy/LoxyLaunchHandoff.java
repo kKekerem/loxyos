@@ -179,19 +179,24 @@ public final class LoxyLaunchHandoff {
     public static void setLaunchDeferrer(@NonNull Object owner, @NonNull Predicate<Runnable> p) {
         sDeferOwner = owner;
         sDefer = p;
+        Log.d(TAG, "tap handlers set by " + owner);
     }
 
     public static void clearLaunchDeferrer(@NonNull Object owner) {
         if (sDeferOwner == owner) {
             sDeferOwner = null;
             sDefer = null;
+            Log.d(TAG, "tap handlers cleared by " + owner);
         }
     }
 
     /** True when the running swipe home took {@code launch}; it runs once that swipe finished. */
     public static boolean tryDeferLaunch(@NonNull Runnable launch) {
         Predicate<Runnable> p = sDefer;
-        if (p == null) return false;
+        if (p == null) {
+            Log.d(TAG, "launch not held: no swipe handler");
+            return false;
+        }
         try {
             return p.test(launch);
         } catch (RuntimeException e) {
@@ -219,7 +224,10 @@ public final class LoxyLaunchHandoff {
      */
     public static boolean tryReopen(@Nullable Intent intent) {
         Predicate<Intent> p = sReopen;
-        if (p == null || intent == null) return false;
+        if (p == null || intent == null) {
+            Log.d(TAG, "no re-open: " + (p == null ? "no swipe handler" : "no intent"));
+            return false;
+        }
         try {
             return p.test(intent);
         } catch (RuntimeException e) {
