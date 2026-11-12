@@ -283,6 +283,24 @@ public final class LoxyLaunchHandoff {
         return r;
     }
 
+    /**
+     * Start of a swipe with no launch to hand over: the window at full screen
+     * ({@code screenBounds}, on-screen corner {@code radius}). The recents animation starts
+     * ~100 ms after the touch; a quick flick has moved far by then and its first frame jumped
+     * from full screen to half size (item 96, 12 Nov). The hand-off spring now catches the
+     * window up with the finger.
+     */
+    @NonNull
+    public static Residual fullScreen(@NonNull Context context, int taskId,
+            @NonNull Rect screenBounds, float radius) {
+        RectF screen = new RectF(screenBounds);
+        RectF crop = new RectF(0f, 0f, screenBounds.width(), screenBounds.height());
+        Residual r = new Residual(taskId, crop, screen, radius, 1f);
+        r.mOmega = omega(context);
+        Log.d(TAG, "gesture start of task " + taskId + " from full screen");
+        return r;
+    }
+
     /** The frozen launch frame and the spring that hands it over to the gesture. */
     public static final class Residual {
         private final int mTaskId;

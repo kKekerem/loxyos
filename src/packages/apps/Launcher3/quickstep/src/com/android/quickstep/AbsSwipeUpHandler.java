@@ -1293,11 +1293,37 @@ public abstract class AbsSwipeUpHandler<
         return true;
     }
 
+    /** Below this the finger has hardly moved when the recents animation starts: no catch-up. */
+    private static final float LOXY_CATCH_UP_MIN_SHIFT = 0.03f;
+
+    /**
+     * Item 96: a fresh swipe from a full screen app whose finger is already well ahead when the
+     * recents animation starts; the window starts at full screen and springs after the finger.
+     */
+    @Nullable
+    private com.android.launcher3.loxy.LoxyLaunchHandoff.Residual loxyFullScreenStart() {
+        if (mContinuingLastGesture || mGestureState.getEndTarget() != null
+                || mRecentsAnimationTargets == null
+                || mCurrentShift.value < LOXY_CATCH_UP_MIN_SHIFT) {
+            return null;
+        }
+        RemoteAnimationTarget app =
+                mRecentsAnimationTargets.findTask(mGestureState.getTopRunningTaskId());
+        if (app == null || app.screenSpaceBounds == null || app.screenSpaceBounds.isEmpty()) {
+            return null;
+        }
+        return com.android.launcher3.loxy.LoxyLaunchHandoff.fullScreen(mContext,
+                mGestureState.getTopRunningTaskId(), app.screenSpaceBounds,
+                com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius(
+                        mContext));
+    }
+
     private void loxyTakeLaunchHandoff() {
         if (mRemoteTargetHandles == null || mRemoteTargetHandles.length != 1) return;
         com.android.launcher3.loxy.LoxyLaunchHandoff.Residual residual =
                 com.android.launcher3.loxy.LoxyLaunchHandoff.take(
                         mContext, mGestureState.getTopRunningTaskId());
+        if (residual == null) residual = loxyFullScreenStart();
         if (residual == null) return;
         mRemoteTargetHandles[0].getTaskViewSimulator().setLoxyLaunchResidual(residual);
         Choreographer.getInstance().removeFrameCallback(mLoxyHandoffFrame);
