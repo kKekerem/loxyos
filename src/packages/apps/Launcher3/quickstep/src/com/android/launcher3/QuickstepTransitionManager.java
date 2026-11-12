@@ -133,6 +133,7 @@ import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.loxy.LoxyAppTransition;
+import com.android.launcher3.loxy.LoxyLaunchHandoff;
 import com.android.launcher3.loxy.LoxyMotion;
 import com.android.launcher3.loxy.LoxyUnlockEffects;
 import com.android.launcher3.model.data.ItemInfo;
@@ -1188,6 +1189,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                                     .setAlpha(loxyFrame.windowAlpha)
                                     .setCornerRadius(loxyFrame.cornerRadius)
                                     .setShadowRadius(mShadowRadius.value);
+                            if (rotationChange == 0) {
+                                LoxyLaunchHandoff.recordFrame(surface.taskId, matrix, crop,
+                                        loxyFrame.cornerRadius, loxyFrame.windowAlpha);
+                            }
                             continue;
                         }
                         if (loxyOpen != null) {
@@ -1202,6 +1207,11 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                                 .setAlpha(1f - mIconAlpha.value)
                                 .setCornerRadius(mWindowRadius.value)
                                 .setShadowRadius(mShadowRadius.value);
+                        if (rotationChange == 0 && !cropToInset) {
+                            // Loxy: an interrupted launch hands this frame to the gesture.
+                            LoxyLaunchHandoff.recordFrame(surface.taskId, matrix, crop,
+                                    mWindowRadius.value, 1f - mIconAlpha.value);
+                        }
                     } else if (AnimatedSurfaceUtils.isClosing(surface)) {
                         if (surface.localBounds != null) {
                             tmpPos.set(surface.localBounds.left, surface.localBounds.top);
