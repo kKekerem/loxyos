@@ -66,6 +66,15 @@ public final class LoxyLayeredIconDrawable {
     private static final float[] TILT_SPRING = {220f, 0.78f};
     /** Foreground travel at full tilt, share of the content size. */
     private static final float TILT_TRAVEL = 0.05f;
+    /**
+     * Smallest tilt change that moves the springs (0.04 = ~0.3 px of travel on a home icon).
+     * Accelerometer noise moved the target ~0.02 every sample, so the springs never settled and
+     * the home screen redrew at 60 fps whenever it was visible; the launcher RenderThread then
+     * waited 11 ms per frame for a buffer and app launch frames came late (12 Nov, 17th build).
+     */
+    private static final float TILT_DEADBAND = 0.04f;
+    /** Low pass of the accelerometer before the dead band (share of each new sample). */
+    private static final float TILT_SMOOTHING = 0.3f;
     /** Light rotation at full tilt (radians). */
     private static final float TILT_SHIMMER = 0.55f;
 
@@ -443,18 +452,39 @@ public final class LoxyLayeredIconDrawable {
 
         @Override
         public void onSensorChanged(SensorEvent event) {
-            float gx = event.values[0] / SensorManager.GRAVITY_EARTH;
-            float gy = event.values[1] / SensorManager.GRAVITY_EARTH;
+            float rx = event.values[0] / SensorManager.GRAVITY_EARTH;
+            float ry = event.values[1] / SensorManager.GRAVITY_EARTH;
             if (Float.isNaN(mBaseX)) {
-                mBaseX = gx;
-                mBaseY = gy;
+                mBaseX = rx;
+                mBaseY = ry;
+                mGx = rx;
+                mGy = ry;
+                mTargetX = 0f;
+                mTargetY = 0f;
             }
+            mGx += (rx - mGx) * TILT_SMOOTHING;
+            mGy += (ry - mGy) * TILT_SMOOTHING;
             // The rest pose follows slowly, so any holding angle settles back to the centre.
-            mBaseX += (gx - mBaseX) * 0.02f;
-            mBaseY += (gy - mBaseY) * 0.02f;
-            mTiltX.animateTo(clamp((mBaseX - gx) * 2.5f));
-            mTiltY.animateTo(clamp((gy - mBaseY) * 2.5f));
+            mBaseX += (mGx - mBaseX) * 0.02f;
+            mBaseY += (mGy - mBaseY) * 0.02f;
+            float tx = clamp((mBaseX - mGx) * 2.5f);
+            float ty = clamp((mGy - mBaseY) * 2.5f);
+            // Only a visible change moves the springs; they settle and the icons stop redrawing.
+            if (Math.abs(tx - mTargetX) >= TILT_DEADBAND) {
+                mTargetX = Math.abs(tx) < TILT_DEADBAND ? 0f : tx;
+                mTiltX.animateTo(mTargetX);
+            }
+            if (Math.abs(ty - mTargetY) >= TILT_DEADBAND) {
+                mTargetY = Math.abs(ty) < TILT_DEADBAND ? 0f : ty;
+                mTiltY.animateTo(mTargetY);
+            }
         }
+
+        /** Smoothed gravity and the last spring targets (dead band reference). */
+        private float mGx;
+        private float mGy;
+        private float mTargetX;
+        private float mTargetY;
 
         @Override
         public void onAccuracyChanged(Sensor sensor, int accuracy) { }
