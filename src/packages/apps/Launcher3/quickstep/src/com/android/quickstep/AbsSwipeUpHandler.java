@@ -1246,6 +1246,11 @@ public abstract class AbsSwipeUpHandler<
             initTransitionEndpoints(dp);
         }
 
+        // Loxy item 96b: before the queued callbacks; a gesture that ended before the recents
+        // animation started has its end animation among them, and it must start from the
+        // window's real (full screen or interrupted launch) geometry.
+        loxyTakeLaunchHandoff();
+
         // Notify when the animation starts
         if (!mRecentsAnimationStartCallbacks.isEmpty()) {
             for (Runnable action : new ArrayList<>(mRecentsAnimationStartCallbacks)) {
@@ -1253,8 +1258,6 @@ public abstract class AbsSwipeUpHandler<
             }
             mRecentsAnimationStartCallbacks.clear();
         }
-
-        loxyTakeLaunchHandoff();
 
         // Only add the callback to enable the input consumer after we actually have the controller
         mStateCallback.runOnceAtState(STATE_APP_CONTROLLER_RECEIVED | STATE_GESTURE_STARTED,
@@ -1356,8 +1359,8 @@ public abstract class AbsSwipeUpHandler<
      */
     @Nullable
     private com.android.launcher3.loxy.LoxyLaunchHandoff.Residual loxyFullScreenStart() {
-        if (mContinuingLastGesture || mGestureState.getEndTarget() != null
-                || mRecentsAnimationTargets == null
+        // The end target may already be known (fast flick): its animation starts from here too.
+        if (mContinuingLastGesture || mRecentsAnimationTargets == null
                 || mCurrentShift.value < LOXY_CATCH_UP_MIN_SHIFT) {
             return null;
         }
