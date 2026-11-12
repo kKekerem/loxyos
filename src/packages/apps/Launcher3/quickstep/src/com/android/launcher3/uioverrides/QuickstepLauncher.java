@@ -466,6 +466,14 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
+        if (!hasBeenResumed()
+                && com.android.launcher3.loxy.LoxyLaunchHandoff.tryReopen(intent)) {
+            // Loxy: the app this swipe is closing was tapped again; its window flies back from
+            // where it is instead of landing, finishing home and launching from the icon.
+            RunnableList done = new RunnableList();
+            done.executeAllAndDestroy();
+            return done;
+        }
         PredictionRowView<?> predictionRowView =
                 getAppsView().getFloatingHeaderView().findFixedRowByType(PredictionRowView.class);
         // Pause the prediction row updates until the transition (if it exists) ends.

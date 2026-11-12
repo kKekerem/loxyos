@@ -5,6 +5,7 @@
 package com.android.launcher3.loxy;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -13,6 +14,8 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import java.util.function.Predicate;
 
 /**
  * Hands an interrupted app launch over to the swipe gesture (LOXY_YAPILACAKLAR_1111 item 89).
@@ -55,6 +58,20 @@ public final class LoxyLaunchHandoff {
     private static float sLiveRadius;
     private static float sLiveAlpha = 1f;
 
+    // Last frame of the swipe-home window animation (window flying to its icon).
+    private static int sCloseTask = -1;
+    private static long sCloseTime;
+    private static final RectF sCloseCrop = new RectF();
+    private static final RectF sCloseScreen = new RectF();
+    private static float sCloseRadius;
+    private static float sCloseAlpha = 1f;
+    /** A close frame older than this is no longer on screen. */
+    private static final long CLOSE_FRESH_MS = 150L;
+
+    // Re-open during the close: set by the swipe handler while its gesture runs (UI thread).
+    @Nullable private static Object sReopenOwner;
+    @Nullable private static Predicate<Intent> sReopen;
+
     // Frozen by the cancel, taken by the gesture.
     @Nullable private static Residual sFrozen;
     private static long sFrozenTime;
@@ -77,6 +94,81 @@ public final class LoxyLaunchHandoff {
             sLiveRadius = matrix.mapRadius(localRadius);
             sLiveAlpha = Math.max(0f, Math.min(1f, alpha));
         }
+    }
+
+    /**
+     * Swipe-home window animation, every frame of the closing window (same arguments as
+     * {@link #recordFrame}).
+     */
+    public static void recordCloseFrame(int taskId, @NonNull Matrix matrix, @NonNull Rect crop,
+            float localRadius, float alpha) {
+        if (taskId == -1 || crop.isEmpty()) return;
+        synchronized (sLock) {
+            sCloseTask = taskId;
+            sCloseTime = SystemClock.uptimeMillis();
+            sCloseCrop.set(crop);
+            matrix.mapRect(sCloseScreen, sCloseCrop);
+            sCloseRadius = matrix.mapRadius(localRadius);
+            sCloseAlpha = Math.max(0f, Math.min(1f, alpha));
+        }
+    }
+
+    /**
+     * The closing window's current frame for {@code taskId}, with its spring, when the close is
+     * still on screen; the window then flies back from there (re-open during the close).
+     */
+    @Nullable
+    public static Residual takeClose(@NonNull Context context, int taskId) {
+        Residual r = null;
+        synchronized (sLock) {
+            if (sCloseTask == taskId
+                    && SystemClock.uptimeMillis() - sCloseTime <= CLOSE_FRESH_MS) {
+                r = new Residual(sCloseTask, sCloseCrop, sCloseScreen, sCloseRadius, sCloseAlpha);
+            }
+            sCloseTask = -1;
+        }
+        if (r == null) return null;
+        r.mOmega = omega(context);
+        Log.d(TAG, "re-open task " + taskId + " from " + r.mScreen);
+        return r;
+    }
+
+    /** The swipe handler of the running gesture decides about a tap on an app icon. */
+    public static void setReopenHandler(@NonNull Object owner, @NonNull Predicate<Intent> p) {
+        sReopenOwner = owner;
+        sReopen = p;
+    }
+
+    public static void clearReopenHandler(@NonNull Object owner) {
+        if (sReopenOwner == owner) {
+            sReopenOwner = null;
+            sReopen = null;
+        }
+    }
+
+    /**
+     * Launcher, when an app icon is tapped before the launcher has resumed (a swipe home is still
+     * animating): true when the tapped app is the one closing and its window flies back.
+     */
+    public static boolean tryReopen(@Nullable Intent intent) {
+        Predicate<Intent> p = sReopen;
+        if (p == null || intent == null) return false;
+        try {
+            return p.test(intent);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "re-open failed, normal launch", e);
+            return false;
+        }
+    }
+
+    private static float omega(@NonNull Context context) {
+        float k = 900f;
+        try {
+            k = LoxyMotionTuning.read(context, 0, true).move[0];
+        } catch (RuntimeException e) {
+            Log.w(TAG, "move spring unavailable, baseline stiffness", e);
+        }
+        return (float) Math.sqrt(Math.max(100f, k));
     }
 
     /** Launch remote cancelled (merged into another transition or aborted). Binder thread. */
@@ -119,13 +211,7 @@ public final class LoxyLaunchHandoff {
             Log.d(TAG, "no hand-off: task " + taskId + " frozen " + r.mTaskId + " age " + age);
             return null;
         }
-        float k = 900f;
-        try {
-            k = LoxyMotionTuning.read(context, 0, true).move[0];
-        } catch (RuntimeException e) {
-            Log.w(TAG, "move spring unavailable, baseline stiffness", e);
-        }
-        r.mOmega = (float) Math.sqrt(Math.max(100f, k));
+        r.mOmega = omega(context);
         Log.d(TAG, "hand-off task " + taskId + " from " + r.mScreen + " alpha " + r.mAlpha);
         return r;
     }
