@@ -737,6 +737,8 @@ public abstract class AbsSwipeUpHandler<
                 mOnDeferredActivityLaunch);
         com.android.launcher3.loxy.LoxyLaunchHandoff.setReopenHandler(this,
                 this::loxyReopenFromClose);
+        com.android.launcher3.loxy.LoxyLaunchHandoff.setLaunchDeferrer(this,
+                this::loxyDeferLaunch);
 
         mGestureState.runOnceAtState(STATE_END_TARGET_SET,
                 () -> mRotationTouchHelper.onEndTargetCalculated(mGestureState.getEndTarget(),
@@ -751,18 +753,54 @@ public abstract class AbsSwipeUpHandler<
                 && !mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
             // Loxy (item 89): another app was tapped while this window flies home. Finishing
             // now made the window vanish in the air. The landing speeds up; the tapped app
-            // starts when the launcher resumes, right after it. If it has not landed within
-            // LOXY_LAND_WAIT_MS the close is cut and the new app opens from where the window is.
-            if (mLoxyHomeAnims != null) {
-                for (RectFSpringAnim a : mLoxyHomeAnims) {
-                    if (a != null) a.loxySpeedUp(LOXY_LAND_SPEEDUP);
-                }
-            }
-            mContext.getMainThreadHandler().removeCallbacks(mLoxyCutClose);
-            mContext.getMainThreadHandler().postDelayed(mLoxyCutClose, LOXY_LAND_WAIT_MS);
+            // starts when the launcher resumes, right after it.
+            loxyHurryLanding();
             return;
         }
         loxyFinishForDeferredLaunch();
+    }
+
+    /**
+     * Another app was tapped during the landing: it speeds up, and if it has not landed within
+     * LOXY_LAND_WAIT_MS the close is cut and the new app opens from where the window is.
+     */
+    private void loxyHurryLanding() {
+        if (mLoxyHomeAnims != null) {
+            for (RectFSpringAnim a : mLoxyHomeAnims) {
+                if (a != null) a.loxySpeedUp(LOXY_LAND_SPEEDUP);
+            }
+        }
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyCutClose);
+        mContext.getMainThreadHandler().postDelayed(mLoxyCutClose, LOXY_LAND_WAIT_MS);
+    }
+
+    /** Launch tapped during this swipe home; started once the swipe has finished to home. */
+    @Nullable private Runnable mLoxyPendingLaunch;
+
+    /**
+     * {@link com.android.launcher3.loxy.LoxyLaunchHandoff#tryDeferLaunch}: holds a launch while
+     * this window is still flying home (the recents finish would clobber its animation).
+     */
+    private boolean loxyDeferLaunch(Runnable launch) {
+        if (mGestureState.getEndTarget() != HOME || mRecentsAnimationController == null
+                || mRunningWindowAnim == null
+                || mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+            return false;
+        }
+        boolean first = mLoxyPendingLaunch == null;
+        mLoxyPendingLaunch = launch; // the last tap wins
+        if (first) {
+            mStateCallback.runOnceAtState(STATE_CURRENT_TASK_FINISHED, this::loxyRunPendingLaunch);
+            loxyHurryLanding();
+        }
+        Log.d(TAG, "Loxy: launch held until the swipe home has finished");
+        return true;
+    }
+
+    private void loxyRunPendingLaunch() {
+        Runnable r = mLoxyPendingLaunch;
+        mLoxyPendingLaunch = null;
+        if (r != null) mContext.getMainThreadHandler().post(r);
     }
 
     /** Stiffness factor of the landing when another app was tapped during a swipe home. */
@@ -775,7 +813,16 @@ public abstract class AbsSwipeUpHandler<
         if (mGestureState.getEndTarget() == HOME && mRecentsAnimationController != null
                 && !mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
             com.android.launcher3.loxy.LoxyLaunchHandoff.markCloseCut();
-            loxyFinishForDeferredLaunch();
+            if (mLoxyPendingLaunch != null && mLoxyHomeAnims != null) {
+                // Land now: the swipe finishes to home the normal way (end target animation
+                // finished, then recents finished) and the held launch opens from the frame
+                // frozen above.
+                for (RectFSpringAnim a : mLoxyHomeAnims) {
+                    if (a != null) a.end();
+                }
+            } else {
+                loxyFinishForDeferredLaunch();
+            }
         }
     };
 
@@ -2654,6 +2701,9 @@ public abstract class AbsSwipeUpHandler<
         }
         mGestureState.getContainerInterface().setOnDeferredActivityLaunchCallback(null);
         com.android.launcher3.loxy.LoxyLaunchHandoff.clearReopenHandler(this);
+        com.android.launcher3.loxy.LoxyLaunchHandoff.clearLaunchDeferrer(this);
+        // A tap held for this swipe is never lost.
+        loxyRunPendingLaunch();
     }
 
     private void resetStateForAnimationCancel() {

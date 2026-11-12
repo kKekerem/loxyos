@@ -168,6 +168,38 @@ public final class LoxyLaunchHandoff {
         return r;
     }
 
+    // Launch during a swipe home (UI thread). Android 17 resumes the launcher when the recents
+    // transition starts, so the !hasBeenResumed() deferral of Launcher#startActivitySafely never
+    // applied: an icon tapped during the landing launched at once, the recents finish clobbered
+    // it, the closing window vanished in the air and the tapped app jumped to full screen
+    // (12 Nov, 17th build). The swipe handler now holds the launch until it finished to home.
+    @Nullable private static Object sDeferOwner;
+    @Nullable private static Predicate<Runnable> sDefer;
+
+    public static void setLaunchDeferrer(@NonNull Object owner, @NonNull Predicate<Runnable> p) {
+        sDeferOwner = owner;
+        sDefer = p;
+    }
+
+    public static void clearLaunchDeferrer(@NonNull Object owner) {
+        if (sDeferOwner == owner) {
+            sDeferOwner = null;
+            sDefer = null;
+        }
+    }
+
+    /** True when the running swipe home took {@code launch}; it runs once that swipe finished. */
+    public static boolean tryDeferLaunch(@NonNull Runnable launch) {
+        Predicate<Runnable> p = sDefer;
+        if (p == null) return false;
+        try {
+            return p.test(launch);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "launch deferral failed, launching now", e);
+            return false;
+        }
+    }
+
     /** The swipe handler of the running gesture decides about a tap on an app icon. */
     public static void setReopenHandler(@NonNull Object owner, @NonNull Predicate<Intent> p) {
         sReopenOwner = owner;
