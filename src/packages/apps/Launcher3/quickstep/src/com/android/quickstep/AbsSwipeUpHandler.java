@@ -788,7 +788,7 @@ public abstract class AbsSwipeUpHandler<
      * another app is held and hurries the landing; with no click within LOXY_TOUCH_GRACE_MS
      * (a drag, a tap on nothing) the landing hurries.
      */
-    private boolean loxyKeepLandingOnTouch() {
+    protected boolean loxyKeepLandingOnTouch() {
         if (mGestureState.getEndTarget() != HOME || mRunningWindowAnim == null
                 || mLoxyHomeAnims == null || mRecentsAnimationController == null
                 || mIsSwipingPipToHome
@@ -820,13 +820,14 @@ public abstract class AbsSwipeUpHandler<
      * this window is still flying home (the recents finish would clobber its animation).
      */
     private boolean loxyDeferLaunch(Runnable launch) {
+        // Item 97c: also after the landing, until the recents transition finished to home (the
+        // task screenshot comes first); a launch in that gap restarted the closing task and
+        // the restart listener showed it at full screen with no animation.
         if (mGestureState.getEndTarget() != HOME || mRecentsAnimationController == null
-                || mRunningWindowAnim == null
-                || mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+                || mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED)) {
             Log.d(TAG, "Loxy: launch not held, end " + mGestureState.getEndTarget()
-                    + " controller " + (mRecentsAnimationController != null)
-                    + " window anim " + (mRunningWindowAnim != null) + " landed "
-                    + mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED));
+                    + " controller " + (mRecentsAnimationController != null) + " finished "
+                    + mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED));
             return false;
         }
         boolean first = mLoxyPendingLaunch == null;
@@ -842,7 +843,12 @@ public abstract class AbsSwipeUpHandler<
     private void loxyRunPendingLaunch() {
         Runnable r = mLoxyPendingLaunch;
         mLoxyPendingLaunch = null;
-        if (r != null) mContext.getMainThreadHandler().post(r);
+        if (r == null) return;
+        // The held launch may restart the task this swipe closed; that is a normal launch now.
+        TaskStackChangeListeners.getInstance().unregisterTaskStackListener(
+                mActivityRestartListener);
+        Log.d(TAG, "Loxy: held launch starts");
+        mContext.getMainThreadHandler().post(r);
     }
 
     /** Stiffness factor of the landing when another app was tapped during a swipe home. */
@@ -2062,6 +2068,14 @@ public abstract class AbsSwipeUpHandler<
                     .anyMatch(taskId -> task.taskId == taskId
                             && task.configuration.windowConfiguration.getActivityType()
                             != ACTIVITY_TYPE_HOME);
+            if (taskRunningAndNotHome && mGestureState.getEndTarget() == HOME
+                    && mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED)) {
+                // Loxy item 97c: the swipe already finished to home; this restart is a normal
+                // launch (e.g. its icon tapped) with its own animation.
+                TaskStackChangeListeners.getInstance().unregisterTaskStackListener(
+                        mActivityRestartListener);
+                return;
+            }
             if (taskRunningAndNotHome) {
                 // Since this is an edge case, just cancel and relaunch with default activity
                 // options (since we don't know if there's an associated app icon to launch from)

@@ -228,7 +228,12 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                 mSiblingAnimation.addAnimatorListener(floatingIconView);
                 floatingIconView.setOnTargetChangeListener(
                         mSiblingAnimation::onTargetPositionChanged);
-                floatingIconView.setFastFinishRunnable(mSiblingAnimation::end);
+                // Loxy item 97c: a touch on home during the landing does not end it at once;
+                // the tap decides (same app flies back, another app is held).
+                final RectFSpringAnim loxyAnim = mSiblingAnimation;
+                floatingIconView.setFastFinishRunnable(() -> {
+                    if (!loxyKeepLandingOnTouch()) loxyAnim.end();
+                });
             }
 
             @Override
