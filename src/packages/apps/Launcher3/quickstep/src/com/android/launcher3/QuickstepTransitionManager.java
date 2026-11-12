@@ -1189,7 +1189,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                                     .setAlpha(loxyFrame.windowAlpha)
                                     .setCornerRadius(loxyFrame.cornerRadius)
                                     .setShadowRadius(mShadowRadius.value);
-                            if (rotationChange == 0) {
+                            if (rotationChange == 0 && percent < 0.995f) {
                                 LoxyLaunchHandoff.recordFrame(surface.taskId, matrix, crop,
                                         loxyFrame.cornerRadius, loxyFrame.windowAlpha);
                             }
@@ -1207,7 +1207,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                                 .setAlpha(1f - mIconAlpha.value)
                                 .setCornerRadius(mWindowRadius.value)
                                 .setShadowRadius(mShadowRadius.value);
-                        if (rotationChange == 0 && !cropToInset) {
+                        if (rotationChange == 0 && !cropToInset && percent < 0.995f) {
                             // Loxy: an interrupted launch hands this frame to the gesture.
                             LoxyLaunchHandoff.recordFrame(surface.taskId, matrix, crop,
                                     mWindowRadius.value, 1f - mIconAlpha.value);

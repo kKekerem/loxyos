@@ -34,6 +34,12 @@ public final class LoxyLaunchHandoff {
 
     /** A recorded frame older than this at the cancel is not the one on screen. */
     private static final long FRESH_FRAME_MS = 150L;
+    /**
+     * Without a cancel callback (the launch remote can be finished by paths that never reach
+     * LauncherAnimationRunner), the gesture takes the live frame if it is this recent: the
+     * launch was cut right before the swipe started.
+     */
+    private static final long LIVE_TAKE_MS = 300L;
     /** The gesture has to pick the hand-off up this soon after the cancel. */
     private static final long TAKE_WITHIN_MS = 700L;
     /** Hand-off progress below this is done. */
@@ -93,11 +99,22 @@ public final class LoxyLaunchHandoff {
         Residual r;
         long age;
         synchronized (sLock) {
+            long now = SystemClock.uptimeMillis();
             r = sFrozen;
-            age = SystemClock.uptimeMillis() - sFrozenTime;
+            age = now - sFrozenTime;
             sFrozen = null;
+            if (r == null && sLiveTask == taskId && now - sLiveTime <= LIVE_TAKE_MS) {
+                // The last frame the launch drew (frames at the end of the path are not
+                // recorded, so a launch that completed leaves nothing fresh behind).
+                r = new Residual(sLiveTask, sLiveCrop, sLiveScreen, sLiveRadius, sLiveAlpha);
+                age = now - sLiveTime;
+            }
+            sLiveTask = -1;
         }
-        if (r == null) return null;
+        if (r == null) {
+            Log.d(TAG, "no hand-off: no interrupted launch of task " + taskId);
+            return null;
+        }
         if (r.mTaskId != taskId || age > TAKE_WITHIN_MS) {
             Log.d(TAG, "no hand-off: task " + taskId + " frozen " + r.mTaskId + " age " + age);
             return null;
