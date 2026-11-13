@@ -5,7 +5,6 @@
 package com.android.launcher3.loxy;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -74,10 +73,6 @@ public final class LoxyLaunchHandoff {
     /** The other app's launch has to start this soon after the cut. */
     private static final long CUT_TAKE_MS = 700L;
 
-    // Re-open during the close: set by the swipe handler while its gesture runs (UI thread).
-    @Nullable private static Object sReopenOwner;
-    @Nullable private static Predicate<Intent> sReopen;
-
     // Frozen by the cancel, taken by the gesture.
     @Nullable private static Residual sFrozen;
     private static long sFrozenTime;
@@ -117,26 +112,6 @@ public final class LoxyLaunchHandoff {
             sCloseRadius = matrix.mapRadius(localRadius);
             sCloseAlpha = Math.max(0f, Math.min(1f, alpha));
         }
-    }
-
-    /**
-     * The closing window's current frame for {@code taskId}, with its spring, when the close is
-     * still on screen; the window then flies back from there (re-open during the close).
-     */
-    @Nullable
-    public static Residual takeClose(@NonNull Context context, int taskId) {
-        Residual r = null;
-        synchronized (sLock) {
-            if (sCloseTask == taskId
-                    && SystemClock.uptimeMillis() - sCloseTime <= CLOSE_FRESH_MS) {
-                r = new Residual(sCloseTask, sCloseCrop, sCloseScreen, sCloseRadius, sCloseAlpha);
-            }
-            sCloseTask = -1;
-        }
-        if (r == null) return null;
-        r.mOmega = omega(context);
-        Log.d(TAG, "re-open task " + taskId + " from " + r.mScreen);
-        return r;
     }
 
     /**
@@ -201,37 +176,6 @@ public final class LoxyLaunchHandoff {
             return p.test(launch);
         } catch (RuntimeException e) {
             Log.w(TAG, "launch deferral failed, launching now", e);
-            return false;
-        }
-    }
-
-    /** The swipe handler of the running gesture decides about a tap on an app icon. */
-    public static void setReopenHandler(@NonNull Object owner, @NonNull Predicate<Intent> p) {
-        sReopenOwner = owner;
-        sReopen = p;
-    }
-
-    public static void clearReopenHandler(@NonNull Object owner) {
-        if (sReopenOwner == owner) {
-            sReopenOwner = null;
-            sReopen = null;
-        }
-    }
-
-    /**
-     * Launcher, when an app icon is tapped before the launcher has resumed (a swipe home is still
-     * animating): true when the tapped app is the one closing and its window flies back.
-     */
-    public static boolean tryReopen(@Nullable Intent intent) {
-        Predicate<Intent> p = sReopen;
-        if (p == null || intent == null) {
-            Log.d(TAG, "no re-open: " + (p == null ? "no swipe handler" : "no intent"));
-            return false;
-        }
-        try {
-            return p.test(intent);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "re-open failed, normal launch", e);
             return false;
         }
     }
