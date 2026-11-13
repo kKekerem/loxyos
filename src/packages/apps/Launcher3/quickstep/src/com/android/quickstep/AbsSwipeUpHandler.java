@@ -828,7 +828,7 @@ public abstract class AbsSwipeUpHandler<
      * in the screenshot gap restarted the closing task at full screen with no animation).
      */
     private boolean loxyDeferLaunch(Runnable launch) {
-        if (mGestureState.getEndTarget() != HOME
+        if (mLoxyHoldExpired || mGestureState.getEndTarget() != HOME
                 || mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED)
                 || mStateCallback.hasStates(STATE_HANDLER_INVALIDATED)) {
             Log.d(TAG, "Loxy: launch not held, end " + mGestureState.getEndTarget()
@@ -852,9 +852,13 @@ public abstract class AbsSwipeUpHandler<
     /** A held tap launches at the latest this long after it was made. */
     private static final long LOXY_HOLD_MAX_MS = 1500L;
 
+    /** The fallback fired: this swipe holds no more launches (they would wait again). */
+    private boolean mLoxyHoldExpired;
+
     private final Runnable mLoxyHoldTimeout = () -> {
         if (mLoxyPendingLaunch != null) {
             Log.d(TAG, "Loxy: held launch timed out, launching");
+            mLoxyHoldExpired = true;
             loxyRunPendingLaunch();
         }
     };
