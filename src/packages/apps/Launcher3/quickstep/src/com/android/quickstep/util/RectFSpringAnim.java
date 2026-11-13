@@ -309,6 +309,20 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         }
     }
 
+    /**
+     * Loxy (item 119b): the window is visually home: its centre and tracked edge are within
+     * {@code px} of the target and its size within 2 % of it. What is left of the springs then
+     * is settling nobody can see.
+     */
+    public boolean loxyNearTarget(float px) {
+        if (!mAnimsStarted) return false;
+        if (isEnded()) return true;
+        return Math.abs(mCurrentCenterX - mTargetRect.centerX()) <= px
+                && Math.abs(mCurrentY - getTrackedYFromRect(mTargetRect)) <= px
+                && Math.abs(mCurrentScaleProgress
+                        - mRectScaleAnim.getSpring().getFinalPosition()) <= 0.02f;
+    }
+
     public void end() {
         if (mAnimsStarted) {
             if (mRectXSpring.canSkipToEnd()) {

@@ -846,7 +846,43 @@ public abstract class AbsSwipeUpHandler<
             loxyHurryLanding(false /* cut */);
         }
         Log.d(TAG, "Loxy: tap " + mLoxyHeldTaps + " held until the swipe home has finished");
+        loxyLandIfHeld();
         return true;
+    }
+
+    /** Item 119b: how close to its icon the landing window counts as home, dp. */
+    private static final float LOXY_HOME_DP = 4f;
+
+    /** Item 119b: the landing was ended for a held tap (once per swipe). */
+    private boolean mLoxyLandEnding;
+
+    /**
+     * Item 119b: with a held tap, the landing ends as soon as every spring is visually home,
+     * instead of waiting for their invisible tail (~0.3 s of a still home screen before the
+     * held app opened). The swipe then finishes to home the normal way and the held launch
+     * starts after the recents finish (item 113).
+     */
+    private void loxyLandIfHeld() {
+        if (mLoxyPendingLaunch == null || mLoxyLandEnding || mLoxyHomeAnims == null
+                || mGestureState.getEndTarget() != HOME
+                || mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+            return;
+        }
+        float px = LOXY_HOME_DP * mContext.getResources().getDisplayMetrics().density;
+        for (RectFSpringAnim a : mLoxyHomeAnims) {
+            if (a != null && !a.loxyNearTarget(px)) return;
+        }
+        mLoxyLandEnding = true;
+        Log.d(TAG, "Loxy: held tap, the window is home, the landing ends now");
+        // Not from inside the spring's own frame callback.
+        mContext.getMainThreadHandler().post(() -> {
+            if (mLoxyHomeAnims != null
+                    && !mGestureState.hasState(STATE_END_TARGET_ANIMATION_FINISHED)) {
+                for (RectFSpringAnim a : mLoxyHomeAnims) {
+                    if (a != null) a.end();
+                }
+            }
+        });
     }
 
     /** A held tap launches at the latest this long after it was made. */
@@ -2192,6 +2228,10 @@ public abstract class AbsSwipeUpHandler<
                 }
                 windowAnim = createWindowAnimationToHome(start, homeAnimFactory);
                 mLoxyHomeAnims = windowAnim;
+                // Loxy (item 119b): a held tap ends the landing as soon as the window is home.
+                for (RectFSpringAnim a : windowAnim) {
+                    if (a != null) a.addOnUpdateListener((r, p) -> loxyLandIfHeld());
+                }
 
                 if (mHandOffAnimationToHome) {
                     handOffAnimation(velocityPxPerMs);
