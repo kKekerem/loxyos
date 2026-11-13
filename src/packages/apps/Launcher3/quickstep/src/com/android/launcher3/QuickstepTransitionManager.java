@@ -822,7 +822,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                         .setDuration(CONTENT_SCALE_DURATION);
                 scaleAnim.setInterpolator(DECELERATE_1_5);
                 if (loxyScaleClock != null) {
-                    scaleAnim.setDuration(loxyScaleClock.durationMs);
+                    scaleAnim.setDuration(LoxyAppTransition.realTimeMs(
+                            loxyScaleClock.durationMs));
                     scaleAnim.setInterpolator(loxyScaleClock);
                 }
                 launcherAnimator.play(scaleAnim);
@@ -945,6 +946,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         final SurfaceControl scrimLayer = addScrimLayer(surfaceApplier, openingSurfaces);
         final float scrimAlpha = getScrimAlpha();
+        // Loxy (item 119): "Duvar kağıdı bulanıklığı" / "Bulanıklık düzeyi" set the launch blur.
+        final float loxyLaunchBlur = LoxyAppTransition.launchBlurScale(mLauncher);
 
         AnimatorSet animatorSet = new AnimatorSet();
         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
@@ -995,7 +998,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                         getWindowCornerRadius(mLauncher))
                 : null;
         if (loxyOpen != null) {
-            appAnimator.setDuration(loxyOpen.durationMs());
+            // Item 119: the spring clock runs in real time (not squeezed by the 0.7 scale).
+            appAnimator.setDuration(LoxyAppTransition.realTimeMs(loxyOpen.durationMs()));
         }
         final RectF loxyIconBounds = new RectF(launcherIconBounds);
         final float loxyIconRadius =
@@ -1047,7 +1051,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     NAV_FADE_IN_INTERPOLATOR, ANIMATION_DELAY_NAV_FADE_IN,
                     ANIMATION_NAV_FADE_IN_DURATION, APP_LAUNCH_DURATION));
 
-            FloatProp mBlurRadius = new FloatProp(0f, mMaxBlurRadius, DECELERATE_1_5);
+            FloatProp mBlurRadius = new FloatProp(0f, mMaxBlurRadius * loxyLaunchBlur,
+                    DECELERATE_1_5);
             FloatProp mBlurScrimAlpha = new FloatProp(0f, scrimAlpha, DECELERATE_1_5);
 
             @Override
@@ -1338,6 +1343,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         AnimatedSurface navBarSurface = openingSurfaces.getNavBarAnimatedSurface();
         final SurfaceControl scrimLayer = addScrimLayer(surfaceApplier, openingSurfaces);
         final float scrimAlpha = getScrimAlpha();
+        // Loxy (item 119): "Duvar kağıdı bulanıklığı" / "Bulanıklık düzeyi" set the launch blur.
+        final float loxyLaunchBlur = LoxyAppTransition.launchBlurScale(mLauncher);
 
         AnimatorSet animatorSet = new AnimatorSet();
         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
@@ -1432,7 +1439,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 if (mIsAppLaunchBlurEnabled && scrimLayer != null && scrimLayer.isValid()) {
                     SurfaceProperties builder = transaction.forSurface(scrimLayer);
                     builder.setAlpha(percent * scrimAlpha);
-                    builder.setBackgroundBlurRadius((int) (percent * mMaxBlurRadius));
+                    builder.setBackgroundBlurRadius(
+                            (int) (percent * mMaxBlurRadius * loxyLaunchBlur));
                 }
 
                 surfaceApplier.scheduleApply(transaction);
@@ -1531,6 +1539,22 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                         mLauncher.getDepthController().stateDepth, MULTI_PROPERTY_VALUE,
                         loxyDepth)
                 .setDuration(APP_LAUNCH_DURATION);
+        // Loxy (item 119): no second full-screen blur (of the launcher surface) while the app
+        // opens: with it every open lost ~15 of 55 frames on begonia, without it none. The
+        // launch scrim keeps the Loxy blur; the wallpaper zoom keeps the depth.
+        final com.android.quickstep.util.BaseDepthControllerImpl<?, ?> loxyDepthCtl =
+                mLauncher.getDepthController();
+        backgroundRadiusAnim.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationStart(Animator animation) {
+                loxyDepthCtl.setLoxyLaunchBlurOff(true);
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                loxyDepthCtl.setLoxyLaunchBlurOff(false);
+            }
+        });
 
         if (allowBlurringLauncher) {
             // Create a temporary effect layer, that lives on top of launcher, so we can apply

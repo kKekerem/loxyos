@@ -441,6 +441,35 @@ public final class LoxyAppTransition {
      * default (1.06 keeps the AOSP depth, 1.00 no zoom, 1.40 the strongest zoom). Clamped by
      * the caller.
      */
+    /**
+     * Item 119: the Loxy springs run in real time. Their animators are only clocks, and the
+     * global animator duration scale (0.7 since the 10 Nov first boot) would otherwise squeeze
+     * the spring physics by 1 / 0.7 (the window grew in ~300 ms, the app seemed to appear at
+     * once). The speed of the Loxy motion is loxy_motion_speed. Animations off (0) stay off.
+     */
+    public static long realTimeMs(long springMs) {
+        float scale = android.animation.ValueAnimator.getDurationScale();
+        if (scale <= 0f || Math.abs(scale - 1f) < 0.01f) {
+            return springMs;
+        }
+        return Math.round(springMs / scale);
+    }
+
+    /**
+     * Item 119: share (0..1) of the AOSP launch scrim blur radius: 0 when "Duvar kağıdı
+     * bulanıklığı" (loxy_motion_wall_blur) is off or the quality tier is weak, otherwise
+     * "Bulanıklık düzeyi" (loxy_motion_blur_level).
+     */
+    public static float launchBlurScale(@NonNull Context context) {
+        try {
+            int v = LoxyMotion.appVariant(context, true);
+            LoxyMotionTuning tuning = LoxyMotionTuning.read(context, v, true);
+            return tuning.wallBlur ? Math.max(0f, Math.min(1f, tuning.blurLevel)) : 0f;
+        } catch (RuntimeException e) {
+            return 1f;
+        }
+    }
+
     public static float wallpaperDepthFactor(@NonNull Context context) {
         try {
             int v = LoxyMotion.appVariant(context, true);
