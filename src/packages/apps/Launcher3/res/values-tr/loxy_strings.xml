@@ -22,4 +22,8 @@
     <string name="loxy_icon_wide_no_room">Bu simgenin yanında boş yer yok</string>
     <!-- Long-press entry: dot handles around the app icon, like a widget. -->
     <string name="loxy_icon_resize">Boyutlandır</string>
+    <!-- Widget frame: Material 3 shape of the widget (item 109). -->
+    <string name="loxy_widget_shape">Şekil</string>
+    <string name="loxy_widget_shape_default">Varsayılan</string>
+    <string name="loxy_widget_shape_done">Bitti</string>
 </resources>

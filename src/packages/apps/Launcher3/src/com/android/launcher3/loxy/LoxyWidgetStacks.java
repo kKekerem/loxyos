@@ -323,7 +323,20 @@ public final class LoxyWidgetStacks {
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER);
+        fillBar(bar, launcher, host, closeFrame);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin = LoxyDesign.dpi(ctx, LoxyDesign.GROUP_GAP);
+        container.addView(bar, lp);
+        return bar;
+    }
 
+    /** The frame's buttons: mix (and unmix, rotate for a stack), and the widget's shape. */
+    private static void fillBar(LinearLayout bar, Launcher launcher,
+            LauncherAppWidgetHostView host, Runnable closeFrame) {
+        Context ctx = bar.getContext();
+        bar.removeAllViews();
         bar.addView(makePill(ctx, R.string.loxy_widget_mix, false, v -> {
             closeFrame.run();
             startPicker(launcher, host);
@@ -340,15 +353,15 @@ public final class LoxyWidgetStacks {
                         toggleRotate(launcher, host);
                     }));
         }
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        lp.bottomMargin = LoxyDesign.dpi(ctx, LoxyDesign.GROUP_GAP);
-        container.addView(bar, lp);
-        return bar;
+        // Item 109: a widget that takes the system's rounded corners can take a shape.
+        if (host.hasEnforcedCornerRadius()) {
+            bar.addView(makePill(ctx, R.string.loxy_widget_shape, false, v ->
+                    LoxyWidgetShape.showPicker(bar, host,
+                            () -> fillBar(bar, launcher, host, closeFrame))));
+        }
     }
 
-    private static TextView makePill(Context ctx, int textRes, boolean active,
+    static TextView makePill(Context ctx, int textRes, boolean active,
             View.OnClickListener click) {
         TextView pill = new TextView(ctx);
         pill.setText(textRes);
