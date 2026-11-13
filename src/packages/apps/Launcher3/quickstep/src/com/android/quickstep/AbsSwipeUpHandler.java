@@ -2759,8 +2759,48 @@ public abstract class AbsSwipeUpHandler<
         }
         mGestureState.getContainerInterface().setOnDeferredActivityLaunchCallback(null);
         com.android.launcher3.loxy.LoxyLaunchHandoff.clearLaunchDeferrer(this);
-        // A tap held for this swipe is never lost.
-        loxyRunPendingLaunch();
+        // A tap held for this swipe is never lost, but it waits for the recents finish (item 113).
+        loxyFlushPendingLaunch();
+    }
+
+    /** A held tap whose handler went away starts at the latest this long after (item 113). */
+    private static final long LOXY_FLUSH_MAX_MS = 700L;
+
+    /**
+     * Item 113: this handler goes away (a new touch switches the input consumer) with a tap still
+     * held. Launched now, it reached the system before the recents finish: the shell merged it
+     * into the recents transition and the app appeared at once, with no animation. It starts once
+     * the shell has finished this recents animation (the new touch requests that), at the latest
+     * after {@link #LOXY_FLUSH_MAX_MS}, as an ordinary launch from its icon.
+     */
+    private void loxyFlushPendingLaunch() {
+        RecentsAnimationController controller = mRecentsAnimationController;
+        if (mLoxyPendingLaunch == null || controller == null
+                || mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED)) {
+            loxyRunPendingLaunch();
+            return;
+        }
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyHoldTimeout);
+        Runnable launch = mLoxyPendingLaunch;
+        mLoxyPendingLaunch = null;
+        // The held launch may restart the task this swipe closed; that is a normal launch now.
+        TaskStackChangeListeners.getInstance().unregisterTaskStackListener(
+                mActivityRestartListener);
+        android.os.Handler main = mContext.getMainThreadHandler();
+        boolean[] started = new boolean[1];
+        Runnable once = new Runnable() {
+            @Override
+            public void run() {
+                if (started[0]) return;
+                started[0] = true;
+                main.removeCallbacks(this);
+                Log.d(TAG, "Loxy: held launch starts after the recents finish");
+                launch.run();
+            }
+        };
+        main.postDelayed(once, LOXY_FLUSH_MAX_MS);
+        controller.loxyRunAfterFinish(once);
+        Log.d(TAG, "Loxy: handler reset, held launch waits for the recents finish");
     }
 
     private void resetStateForAnimationCancel() {
