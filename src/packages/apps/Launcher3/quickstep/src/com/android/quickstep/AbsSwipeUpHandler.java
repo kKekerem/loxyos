@@ -972,15 +972,22 @@ public abstract class AbsSwipeUpHandler<
             from.set(icon);
             alpha = 0f;
         }
-        mLoxyMergeArmedAt = -1L;
-        // The landing stops where it is; its floating icon finishes (the workspace icon shows).
-        endRunningWindowAnim(true /* cancel */);
+        // Loxy (item 125, follow-up): the landing stops in this frame, with no snap and no
+        // "landed" callbacks (RectFSpringAnim.cancel() would end it: the window would snap onto
+        // the icon and the swipe would finish to home); its floating icon finishes. The merge
+        // stays armed until the fly-back runs, so a finish to home asked meanwhile waits.
+        if (mLoxyHomeAnims != null) {
+            for (RectFSpringAnim a : mLoxyHomeAnims) {
+                if (a != null) a.loxyFreeze();
+            }
+        }
         mLoxyHomeFinishDeferred = true; // no landing to wait for any more
         mLoxyMerged = com.android.launcher3.loxy.LoxyMergedLaunch.startFrom(mContext, app, from,
                 alpha, radius,
                 com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius(
                         mContext),
                 this::loxyFinishMerged);
+        mLoxyMergeArmedAt = -1L;
         if (mLoxyMerged == null) return false;
         mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
         Log.d(TAG, "Loxy: closing task " + app.taskId + " flies back from " + from);

@@ -409,9 +409,41 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
             mAnimsStarted = false;
             setCanRelease(true);
             for (Animator.AnimatorListener animatorListener : mAnimatorListeners) {
+                if (mLoxyFrozen) {
+                    // Item 125: frozen, not landed: no listener may take it for a success.
+                    animatorListener.onAnimationCancel(null);
+                }
                 animatorListener.onAnimationEnd(null);
             }
         }
+    }
+
+    /** Loxy (item 125): set by {@link #loxyFreeze()}. */
+    private boolean mLoxyFrozen;
+
+    /**
+     * Loxy (item 125): stops the flight in its current frame, with no snap to the target (unlike
+     * {@link #cancel()}, which ends it): the springs are cancelled where they are, the update
+     * listeners get onCancel (the floating icon finishes) and the animator listeners see a cancel,
+     * so nothing that waits for a successful landing (the swipe's finish to home) runs. The
+     * window stays where it is for whoever animates it next.
+     */
+    public void loxyFreeze() {
+        if (!mAnimsStarted) return;
+        mLoxyFrozen = true;
+        for (OnUpdateListener onUpdateListener : mOnUpdateListeners) {
+            onUpdateListener.onCancel();
+        }
+        mRectXAnimEnded = true;
+        mRectYAnimEnded = true;
+        mRectScaleAnimEnded = true;
+        for (SpringAnimation a : new SpringAnimation[] {mRectXSpring, mRectYSpring,
+                mRectScaleAnim}) {
+            if (a != null && a.isRunning()) {
+                a.cancel();
+            }
+        }
+        maybeOnEnd();
     }
 
     public void cancel() {
