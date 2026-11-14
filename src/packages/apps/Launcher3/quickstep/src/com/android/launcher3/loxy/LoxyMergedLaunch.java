@@ -53,6 +53,8 @@ public final class LoxyMergedLaunch {
     private final Rect mWindow;
     private final float mScreenRadius;
     private final float mIconRadius;
+    /** Item 125: window alpha at the start (0 out of an icon, the close's alpha flying back). */
+    private final float mStartAlpha;
     private final ValueAnimator mClock = ValueAnimator.ofFloat(0f, 1f);
     private final Matrix mMatrix = new Matrix();
     private final Rect mCrop = new Rect();
@@ -63,13 +65,15 @@ public final class LoxyMergedLaunch {
 
     private LoxyMergedLaunch(@NonNull RemoteAnimationTarget target,
             @NonNull LoxyAppTransition transition, @NonNull RectF icon, @NonNull Rect window,
-            float screenRadius) {
+            float screenRadius, float startAlpha, float startRadius) {
         mTarget = target;
         mTransition = transition;
         mIcon = new RectF(icon);
         mWindow = new Rect(window);
         mScreenRadius = screenRadius;
-        mIconRadius = Math.min(icon.width(), icon.height()) * ICON_RADIUS_RATIO;
+        mIconRadius = startRadius >= 0f
+                ? startRadius : Math.min(icon.width(), icon.height()) * ICON_RADIUS_RATIO;
+        mStartAlpha = Math.max(0f, Math.min(1f, startAlpha));
     }
 
     /** True unless the user turned item 124 off ({@link #SETTING} = 0). */
@@ -90,6 +94,19 @@ public final class LoxyMergedLaunch {
     public static LoxyMergedLaunch start(@NonNull Context context,
             @NonNull RemoteAnimationTarget target, @NonNull RectF iconScreen,
             float screenRadius, @NonNull Runnable onEnd) {
+        return startFrom(context, target, iconScreen, 0f, -1f, screenRadius, onEnd);
+    }
+
+    /**
+     * Item 125: grows {@code target} back to its window from {@code fromScreen} (on-screen rect),
+     * starting at {@code startAlpha} and corner {@code startRadius} (screen px; negative: the
+     * icon shape). A closing window tapped again flies back from where it is.
+     */
+    @Nullable
+    public static LoxyMergedLaunch startFrom(@NonNull Context context,
+            @NonNull RemoteAnimationTarget target, @NonNull RectF fromScreen, float startAlpha,
+            float startRadius, float screenRadius, @NonNull Runnable onEnd) {
+        RectF iconScreen = fromScreen;
         Rect window = target.screenSpaceBounds;
         if (window == null || window.isEmpty() || target.leash == null
                 || !target.leash.isValid() || iconScreen.isEmpty()) {
@@ -100,8 +117,8 @@ public final class LoxyMergedLaunch {
         if (transition == null) {
             return null;
         }
-        LoxyMergedLaunch launch =
-                new LoxyMergedLaunch(target, transition, iconScreen, window, screenRadius);
+        LoxyMergedLaunch launch = new LoxyMergedLaunch(target, transition, iconScreen, window,
+                screenRadius, startAlpha, startRadius);
         launch.run(onEnd);
         return launch;
     }
@@ -169,7 +186,7 @@ public final class LoxyMergedLaunch {
         mMatrix.postTranslate(mRect.left - mCrop.left * s, mRect.top - mCrop.top * s);
         float radius = mTransition.windowRadius(f, mIconRadius, mScreenRadius);
         float localRadius = radius / Math.max(0.01f, s);
-        float alpha = Math.min(1f, f / FADE_IN);
+        float alpha = mStartAlpha + (1f - mStartAlpha) * Math.min(1f, f / FADE_IN);
 
         SurfaceControl.Transaction t = new SurfaceControl.Transaction();
         t.setMatrix(mTarget.leash, mMatrix, mTmp9);

@@ -196,6 +196,22 @@ public final class LoxyLaunchHandoff {
     @Nullable private static String sTapPackage;
     private static long sTapTime;
 
+    /**
+     * Item 125: the last recorded frame of {@code taskId}'s closing window (screen rect into
+     * {@code outScreen}; returns {alpha, on-screen corner radius}), or null if not that task or
+     * older than {@code maxAgeMs}.
+     */
+    @Nullable
+    public static float[] closeFrame(int taskId, long maxAgeMs, @NonNull RectF outScreen) {
+        synchronized (sLock) {
+            if (sCloseTask != taskId || SystemClock.uptimeMillis() - sCloseTime > maxAgeMs) {
+                return null;
+            }
+            outScreen.set(sCloseScreen);
+            return new float[] {sCloseAlpha, sCloseRadius};
+        }
+    }
+
     /** QuickstepLauncher, for every launch: notes the tapped icon and the launched package. */
     public static void noteTap(@Nullable android.view.View v,
             @Nullable android.content.Intent intent) {

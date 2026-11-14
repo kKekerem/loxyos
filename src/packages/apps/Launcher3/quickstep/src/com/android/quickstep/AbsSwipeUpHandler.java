@@ -895,9 +895,10 @@ public abstract class AbsSwipeUpHandler<
         }
         String pkg = com.android.launcher3.loxy.LoxyLaunchHandoff.tapPackage(LOXY_MERGE_TAP_MS);
         if (pkg == null) return false;
-        // The closing app itself flies back the held way (items 97, 106).
-        String closing = loxyClosingPackage();
-        return closing == null || !closing.equals(pkg);
+        // Item 125: the closing app itself merges too: its window flies back from where it is.
+        Log.d(TAG, "Loxy: tap on " + (pkg.equals(loxyClosingPackage()) ? "the closing app"
+                : "another app") + " during the landing");
+        return true;
     }
 
     @Nullable
@@ -924,11 +925,17 @@ public abstract class AbsSwipeUpHandler<
         }
         int closing = mGestureState.getTopRunningTaskId();
         RemoteAnimationTarget target = null;
+        RemoteAnimationTarget flyBack = null;
         for (RemoteAnimationTarget t : targets) {
-            if (t != null && t.leash != null && t.taskId != closing) {
+            if (t == null || t.leash == null) continue;
+            if (t.taskId != closing) {
                 target = t;
                 break;
             }
+            flyBack = t;
+        }
+        if (target == null && flyBack != null) {
+            return loxyFlyBack(flyBack);
         }
         android.graphics.RectF icon = com.android.launcher3.loxy.LoxyLaunchHandoff.tapIcon(
                 LOXY_MERGE_TAP_MS + LOXY_MERGE_WAIT_MS);
@@ -941,6 +948,42 @@ public abstract class AbsSwipeUpHandler<
         if (mLoxyMerged == null) return false;
         mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
         Log.d(TAG, "Loxy: merged launch of task " + target.taskId + " grows from its icon");
+        return true;
+    }
+
+    /**
+     * Item 125: the closing app was tapped while its window lands: the landing stops in this
+     * frame and the window grows back to full screen from it, then the recents animation
+     * finishes to the app.
+     */
+    private boolean loxyFlyBack(RemoteAnimationTarget app) {
+        android.graphics.RectF from = new android.graphics.RectF();
+        float[] frame = com.android.launcher3.loxy.LoxyLaunchHandoff.closeFrame(app.taskId,
+                LOXY_MERGE_TAP_MS, from);
+        float alpha = 1f;
+        float radius = -1f;
+        if (frame != null) {
+            alpha = frame[0];
+            radius = frame[1];
+        } else {
+            android.graphics.RectF icon = com.android.launcher3.loxy.LoxyLaunchHandoff.tapIcon(
+                    LOXY_MERGE_TAP_MS + LOXY_MERGE_WAIT_MS);
+            if (icon == null) return false;
+            from.set(icon);
+            alpha = 0f;
+        }
+        mLoxyMergeArmedAt = -1L;
+        // The landing stops where it is; its floating icon finishes (the workspace icon shows).
+        endRunningWindowAnim(true /* cancel */);
+        mLoxyHomeFinishDeferred = true; // no landing to wait for any more
+        mLoxyMerged = com.android.launcher3.loxy.LoxyMergedLaunch.startFrom(mContext, app, from,
+                alpha, radius,
+                com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius(
+                        mContext),
+                this::loxyFinishMerged);
+        if (mLoxyMerged == null) return false;
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
+        Log.d(TAG, "Loxy: closing task " + app.taskId + " flies back from " + from);
         return true;
     }
 
