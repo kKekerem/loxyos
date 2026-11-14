@@ -994,6 +994,39 @@ public abstract class AbsSwipeUpHandler<
         return true;
     }
 
+    /**
+     * Item 124d: this handler goes away (a new touch, an invalidation) while a launch merged into
+     * its swipe still grows, or while one is armed: the recents animation finishes now, to the
+     * merged app or home, instead of staying open with no handler (the app showed half grown and
+     * took no touches until another swipe force-finished it). True when it finished to the app.
+     */
+    private boolean loxyFinishMergeOnExit(String why) {
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
+        RecentsAnimationController controller = mRecentsAnimationController;
+        com.android.launcher3.loxy.LoxyLaunchHandoff.MergedLaunch merged = mLoxyMerged;
+        if (merged != null) {
+            merged.cancel();
+            if (mLoxyMergedFinishing || controller == null) return false;
+            mLoxyMergedFinishing = true;
+            Log.d(TAG, "Loxy: " + why + " during the merged launch, finishing to task "
+                    + merged.taskId());
+            controller.finish(false /* toHome */, null,
+                    new ActiveGestureLog.CompoundString("Loxy merged launch interrupted (124d)"));
+            return true;
+        }
+        boolean waitedForMerge = mLoxyMergeArmedAt >= 0 && mLoxyHomeFinishDeferred;
+        mLoxyMergeArmedAt = -1L;
+        if (waitedForMerge && !mLoxyHomeFinishStarted && controller != null) {
+            mLoxyHomeFinishDeferred = false;
+            mLoxyHomeFinishStarted = true;
+            Log.d(TAG, "Loxy: " + why + " while the landed swipe waited for a merge, finishing"
+                    + " to home");
+            controller.finish(true /* toHome */, null,
+                    new ActiveGestureLog.CompoundString("Loxy merge not come (124d)"));
+        }
+        return false;
+    }
+
     /** Item 124: no merged launch came in time: finish to home as usual. */
     private final Runnable mLoxyMergeExpired = () -> {
         if (mLoxyMerged != null) return;
@@ -2786,6 +2819,11 @@ public abstract class AbsSwipeUpHandler<
         // In the off chance that the gesture ends before Launcher is started, we should clear
         // the callback here so that it doesn't update with the wrong state
         resetLauncherListeners();
+        if (loxyFinishMergeOnExit("new touch")) {
+            // Loxy (item 124d): the merged app is on top now; the handler just goes away.
+            reset();
+            return;
+        }
         if (mGestureState.isRecentsAnimationRunning() && mGestureState.getEndTarget() != null
                 && !mGestureState.getEndTarget().isLauncher) {
             // Continued quick switch.
@@ -2906,11 +2944,9 @@ public abstract class AbsSwipeUpHandler<
     }
 
     private void invalidateHandler() {
-        // Loxy (item 124): no frames on a transition that is over.
-        mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
-        if (mLoxyMerged != null) {
-            mLoxyMerged.cancel();
-        }
+        // Loxy (items 124, 124d): no frames on a transition that is over, and never a recents
+        // animation left open by a merge.
+        loxyFinishMergeOnExit("handler invalidated");
         if (!mContainerInterface.isInLiveTileMode() || mGestureState.getEndTarget() != RECENTS) {
             mInputConsumerProxy.destroy();
             mTaskAnimationManager.setLiveTileCleanUpHandler(null);
