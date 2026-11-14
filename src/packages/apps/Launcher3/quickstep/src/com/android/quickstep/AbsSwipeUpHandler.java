@@ -2617,6 +2617,17 @@ public abstract class AbsSwipeUpHandler<
                 && !mGestureState.getEndTarget().isLauncher) {
             // Continued quick switch.
             cancelCurrentAnimation();
+        } else if (mGestureState.getEndTarget() == HOME
+                && mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED)) {
+            // Loxy (item 122): this swipe already finished to home; only its window spring's
+            // invisible tail was settling. "Finishing it with no end" put the launcher back to
+            // its rest state with StateManager.goToState, which cancels the launcher's current
+            // animation: by then the launch of an app tapped right after the swipe. The app
+            // jumped to full screen with no animation. The launcher is home already: invalidate
+            // the handler like a finished gesture, the launch goes on (the next gesture takes it
+            // over as a merge).
+            Log.d(TAG, "Loxy: finished swipe home replaced by a new touch, launcher state kept");
+            reset();
         } else {
             mStateCallback.setStateOnUiThread(STATE_FINISH_WITH_NO_END);
             reset();
