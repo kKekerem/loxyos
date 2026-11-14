@@ -442,17 +442,13 @@ public final class LoxyAppTransition {
      * the caller.
      */
     /**
-     * Item 119: the Loxy springs run in real time. Their animators are only clocks, and the
-     * global animator duration scale (0.7 since the 10 Nov first boot) would otherwise squeeze
-     * the spring physics by 1 / 0.7 (the window grew in ~300 ms, the app seemed to appear at
-     * once). The speed of the Loxy motion is loxy_motion_speed. Animations off (0) stay off.
+     * Item 119 ran the Loxy springs in real time against the hidden 0.7 of the first boot.
+     * Item 123: they follow the system animation scale again, like every other animation (the
+     * user chose 1.5x, as on their tablet): the animator applies the scale (0 = off stays off),
+     * the spring curve is only stretched in time. loxy_motion_speed still tunes the springs.
      */
     public static long realTimeMs(long springMs) {
-        float scale = android.animation.ValueAnimator.getDurationScale();
-        if (scale <= 0f || Math.abs(scale - 1f) < 0.01f) {
-            return springMs;
-        }
-        return Math.round(springMs / scale);
+        return springMs;
     }
 
     /**
