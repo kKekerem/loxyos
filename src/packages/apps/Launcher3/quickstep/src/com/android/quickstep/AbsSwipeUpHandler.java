@@ -836,6 +836,14 @@ public abstract class AbsSwipeUpHandler<
                     + mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED));
             return false;
         }
+        if (loxyCanMergeLaunch()) {
+            // Loxy (item 124): like One UI, the tapped app starts now; its opening merges into
+            // this recents transition and grows out of its icon while this window lands.
+            mLoxyMergeArmedAt = android.os.SystemClock.uptimeMillis();
+            loxyHurryLanding(false /* cut */);
+            Log.d(TAG, "Loxy: launch merges into this swipe home");
+            return false;
+        }
         boolean first = mLoxyPendingLaunch == null;
         mLoxyPendingLaunch = launch; // the last tap wins
         mLoxyHeldTaps++;
@@ -848,6 +856,121 @@ public abstract class AbsSwipeUpHandler<
         Log.d(TAG, "Loxy: tap " + mLoxyHeldTaps + " held until the swipe home has finished");
         loxyLandIfHeld();
         return true;
+    }
+
+    /** Item 124: a tapped launch merges if its opening arrives this soon (warm or cold). */
+    private static final long LOXY_MERGE_WAIT_MS = 700L;
+    /** Item 124: the tap noted by QuickstepLauncher belongs to this launch if this recent. */
+    private static final long LOXY_MERGE_TAP_MS = 1000L;
+
+    /** Item 124: when a launch was let through to merge into this swipe; -1 when none. */
+    private long mLoxyMergeArmedAt = -1L;
+    /** Item 124: the merged launch growing out of its icon. */
+    @Nullable private com.android.launcher3.loxy.LoxyMergedLaunch mLoxyMerged;
+    /** Item 124: the landing ended and its finish to home waits for the merged launch. */
+    private boolean mLoxyHomeFinishDeferred;
+    /** Item 124: this swipe started finishing to home (too late to merge a launch). */
+    private boolean mLoxyHomeFinishStarted;
+    /** Item 124: the finish to the merged app was requested. */
+    private boolean mLoxyMergedFinishing;
+
+    private boolean loxyMergeArmed() {
+        return mLoxyMergeArmedAt >= 0
+                && android.os.SystemClock.uptimeMillis() - mLoxyMergeArmedAt
+                        <= LOXY_MERGE_WAIT_MS;
+    }
+
+    /**
+     * Item 124: a tap on another app than the closing one, while this swipe lands home with its
+     * recents animation still running, may start at once and merge into it.
+     */
+    private boolean loxyCanMergeLaunch() {
+        if (!com.android.launcher3.loxy.LoxyMergedLaunch.enabled(mContext)
+                || mRecentsAnimationController == null || mLoxyMerged != null
+                || mLoxyHomeFinishStarted || mIsSwipingPipToHome
+                || mGestureState.getEndTarget() != HOME
+                || mStateCallback.hasStates(STATE_CURRENT_TASK_FINISHED)
+                || mStateCallback.hasStates(STATE_HANDLER_INVALIDATED)) {
+            return false;
+        }
+        String pkg = com.android.launcher3.loxy.LoxyLaunchHandoff.tapPackage(LOXY_MERGE_TAP_MS);
+        if (pkg == null) return false;
+        // The closing app itself flies back the held way (items 97, 106).
+        String closing = loxyClosingPackage();
+        return closing == null || !closing.equals(pkg);
+    }
+
+    @Nullable
+    private String loxyClosingPackage() {
+        try {
+            RemoteAnimationTarget app = mRecentsAnimationTargets == null ? null
+                    : mRecentsAnimationTargets.findTask(mGestureState.getTopRunningTaskId());
+            if (app == null || app.taskInfo == null || app.taskInfo.baseIntent == null) {
+                return null;
+            }
+            android.content.ComponentName c = app.taskInfo.baseIntent.getComponent();
+            return c != null ? c.getPackageName() : app.taskInfo.baseIntent.getPackage();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Item 124: the tapped app's task appeared in this recents animation: grow it. */
+    private boolean loxyOnMergedTasksAppeared(RemoteAnimationTarget[] targets) {
+        if (mLoxyMergeArmedAt < 0 || mLoxyMerged != null || targets == null) return false;
+        if (!loxyMergeArmed() || mStateCallback.hasStates(STATE_HANDLER_INVALIDATED)) {
+            mLoxyMergeArmedAt = -1L;
+            return false;
+        }
+        int closing = mGestureState.getTopRunningTaskId();
+        RemoteAnimationTarget target = null;
+        for (RemoteAnimationTarget t : targets) {
+            if (t != null && t.leash != null && t.taskId != closing) {
+                target = t;
+                break;
+            }
+        }
+        android.graphics.RectF icon = com.android.launcher3.loxy.LoxyLaunchHandoff.tapIcon(
+                LOXY_MERGE_TAP_MS + LOXY_MERGE_WAIT_MS);
+        if (target == null || icon == null) return false;
+        mLoxyMergeArmedAt = -1L;
+        mLoxyMerged = com.android.launcher3.loxy.LoxyMergedLaunch.start(mContext, target, icon,
+                com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius(
+                        mContext),
+                this::loxyFinishMerged);
+        if (mLoxyMerged == null) return false;
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
+        Log.d(TAG, "Loxy: merged launch of task " + target.taskId + " grows from its icon");
+        return true;
+    }
+
+    /** Item 124: no merged launch came in time: finish to home as usual. */
+    private final Runnable mLoxyMergeExpired = () -> {
+        if (mLoxyMerged != null) return;
+        mLoxyMergeArmedAt = -1L;
+        if (mLoxyHomeFinishDeferred) {
+            mLoxyHomeFinishDeferred = false;
+            Log.d(TAG, "Loxy: no merged launch came, finishing to home");
+            finishCurrentTransitionToHome();
+        }
+    };
+
+    /**
+     * Item 124: once the closing window has landed and the merged app is at rest, the recents
+     * animation finishes to that app (the shell put it on top: its opening was merged).
+     */
+    private void loxyFinishMerged() {
+        com.android.launcher3.loxy.LoxyMergedLaunch m = mLoxyMerged;
+        if (m == null || !m.isEnded() || !mLoxyHomeFinishDeferred || mLoxyMergedFinishing
+                || mRecentsAnimationController == null) {
+            return;
+        }
+        mLoxyMergedFinishing = true;
+        Log.d(TAG, "Loxy: merged launch at rest, finishing to task " + m.taskId());
+        mRecentsAnimationController.finish(false /* toHome */,
+                () -> mStateCallback.setStateOnUiThread(
+                        STATE_CURRENT_TASK_FINISHED | STATE_HANDLER_INVALIDATED),
+                new ActiveGestureLog.CompoundString("Loxy merged launch (item 124)"));
     }
 
     /** Item 119b: how close to its icon the landing window counts as home, dp. */
@@ -2733,6 +2856,11 @@ public abstract class AbsSwipeUpHandler<
     }
 
     private void invalidateHandler() {
+        // Loxy (item 124): no frames on a transition that is over.
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
+        if (mLoxyMerged != null) {
+            mLoxyMerged.cancel();
+        }
         if (!mContainerInterface.isInLiveTileMode() || mGestureState.getEndTarget() != RECENTS) {
             mInputConsumerProxy.destroy();
             mTaskAnimationManager.setLiveTileCleanUpHandler(null);
@@ -2932,6 +3060,23 @@ public abstract class AbsSwipeUpHandler<
     }
 
     private void finishCurrentTransitionToHome() {
+        // Loxy (item 124): a launch merged into this swipe (or about to merge) finishes it to
+        // the app instead, once it is at rest.
+        if (mLoxyMerged != null || loxyMergeArmed()) {
+            mLoxyHomeFinishDeferred = true;
+            if (mLoxyMerged == null) {
+                long left = LOXY_MERGE_WAIT_MS
+                        - (android.os.SystemClock.uptimeMillis() - mLoxyMergeArmedAt);
+                mContext.getMainThreadHandler().removeCallbacks(mLoxyMergeExpired);
+                mContext.getMainThreadHandler().postDelayed(mLoxyMergeExpired,
+                        Math.max(0L, left));
+                Log.d(TAG, "Loxy: landed, finish to home waits for the merged launch");
+            } else {
+                loxyFinishMerged();
+            }
+            return;
+        }
+        mLoxyHomeFinishStarted = true;
         if (!hasTargets() || mRecentsAnimationController == null) {
             // If there are no targets or the animation not started, then there is nothing to finish
             mStateCallback.setStateOnUiThread(STATE_CURRENT_TASK_FINISHED);
@@ -3184,6 +3329,9 @@ public abstract class AbsSwipeUpHandler<
     public void onTasksAppeared(@NonNull RemoteAnimationTarget[] appearedTaskTargets,
             @Nullable TransitionInfo transitionInfo) {
         if (mRecentsAnimationController == null) {
+            return;
+        }
+        if (loxyOnMergedTasksAppeared(appearedTaskTargets)) {
             return;
         }
         final Runnable onFinishComplete = () -> {

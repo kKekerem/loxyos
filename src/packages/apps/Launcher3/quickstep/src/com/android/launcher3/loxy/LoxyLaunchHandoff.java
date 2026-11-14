@@ -190,6 +190,53 @@ public final class LoxyLaunchHandoff {
         return (float) Math.sqrt(Math.max(100f, k));
     }
 
+    // Item 124: the icon of the last launch tap (screen bounds, package), for a launch merged
+    // into a running swipe home (LoxyMergedLaunch).
+    private static final RectF sTapIcon = new RectF();
+    @Nullable private static String sTapPackage;
+    private static long sTapTime;
+
+    /** QuickstepLauncher, for every launch: notes the tapped icon and the launched package. */
+    public static void noteTap(@Nullable android.view.View v,
+            @Nullable android.content.Intent intent) {
+        if (v == null || intent == null) return;
+        Rect r = new Rect();
+        if (v instanceof com.android.launcher3.BubbleTextView) {
+            ((com.android.launcher3.BubbleTextView) v).getIconBounds(r);
+        } else {
+            r.set(0, 0, v.getWidth(), v.getHeight());
+        }
+        int[] loc = new int[2];
+        v.getLocationOnScreen(loc);
+        String pkg = intent.getComponent() != null
+                ? intent.getComponent().getPackageName() : intent.getPackage();
+        synchronized (sLock) {
+            sTapIcon.set(loc[0] + r.left, loc[1] + r.top, loc[0] + r.right, loc[1] + r.bottom);
+            sTapPackage = pkg;
+            sTapTime = SystemClock.uptimeMillis();
+        }
+    }
+
+    /** Package of the last launch tap if it is at most {@code maxAgeMs} old, else null. */
+    @Nullable
+    public static String tapPackage(long maxAgeMs) {
+        synchronized (sLock) {
+            return SystemClock.uptimeMillis() - sTapTime <= maxAgeMs ? sTapPackage : null;
+        }
+    }
+
+    /** Screen bounds of the last tapped icon if at most {@code maxAgeMs} old, else null. */
+    @Nullable
+    public static RectF tapIcon(long maxAgeMs) {
+        synchronized (sLock) {
+            if (sTapPackage == null || sTapIcon.isEmpty()
+                    || SystemClock.uptimeMillis() - sTapTime > maxAgeMs) {
+                return null;
+            }
+            return new RectF(sTapIcon);
+        }
+    }
+
     /** Launch remote cancelled (merged into another transition or aborted). Binder thread. */
     public static void onLaunchCancelled() {
         synchronized (sLock) {

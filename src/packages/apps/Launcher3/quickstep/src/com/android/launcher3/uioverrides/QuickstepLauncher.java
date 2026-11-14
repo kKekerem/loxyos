@@ -466,6 +466,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
+        // Loxy (item 124): the tapped icon, should this launch merge into a landing swipe home.
+        com.android.launcher3.loxy.LoxyLaunchHandoff.noteTap(v, intent);
         // Loxy (item 106): a swipe home may still be animating. Not hasBeenResumed(): Android 17
         // resumes the launcher at the start of the recents transition. Any app tapped meanwhile
         // (the closing one too) is counted and launched from its icon, with its normal
