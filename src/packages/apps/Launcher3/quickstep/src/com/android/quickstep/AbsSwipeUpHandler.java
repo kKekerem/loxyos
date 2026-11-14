@@ -866,7 +866,7 @@ public abstract class AbsSwipeUpHandler<
     /** Item 124: when a launch was let through to merge into this swipe; -1 when none. */
     private long mLoxyMergeArmedAt = -1L;
     /** Item 124: the merged launch growing out of its icon. */
-    @Nullable private com.android.launcher3.loxy.LoxyMergedLaunch mLoxyMerged;
+    @Nullable private com.android.launcher3.loxy.LoxyLaunchHandoff.MergedLaunch mLoxyMerged;
     /** Item 124: the landing ended and its finish to home waits for the merged launch. */
     private boolean mLoxyHomeFinishDeferred;
     /** Item 124: this swipe started finishing to home (too late to merge a launch). */
@@ -885,7 +885,7 @@ public abstract class AbsSwipeUpHandler<
      * recents animation still running, may start at once and merge into it.
      */
     private boolean loxyCanMergeLaunch() {
-        if (!com.android.launcher3.loxy.LoxyMergedLaunch.enabled(mContext)
+        if (!com.android.launcher3.loxy.LoxyLaunchHandoff.MergedLaunch.enabled(mContext)
                 || mRecentsAnimationController == null || mLoxyMerged != null
                 || mLoxyHomeFinishStarted || mIsSwipingPipToHome
                 || mGestureState.getEndTarget() != HOME
@@ -941,7 +941,7 @@ public abstract class AbsSwipeUpHandler<
                 LOXY_MERGE_TAP_MS + LOXY_MERGE_WAIT_MS);
         if (target == null || icon == null) return false;
         mLoxyMergeArmedAt = -1L;
-        mLoxyMerged = com.android.launcher3.loxy.LoxyMergedLaunch.start(mContext, target, icon,
+        mLoxyMerged = com.android.launcher3.loxy.LoxyLaunchHandoff.MergedLaunch.start(mContext, target, icon,
                 com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius(
                         mContext),
                 this::loxyFinishMerged);
@@ -982,7 +982,7 @@ public abstract class AbsSwipeUpHandler<
             }
         }
         mLoxyHomeFinishDeferred = true; // no landing to wait for any more
-        mLoxyMerged = com.android.launcher3.loxy.LoxyMergedLaunch.startFrom(mContext, app, from,
+        mLoxyMerged = com.android.launcher3.loxy.LoxyLaunchHandoff.MergedLaunch.startFrom(mContext, app, from,
                 alpha, radius,
                 com.android.systemui.shared.system.QuickStepContract.getWindowCornerRadius(
                         mContext),
@@ -1010,7 +1010,7 @@ public abstract class AbsSwipeUpHandler<
      * animation finishes to that app (the shell put it on top: its opening was merged).
      */
     private void loxyFinishMerged() {
-        com.android.launcher3.loxy.LoxyMergedLaunch m = mLoxyMerged;
+        com.android.launcher3.loxy.LoxyLaunchHandoff.MergedLaunch m = mLoxyMerged;
         if (m == null || !m.isEnded() || !mLoxyHomeFinishDeferred || mLoxyMergedFinishing
                 || mRecentsAnimationController == null) {
             return;
