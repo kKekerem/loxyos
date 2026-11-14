@@ -1005,9 +1005,23 @@ public abstract class AbsSwipeUpHandler<
         RecentsAnimationController controller = mRecentsAnimationController;
         com.android.launcher3.loxy.LoxyLaunchHandoff.MergedLaunch merged = mLoxyMerged;
         if (merged != null) {
-            merged.cancel();
-            if (mLoxyMergedFinishing || controller == null) return false;
+            if (mLoxyMergedFinishing) return false; // a finish or a reverse is under way
+            if (controller == null) {
+                merged.cancel();
+                return false;
+            }
             mLoxyMergedFinishing = true;
+            if ("new touch".equals(why)) {
+                // Loxy (item 124e): only a touch in the swipe-up region switches consumers: a
+                // swipe home now. The window goes back into its icon from where it is and the
+                // swipe ends home (the swipe itself goes to the launcher's home gesture).
+                Log.d(TAG, "Loxy: swipe during the merged launch, task " + merged.taskId()
+                        + " goes back into its icon");
+                merged.reverse(mContext, () -> controller.finish(true /* toHome */, null,
+                        new ActiveGestureLog.CompoundString("Loxy merged launch reversed (124e)")));
+                return true;
+            }
+            merged.cancel();
             Log.d(TAG, "Loxy: " + why + " during the merged launch, finishing to task "
                     + merged.taskId());
             controller.finish(false /* toHome */, null,
