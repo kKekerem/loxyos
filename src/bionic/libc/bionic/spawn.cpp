@@ -122,10 +122,11 @@ extern "C" int __getdents64(unsigned int, dirent*, unsigned int);
 // while posix_spawn reported success: netd's dnsmasq never ran (no Wi-Fi hotspot or USB
 // tethering) and neither did clatd. Mark the fds listed in /proc/self/fd instead. Raw syscalls
 // and a stack buffer only: this can run in a vfork child that shares the parent's memory.
-static int cloexec_from_proc_self_fd() {
+// Not inlined, and a small buffer: bionic builds with -Wframe-larger-than=2048 (item 134b).
+__attribute__((noinline)) static int cloexec_from_proc_self_fd() {
   int dir = open("/proc/self/fd", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
   if (dir == -1) return -1;
-  alignas(dirent) char buf[2048];
+  alignas(dirent) char buf[512];
   int n;
   while ((n = __getdents64(dir, reinterpret_cast<dirent*>(buf), sizeof(buf))) > 0) {
     for (int off = 0; off < n;) {
