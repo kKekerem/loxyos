@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<manifest>
+  <remote name="aosp" fetch="https://android.googlesource.com" review="https://android-review.googlesource.com/" />
+  <remote name="loxy" fetch="https://github.com/kKekerem" />
+  <default revision="refs/tags/android-17.0.0_r1" remote="aosp" sync-j="4" />
+  <include name="aosp-1.xml" />
+  <include name="aosp-2.xml" />
+  <include name="aosp-3.xml" />
+  <include name="aosp-4.xml" />
+  <include name="loxy.xml" />
+</manifest>

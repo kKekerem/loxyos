@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<manifest>
+  <project path="build/make" name="loxy-build-make" groups="pdk,sysui-studio" remote="loxy" revision="20bed87e52cdb74ce5f0965fe50f66811aeaca5a" upstream="refs/heads/android-17" sync-c="true">
+    <linkfile src="CleanSpec.mk" dest="build/CleanSpec.mk" />
+    <linkfile src="buildspec.mk.default" dest="build/buildspec.mk.default" />
+    <linkfile src="core" dest="build/core" />
+    <linkfile src="envsetup.sh" dest="build/envsetup.sh" />
+    <linkfile src="target" dest="build/target" />
+    <linkfile src="tools" dest="build/tools" />
+  </project>
+  <project path="build/blueprint" name="loxy-build-blueprint" groups="pdk,tradefed" remote="loxy" revision="aa892cd07f7730f552e96266b8bc6ff1b3e2afe8" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="bionic" name="loxy-bionic" groups="pdk" remote="loxy" revision="5faa2fe43c8bca321e964abe6d8efcc4b0ecaa27" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="bootable/recovery" name="loxy-bootable-recovery" groups="pdk" remote="loxy" revision="02bdf7715b1f113e529f8bbd0ae891d4f1d758a2" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="device/generic/goldfish" name="loxy-device-generic-goldfish" groups="pdk" remote="loxy" revision="88740b3b44230af57ee5c44185e6a7fd652d0e80" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="device/google/cuttlefish" name="loxy-device-google-cuttlefish" groups="device,pdk" remote="loxy" revision="3c9f5aac8356b0fbbd2861b7e15a255da785d10a" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="external/e2fsprogs" name="loxy-external-e2fsprogs" groups="pdk" remote="loxy" revision="bd3c0f8423e7e368c96ed4105195fd245042eb38" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="frameworks/base" name="loxy-frameworks-base" groups="pdk-cw-fs,pdk-fs,sysui-studio" remote="loxy" revision="f242203aa78d275b09878ed1e7a56834c7f0fd6b" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="frameworks/native" name="loxy-frameworks-native" groups="pdk,sysui-studio" remote="loxy" revision="ffca07d309e7836a65e50a45bd54f344a81fba1f" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="hardware/interfaces" name="loxy-hardware-interfaces" groups="pdk,sysui-studio" remote="loxy" revision="df5e56ea5e7427266fad3fbc6c4f0bf60d9b167f" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/Calendar" name="loxy-packages-apps-calendar" groups="pdk-fs" remote="loxy" revision="1d8d97331d60a95846686598fd6a6ca9ea7ed2d6" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/Camera2" name="loxy-packages-apps-camera2" groups="pdk-fs" remote="loxy" revision="c7db5980d166c24961f73db767c77b9a4bc7cc3f" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/Dialer" name="loxy-packages-apps-dialer" groups="pdk-fs" remote="loxy" revision="0d00fd2a1628e2131ec6eda01f46b901b37a6a03" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/Launcher3" name="loxy-packages-apps-launcher3" groups="pdk-fs,sysui-studio,pdk-cw-tvc" remote="loxy" revision="ef771a15bc4a9dbb7d76cdde2e16863ee10f0963" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/Messaging" name="loxy-packages-apps-messaging" groups="pdk-fs" remote="loxy" revision="c188115b5e3dfed2a94ed9f626efa22e62e05d45" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/Settings" name="loxy-settings" groups="pdk-fs,pdk-cw-tvc,sysui-studio" remote="loxy" revision="f6654452aa61dd6efe19d4fe64e6a19f19a9079c" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/inputmethods/LatinIME" name="loxy-packages-inputmethods-latinime" groups="pdk-fs" remote="loxy" revision="ff53ccc657eeb3db1ff982e3810008a58b6aa84c" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/modules/Connectivity" name="loxy-connectivity" groups="pdk-cw-fs,pdk-fs" remote="loxy" revision="88faafed8005eb5d5873579601581f69ec817b22" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/modules/IntentResolver" name="loxy-packages-modules-intentresolver" groups="pdk,sysui-studio" remote="loxy" revision="b498d1274b2058bcd24433feba2038b6e5df6e98" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="system/bpf" name="loxy-system-bpf" groups="pdk" remote="loxy" revision="c8ccbc880783d4320502e5a7d43aabc3c3e165fa" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/LoxyCalendar" name="loxy-packages-apps-loxycalendar" remote="loxy" revision="818e06f0ec53be49b6fba823f3d724b20a2d367e" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="packages/apps/LoxyCamera" name="loxy-packages-apps-loxycamera" remote="loxy" revision="1984b2bcb5e2f1b2f2b4dc34defa73312f6ff26e" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="vendor/loxy" name="loxy-vendor-loxy" remote="loxy" revision="f05cc86844a081ada116f9042bfd9b4a3d84242a" upstream="refs/heads/android-17" sync-c="true" />
+</manifest>
