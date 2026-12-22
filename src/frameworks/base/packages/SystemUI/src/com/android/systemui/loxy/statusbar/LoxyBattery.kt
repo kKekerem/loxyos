@@ -97,7 +97,7 @@ fun LoxyStatusBarBattery(
     }
 
     val painter = remember { LoxyBatteryPainter() }
-    val widthPx = painter.measure(style, heightPx, text, showPercent, charging)
+    val widthPx = painter.measure(style, heightPx, text, showPercent, charge)
     var bounds by remember { mutableStateOf(Rect()) }
     val description = viewModel.contentDescription.load() ?: ""
 

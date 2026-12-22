@@ -29,8 +29,12 @@ import android.graphics.Typeface
 import android.util.PathParser
 import com.android.internal.graphics.ColorUtils
 import com.loxy.common.LoxySquircle
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
 
 /** Style ids of [com.loxy.common.LoxyKeys.SB_BATTERY_STYLE]. */
 object LoxyBatteryStyle {
@@ -73,6 +77,10 @@ object LoxyBatteryStyle {
  * may pass 1 while the bolt settles), [sheen] the one pass of light after plugging in (0..1, still at both ends).
  */
 class LoxyBatteryMotion(val level: Float, val charge: Float, val sheen: Float) {
+    /** True while the light is on its way. */
+    val shining: Boolean
+        get() = sheen > 0f && sheen < 1f
+
     companion object {
         fun still(level: Int, charging: Boolean) =
             LoxyBatteryMotion(level.toFloat(), if (charging) 1f else 0f, 1f)
@@ -103,9 +111,10 @@ class LoxyBatteryPainter {
     private var sheen: LinearGradient? = null
     private var sheenBand = 0f
 
-    /** Width in px needed for [style] at [h] px height. */
-    fun measure(style: String, h: Float, text: String, showPercent: Boolean, charging: Boolean): Float {
+    /** Width in px needed for [style] at [h] px height; the room for the bolt opens with [charge] (0..1). */
+    fun measure(style: String, h: Float, text: String, showPercent: Boolean, charge: Float): Float {
         val gap = h * 0.22f
+        val plugged = charge.coerceIn(0f, 1f)
         return when (style) {
             LoxyBatteryStyle.PILL -> h * (BODY_W + NUB_GAP + NUB_W)
             LoxyBatteryStyle.CIRCLE -> {
@@ -116,19 +125,19 @@ class LoxyBatteryPainter {
                 val bar = h * 1.9f
                 var w = bar
                 if (showPercent) w += gap + textWidth(text, h * 0.9f)
-                if (charging) w += gap * 0.6f + boltWidth(h * 0.72f)
+                w += (gap * 0.6f + boltWidth(h * 0.72f)) * plugged
                 w
             }
             LoxyBatteryStyle.DOTS -> {
                 val dot = h * 0.34f
                 var w = dot * 5 + dot * 0.5f * 4
                 if (showPercent) w += gap + textWidth(text, h * 0.9f)
-                if (charging) w += gap * 0.6f + boltWidth(h * 0.72f)
+                w += (gap * 0.6f + boltWidth(h * 0.72f)) * plugged
                 w
             }
             else -> {
                 var w = textWidth(text, h * 0.98f)
-                if (charging) w += boltWidth(h * 0.8f) + gap * 0.4f
+                w += (boltWidth(h * 0.8f) + gap * 0.4f) * plugged
                 w
             }
         } + 1f
@@ -149,7 +158,12 @@ class LoxyBatteryPainter {
         motion: LoxyBatteryMotion = LoxyBatteryMotion.still(level, charging),
     ) {
         val tint = if (darkBackground) Color.WHITE else Color.BLACK
-        val color = LoxyBatteryStyle.levelColor(level, charging, powerSave, darkBackground, tint)
+        val color =
+            mix(
+                LoxyBatteryStyle.levelColor(level, false, powerSave, darkBackground, tint),
+                LoxyBatteryStyle.levelColor(level, true, powerSave, darkBackground, tint),
+                motion.charge,
+            )
         canvas.save()
         if (rtl) {
             // Mirror the geometry but not the glyphs: everything below is laid out LTR, text and
@@ -158,14 +172,14 @@ class LoxyBatteryPainter {
         }
         when (style) {
             LoxyBatteryStyle.PILL ->
-                drawPill(canvas, height, level, showPercent, powerSave, darkBackground, tint, motion, rtl)
+                drawPill(canvas, height, level, showPercent, powerSave, tint, color, motion, rtl)
             LoxyBatteryStyle.CIRCLE ->
-                drawCircle(canvas, height, level, text, showPercent, charging, tint, color, rtl)
+                drawCircle(canvas, height, text, showPercent, tint, color, motion, rtl)
             LoxyBatteryStyle.BAR ->
-                drawBar(canvas, height, level, text, showPercent, charging, tint, color, rtl)
+                drawBar(canvas, height, text, showPercent, tint, color, motion, rtl)
             LoxyBatteryStyle.DOTS ->
-                drawDots(canvas, height, level, text, showPercent, charging, tint, color, rtl)
-            else -> drawText(canvas, height, text, charging, color, rtl)
+                drawDots(canvas, height, text, showPercent, tint, color, motion, rtl)
+            else -> drawText(canvas, height, text, color, motion, rtl)
         }
         canvas.restore()
     }
@@ -180,18 +194,12 @@ class LoxyBatteryPainter {
         level: Int,
         showPercent: Boolean,
         powerSave: Boolean,
-        darkBackground: Boolean,
         tint: Int,
+        color: Int,
         motion: LoxyBatteryMotion,
         rtl: Boolean,
     ) {
         val plugged = motion.charge.coerceIn(0f, 1f)
-        val color =
-            mix(
-                LoxyBatteryStyle.levelColor(level, false, powerSave, darkBackground, tint),
-                LoxyBatteryStyle.levelColor(level, true, powerSave, darkBackground, tint),
-                plugged,
-            )
         val w = h * BODY_W
         rect.set(0f, 0f, w, h)
         body.reset()
@@ -216,13 +224,8 @@ class LoxyBatteryPainter {
         c.drawRect(split, 0f, w, h, fillPaint)
         fillPaint.color = color
         c.drawRect(0f, 0f, split, h, fillPaint)
-        if (motion.sheen > 0f && motion.sheen < 1f) {
-            // one pass of light over the charge when the charger is plugged in
-            c.clipRect(0f, 0f, split, h)
-            val band = h * 1.1f
-            matrix.setTranslate(-band + (split + 2f * band) * motion.sheen, 0f)
-            sheenShader(band).setLocalMatrix(matrix)
-            sheenPaint.shader = sheenShader(band)
+        if (motion.shining) {
+            sheenPaint.shader = sheenAt(0f, split, h * 1.1f, motion.sheen)
             c.drawRect(0f, 0f, split, h, sheenPaint)
         }
         c.restore()
@@ -256,11 +259,28 @@ class LoxyBatteryPainter {
             c.drawText(number, x, h / 2f - digits.exactCenterY(), numberPaint)
             c.restore()
         }
-        if (motion.charge > 0.01f) {
-            val grown = boltH * motion.charge.coerceIn(0f, 1.25f)
-            val bx = x + numberW + boltGap * plugged + boltWidth(boltH) * plugged / 2f
-            drawBolt(c, bx - boltWidth(grown) / 2f, (h - grown) / 2f, grown, ink, rtl)
-        }
+        growBolt(c, x + numberW + boltGap * plugged + boltWidth(boltH) * plugged / 2f, h / 2f, boltH, ink, motion, rtl)
+    }
+
+    /** The bolt centred on ([cx], [cy]), as large as the charge spring says (it passes its size and settles). */
+    private fun growBolt(
+        c: Canvas,
+        cx: Float,
+        cy: Float,
+        size: Float,
+        color: Int,
+        motion: LoxyBatteryMotion,
+        rtl: Boolean,
+    ) {
+        if (motion.charge <= 0.01f) return
+        val grown = size * motion.charge.coerceIn(0f, 1.25f)
+        drawBolt(c, cx - boltWidth(grown) / 2f, cy - grown / 2f, grown, color, rtl)
+    }
+
+    /** The pass of light between [from] and [to]: just before it at [t] = 0, just past it at 1. */
+    private fun sheenAt(from: Float, to: Float, band: Float, t: Float): LinearGradient {
+        matrix.setTranslate(from - band + (to - from + band) * t, 0f)
+        return sheenShader(band).apply { setLocalMatrix(matrix) }
     }
 
     private fun sheenShader(band: Float): LinearGradient {
@@ -279,40 +299,42 @@ class LoxyBatteryPainter {
     private fun drawCircle(
         c: Canvas,
         h: Float,
-        level: Int,
         text: String,
         showPercent: Boolean,
-        charging: Boolean,
         tint: Int,
         color: Int,
+        motion: LoxyBatteryMotion,
         rtl: Boolean,
     ) {
         val d = h * 1.04f
         val stroke = max(1.5f, h * 0.15f)
+        val sweep = 360f * motion.level.coerceIn(0f, 100f) / 100f
         rect.set(stroke / 2f, (h - d) / 2f + stroke / 2f, d - stroke / 2f, (h + d) / 2f - stroke / 2f)
         strokePaint.strokeWidth = stroke
         strokePaint.strokeCap = Paint.Cap.ROUND
         strokePaint.color = withAlpha(tint, 0x40)
         c.drawOval(rect, strokePaint)
         strokePaint.color = color
-        if (level > 0) c.drawArc(rect, -90f, 360f * level / 100f, false, strokePaint)
-        strokePaint.strokeCap = Paint.Cap.BUTT
-        if (charging) {
-            val bh = h * 0.5f
-            drawBolt(c, d / 2f - boltWidth(bh) / 2f, h / 2f - bh / 2f, bh, tint, rtl)
+        if (sweep > 0f) c.drawArc(rect, -90f, sweep, false, strokePaint)
+        if (motion.shining && sweep > 0f) {
+            // the light runs along the ring, fading in at the top and out at the end of the charge
+            val length = min(56f, sweep)
+            strokePaint.color = withAlpha(Color.WHITE, (0xB0 * sin(PI.toFloat() * motion.sheen)).toInt())
+            c.drawArc(rect, -90f + (sweep - length) * motion.sheen, length, false, strokePaint)
         }
+        strokePaint.strokeCap = Paint.Cap.BUTT
+        growBolt(c, d / 2f, h / 2f, h * 0.5f, tint, motion, rtl)
         if (showPercent) drawTextLtr(c, text, d + h * 0.22f, h / 2f, h * 0.9f, tint, rtl)
     }
 
     private fun drawBar(
         c: Canvas,
         h: Float,
-        level: Int,
         text: String,
         showPercent: Boolean,
-        charging: Boolean,
         tint: Int,
         color: Int,
+        motion: LoxyBatteryMotion,
         rtl: Boolean,
     ) {
         val gap = h * 0.22f
@@ -329,41 +351,47 @@ class LoxyBatteryPainter {
         body.addRoundRect(rect, barH / 2f, barH / 2f, Path.Direction.CW)
         fillPaint.color = withAlpha(tint, 0x40)
         c.drawPath(body, fillPaint)
-        c.save()
-        c.clipPath(body)
-        fillPaint.color = color
-        c.drawRect(rect.left, rect.top, rect.left + barW * level / 100f, rect.bottom, fillPaint)
-        c.restore()
-        x += barW
-        if (charging) {
-            val bh = h * 0.72f
-            drawBolt(c, x + gap * 0.6f, h / 2f - bh / 2f, bh, tint, rtl)
+        // the charge ends round like the bar itself
+        val end = x + max(barH, barW * motion.level.coerceIn(0f, 100f) / 100f)
+        if (motion.level > 0f) {
+            c.save()
+            c.clipPath(body)
+            fillPaint.color = color
+            c.drawRoundRect(x, rect.top, end, rect.bottom, barH / 2f, barH / 2f, fillPaint)
+            if (motion.shining) {
+                sheenPaint.shader = sheenAt(x, end, h * 0.8f, motion.sheen)
+                c.drawRoundRect(x, rect.top, end, rect.bottom, barH / 2f, barH / 2f, sheenPaint)
+            }
+            c.restore()
         }
+        growBolt(c, x + barW + gap * 0.6f + boltWidth(h * 0.72f) / 2f, h / 2f, h * 0.72f, tint, motion, rtl)
     }
 
     private fun drawDots(
         c: Canvas,
         h: Float,
-        level: Int,
         text: String,
         showPercent: Boolean,
-        charging: Boolean,
         tint: Int,
         color: Int,
+        motion: LoxyBatteryMotion,
         rtl: Boolean,
     ) {
         val dot = h * 0.34f
         val spacing = dot * 0.5f
-        val filled = level / 20f
+        val filled = motion.level.coerceIn(0f, 100f) / 20f
         for (i in 0 until 5) {
             val cx = dot / 2f + i * (dot + spacing)
             val amount = (filled - i).coerceIn(0f, 1f)
+            // plugging in sends a wave through the dots: each one swells as the light reaches it
+            val near = if (motion.shining) 1f - abs(motion.sheen * 7f - 1f - i) else 0f
+            val swell = 1f + 0.34f * smooth(near)
             fillPaint.color = withAlpha(tint, 0x40)
-            c.drawCircle(cx, h / 2f, dot / 2f, fillPaint)
+            c.drawCircle(cx, h / 2f, dot / 2f * swell, fillPaint)
             if (amount > 0f) {
-                fillPaint.color = color
+                fillPaint.color = mix(color, Color.WHITE, 0.45f * smooth(near))
                 fillPaint.alpha = (255 * (0.35f + 0.65f * amount)).toInt()
-                c.drawCircle(cx, h / 2f, dot / 2f * (0.55f + 0.45f * amount), fillPaint)
+                c.drawCircle(cx, h / 2f, dot / 2f * (0.55f + 0.45f * amount) * swell, fillPaint)
                 fillPaint.alpha = 255
             }
         }
@@ -374,20 +402,26 @@ class LoxyBatteryPainter {
             drawTextLtr(c, text, x + gap, h / 2f, size, tint, rtl)
             x += gap + textWidth(text, size)
         }
-        if (charging) {
-            val bh = h * 0.72f
-            drawBolt(c, x + gap * 0.6f, h / 2f - bh / 2f, bh, tint, rtl)
+        growBolt(c, x + gap * 0.6f + boltWidth(h * 0.72f) / 2f, h / 2f, h * 0.72f, tint, motion, rtl)
+    }
+
+    private fun drawText(c: Canvas, h: Float, text: String, color: Int, motion: LoxyBatteryMotion, rtl: Boolean) {
+        val bolt = boltWidth(h * 0.8f)
+        val x = (bolt + h * 0.22f * 0.4f) * motion.charge.coerceIn(0f, 1f)
+        val size = h * 0.98f
+        growBolt(c, bolt / 2f, h / 2f, h * 0.8f, color, motion, rtl)
+        drawTextLtr(c, text, x, h / 2f, size, color, rtl)
+        if (motion.shining) {
+            textPaint.shader = sheenAt(x, x + textWidth(text, size), h * 0.9f, motion.sheen)
+            drawTextLtr(c, text, x, h / 2f, size, Color.WHITE, rtl)
+            textPaint.shader = null
         }
     }
 
-    private fun drawText(c: Canvas, h: Float, text: String, charging: Boolean, color: Int, rtl: Boolean) {
-        var x = 0f
-        if (charging) {
-            val bh = h * 0.8f
-            drawBolt(c, x, h / 2f - bh / 2f, bh, color, rtl)
-            x += boltWidth(bh) + h * 0.22f * 0.4f
-        }
-        drawTextLtr(c, text, x, h / 2f, h * 0.98f, color, rtl)
+    /** 0..1 eased at both ends; anything below 0 is 0. */
+    private fun smooth(t: Float): Float {
+        val x = t.coerceIn(0f, 1f)
+        return x * x * (3f - 2f * x)
     }
 
     /** Draws [text] starting at [x] (LTR geometry), vertically centred on [cy]. */
