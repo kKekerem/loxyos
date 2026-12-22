@@ -16,7 +16,7 @@
             android:max="200"
             app:seekBarIncrement="5"
             app:showSeekBarValue="true"
-            android:defaultValue="140" />
+            android:defaultValue="115" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
             android:key="loxy_motion_bounce"
             android:title="@string/lxs_loxy_motion_bounce_t"
@@ -45,7 +45,7 @@
             android:max="1500"
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
-            android:defaultValue="224" />
+            android:defaultValue="300" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -58,7 +58,7 @@
             android:max="100"
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
-            android:defaultValue="93" />
+            android:defaultValue="95" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
             android:key="loxy_motion_scale_stiffness"
             android:title="@string/lxs_loxy_motion_scale_stiffness_t"
@@ -66,7 +66,7 @@
             android:max="1500"
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
-            android:defaultValue="300" />
+            android:defaultValue="340" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -110,7 +110,7 @@
             android:key="loxy_motion_wall_blur"
             android:title="@string/lxs_loxy_motion_wall_blur_t"
             android:summary="@string/lxs_loxy_motion_wall_blur_s"
-            android:defaultValue="true" />
+            android:defaultValue="false" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
             android:key="loxy_motion_blur_level"
             android:title="@string/lxs_loxy_motion_blur_level_t"

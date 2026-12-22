@@ -111,14 +111,14 @@ final class LoxyScenes {
         mSpeed = num(cr, LoxyKeys.MOTION_SPEED, com.loxy.common.LoxySprings.MOTION_SPEED_DEFAULT) / 100f;
         mBounce = num(cr, LoxyKeys.MOTION_BOUNCE, 50);
         mMoveZeta = flt(cr, LoxyKeys.MOTION_MOVE_DAMPING, 1.00f);
-        mMoveK = flt(cr, LoxyKeys.MOTION_MOVE_STIFFNESS, 224f);
-        mScaleZeta = flt(cr, LoxyKeys.MOTION_SCALE_DAMPING, 0.93f);
-        mScaleK = flt(cr, LoxyKeys.MOTION_SCALE_STIFFNESS, 300f);
+        mMoveK = flt(cr, LoxyKeys.MOTION_MOVE_STIFFNESS, 300f);
+        mScaleZeta = flt(cr, LoxyKeys.MOTION_SCALE_DAMPING, 0.95f);
+        mScaleK = flt(cr, LoxyKeys.MOTION_SCALE_STIFFNESS, 340f);
         mWallScale = flt(cr, LoxyKeys.MOTION_WALL_SCALE, 1.06f);
         mHomeScale = flt(cr, LoxyKeys.MOTION_HOME_SCALE, 0.92f);
         mCorner = num(cr, LoxyKeys.MOTION_CORNER, 100) / 100f;
         mIconBlur = num(cr, LoxyKeys.MOTION_ICON_BLUR, 0) != 0;
-        mWallBlur = num(cr, LoxyKeys.MOTION_WALL_BLUR, 1) != 0;
+        mWallBlur = num(cr, LoxyKeys.MOTION_WALL_BLUR, 0) != 0;
         mBlurLevel = num(cr, LoxyKeys.MOTION_BLUR_LEVEL, 40) / 100f;
 
         float[] scales = LoxySecureDataStore.backScales();
