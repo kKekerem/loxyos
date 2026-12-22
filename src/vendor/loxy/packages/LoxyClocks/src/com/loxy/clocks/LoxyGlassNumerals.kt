@@ -32,7 +32,7 @@ class LoxyGlassNumerals(private val view: View) {
             Log.w(TAG, "Subject shader unavailable", t)
             null
         }
-    private val paint = Paint()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var cover: Bitmap? = null
     private var height: Bitmap? = null
@@ -41,10 +41,15 @@ class LoxyGlassNumerals(private val view: View) {
     private val toGlobal = Matrix()
     private val rootM = Matrix()
     private val rootInv = Matrix()
+    /** Item 308: coverage everywhere (the moving outline does the cutting). */
+    private val full = android.graphics.LinearGradient(0f, 0f, 1f, 0f, Color.WHITE, Color.WHITE, Shader.TileMode.CLAMP)
+    private val stretched = android.graphics.Path()
+    private val stretchM = Matrix()
 
     /**
      * Draws the wallpaper's subject over the glass numerals ([path], view pixels, unstretched; [key] changes with
-     * it). Nothing when the wallpaper has no subject layer (or it is not readable): then the numerals are simply in
+     * it). [moving]: the numerals' outline while they roll (item 308); it then cuts the subject itself, no masks are
+     * built for a single frame. Nothing when the wallpaper has no subject layer (or it is not readable): then the numerals are simply in
      * front.
      */
     fun drawSubject(
@@ -54,6 +59,7 @@ class LoxyGlassNumerals(private val view: View) {
         alpha: Float,
         stretch: Float = 1f,
         stretchTop: Float = 0f,
+        moving: android.graphics.Path? = null,
     ): Boolean {
         val s = shader ?: return false
         if (!canvas.isHardwareAccelerated) return false
@@ -63,7 +69,7 @@ class LoxyGlassNumerals(private val view: View) {
         val w = view.width
         val h = view.height
         if (w <= 0 || h <= 0) return false
-        if (!ensureMasks(path, key, w, h, stretch, stretchTop)) return false
+        if (moving == null && !ensureMasks(path, key, w, h, stretch, stretchTop)) return false
         // Screen -> view-local coordinates (includes translation, scale and every parent). The
         // screen is the root of the window without its own transform: in SystemUI's remote
         // preview the root is scaled down into the preview surface, the wallpaper is not.
@@ -78,13 +84,22 @@ class LoxyGlassNumerals(private val view: View) {
         }
         if (!toGlobal.invert(toLocal)) return false
         s.setInputShader("uSharp", picture(st.sharp, st))
-        s.setInputShader("uCover", local(cover!!))
-        s.setInputShader("uHeight", local(height!!))
+        s.setInputShader("uCover", if (moving == null) local(cover!!) else full)
+        s.setInputShader("uHeight", if (moving == null) local(height!!) else full)
         s.setInputShader("uDepth", picture(depth, st))
         s.setFloatUniform("uAlpha", alpha.coerceIn(0f, 1f))
         s.setFloatUniform("uDim", st.dim)
         paint.shader = s
-        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        if (moving == null) {
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        } else {
+            stretched.set(moving)
+            if (stretch != 1f) {
+                stretchM.setScale(1f, stretch, 0f, stretchTop)
+                stretched.transform(stretchM)
+            }
+            canvas.drawPath(stretched, paint)
+        }
         paint.shader = null
         return true
     }

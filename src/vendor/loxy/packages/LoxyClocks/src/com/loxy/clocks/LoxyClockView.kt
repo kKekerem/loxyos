@@ -153,8 +153,8 @@ class LoxyClockView(
     private var sizePct = 100
     /** Manual numeral height (iOS tall time), on top of the adaptive stretch. */
     private var heightPct = 100
-    /** Glass numerals: Roboto 'wdth' axis (62 narrow .. 100 normal) and frosting 0..1. */
-    private var widthAxis = 75
+    /** Glass numerals: the font's 'wdth' axis (25 narrow .. 151 wide) and frosting 0..1. */
+    private var widthAxis = 100
     private var frost = 0.18f
     private var position = POS_TOP
     private var aodStyle = AOD_LOCK
@@ -288,8 +288,6 @@ class LoxyClockView(
     private val faceEnv = com.loxy.common.LoxyClockFace.Env()
     private val faceBox = android.graphics.RectF()
     private val screenLoc = IntArray(2)
-    private val sharpToScreen = Matrix()
-    private val blurToScreen = Matrix()
 
     // Item 117: the glass body follows what is behind it. The wallpaper's tilt slide
     // (LoxyWallMotion) and the clock's own place on the screen redraw it, at most every
@@ -319,8 +317,7 @@ class LoxyClockView(
     private fun updateGlassMotion() {
         val e = faceElement()
         val want = isAttachedToWindow && large && doze == 0f && windowVisibility == VISIBLE &&
-            e != null && com.loxy.common.LoxyClockFace.Style.fromProps(e.props).face ==
-                com.loxy.common.LoxyClockFace.GLASS
+            e != null && com.loxy.common.LoxyClockFace.Style.fromProps(e.props).glass
         if (want == glassMotionOn) return
         glassMotionOn = want
         if (want) {
@@ -361,53 +358,36 @@ class LoxyClockView(
         val bh = cs[1] * e.h
         faceBox.set((width - bw) / 2f, (height - bh) / 2f, (width + bw) / 2f, (height + bh) / 2f)
         getLocationOnScreen(screenLoc)
-        val dm = resources.displayMetrics
-        val st = LoxyGlassBackdrop.get(context).state
-        faceEnv.density = dm.density
+        faceEnv.density = density
         faceEnv.doze = doze
         faceEnv.system24 = android.text.format.DateFormat.is24HourFormat(context)
-        faceEnv.blurredWallpaper = st?.blur
-        faceEnv.screenX = screenLoc[0].toFloat()
-        faceEnv.screenY = screenLoc[1].toFloat()
-        faceEnv.screenW = st?.screenW ?: dm.widthPixels
-        faceEnv.screenH = st?.screenH ?: dm.heightPixels
-        // Item 117: the glass body bends the sharp wallpaper as it is drawn at this frame
-        // (ImageWallpaper's tilt slide), not a picture of where the clock once was.
-        if (st != null && !st.sharp.isRecycled && !st.blur.isRecycled) {
-            LoxyGlassBackdrop.pictureToScreen(st.sharp.width, st.sharp.height, st.screenW,
-                st.screenH, sharpToScreen, st.zoom)
-            com.loxy.common.LoxyWallMotion.apply(sharpToScreen)
-            LoxyGlassBackdrop.pictureToScreen(st.blur.width, st.blur.height, st.screenW,
-                st.screenH, blurToScreen, st.zoom)
-            com.loxy.common.LoxyWallMotion.apply(blurToScreen)
-            faceEnv.sharpWallpaper = st.sharp
-            faceEnv.sharpToScreen = sharpToScreen
-            faceEnv.blurToScreen = blurToScreen
-        } else {
-            faceEnv.sharpWallpaper = null
-            faceEnv.sharpToScreen = null
-            faceEnv.blurToScreen = null
-        }
-        faceEnv.tiltX = com.loxy.common.LoxyWallMotion.tiltX()
-        faceEnv.tiltY = com.loxy.common.LoxyWallMotion.tiltY()
-        faceEnv.lightAngle = LIGHT_BASE + faceEnv.tiltX * 0.35f
+        faceEnv.ink = baseColor()
         glassLoc[0] = screenLoc[0]
         glassLoc[1] = screenLoc[1]
         val style = com.loxy.common.LoxyClockFace.Style.fromProps(e.props)
         // Item 259: the glass face's numerals are the system glass ("kilit_saat"); off there: plain numerals
-        val glassFace = style.face == com.loxy.common.LoxyClockFace.GLASS && doze < 0.5f
+        val glassFace = style.glass && doze < 0.5f
         faceEnv.glassMode =
             when {
-                !glassFace -> com.loxy.common.LoxyClockFace.GLASS_OWN
+                !glassFace -> com.loxy.common.LoxyClockFace.GLASS_OFF
                 // first frame: the outline is laid out now, the glass takes it right after
                 !glassPlaced || glassView.isLoxyGlass -> com.loxy.common.LoxyClockFace.GLASS_SYSTEM
                 else -> com.loxy.common.LoxyClockFace.GLASS_OFF
             }
-        clockFace.draw(canvas, faceBox, System.currentTimeMillis(), style, faceEnv, e.align)
+        val frame = drawingTime * 1_000_000L
+        val now = System.currentTimeMillis()
+        faceEnv.frameNanos = frame
+        faceEnv.rolls = rolling.rolls
+        // item 308: a new time starts its roll before this frame is drawn
+        clockFace.layout(faceBox, now, style, faceEnv, e.align)
+        rollFace(frame)
+        clockFace.paint(canvas, style, faceEnv)
+        rollGlass = glassFace && glassPlaced && glassView.isLoxyGlass &&
+            rolling.drawGlass(clockFace.numerals(), frame)
         if (glassFace &&
-            // item 268: no fill — a tint only when the user chose a clock colour (as the small clock)
-            showGlass(clockFace.numeralPath(), clockFace.numeralKey(), 1f, 0f, alphaPct / 100f,
-                if (userColor != 0) style.color else 0)) {
+            (if (rollGlass) keepGlass(1f, 0f, alphaPct / 100f, style.light)
+            else showGlass(clockFace.numeralPath(), clockFace.numeralKey(), 1f, 0f, alphaPct / 100f,
+                style.light))) {
             // depth: the subject in front of the glass, unless the clock is set to stay in front
             subjectOn = e.props.optBoolean("depth", true)
             subjectAlpha = alphaPct / 100f
@@ -423,13 +403,28 @@ class LoxyClockView(
         }
     }
 
+    private val rollX = FloatArray(2)
+    private val rollY = FloatArray(2)
+
+    /** Item 308: hands the document clock's laid out lines to the roll. */
+    private fun rollFace(frame: Long) {
+        val n = min(clockFace.lineCount(), 2)
+        for (i in 0 until n) {
+            rollX[i] = clockFace.lineX(i)
+            rollY[i] = clockFace.lineBaseline(i)
+        }
+        val shapes = clockFace.numerals()
+        rolling.lay(shapes, shapes.key() + "@" + shapes.size(), List(n) { clockFace.lineText(it) }, rollX, rollY,
+            canRoll(), frame)
+    }
+
     /** The document's clock look over the key values (§7 clock settings). */
     private fun applyDoc(e: com.loxy.common.LoxyCanvasLayout.Element) {
         val p = e.props
         glass = p.optBoolean("glass", glass)
         weight = p.optInt("weight", weight)
         heightPct = p.optInt("height", heightPct).coerceIn(100, 200)
-        widthAxis = p.optInt("width", widthAxis).coerceIn(62, 100)
+        widthAxis = p.optInt("width", widthAxis).coerceIn(25, 151)
         frost = p.optInt("frost", (frost * 100).toInt()).coerceIn(0, 100) / 100f
         userColor = p.optInt("color", userColor)
         alphaPct = (e.alpha * 100).toInt().coerceIn(10, 100)
@@ -461,6 +456,17 @@ class LoxyClockView(
                     }
                 }
         }
+    /** Item 308: the numerals roll upwards when the time changes. */
+    private val rolling = LoxyRollingClock(glassView)
+    private var rollGlass = false
+    private val textGlyphs = com.loxy.common.LoxyRollingText.TextGlyphs()
+
+    private fun textKey() = "${textPaint.textSize}|$style|${textPaint.fontVariationSettings}"
+
+    /** A new time rolls in only where it is seen: awake, on screen, and with animations on. */
+    private fun canRoll() =
+        doze == 0f && isShown && windowVisibility == VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()
+
     // The subject drawn over the glass after the children (set while drawing this frame).
     private var subjectOn = false
     private var subjectAlpha = 1f
@@ -633,7 +639,7 @@ class LoxyClockView(
         userColor = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_COLOR, 0)
         sizePct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_SIZE, 100).coerceIn(50, 150)
         heightPct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_HEIGHT, 100).coerceIn(100, 200)
-        widthAxis = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WIDTH, 75).coerceIn(62, 100)
+        widthAxis = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WIDTH, 100).coerceIn(25, 151)
         frost = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_FROST, 18).coerceIn(0, 100) / 100f
         position = LoxyKeys.getString(cr, LoxyKeys.CLOCK_POSITION, POS_TOP)
         aodStyle = LoxyKeys.getString(cr, LoxyKeys.AOD_STYLE, AOD_LOCK)
@@ -687,10 +693,9 @@ class LoxyClockView(
                 p.fontVariationSettings = "'wght' $w"
             }
             LoxyClockStyle.GLASS -> {
-                // Tall, narrow glass numerals (iOS 26): Roboto's narrowest width; fitting the
-                // width then makes them taller.
-                p.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                p.fontVariationSettings = "'wght' $w, 'wdth' $widthAxis"
+                // item 310: round numerals; a narrower width makes them taller in the same place
+                p.typeface = Typeface.create(com.loxy.common.LoxyDesign.CLOCK_FONT_FAMILY, Typeface.NORMAL)
+                p.fontVariationSettings = "'wght' $w, 'wdth' $widthAxis, 'ROND' 100, 'opsz' 144"
             }
             else -> {
                 // Roboto is a variable font: every weight from 100 to 900.
@@ -969,7 +974,9 @@ class LoxyClockView(
     override fun onDraw(canvas: Canvas) {
         glassWanted = false
         subjectOn = false
+        rollGlass = false
         drawClock(canvas)
+        if (rolling.rolling) postInvalidateOnAnimation()
         // the numerals' glass only while they are glass (not the AOD's solid face, the dots, the LED matrix)
         val v = if (glassWanted) View.VISIBLE else View.INVISIBLE
         if (glassView.visibility != v) glassView.visibility = v
@@ -980,7 +987,8 @@ class LoxyClockView(
         // depth: the wallpaper's subject in front of the glass numerals
         if (!subjectOn) return
         val key = numeralKey ?: return
-        numerals.drawSubject(canvas, numeralPath, key, subjectAlpha, subjectStretch, subjectTop)
+        numerals.drawSubject(canvas, numeralPath, key, subjectAlpha, subjectStretch, subjectTop,
+            if (rollGlass) rolling.outline else null)
     }
 
     private fun drawClock(canvas: Canvas) {
@@ -1024,12 +1032,12 @@ class LoxyClockView(
                 textGlassPath.addPath(onePath)
             }
         }
-        return showGlass(textGlassPath, key, sy, stretchTop, alpha, if (userColor != 0) color else 0)
+        return showGlass(textGlassPath, key, sy, stretchTop, alpha, com.loxy.common.LoxyClockFace.LIGHT)
     }
 
     /**
      * Item 259: the numerals' glass view takes their outline [path] (copied when [key] changed), the stretch of the
-     * adaptive time as its scale, the clock's alpha and a chosen colour ([tint], 0 = clear) inside the glass. True
+     * adaptive time as its scale, the clock's alpha and [light] 0..1: how much it is lit from inside, in the clock's colour. True
      * when the system glass shows the numerals (else the caller draws plain ones).
      */
     private fun showGlass(
@@ -1038,7 +1046,7 @@ class LoxyClockView(
         sy: Float,
         stretchTop: Float,
         alpha: Float,
-        tint: Int,
+        light: Float,
     ): Boolean {
         if (key != numeralKey) {
             numeralKey = key
@@ -1050,15 +1058,19 @@ class LoxyClockView(
             glassPlaced = true
             glassView.setLoxyGlassPlace(GLASS_PLACE)
         }
+        return keepGlass(sy, stretchTop, alpha, light)
+    }
+
+    /** [showGlass] without a new outline (item 308: rolling numerals are pieces of the glass, not its outline). */
+    private fun keepGlass(sy: Float, stretchTop: Float, alpha: Float, light: Float): Boolean {
         if (!glassView.isLoxyGlass) return false
         glassView.pivotX = 0f
         if (glassView.pivotY != stretchTop) glassView.pivotY = stretchTop
         if (abs(glassView.scaleY - sy) > 0.0005f) glassView.scaleY = sy
         if (abs(glassView.alpha - alpha) > 0.002f) glassView.alpha = alpha
-        // a chosen colour sits inside the glass (Apple's tinted glass); "Otomatik" keeps the clear glass
-        glassView.setLoxyGlassTint(
-            if (tint != 0) Color.argb(160, Color.red(tint), Color.green(tint), Color.blue(tint)) else 0
-        )
+        // item 310: lit from inside in the chosen colour, else in the wallpaper's own (bright over a dark place, deep
+        // over a light one: SystemUI's clock theme), so that the time can be read; 0 is the clear glass
+        glassView.setLoxyGlassBody(light, baseColor())
         glassWanted = true
         return true
     }
@@ -1209,7 +1221,12 @@ class LoxyClockView(
             }
             // Item 259: the system glass bends what is really behind the numerals; the subject goes over it.
             val glassAlpha = alpha / 255f * (if (aodGlass) AOD_GLASS_ALPHA else 1f)
-            if (showNumeralGlass(ls, xs, ys, sy, stretchTop, glassAlpha, color)) {
+            val frame = drawingTime * 1_000_000L
+            val shapes = textGlyphs.of(textPaint)
+            rolling.lay(shapes, textKey(), ls, xs, ys, canRoll() && glassPlaced && glassView.isLoxyGlass, frame)
+            rollGlass = rolling.drawGlass(shapes, frame)
+            if (if (rollGlass) keepGlass(sy, stretchTop, glassAlpha, com.loxy.common.LoxyClockFace.LIGHT)
+                else showNumeralGlass(ls, xs, ys, sy, stretchTop, glassAlpha, color)) {
                 subjectOn = true
                 subjectAlpha = glassAlpha
                 subjectStretch = sy
@@ -1223,8 +1240,13 @@ class LoxyClockView(
             canvas.save()
             canvas.scale(1f, sy, 0f, stretchTop)
         }
-        for (l in ls) {
-            val x = textX(textPaint.measureText(l))
+        // item 308: the plain faces roll the same way (not in the AOD: its display draws once a minute)
+        val frame = drawingTime * 1_000_000L
+        val lineXs = FloatArray(ls.size) { textX(textPaint.measureText(ls[it])) }
+        rolling.lay(textGlyphs.of(textPaint), textKey(), ls, lineXs, FloatArray(ls.size) { y + it * lineH },
+            canRoll() && !aod, frame)
+        for ((i, l) in ls.withIndex()) {
+            val x = lineXs[i]
             if (aod) {
                 // AOD: the same clock, solid and dimmed, in the same place as on the lock screen,
                 // so waking up only brightens it (iOS). No outlines: the variable font's
@@ -1241,9 +1263,11 @@ class LoxyClockView(
                     glowPaint.textSize = textPaint.textSize
                     glowPaint.typeface = textPaint.typeface
                     glowPaint.fontVariationSettings = textPaint.fontVariationSettings
-                    canvas.drawText(l, x, y, glowPaint)
+                    if (rolling.rolls[i].isRolling) rolling.draw(canvas, glowPaint, i, frame)
+                    else canvas.drawText(l, x, y, glowPaint)
                 }
-                canvas.drawText(l, x, y, textPaint)
+                if (rolling.rolls[i].isRolling) rolling.draw(canvas, textPaint, i, frame)
+                else canvas.drawText(l, x, y, textPaint)
             }
             y += lineH
         }
@@ -1305,8 +1329,6 @@ class LoxyClockView(
         private const val LIGHT_DEAD_BAND = 0.03f
         /** Glass body redraws for the wallpaper slide / own movement: ~30 a second at most. */
         private const val GLASS_FRAME_MS = 33L
-        /** The glass light from the top left (-125 degrees), turned a little by the tilt. */
-        private const val LIGHT_BASE = -2.1816616f
         /** The glass clock on the AOD: a little fainter than on the lock screen. */
         private const val AOD_GLASS_ALPHA = 0.8f
         private const val ENTER_SCALE = 0.86f

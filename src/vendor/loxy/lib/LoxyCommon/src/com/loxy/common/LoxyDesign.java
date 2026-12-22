@@ -241,6 +241,10 @@ public final class LoxyDesign {
     // ------------------------------------------------------------------- type
     /** Default family (Roboto Flex); the user's font overlay may replace it. */
     public static final String FONT_FAMILY = "roboto-flex";
+    /** The clock's numerals (item 310): a variable face with round terminals (ROND) and widths from 25 to 151. */
+    public static final String CLOCK_FONT_FAMILY = "google-sans-flex";
+    /** Its serif design (item 311): Fraunces with its soft corners. */
+    public static final String CLOCK_SERIF_FAMILY = "fraunces";
     public static final float TYPE_VIEWING_TITLE = 38f; // sp, One UI extended (viewing area) title
     public static final float TYPE_VIEWING_SUBTITLE = 15f; // sp, One UI extended subtitle
     public static final float TYPE_LARGE_TITLE = 28f;   // sp, weight 700

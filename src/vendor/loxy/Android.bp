@@ -90,6 +90,8 @@ android_filesystem_defaults {
         "loxy_font_inter_variable_italic",
         "loxy_font_inter_variable",
         "loxy_font_manrope_variable",
+        "loxy_font_google_sans_flex",
+        "loxy_font_fraunces",
         "loxy_snd_kristal_alarm",
         "loxy_snd_kristal_charging",
         "loxy_snd_kristal_lock",
@@ -474,6 +476,18 @@ prebuilt_font {
 prebuilt_font {
     name: "loxy_font_manrope_variable",
     src: "prebuilt/fonts/Manrope-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_google_sans_flex",
+    src: "prebuilt/fonts/GoogleSansFlex-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_fraunces",
+    src: "prebuilt/fonts/Fraunces-Variable.ttf",
     product_specific: true,
 }
 

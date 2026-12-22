@@ -32,4 +32,28 @@
         <font weight="700" style="normal">Manrope-Variable.ttf<axis tag="wght" stylevalue="700"/></font>
         <font weight="800" style="normal">Manrope-Variable.ttf<axis tag="wght" stylevalue="800"/></font>
     </family>
+    <!-- Google Sans Flex (OFL 1.1, prebuilt/fonts/LICENSE-GoogleSansFlex-OFL.txt), with its round terminals (item 310) -->
+    <family customizationType="new-named-family" name="google-sans-flex">
+        <font weight="100" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="100"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="200" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="200"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="300" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="300"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="400" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="400"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="500" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="500"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="600" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="600"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="700" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="700"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="800" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="800"/><axis tag="ROND" stylevalue="100"/></font>
+        <font weight="900" style="normal">GoogleSansFlex-Variable.ttf<axis tag="wght" stylevalue="900"/><axis tag="ROND" stylevalue="100"/></font>
+    </family>
+    <!-- Fraunces (OFL 1.1, prebuilt/fonts/LICENSE-Fraunces-OFL.txt), soft corners: the clock's serif design (item 311) -->
+    <family customizationType="new-named-family" name="fraunces">
+        <font weight="100" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="100"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="200" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="200"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="300" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="300"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="400" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="400"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="500" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="500"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="600" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="600"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="700" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="700"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="800" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="800"/><axis tag="SOFT" stylevalue="100"/></font>
+        <font weight="900" style="normal">Fraunces-Variable.ttf<axis tag="wght" stylevalue="900"/><axis tag="SOFT" stylevalue="100"/></font>
+    </family>
 </fonts-modification>

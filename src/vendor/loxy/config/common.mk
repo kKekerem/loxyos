@@ -92,6 +92,8 @@ PRODUCT_PACKAGES += \
     loxy_font_inter_variable_italic \
     loxy_font_inter_variable \
     loxy_font_manrope_variable \
+    loxy_font_google_sans_flex \
+    loxy_font_fraunces \
     loxy_snd_kristal_alarm \
     loxy_snd_kristal_charging \
     loxy_snd_kristal_lock \
