@@ -130,8 +130,8 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
     // the AOSP adaptive light / dark colour; only its drawn size and visibility change, with
     // springs. "hidden" only fades the drawing (transition alpha): the view stays VISIBLE so the
     // reported insets, the gesture area and the long press keep working.
-    /** "wide" (default): the iPhone home indicator, 35.3 % of the short side and this thick (dp). */
-    private static final float LOXY_WIDE_WIDTH_FRACTION = 0.353f;
+    /** "wide" (default): like the iPhone home indicator; share of the short side, thickness (dp). */
+    private static final float LOXY_WIDE_WIDTH_FRACTION = 0.412f;
     private static final float LOXY_WIDE_HEIGHT_DP = 5.5f;
     /** "thin": handle height (dp), the AOSP width is kept. */
     private static final float LOXY_THIN_HEIGHT_DP = 2.5f;
@@ -151,6 +151,23 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
     private String mLoxyPill = LoxyLauncherSettings.NAV_PILL_AOSP;
     private boolean mLoxyPillHidden;
     private boolean mLoxyDestroyed;
+
+    // Loxy (item 305): the handle is held by the finger. A gesture that starts on it pulls it up
+    // and sideways with a rubber band; on release a spring throws it back with the finger's speed.
+    /** Room (dp) the phone gesture window keeps above the handle's own strip for the pull. */
+    static final float LOXY_PULL_HEADROOM_DP = 16f;
+    /** The rubber band's far ends (dp): the handle nears them but never reaches them. */
+    private static final float LOXY_PULL_MAX_X_DP = 34f;
+    private static final float LOXY_PULL_MAX_Y_DP = 17f;
+    /** Share of the finger's first movement that the handle follows. */
+    private static final float LOXY_PULL_GAIN = 0.42f;
+    /** {stiffness, damping} while the finger is down (close behind it) and after it lets go. */
+    private static final float[] LOXY_PULL_FOLLOW = {3600f, 1f};
+    private static final float[] LOXY_PULL_RELEASE = {330f, 0.62f};
+    @Nullable
+    private LoxySpringValue mLoxyPullX;
+    @Nullable
+    private LoxySpringValue mLoxyPullY;
     /** Settings are delivered on the main thread; the taskbar may run on its own looper. */
     private final LoxyLauncherSettings.Listener mLoxyListener = key -> {
         if (LoxyKeys.NAV_PILL.equals(key)) {
@@ -293,6 +310,10 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         }
         if (mLoxyAlphaSpring != null) {
             mLoxyAlphaSpring.stop();
+        }
+        if (mLoxyPullX != null) {
+            mLoxyPullX.stop();
+            mLoxyPullY.stop();
         }
         if (mRegionSamplingHelper != null) {
             mRegionSamplingHelper.stopAndDestroy();
@@ -503,7 +524,57 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
     }
 
     private void updateTranslationY() {
-        mStashedHandleView.setTranslationY(mTranslationYForSwipe + mTranslationYForStash);
+        float pull = 0f;
+        if (mLoxyPullY != null) {
+            pull = mLoxyPullY.value() * mStashedHandleView.getResources().getDisplayMetrics()
+                    .density;
+        }
+        mStashedHandleView.setTranslationY(mTranslationYForSwipe + mTranslationYForStash + pull);
+    }
+
+    /**
+     * Loxy: the finger that went down on the gesture area is now ({@code dx}, {@code dy}) px away
+     * from where it started. May be called on any thread.
+     */
+    public void loxyPullHandle(float dx, float dy) {
+        getTaskbarUiThread().execute(() -> {
+            TaskbarActivityContext activity = mActivityRef.get();
+            if (mLoxyDestroyed || activity == null || !activity.isPhoneGestureNavMode()) {
+                return;
+            }
+            final float density = activity.getResources().getDisplayMetrics().density;
+            if (mLoxyPullX == null) {
+                mLoxyPullX = new LoxySpringValue(0f, LOXY_PULL_FOLLOW,
+                        (value, velocity, settled) -> mStashedHandleView.setTranslationX(
+                                value * density));
+                mLoxyPullY = new LoxySpringValue(0f, LOXY_PULL_FOLLOW,
+                        (value, velocity, settled) -> updateTranslationY());
+            }
+            mLoxyPullX.setSpring(LOXY_PULL_FOLLOW);
+            mLoxyPullY.setSpring(LOXY_PULL_FOLLOW);
+            mLoxyPullX.animateTo(loxyRubberBand(dx / density, LOXY_PULL_MAX_X_DP));
+            // Below its resting place there is only the edge of the screen.
+            mLoxyPullY.animateTo(loxyRubberBand(Math.min(0f, dy / density), LOXY_PULL_MAX_Y_DP));
+        });
+    }
+
+    /** Loxy: the finger left the screen; the handle springs home with the speed it had. */
+    public void loxyReleaseHandle() {
+        getTaskbarUiThread().execute(() -> {
+            if (mLoxyDestroyed || mLoxyPullX == null) {
+                return;
+            }
+            mLoxyPullX.setSpring(LOXY_PULL_RELEASE);
+            mLoxyPullY.setSpring(LOXY_PULL_RELEASE);
+            mLoxyPullX.animateTo(0f);
+            mLoxyPullY.animateTo(0f);
+        });
+    }
+
+    /** Follows {@code distance} at first, then ever less; approaches {@code max}. */
+    private static float loxyRubberBand(float distance, float max) {
+        final float pulled = Math.abs(distance) * LOXY_PULL_GAIN;
+        return Math.signum(distance) * max * (1f - 1f / (pulled / max + 1f));
     }
 
     /**

@@ -17,8 +17,8 @@ import com.loxy.common.LoxySprings;
  * (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §2.2). Read once per transition.
  *
  * <p>The window position follows the <b>move</b> spring, its size, crop and corners follow the
- * <b>scale</b> spring. The defaults are the "Loxy" motion of §2.1: the window slides with no
- * bounce (ζ = 1.0, k = 224, about 0.42 s) and grows with a slightly softer scale spring; it
+ * <b>scale</b> spring. The defaults follow One UI (item 283): the window slides with no
+ * bounce (ζ = 1.0, k = 300, about 0.36 s) and grows with a slightly livelier scale spring; it
  * returns home with ζ = 0.85 (a light bounce). Every variant 0..9 uses these values: a variant
  * scales the stiffness and moves the damping by the difference of its Madde 24 preset to the
  * default preset, so the tuning applies to all of them. loxy_motion_speed (percent, default
@@ -27,9 +27,10 @@ import com.loxy.common.LoxySprings;
 public final class LoxyMotionTuning {
 
     public static final float MOVE_DAMPING_DEFAULT = 1.00f;
-    public static final float MOVE_STIFFNESS_DEFAULT = 224f;
-    public static final float SCALE_DAMPING_DEFAULT = 0.93f;
-    public static final float SCALE_STIFFNESS_DEFAULT = 300f;
+    // Item 283 (22 Dec): One UI's pace — short, no bounce past the screen; was 224 / 0.93 / 300
+    public static final float MOVE_STIFFNESS_DEFAULT = 300f;
+    public static final float SCALE_DAMPING_DEFAULT = 0.95f;
+    public static final float SCALE_STIFFNESS_DEFAULT = 340f;
     public static final float WALL_SCALE_DEFAULT = 1.06f;
     public static final float HOME_SCALE_DEFAULT = 0.92f;
     public static final int CORNER_DEFAULT = 100;
@@ -107,7 +108,7 @@ public final class LoxyMotionTuning {
         // Blur costs fluidity; weak GPUs (quality tier 2+) never blur.
         boolean weak = intOf(cr, LoxyKeys.QUALITY_TIER, 0, 0, 3) >= 2;
         boolean iconBlur = !weak && intOf(cr, LoxyKeys.MOTION_ICON_BLUR, 0, 0, 1) != 0;
-        boolean wallBlur = !weak && intOf(cr, LoxyKeys.MOTION_WALL_BLUR, 1, 0, 1) != 0;
+        boolean wallBlur = !weak && intOf(cr, LoxyKeys.MOTION_WALL_BLUR, 0, 0, 1) != 0;
         float blurLevel = intOf(cr, LoxyKeys.MOTION_BLUR_LEVEL, BLUR_LEVEL_DEFAULT, 0, 100)
                 / 100f;
         return new LoxyMotionTuning(move, scale, wall, home, corner, iconBlur, wallBlur,
