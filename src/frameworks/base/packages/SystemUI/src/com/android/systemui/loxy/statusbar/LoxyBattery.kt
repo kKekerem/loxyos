@@ -17,11 +17,15 @@
 package com.android.systemui.loxy.statusbar
 
 import android.graphics.Rect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +81,21 @@ fun LoxyStatusBarBattery(
     val powerSave = viewModel.attribution == BatteryGlyph.Plus
     val text = "$level%"
 
+    // Springs only (Madde 24): the charge glides to a new level, the bolt pops out of the number, and plugging in
+    // sends one pass of light over the charge.
+    val shownLevel by animateFloatAsState(level.toFloat(), spring(dampingRatio = 1f, stiffness = 120f), label = "level")
+    val charge by
+        animateFloatAsState(if (charging) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "charge")
+    val sheen = remember { Animatable(1f) }
+    var wasCharging by remember { mutableStateOf(charging) }
+    LaunchedEffect(charging) {
+        if (charging && !wasCharging) {
+            sheen.snapTo(0f)
+            sheen.animateTo(1f, spring(dampingRatio = 1f, stiffness = 22f, visibilityThreshold = 0.005f))
+        }
+        wasCharging = charging
+    }
+
     val painter = remember { LoxyBatteryPainter() }
     val widthPx = painter.measure(style, heightPx, text, showPercent, charging)
     var bounds by remember { mutableStateOf(Rect()) }
@@ -107,6 +126,7 @@ fun LoxyStatusBarBattery(
                 powerSave = powerSave,
                 darkBackground = dark,
                 rtl = rtl,
+                motion = LoxyBatteryMotion(shownLevel, charge, sheen.value),
             )
         }
     }
