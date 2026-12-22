@@ -13,7 +13,6 @@ import com.loxy.common.LoxyCanvasStore
 import com.loxy.common.LoxyClockFace
 import com.loxy.common.LoxyNumerals
 import com.loxy.drawing.pick.PickScenes
-import kotlin.math.roundToInt
 
 /**
  * The lock screen's clock as settings ("loxy_v_lock_clock" = its design, "..._size", "..._cam" and so on, item 313).
@@ -54,7 +53,6 @@ object LoxyLockClockPick {
             "_weight" -> s.weight
             "_width" -> s.width
             "_tall" -> s.figureHeight
-            "_light" -> (s.light * 100f).roundToInt()
             else -> def
         }
     }
@@ -73,6 +71,7 @@ object LoxyLockClockPick {
         val s = style(cr)
         return when (key) {
             KEY -> s.design.id
+            KEY + "_kind" -> s.kind.toString()
             KEY + "_color" -> if (s.color == 0) "" else String.format("#%06X", s.color and 0xFFFFFF)
             else -> ""
         }
@@ -83,7 +82,7 @@ object LoxyLockClockPick {
     fun matters(cr: ContentResolver, key: String): Boolean =
         when (key.removePrefix(KEY)) {
             "_width", "_tall" -> style(cr).design.widens
-            "_light" -> style(cr).glass
+            "_kind" -> style(cr).glass
             else -> true
         }
 
@@ -114,7 +113,7 @@ object LoxyLockClockPick {
             "_weight" -> p.put("weight", value)
             "_width" -> p.put("width", value)
             "_tall" -> p.put("figureHeight", value)
-            "_light" -> p.put("light", (value as Int) / 100.0)
+            "_kind" -> p.put("glassKind", (value as String).toInt())
             "_color" -> p.put("color", color(value as? String))
         }
     }

@@ -95,7 +95,7 @@ class LockClockScene : PickScene() {
             LoxyClockFace.Style.choose(p, LoxyNumerals.design(design))
             LoxyClockFace.Style.fromProps(p).also {
                 it.glass = set.glass
-                it.light = set.light
+                it.kind = set.kind
                 it.color = set.color
                 it.size = set.size
                 it.hour24 = set.hour24

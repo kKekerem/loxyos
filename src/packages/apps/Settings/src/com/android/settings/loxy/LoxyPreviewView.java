@@ -336,7 +336,7 @@ public class LoxyPreviewView extends View {
         mClockSeconds = bool(cr, "clock_seconds", false);
         mNetSpeed = bool(cr, LoxyKeys.SB_NET_SPEED, false);
         mQsLayout = str(cr, LoxyKeys.QS_LAYOUT, "unified");
-        mTileShape = str(cr, LoxyKeys.QS_TILE_SHAPE, "squircle");
+        mTileShape = str(cr, LoxyKeys.QS_TILE_SHAPE, "ios");
         mQsSliderStyle = str(cr, LoxyKeys.QS_SLIDER_STYLE, "vertical");
         mQsSliderPos = str(cr, LoxyKeys.QS_SLIDER_POSITION, "top");
         mQsConnectivity = bool(cr, LoxyKeys.QS_CONNECTIVITY, true);
@@ -1305,19 +1305,14 @@ public class LoxyPreviewView extends View {
 
     private void tileShape(Canvas c, RectF t) {
         switch (mTileShape) {
-            case "circle": {
-                float r = Math.min(t.width(), t.height()) / 2f;
-                c.drawCircle(t.centerX(), t.centerY(), r, mPaint);
-                break;
-            }
             case "pill":
                 squircle(c, t, Math.min(t.width(), t.height()) / 2f, mPaint);
                 break;
             case "rounded":
-                c.drawRoundRect(t, t.height() * 0.2f, t.height() * 0.2f, mPaint);
+                squircle(c, t, Math.min(t.width(), t.height()) * 0.32f, mPaint);
                 break;
             default:
-                squircle(c, t, Math.min(t.width(), t.height()) * 0.32f, mPaint);
+                c.drawCircle(t.centerX(), t.centerY(), Math.min(t.width(), t.height()) / 2f, mPaint);
         }
     }
 

@@ -506,7 +506,8 @@ fun LoxyColumnSlider(
     icon: @Composable (tint: Color) -> Unit,
 ) {
     val colors = rememberLoxyColors()
-    val fill = rememberLoxyFillAlpha(com.loxy.common.LoxyMaterial.SLIDER)
+    // 318: the body is the Control Center's system glass; the level is white, as the white controls beside it
+    val glass = com.android.systemui.loxy.qs.rememberLoxyTileSystemGlass()
     val currentValue by rememberUpdatedState(value)
     val onChange by rememberUpdatedState(onValueChange)
     val onFinish by rememberUpdatedState(onValueChangeFinished)
@@ -522,7 +523,7 @@ fun LoxyColumnSlider(
     val shown = if (dragging) dragValue else springValue
     val scale by
         animateFloatAsState(if (dragging) 1.03f else 1f, loxySpring(), label = "LoxyColumnScale")
-    val shape = remember { LoxySquircleShape(LoxyDesign.RADIUS_L.dp) }
+    val shape = remember { LoxySquircleShape(1000.dp) }
     val view = LocalView.current
     Box(
         modifier
@@ -531,11 +532,7 @@ fun LoxyColumnSlider(
                 scaleY = scale
             }
             .clip(shape)
-            .background(colors.card.copy(alpha = fill))
-            .drawBehind {
-                val h = size.height * shown.coerceIn(0f, 1f)
-                drawRect(colors.accent, Offset(0f, size.height - h), Size(size.width, h))
-            }
+            .then(if (glass) Modifier else Modifier.background(colors.card))
             .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
             .pointerInput(enabled) {
                 awaitEachGesture {
@@ -567,7 +564,16 @@ fun LoxyColumnSlider(
                 }
             }
     ) {
-        val tint = if (shown > 0.16f) colors.onAccent else colors.text1
+        if (glass) {
+            com.android.systemui.loxy.qs.LoxyTileSystemGlass(false, 1000.dp, Modifier.matchParentSize())
+        }
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                val h = size.height * shown.coerceIn(0f, 1f)
+                drawRect(Color.White.copy(alpha = 0.92f), Offset(0f, size.height - h), Size(size.width, h))
+            }
+        )
+        val tint = if (shown > 0.12f) Color(0xFF1C1C1E) else colors.text1
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { icon(tint) }
     }
 }

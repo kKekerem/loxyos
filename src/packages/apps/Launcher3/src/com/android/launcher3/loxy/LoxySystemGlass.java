@@ -54,4 +54,29 @@ public final class LoxySystemGlass {
             return false;
         }
     }
+
+    /**
+     * Item 318: a stock button becomes a capsule of the system glass of [place]: its fill goes, its ink and its press
+     * stay. False, and nothing changed, when the place is off or the system has no glass.
+     */
+    public static boolean dress(View v, String place, int ripple) {
+        if (!supported() || !placeOn(v, place)) return false;
+        v.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline o) {
+                final int w = view.getWidth();
+                final int h = view.getHeight();
+                if (w < 1 || h < 1) {
+                    o.setRoundRect(0, 0, 1, 1, 0.5f);
+                    o.setAlpha(0f);
+                    return;
+                }
+                o.setRoundRect(0, 0, w, h, Math.min(w, h) / 2f);
+            }
+        });
+        v.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(ripple), null,
+                new android.graphics.drawable.ColorDrawable(0xFFFFFFFF)));
+        return setPlace(v, place);
+    }
 }

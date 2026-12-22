@@ -9,7 +9,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyKeys
+import com.loxy.common.LoxySquircle
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import com.loxy.drawing.pick.PickKit.Companion.lerp
 import com.loxy.drawing.pick.PickKit.Companion.spring
@@ -31,6 +33,32 @@ internal class PanelPainter {
         fun v(name: String, def: String) = if (name == key) value else k.choice(name, def)
         return Look(v(LoxyKeys.QS_TILE_SHAPE, "ios"), v(SLIDERS, "vertical") != "horizontal",
             v(LoxyKeys.QS_SLIDER_POSITION, "top") == "bottom", v(MEDIA, "large"))
+    }
+
+    /** The small tiles alone, large enough to tell their shape: three in a row, two rows. */
+    fun tiles(c: Canvas, b: RectF, l: Look, k: PickKit) {
+        val gap = k.dp(7f)
+        // a cell as in the panel: taller than wide
+        val h = (b.height() - k.dp(22f) - gap) / 2f
+        val w = min((b.width() - k.dp(28f) - 2 * gap) / 3f, h * CELL)
+        val radius = when (l.shape) {
+            "rounded" -> 20f / 62f * w
+            else -> w
+        }
+        for (i in 0..5) {
+            val x = b.centerX() + (i % 3 - 1.5f) * (w + gap) + gap / 2f
+            val y = b.top + k.dp(11f) + (i / 3) * (h + gap)
+            r.set(x, y, x + w, y + h)
+            small(r, l)
+            part(c, Part("t$i", r, 0f, SMALL[i].first, SMALL[i].second, 0f), r, min(radius, min(w, h) / 2f), 1f, k)
+        }
+    }
+
+    /** "Daire": a small control is the largest circle in its cell, as LoxyQsTiles.CenteredCircle. */
+    private fun small(r: RectF, l: Look) {
+        if (l.shape == "pill" || l.shape == "rounded") return
+        val h = min(r.width(), r.height()) / 2f
+        r.set(r.centerX() - h, r.centerY() - h, r.centerX() + h, r.centerY() + h)
     }
 
     /** Height of the panel's parts in dp from its top. */
@@ -59,8 +87,7 @@ internal class PanelPainter {
         val gap = k.dp(8f)
         var y = s.top + k.dp(top)
         val radius = when (l.shape) {
-            "squircle" -> k.dp(LoxyDesign.RADIUS_M)
-            "rounded" -> k.dp(16f)
+            "rounded" -> k.dp(20f)
             else -> k.dp(36f)
         }
         val columns = if (l.vertical) 2 * k.dp(74f) else 0f
@@ -80,7 +107,9 @@ internal class PanelPainter {
         for (i in SMALL.indices) {
             val row = i / 4
             val x = left + (i % 4) * (cell + gap)
-            out += Part("t$i", RectF(x, y + row * (h + gap), x + cell, y + row * (h + gap) + h), min(radius, cell / 2f), SMALL[i].first, SMALL[i].second, 0f)
+            val at = RectF(x, y + row * (h + gap), x + cell, y + row * (h + gap) + h)
+            small(at, l)
+            out += Part("t$i", at, min(radius, cell / 2f), SMALL[i].first, SMALL[i].second, 0f)
         }
         y += 2 * (h + gap)
         if (l.vertical) {
@@ -104,11 +133,10 @@ internal class PanelPainter {
 
     private fun part(c: Canvas, q: Part, r: RectF, radius: Float, alpha: Float, k: PickKit) {
         if (alpha <= 0.01f) return
-        val glass = LoxyDesign.withAlpha(k.ink, 0.13f * alpha)
         val ink = LoxyDesign.withAlpha(k.ink, 0.92f * alpha)
         when {
             q.id == "net" -> {
-                k.body(c, r, radius, glass)
+                k.glass(c, r, radius, LoxyGlassShape.LIGHT, alpha)
                 val d = k.dp(44f)
                 for (i in 0..3) {
                     val x = r.left + k.dp(12f) + (i % 2) * (r.width() - k.dp(16f)) / 2f
@@ -127,7 +155,7 @@ internal class PanelPainter {
                 }
             }
             q.id == "media" -> {
-                k.body(c, r, min(radius, r.height() / 2f), LoxyDesign.withAlpha(LoxyDesign.tint(k.card, k.accent, 0.28f), alpha))
+                k.glass(c, r, min(radius, r.height() / 2f), LoxyGlassShape.LIGHT, alpha)
                 val art = min(r.height() - k.dp(28f), k.dp(56f))
                 box.set(r.left + k.dp(16f), r.top + k.dp(14f), r.left + k.dp(16f) + art, r.top + k.dp(14f) + art)
                 k.clipped(c, box, k.dp(16f)) { k.wall(c, box, 3f, alpha) }
@@ -143,24 +171,38 @@ internal class PanelPainter {
                     bar(c, r.left + k.dp(16f), at, (r.width() - k.dp(32f)) * 0.36f, 5f, LoxyDesign.withAlpha(k.ink, 0.9f * alpha * tall), k)
                 }
             }
+            q.level > 0f && r.width() > r.height() -> {
+                // the thin rail with its knob (LoxySeekBar), the icon in front of it
+                sun(c, r.left + k.dp(12f), r.centerY(), ink, k)
+                val x0 = r.left + k.dp(36f)
+                val x1 = r.right
+                val at = lerp(x0 + k.dp(19f), x1 - k.dp(19f), q.level)
+                bar(c, x0, r.centerY() - k.dp(3f), x1 - x0, 6f, LoxyDesign.withAlpha(k.ink, 0.18f * alpha), k)
+                bar(c, x0, r.centerY() - k.dp(3f), at - x0, 6f, LoxyDesign.withAlpha(k.accent, alpha), k)
+                k.fill.color = LoxyDesign.withAlpha(Color.WHITE, alpha)
+                c.drawRoundRect(at - k.dp(19f), r.centerY() - k.dp(12f), at + k.dp(19f), r.centerY() + k.dp(12f), k.dp(12f), k.dp(12f), k.fill)
+            }
             q.level > 0f -> {
-                k.body(c, r, radius, glass)
+                k.glass(c, r, radius, LoxyGlassShape.LIGHT, alpha)
                 val s = c.save()
                 c.clipPath(k.outline(r, radius))
                 k.fill.shader = null
                 k.fill.color = LoxyDesign.withAlpha(Color.WHITE, 0.92f * alpha)
-                val tall = r.height() > r.width()
-                if (tall) c.drawRect(r.left, lerp(r.bottom, r.top, q.level), r.right, r.bottom, k.fill)
-                else c.drawRect(r.left, r.top, lerp(r.left, r.right, q.level), r.bottom, k.fill)
+                c.drawRect(r.left, lerp(r.bottom, r.top, q.level), r.right, r.bottom, k.fill)
                 c.restoreToCount(s)
-                val x = if (tall) r.centerX() else r.left + k.dp(24f)
-                val y = if (tall) r.bottom - k.dp(30f) else r.centerY()
+                val x = r.centerX()
+                val y = r.bottom - k.dp(30f)
                 if (q.id == "light") sun(c, x, y, LoxyDesign.withAlpha(0xFF1C1C1E.toInt(), alpha), k)
                 else icon(c, q.icon, x, y, 24f, LoxyDesign.withAlpha(0xFF1C1C1E.toInt(), alpha), k)
             }
             else -> {
-                k.body(c, r, radius, if (q.on != 0) LoxyDesign.withAlpha(q.on, alpha) else glass, com.loxy.common.LoxySquircle.N_TILE)
-                icon(c, q.icon, r.centerX(), r.centerY(), 24f, if (q.on == Color.WHITE) LoxyDesign.withAlpha(0xFF1C1C1E.toInt(), alpha) else ink, k)
+                if (q.on != 0) k.body(c, r, radius, LoxyDesign.withAlpha(q.on, alpha), LoxySquircle.N_TILE)
+                else k.glass(c, r, radius, LoxyGlassShape.LIGHT, alpha, n = LoxySquircle.N_TILE)
+                icon(c, q.icon, r.centerX(), r.centerY(), 24f, when (q.on) {
+                    Color.WHITE -> LoxyDesign.withAlpha(0xFF1C1C1E.toInt(), alpha)
+                    0 -> ink
+                    else -> LoxyDesign.withAlpha(Color.WHITE, alpha)
+                }, k)
             }
         }
     }
@@ -202,10 +244,11 @@ internal class PanelPainter {
         const val SLIDERS = "loxy_qs_slider_style"
         const val MEDIA = "loxy_qs_media_size"
         const val LAYOUT = "loxy_qs_layout"
+        private const val CELL = 62f / 72f
         private val NET = arrayOf("ic_qs_airplane", "ic_wifi_signal_4", "ic_signal_cellular_4_4_bar", "ic_qs_bluetooth")
         private val SMALL = listOf(
             "ic_qs_flashlight" to Color.WHITE, "ic_qs_auto_rotate" to 0, "ic_qs_dnd" to 0xFF5E5CE6.toInt(), "ic_qs_battery_saver" to 0,
-            "ic_qs_night_display_on" to 0, "ic_qs_location" to 0xFF0A84FF.toInt(), "ic_qs_ui_mode_night" to 0, "ic_qs_screen_record" to 0,
+            "ic_qs_night_display_on" to 0, "ic_signal_location" to 0xFF0A84FF.toInt(), "ic_qs_ui_mode_night" to 0, "ic_camera" to 0,
         )
     }
 }
@@ -216,9 +259,19 @@ class PanelScene(private val key: String) : ScreenScene(0f) {
     override val cellHeight = 132f
     override val columns = 2
     private val panel = PanelPainter()
+    private val card = RectF()
+
+    override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
+        if (key != LoxyKeys.QS_TILE_SHAPE) return super.cell(c, r, value, t, k)
+        card.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
+        k.clipped(c, card, k.dp(21f)) {
+            k.behind(c, card) { ground(it, card, k) }
+            panel.tiles(c, card, panel.look(k, key, value), k)
+        }
+    }
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        ground(c, s, k)
+        k.behind(c, s) { ground(it, s, k) }
         val a = panel.look(k, key, from)
         panel.draw(c, s, a, if (from == to) a else panel.look(k, key, to), p, k, top = 62f)
         k.label(c, k.time, s.left + k.dp(28f), s.top + k.dp(42f), 20f, 600, k.ink, Paint.Align.LEFT)
@@ -240,7 +293,7 @@ class PanelMediaScene : PhoneScene() {
     private val panel = PanelPainter()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        PanelScene.ground(c, s, k)
+        k.behind(c, s) { PanelScene.ground(it, s, k) }
         val a = panel.look(k, PanelPainter.MEDIA, from)
         panel.draw(c, s, a, if (from == to) a else panel.look(k, PanelPainter.MEDIA, to), p, k)
     }
@@ -254,16 +307,18 @@ class PanelLayoutScene : PhoneScene() {
     private val r = RectF()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        k.wall(c, s)
-        Home.grid(c, s, k)
         val dual = to == "dual"
         val first = spring(t - 0.5f, 200f, 0.95f) - spring(t - 2.5f, 260f, 1f)
         val second = spring(t - 3.3f, 200f, 0.95f) - spring(t - 5.3f, 260f, 1f)
         val shown = clamp(if (dual) first + second else spring(t - 0.5f, 200f, 0.95f) - spring(t - 5.3f, 260f, 1f))
-        if (shown > 0.01f) {
-            k.fill.shader = null
-            k.fill.color = LoxyDesign.withAlpha(if (k.theme == LoxyDesign.THEME_LIGHT) Color.WHITE else Color.BLACK, 0.62f * shown)
-            c.drawRect(s, k.fill)
+        k.behind(c, s) {
+            k.wall(it, s)
+            Home.grid(it, s, k, alpha = 1f - 0.85f * shown)
+            if (shown > 0.01f) {
+                k.fill.shader = null
+                k.fill.color = LoxyDesign.withAlpha(if (k.theme == LoxyDesign.THEME_LIGHT) Color.WHITE else Color.BLACK, 0.5f * shown)
+                it.drawRect(s, k.fill)
+            }
         }
         val look = panel.look(k)
         if (dual) {

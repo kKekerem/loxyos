@@ -162,7 +162,7 @@ public final class LoxyKeys {
     public static final String SB_HEIGHT = "loxy_sb_height";              // compact|normal|tall
     public static final String QS_LAYOUT = "loxy_qs_layout";              // dual|unified
     public static final String QS_COLUMNS = "loxy_qs_columns";
-    public static final String QS_TILE_SHAPE = "loxy_qs_tile_shape";      // squircle|circle|pill
+    public static final String QS_TILE_SHAPE = "loxy_qs_tile_shape";      // ios|pill|rounded
     public static final String QS_SLIDER_POSITION = "loxy_qs_slider_pos"; // top|bottom
 
     // ---------------------------------------------------------------- launcher

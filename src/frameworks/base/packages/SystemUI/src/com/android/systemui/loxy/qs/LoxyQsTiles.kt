@@ -19,9 +19,12 @@ package com.android.systemui.loxy.qs
 import android.service.quicksettings.Tile
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -33,46 +36,51 @@ import com.android.systemui.loxy.ui.LoxySquircleShape
 import com.android.systemui.loxy.ui.rememberLoxyColors
 import com.android.systemui.loxy.ui.rememberLoxyFillAlpha
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileColors
-import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
 import com.loxy.common.LoxySquircle
+import kotlin.math.min
 
 /**
  * Loxy Tasarım Dili for Quick Settings tiles: G2 squircle tiles with the `m` radius, accent fill
  * when active, neutral LTD card (material [LoxyMaterial.BUTTON]) otherwise.
  *
- * [LoxyKeys.QS_TILE_SHAPE]: "squircle" (default), "pill" (capsule tiles), "circle" (capsule tiles
- * with round icon backgrounds).
+ * [LoxyKeys.QS_TILE_SHAPE]: "ios" (default: small controls are circles, wide ones capsules), "pill" (every tile a
+ * capsule as tall as its cell), "rounded" (soft corners). Older values ("circle", "squircle") are the default.
  */
 object LoxyQsTiles {
-    const val SHAPE_SQUIRCLE = "squircle"
-    const val SHAPE_CIRCLE = "circle"
     const val SHAPE_PILL = "pill"
     const val SHAPE_ROUNDED = "rounded"
     /** Item 141: round small controls, capsule wide controls, round icon wells (default). */
     const val SHAPE_IOS = "ios"
 
     private val CAPSULE = 1000.dp
+    private val SOFT = 20.dp
+
+    /** Item 318: whether a small tile is a true circle in the middle of its cell. */
+    @Composable
+    fun smallIsRound(): Boolean {
+        val shape by rememberLoxyString(LoxyKeys.QS_TILE_SHAPE, SHAPE_IOS)
+        return shape != SHAPE_PILL && shape != SHAPE_ROUNDED
+    }
+
+    /** The largest circle in the middle of whatever it is given. */
+    val CenteredCircle: Shape =
+        GenericShape { size, _ ->
+            val r = min(size.width, size.height) / 2f
+            addOval(Rect(Offset(size.width / 2f, size.height / 2f), r))
+        }
 
     @Composable
     fun tileCornerRadius(@Suppress("UNUSED_PARAMETER") stock: Dp): Dp {
         val shape by rememberLoxyString(LoxyKeys.QS_TILE_SHAPE, SHAPE_IOS)
-        return when (shape) {
-            SHAPE_PILL, SHAPE_CIRCLE, SHAPE_IOS -> CAPSULE
-            SHAPE_ROUNDED -> 16.dp
-            else -> LoxyDesign.RADIUS_M.dp
-        }
+        return if (shape == SHAPE_ROUNDED) SOFT else CAPSULE
     }
 
     @Composable
     fun iconCornerRadius(@Suppress("UNUSED_PARAMETER") stock: Dp): Dp {
         val shape by rememberLoxyString(LoxyKeys.QS_TILE_SHAPE, SHAPE_IOS)
-        return when (shape) {
-            SHAPE_CIRCLE, SHAPE_IOS -> CAPSULE
-            SHAPE_ROUNDED -> 12.dp
-            else -> LoxyDesign.RADIUS_S.dp
-        }
+        return if (shape == SHAPE_ROUNDED) 16.dp else CAPSULE
     }
 
     /** Squircle with an animatable corner (the stock tiles animate their radius). */
@@ -85,6 +93,7 @@ object LoxyQsTiles {
      */
     @JvmStatic
     fun transitionShape(shape: Shape): Shape {
+        if (shape === CenteredCircle) return RoundedCornerShape(50)
         if (shape !is LoxySquircleShape) return shape
         val corner = shape.topStart
         return RoundedCornerShape(
@@ -107,11 +116,10 @@ object LoxyQsTiles {
         spec: String? = null,
     ): TileColors {
         val c = rememberLoxyColors()
+        val systemGlass = rememberLoxyTileSystemGlass()
         // Item 141: the control's own colour when on; white / yellow controls get a dark glyph.
         val on = activeColor(spec) ?: c.accent
         val ink = if (on == WHITE || on == YELLOW) Color(0xE6000000) else c.onAccent
-        // Glass tiles on the transparent panel (11 Nov); the accent only marks "on".
-        val card = c.glass
         return when (visualState) {
             Tile.STATE_ACTIVE ->
                 if (dualTarget) {
@@ -133,8 +141,8 @@ object LoxyQsTiles {
                 }
             Tile.STATE_INACTIVE ->
                 TileColors(
-                    // Item 141: the glass is drawn behind the tile (loxyTileGlass)
-                    background = Color.Transparent,
+                    // the system glass lies behind the tile (LoxyTileSystemGlass); place off: a plain card
+                    background = if (systemGlass) Color.Transparent else c.card,
                     iconBackground = if (dualTarget) c.glassPressed else Color.Transparent,
                     label = c.text1,
                     secondaryLabel = c.text2,

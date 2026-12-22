@@ -712,16 +712,12 @@
         <item>unified</item>
     </string-array>
     <string-array name="loxy_qs_tile_shape_entries" translatable="false">
-        <item>iOS (daire ve kapsül)</item>
-        <item>Squircle</item>
         <item>Daire</item>
         <item>Hap</item>
-        <item>Yuvarlatılmış</item>
+        <item>Yumuşak</item>
     </string-array>
     <string-array name="loxy_qs_tile_shape_values" translatable="false">
         <item>ios</item>
-        <item>squircle</item>
-        <item>circle</item>
         <item>pill</item>
         <item>rounded</item>
     </string-array>
@@ -1001,6 +997,16 @@
         <item>Kontur</item>
         <item>Serif</item>
         <item>Nokta</item>
+    </string-array>
+    <string-array name="loxy_v_lock_clock_kind_entries">
+        <item>Şeffaf</item>
+        <item>Hafif</item>
+        <item>Yoğun</item>
+    </string-array>
+    <string-array name="loxy_v_lock_clock_kind_values" translatable="false">
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
     </string-array>
     <string-array name="loxy_v_lock_clock_values" translatable="false">
         <item>yumusak</item>

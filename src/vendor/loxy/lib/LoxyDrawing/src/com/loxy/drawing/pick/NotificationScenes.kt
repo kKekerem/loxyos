@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyGlassShape
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import com.loxy.drawing.pick.PickKit.Companion.lerp
 import com.loxy.drawing.pick.PickKit.Companion.spring
@@ -45,12 +46,11 @@ internal object NotificationScenes {
         }
     }
 
-    fun ground(k: PickKit) = if (k.theme == LoxyDesign.THEME_LIGHT) 0xFFFFFFFF.toInt() else 0xFF26262A.toInt()
-
     /** A card: the app's icon and name, its lines as bars (nobody's words are made up). */
-    fun card(c: Canvas, r: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f, body: Float = 1f, ground: Int = ground(k)) {
+    fun card(c: Canvas, r: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f, body: Float = 1f, cover: Int = 0, toScene: Matrix? = null) {
         if (alpha <= 0.01f) return
-        k.body(c, r, radius, LoxyDesign.withAlpha(ground, alpha))
+        k.glass(c, r, radius, LoxyGlassShape.HEAVY, alpha, toScene = toScene)
+        if (cover ushr 24 > 2) k.body(c, r, radius, cover)
         val on = alpha * body
         if (on <= 0.01f || k.icons.isEmpty()) return
         val d = k.dp(40f)
@@ -72,7 +72,7 @@ class NotificationCardScene : ScreenScene(0f) {
     private val r = RectF()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        PanelScene.ground(c, s, k)
+        k.behind(c, s) { PanelScene.ground(it, s, k) }
         var y = s.top + k.dp(40f)
         val radius = lerp(NotificationScenes.radius(from), NotificationScenes.radius(to), p)
         val gap = lerp(NotificationScenes.gap(from), NotificationScenes.gap(to), p)
@@ -93,18 +93,23 @@ class NotificationArrivalScene : ScreenScene(0f) {
     override val still = false
     private val r = RectF()
     private val m = Matrix()
+    private val moved = Matrix()
     private val camera = Camera()
     private val path = Path()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        k.wall(c, s)
-        Home.grid(c, s, k)
+        k.behind(c, s) {
+            k.wall(it, s)
+            Home.grid(it, s, k)
+        }
         k.label(c, k.time, s.left + k.dp(30f), s.top + k.dp(25f), 14f, 600, if (k.wallDark) Color.WHITE else Color.BLACK, Paint.Align.LEFT)
         val gone = spring(t - 2.9f, 240f, 1f)
         val y = s.top + k.dp(44f)
         r.set(s.left + k.dp(16f), y, s.right - k.dp(16f), y + k.dp(NotificationScenes.HEIGHT))
         c.save()
-        c.translate(0f, -(r.bottom - s.top + k.dp(12f)) * gone)
+        val up = -(r.bottom - s.top + k.dp(12f)) * gone
+        c.translate(0f, up)
+        moved.setTranslate(0f, up)
         arrive(c, s, to, t - 0.5f, k)
         c.restore()
         // the camera
@@ -172,7 +177,10 @@ class NotificationArrivalScene : ScreenScene(0f) {
         c.translate(r.left, r.top)
         c.concat(m)
         c.translate(-r.left, -r.top)
-        NotificationScenes.card(c, r, radius, 0, k, clamp(alpha))
+        moved.preTranslate(r.left, r.top)
+        moved.preConcat(m)
+        moved.preTranslate(-r.left, -r.top)
+        NotificationScenes.card(c, r, radius, 0, k, clamp(alpha), toScene = moved)
         c.restore()
     }
 
@@ -205,9 +213,9 @@ class NotificationArrivalScene : ScreenScene(0f) {
         }
         val b = RectF(x - hw, cy - hh, x + hw, cy + hh)
         val q = clamp(wide)
-        val color = LoxyDesign.tint(Color.BLACK, NotificationScenes.ground(k), clamp(q * 1.4f - 0.4f))
+        val black = LoxyDesign.withAlpha(Color.BLACK, 1f - clamp(q * 1.4f - 0.4f))
         k.clipped(c, b, lerp(hh, radius, q)) {
-            NotificationScenes.card(c, b, lerp(hh, radius, q), 0, k, 1f, clamp((q - 0.75f) * 4f), color)
+            NotificationScenes.card(c, b, lerp(hh, radius, q), 0, k, 1f, clamp((q - 0.75f) * 4f), black, moved)
         }
     }
 }

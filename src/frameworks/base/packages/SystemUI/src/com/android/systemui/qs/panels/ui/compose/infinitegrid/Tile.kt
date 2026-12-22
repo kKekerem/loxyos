@@ -87,7 +87,6 @@ import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.loxy.qs.LoxyQsTiles
 import com.android.systemui.loxy.qs.LoxyTileSystemGlass
-import com.android.systemui.loxy.qs.loxyTileGlass
 import com.android.systemui.loxy.qs.rememberLoxyTileSystemGlass
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.qs.panels.ui.compose.BounceableInfo
@@ -174,7 +173,6 @@ fun ContentScope.Tile(
             }
 
         val colors = TileDefaults.loxyColorForState(uiState, iconOnly, tile.spec.spec)
-        // Loxy item 141: liquid glass behind the tile (round for small controls)
         val loxyGlassRadius = TileDefaults.tileRadius(uiState)
         val hapticsViewModel: TileHapticsViewModel =
             rememberViewModel(traceName = "TileHapticsViewModel") {
@@ -221,6 +219,8 @@ fun ContentScope.Tile(
             else remember { Expandable(mutableSetOf()) }
         // Loxy 215e-6c: the Control Center place is the system glass (a View behind the content)
         val loxySystemGlass = rememberLoxyTileSystemGlass()
+        // Loxy 318: a small control is a true circle (Loxy UI > Karo şekli > Daire), body and glass alike
+        val loxyRound = iconOnly && LoxyQsTiles.smallIsRound()
         Tooltip(
             text = uiState.label,
             modifier = modifier,
@@ -231,15 +231,11 @@ fun ContentScope.Tile(
             TileExpandable(
                 expandable = expandable,
                 color = { animatedColor },
-                shape = tileShape,
+                shape = if (loxyRound) LoxyQsTiles.CenteredCircle else tileShape,
                 squishiness = squishiness,
                 hapticsViewModel = hapticsViewModel,
                 modifier =
                     modifier
-                        .then(
-                            if (loxySystemGlass) Modifier
-                            else Modifier.loxyTileGlass(iconOnly, loxyGlassRadius)
-                        )
                         .then(surfaceRevealModifier)
                         .borderOnFocus(
                             color = MaterialTheme.colorScheme.secondary,
@@ -283,7 +279,7 @@ fun ContentScope.Tile(
                 val bounceContainer = uiState.isToggleable && (iconOnly || !isDualTarget)
                 Box(propagateMinConstraints = true) {
                     if (loxySystemGlass) {
-                        LoxyTileSystemGlass(iconOnly, loxyGlassRadius, Modifier.matchParentSize())
+                        LoxyTileSystemGlass(loxyRound, loxyGlassRadius, Modifier.matchParentSize())
                     }
                     TileContainer(
                         interactionSource = interactionSource.takeIf { bounceContainer },

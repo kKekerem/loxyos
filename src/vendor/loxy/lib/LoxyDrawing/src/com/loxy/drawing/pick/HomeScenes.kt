@@ -23,11 +23,9 @@ class HomeBottomScene(private val key: String) : ScreenScene(1f) {
     override val columns = 3
     override val stageHeight = 262f
     private val dock = RectF()
-    private val shape = Path()
-    private val glass = HashMap<String, LoxyGlassShape>()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        k.wall(c, s)
+        k.behind(c, s) { k.wall(it, s) }
         val docks = if (key == LoxyKeys.DOCK_STYLE) from to to else k.choice(LoxyKeys.DOCK_STYLE, "none").let { it to it }
         val names = if (key == LoxyKeys.ICON_LABELS) from to to else k.choice(LoxyKeys.ICON_LABELS, "show").let { it to it }
         if (docks.first == docks.second) {
@@ -70,7 +68,6 @@ class HomeBottomScene(private val key: String) : ScreenScene(1f) {
         if (style == "none" || alpha <= 0.01f) return
         val r = Home.iconSize(s, k) / 2f + k.dp(13f)
         val cy = s.bottom - k.dp(92f)
-        shape.rewind()
         val radius: Float
         if (style == "edge") {
             radius = k.dp(LoxyDesign.RADIUS_XL)
@@ -79,9 +76,7 @@ class HomeBottomScene(private val key: String) : ScreenScene(1f) {
             radius = r
             dock.set(s.left + k.dp(9f), cy - r, s.right - k.dp(9f), cy + r)
         }
-        LoxySquircle.addRect(shape, dock, radius, LoxySquircle.N_CARD)
-        val g = glass.getOrPut("$style ${dock.width().toInt()}") { LoxyGlassShape() }
-        k.glass(c, shape, "$style ${dock.toShortString()}", g, s, alpha)
+        k.glass(c, dock, radius, LoxyGlassShape.LIGHT, alpha)
     }
 }
 
@@ -132,11 +127,14 @@ class DrawerScene : PhoneScene() {
     private val r = RectF()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        k.wall(c, s)
-        k.fill.color = if (k.theme == LoxyDesign.THEME_LIGHT) 0xE6F4F4F7.toInt() else 0xE6000000.toInt()
-        c.drawRect(s, k.fill)
+        k.behind(c, s) {
+            k.wall(it, s)
+            k.fill.shader = null
+            k.fill.color = if (k.theme == LoxyDesign.THEME_LIGHT) 0xC8F4F4F7.toInt() else 0xC8000000.toInt()
+            it.drawRect(s, k.fill)
+        }
         r.set(s.left + k.dp(18f), s.top + k.dp(52f), s.right - k.dp(18f), s.top + k.dp(104f))
-        k.body(c, r, k.dp(26f), LoxyDesign.withAlpha(k.ink, 0.10f))
+        k.glass(c, r, k.dp(26f), LoxyGlassShape.LIGHT)
         k.line.strokeWidth = k.dp(2.4f)
         k.line.color = LoxyDesign.withAlpha(k.ink, 0.7f)
         c.drawCircle(r.left + k.dp(28f), r.centerY() - k.dp(1.5f), k.dp(7f), k.line)

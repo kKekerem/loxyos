@@ -503,7 +503,7 @@
     <string name="lxs_loxy_v_lock_clock_t">Saat</string>
     <string name="lxs_loxy_v_lock_clock_cam_t">Cam</string>
     <string name="lxs_loxy_v_lock_clock_cam_s">Rakamlar aynı kalır, cama dönüşür</string>
-    <string name="lxs_loxy_v_lock_clock_light_t">Camın ışığı (%)</string>
+    <string name="lxs_loxy_v_lock_clock_kind_t">Cam türü</string>
     <string name="lxs_loxy_v_lock_clock_size_t">Boyut (%)</string>
     <string name="lxs_loxy_v_lock_clock_weight_t">Kalınlık</string>
     <string name="lxs_loxy_v_lock_clock_width_t">Genişlik</string>

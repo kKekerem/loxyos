@@ -138,13 +138,6 @@
         android:key="lxcat_cam_yerler"
         android:title="Cam nerede, hangi tür">
         <ListPreference
-            android:key="loxy_cam_yer_kilit_saat"
-            android:title="Kilit ekranı saati"
-            android:entries="@array/loxy_cam_tur_adlar"
-            android:entryValues="@array/loxy_cam_tur_degerler"
-            android:defaultValue="1"
-            app:useSimpleSummaryProvider="true" />
-        <ListPreference
             android:key="loxy_cam_yer_kilit_dugme"
             android:title="Kilit ekranı düğmeleri"
             android:entries="@array/loxy_cam_tur_adlar"

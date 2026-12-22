@@ -385,9 +385,9 @@ class LoxyClockView(
         rollGlass = glassFace && glassPlaced && glassView.isLoxyGlass &&
             rolling.drawGlass(clockFace.numerals(), frame)
         if (glassFace &&
-            (if (rollGlass) keepGlass(1f, 0f, alphaPct / 100f, style.light)
+            (if (rollGlass) keepGlass(1f, 0f, alphaPct / 100f, style.kind)
             else showGlass(clockFace.numeralPath(), clockFace.numeralKey(), 1f, 0f, alphaPct / 100f,
-                style.light))) {
+                style.kind))) {
             // depth: the subject in front of the glass, unless the clock is set to stay in front
             subjectOn = e.props.optBoolean("depth", true)
             subjectAlpha = alphaPct / 100f
@@ -1032,7 +1032,7 @@ class LoxyClockView(
                 textGlassPath.addPath(onePath)
             }
         }
-        return showGlass(textGlassPath, key, sy, stretchTop, alpha, com.loxy.common.LoxyClockFace.LIGHT)
+        return showGlass(textGlassPath, key, sy, stretchTop, alpha, com.loxy.common.LoxyGlassShape.HEAVY)
     }
 
     /**
@@ -1046,7 +1046,7 @@ class LoxyClockView(
         sy: Float,
         stretchTop: Float,
         alpha: Float,
-        light: Float,
+        kind: Int,
     ): Boolean {
         if (key != numeralKey) {
             numeralKey = key
@@ -1056,21 +1056,23 @@ class LoxyClockView(
         if (numeralPath.isEmpty) return false
         if (!glassPlaced) {
             glassPlaced = true
-            glassView.setLoxyGlassPlace(GLASS_PLACE)
+            glassView.setLoxyGlassKind(kind)
         }
-        return keepGlass(sy, stretchTop, alpha, light)
+        return keepGlass(sy, stretchTop, alpha, kind)
     }
 
     /** [showGlass] without a new outline (item 308: rolling numerals are pieces of the glass, not its outline). */
-    private fun keepGlass(sy: Float, stretchTop: Float, alpha: Float, light: Float): Boolean {
+    private fun keepGlass(sy: Float, stretchTop: Float, alpha: Float, kind: Int): Boolean {
         if (!glassView.isLoxyGlass) return false
         glassView.pivotX = 0f
         if (glassView.pivotY != stretchTop) glassView.pivotY = stretchTop
         if (abs(glassView.scaleY - sy) > 0.0005f) glassView.scaleY = sy
         if (abs(glassView.alpha - alpha) > 0.002f) glassView.alpha = alpha
-        // item 310: lit from inside in the chosen colour, else in the wallpaper's own (bright over a dark place, deep
-        // over a light one: SystemUI's clock theme), so that the time can be read; 0 is the clear glass
-        glassView.setLoxyGlassBody(light, baseColor())
+        // 315.4: one of the system's three kinds, nothing of its own; the neutral tint goes to the side that reads over
+        // the wallpaper (SystemUI's clock theme knows it), a colour the user picked sits inside the glass
+        glassView.setLoxyGlassKind(kind)
+        glassView.setLoxyGlassGround(if (Color.luminance(themeColor) > 0.5f) 1 else 2)
+        glassView.setLoxyGlassTint(if (userColor == 0) 0 else (userColor and 0xFFFFFF) or 0x80000000.toInt())
         glassWanted = true
         return true
     }
@@ -1225,7 +1227,7 @@ class LoxyClockView(
             val shapes = textGlyphs.of(textPaint)
             rolling.lay(shapes, textKey(), ls, xs, ys, canRoll() && glassPlaced && glassView.isLoxyGlass, frame)
             rollGlass = rolling.drawGlass(shapes, frame)
-            if (if (rollGlass) keepGlass(sy, stretchTop, glassAlpha, com.loxy.common.LoxyClockFace.LIGHT)
+            if (if (rollGlass) keepGlass(sy, stretchTop, glassAlpha, com.loxy.common.LoxyGlassShape.HEAVY)
                 else showNumeralGlass(ls, xs, ys, sy, stretchTop, glassAlpha, color)) {
                 subjectOn = true
                 subjectAlpha = glassAlpha
@@ -1333,7 +1335,6 @@ class LoxyClockView(
         private const val AOD_GLASS_ALPHA = 0.8f
         private const val ENTER_SCALE = 0.86f
         /** Item 259: the Loxy UI glass place of the lock clock's numerals (LoxyMaterial.PLACES). */
-        private const val GLASS_PLACE = "kilit_saat"
         /** Grows past its size and settles (~10 % overshoot). */
         private val ZOOM_SPRING = floatArrayOf(380f, 0.58f)
         /** Item 260: the glide between the lock screen and AOD places (a soft settle, a touch of overshoot). */

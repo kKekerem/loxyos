@@ -43,17 +43,25 @@ public final class LoxyGlassShape {
     private final Paint mPaint = new Paint();
     private final Matrix mM = new Matrix();
 
-    /**
-     * Draws {@code shape} as glass over {@code behind} (what is behind it, in canvas space). {@code key} changes when
-     * the shape does. {@code light} 0..1 and {@code ink}: the light inside. False: this canvas cannot show it.
-     */
-    public boolean draw(Canvas c, Path shape, String key, Shader behind, float density, float light, int ink) {
-        return draw(c, shape, key, behind, null, density, light, ink);
-    }
+    /** The system's kinds of glass (LoxyMaterial.KIND_*). */
+    public static final int CLEAR = 1;
+    public static final int LIGHT = 2;
+    public static final int HEAVY = 3;
+    private static final float[] KIND_TINT = {0f, 0f, 0.02f, 0.10f};
+    /** How much a kind blurs what is behind, dp. */
+    public static final float[] KIND_BLUR = {0f, 0f, 1.125f, 10f};
+    /** LoxyMaterial.READ_TINT, READ_SATURATION. */
+    private static final float READ_TINT = 0.08f;
+    private static final float READ_SATURATION = 0.7f;
 
-    /** The same, frosted: only {@code frost} (the softened picture) shows inside the shape; null = clear glass. */
-    public boolean draw(Canvas c, Path shape, String key, Shader behind, Shader frost, float density, float light,
-            int ink) {
+    /**
+     * Draws {@code shape} as glass of one of the three kinds. {@code behind}: what is behind it, in canvas space;
+     * {@code soft}: the same as the kind blurs it (ignored for {@link #CLEAR}). {@code key} changes when the shape
+     * does. {@code ground}: 0 nothing said, 1 a dark picture, 2 a light one, for a glass that is read itself.
+     * {@code tint}: a colour of its own (its alpha = how strong), 0 = neutral. False: this canvas cannot show it.
+     */
+    public boolean draw(Canvas c, Path shape, String key, Shader behind, Shader soft, float density, int kind,
+            int ground, int tint) {
         if (!c.isHardwareAccelerated()) return false;
         if (mMask == null || !key.equals(mKey)) {
             final RectF b = new RectF();
@@ -79,37 +87,139 @@ public final class LoxyGlassShape {
         mask.setLocalMatrix(mM);
         final float bezel = mBezel[0] / MASK_SCALE;
         final RuntimeShader s = mShader;
-        s.setInputShader("backdrop", frost != null ? frost : behind);
+        s.setInputShader("backdrop", soft != null ? soft : behind);
         s.setInputShader("sharp", behind);
         s.setInputShader("shape", mask);
         s.setFloatUniform("uDp", density);
         s.setFloatUniform("uBezel", bezel);
         s.setFloatUniform("uRefract", REFRACT * density
-                * Math.max(0.55f, Math.min(1f, bezel / (BEZEL * density))) * (frost != null ? 2f : 1f));
+                * Math.max(0.55f, Math.min(1f, bezel / (BEZEL * density))));
         s.setFloatUniform("uDisperse", DISPERSION);
-        s.setFloatUniform("uSat", SATURATION);
+        s.setFloatUniform("uSat", ground != 0 && kind == HEAVY ? READ_SATURATION : SATURATION);
         s.setFloatUniform("uLift", 0f);
-        s.setFloatUniform("uTintR", 1f);
-        s.setFloatUniform("uTintG", 1f);
-        s.setFloatUniform("uTintB", 1f);
-        s.setFloatUniform("uTintA", 0f);
-        s.setFloatUniform("uClear", frost != null ? 0f : 1f);
+        final float neutral = KIND_TINT[kind] + (ground != 0 ? READ_TINT : 0f);
+        final float side = ground == 2 ? 0f : 1f;
+        s.setFloatUniform("uTintR", tint != 0 ? Color.red(tint) / 255f : side);
+        s.setFloatUniform("uTintG", tint != 0 ? Color.green(tint) / 255f : side);
+        s.setFloatUniform("uTintB", tint != 0 ? Color.blue(tint) / 255f : side);
+        s.setFloatUniform("uTintA", tint != 0 ? Math.max(neutral, 0.72f * Color.alpha(tint) / 255f) : neutral);
+        s.setFloatUniform("uClear", kind == CLEAR || soft == null ? 1f : 0f);
         s.setFloatUniform("uLightX", 0.7071f);
         s.setFloatUniform("uLightY", 0.7071f);
-        s.setFloatUniform("uEdgeW", Math.max(1f, (frost != null ? 0.7f : 0.5f) * density));
+        s.setFloatUniform("uEdgeW", Math.max(1f, 0.5f * density));
         s.setFloatUniform("uEdgeGain", EDGE_GAIN);
         s.setFloatUniform("uEdgeBack", EDGE_BACK);
         s.setFloatUniform("uEdgeShift", EDGE_SHIFT);
         s.setFloatUniform("uShadow", 0f);
-        s.setFloatUniform("uBody", light);
-        s.setFloatUniform("uLitR", Color.red(ink) / 255f);
-        s.setFloatUniform("uLitG", Color.green(ink) / 255f);
-        s.setFloatUniform("uLitB", Color.blue(ink) / 255f);
         s.setFloatUniform("uAlpha", 1f);
         mPaint.setShader(s);
         c.drawRect(mLeft, mTop, mLeft + mMask.getWidth() / MASK_SCALE, mTop + mMask.getHeight() / MASK_SCALE, mPaint);
         return true;
     }
+
+    /** The system's numbers for a box of {@code half} its shorter side (LoxyMaterial.update). */
+    public static void numbers(RuntimeShader s, float density, float half, int kind, boolean dark, int tint) {
+        final float bezel = Math.min(BEZEL * density, half * 0.8f);
+        s.setFloatUniform("uDp", density);
+        s.setFloatUniform("uBezel", bezel);
+        s.setFloatUniform("uRefract", REFRACT * density * Math.max(0.55f, bezel / (BEZEL * density)));
+        s.setFloatUniform("uDisperse", half < 30f * density ? 0.3f * 0.4f : 0.3f);
+        s.setFloatUniform("uSat", SATURATION);
+        s.setFloatUniform("uLift", 0f);
+        final float neutral = KIND_TINT[kind] * (dark ? 1f : 1.4f);
+        final float side = dark ? 0f : 1f;
+        s.setFloatUniform("uTintR", tint != 0 ? Color.red(tint) / 255f : side);
+        s.setFloatUniform("uTintG", tint != 0 ? Color.green(tint) / 255f : side);
+        s.setFloatUniform("uTintB", tint != 0 ? Color.blue(tint) / 255f : side);
+        s.setFloatUniform("uTintA", tint != 0 ? Math.max(neutral, 0.72f * Color.alpha(tint) / 255f) : neutral);
+        s.setFloatUniform("uLightX", 0.7071f);
+        s.setFloatUniform("uLightY", 0.7071f);
+        s.setFloatUniform("uEdgeW", Math.max(1f, 0.5f * density));
+        s.setFloatUniform("uEdgeGain", EDGE_GAIN);
+        s.setFloatUniform("uEdgeBack", EDGE_BACK);
+        s.setFloatUniform("uEdgeShift", EDGE_SHIFT);
+        s.setFloatUniform("uAlpha", 1f);
+    }
+
+    public static final String GLASS_BOX = ""
+            + "uniform shader backdrop;\n"
+            + "uniform float uOx;\n"
+            + "uniform float uOy;\n"
+            + "uniform float uW;\n"
+            + "uniform float uH;\n"
+            + "uniform float uRadius;\n"
+            + "uniform float uN;\n"
+            + "uniform float uDp;\n"
+            + "uniform float uBezel;\n"
+            + "uniform float uRefract;\n"
+            + "uniform float uDisperse;\n"
+            + "uniform float uSat;\n"
+            + "uniform float uLift;\n"
+            + "uniform float uTintR;\n"
+            + "uniform float uTintG;\n"
+            + "uniform float uTintB;\n"
+            + "uniform float uTintA;\n"
+            + "uniform float uLightX;\n"
+            + "uniform float uLightY;\n"
+            + "uniform float uEdgeW;\n"
+            + "uniform float uEdgeGain;\n"
+            + "uniform float uEdgeBack;\n"
+            + "uniform float uEdgeShift;\n"
+            + "uniform float uAlpha;\n"
+            + "half3 sat(half3 c, float s) {\n"
+            + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "  return mix(half3(l), c, half(s));\n"
+            + "}\n"
+            + "half3 look(float2 q) {\n"
+            + "  return backdrop.eval(q).rgb;\n"
+            + "}\n"
+            + "float sdAt(float2 xy) {\n"
+            + "  float2 b = float2(uW, uH) * 0.5;\n"
+            + "  float2 q = abs(xy - float2(uOx, uOy) - b) - b + uRadius;\n"
+            + "  if (uN > 2.01 && q.x > 0.0 && q.y > 0.0) {\n"
+            + "    float2 m = q / max(uRadius, 1e-3);\n"
+            + "    float l = pow(pow(m.x, uN) + pow(m.y, uN), 1.0 / uN);\n"
+            + "    return (1.0 - l) * uRadius - min(max(q.x, q.y), 0.0);\n"
+            + "  }\n"
+            + "  return uRadius - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);\n"
+            + "}\n"
+            + "half4 main(float2 xy) {\n"
+            + "  float sd = sdAt(xy);\n"
+            + "  float cover = clamp(sd + 0.5, 0.0, 1.0);\n"
+            + "  if (cover <= 0.0) return half4(0.0);\n"
+            + "  float2 L = float2(uLightX, uLightY);\n"
+            + "  float2 g = float2(sdAt(xy + float2(uDp, 0.0)) - sdAt(xy - float2(uDp, 0.0)),\n"
+            + "                    sdAt(xy + float2(0.0, uDp)) - sdAt(xy - float2(0.0, uDp)));\n"
+            + "  float2 n = -g / max(length(g), 1e-4);\n"
+            + "  float t = clamp(1.0 - sd / max(uBezel, 1.0), 0.0, 1.0);\n"
+            + "  float u = min(t, 0.985);\n"
+            + "  float prof = clamp(u / sqrt(1.0 - u * u) / 3.2, 0.0, 1.0);\n"
+            + "  float2 off = -n * prof * uRefract;\n"
+            + "  half3 col;\n"
+            + "  if (uDisperse > 0.001) {\n"
+            + "    float2 sp = n * prof * uRefract * 0.2 * uDisperse;\n"
+            + "    col = half3(look(xy + off - sp).r, look(xy + off).g, look(xy + off + sp).b);\n"
+            + "  } else {\n"
+            + "    col = look(xy + off);\n"
+            + "  }\n"
+            + "  col = sat(col, uSat);\n"
+            + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
+            + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
+            + "  float facing = max(0.0, dot(n, -L));\n"
+            + "  float away = max(0.0, dot(n, L));\n"
+            + "  float band = clamp(uEdgeW + 0.5 - sd, 0.0, 1.0);\n"
+            + "  if (band > 0.001) {\n"
+            + "    half h = half(clamp(uEdgeGain * pow(facing, 1.6) + uEdgeBack * pow(away, 1.6), 0.0, 1.0));\n"
+            + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
+            + "    half s = half(uEdgeShift);\n"
+            + "    half3 o;\n"
+            + "    if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
+            + "    else { o = col + (1.0 - col) * min(s + h, 1.0); }\n"
+            + "    col = mix(col, o, half(band));\n"
+            + "  }\n"
+            + "  half a = half(clamp(cover, 0.0, 1.0) * uAlpha);\n"
+            + "  return half4(col * a, a);\n"
+            + "}\n";
 
     static final String GLASS_SF_MASK = ""
             + "uniform shader backdrop;\n"
@@ -133,10 +243,6 @@ public final class LoxyGlassShape {
             + "uniform float uEdgeBack;\n"
             + "uniform float uEdgeShift;\n"
             + "uniform float uShadow;\n"
-            + "uniform float uBody;\n"
-            + "uniform float uLitR;\n"
-            + "uniform float uLitG;\n"
-            + "uniform float uLitB;\n"
             + "uniform float uAlpha;\n"
             + "half3 sat(half3 c, float s) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
@@ -160,8 +266,8 @@ public final class LoxyGlassShape {
             + "    return half4(outside.rgb * half(1.0 - sa), outside.a);\n"
             + "  }\n"
             + "  float sd = (float(m.g) - 0.5) * 2.0 * uBezel;\n"
-            + "  float2 g = float2(sdAt(xy + float2(1.0, 0.0)) - sdAt(xy - float2(1.0, 0.0)),\n"
-            + "                    sdAt(xy + float2(0.0, 1.0)) - sdAt(xy - float2(0.0, 1.0)));\n"
+            + "  float2 g = float2(sdAt(xy + float2(uDp, 0.0)) - sdAt(xy - float2(uDp, 0.0)),\n"
+            + "                    sdAt(xy + float2(0.0, uDp)) - sdAt(xy - float2(0.0, uDp)));\n"
             + "  float2 n = -g / max(length(g), 1e-4);\n"
             + "  float t = clamp(1.0 - sd / max(uBezel, 1.0), 0.0, 1.0);\n"
             + "  float u = min(t, 0.985);\n"
@@ -176,20 +282,6 @@ public final class LoxyGlassShape {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            // 310, 315: frosted glass lit from inside in the wallpaper's own colour: over a dark picture the light is
-            // added to the soft colour behind, over a light one the glass is a deep one
-            + "  if (uBody > 0.001) {\n"
-            + "    half3 lamp = half3(uLitR, uLitG, uLitB);\n"
-            + "    half tone = dot(lamp, half3(0.2126, 0.7152, 0.0722));\n"
-            + "    half k = half(uBody);\n"
-            + "    col = clamp(sat(col, 1.0 + 0.9 * uBody), 0.0, 1.0);\n"
-            + "    if (tone > 0.5) {\n"
-            + "      half3 seen = clamp(col * (1.0 + 0.7 * k), 0.0, 1.0);\n"
-            + "      col = 1.0 - (1.0 - lamp * 0.58 * k) * (1.0 - seen);\n"
-            + "    } else {\n"
-            + "      col = col * mix(half3(1.0), lamp, 0.72 * k);\n"
-            + "    }\n"
-            + "  }\n"
             + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
             + "  float facing = max(0.0, dot(n, -L));\n"
             + "  float away = max(0.0, dot(n, L));\n"
@@ -199,9 +291,7 @@ public final class LoxyGlassShape {
             + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
             + "    half s = half(uEdgeShift);\n"
             + "    half3 o;\n"
-            // the light of a lit glass is in its strip, whatever is behind
-            + "    if (uBody > 0.001) { o = col + (1.0 - col) * clamp(s + h * (1.0 + uBody), 0.0, 0.96); }\n"
-            + "    else if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
+            + "    if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
             + "    else { o = col + (1.0 - col) * min(s + h, 1.0); }\n"
             + "    col = mix(col, o, half(band));\n"
             + "  }\n"

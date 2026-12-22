@@ -24106,13 +24106,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * Loxy OS: lights a free-shaped glass (the lock clock's numerals) from inside so that it can be read; see
-     * com.android.internal.loxy.LoxyMaterial#setBody.
+     * Loxy OS: a glass that is read itself (the lock clock's numerals) says what it stands on, so that its neutral
+     * tint follows the picture and not the theme; see com.android.internal.loxy.LoxyMaterial#setGround.
+     * @param ground 0 nothing said, 1 a dark picture, 2 a light one
      * @hide
      */
     @UnsupportedAppUsage
-    public void setLoxyGlassBody(float body, @ColorInt int color) {
-        if (mLoxyMaterial != null) mLoxyMaterial.setBody(body, color);
+    public void setLoxyGlassGround(int ground) {
+        if (mLoxyMaterial != null) mLoxyMaterial.setGround(ground);
     }
 
     /**

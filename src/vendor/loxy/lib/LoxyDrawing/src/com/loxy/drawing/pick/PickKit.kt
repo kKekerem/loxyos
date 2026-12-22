@@ -181,16 +181,22 @@ class PickKit(val density: Float) {
         return shader
     }
 
-    /** The system glass in [shape] over the wallpaper of [screen]; [key] changes with the shape. */
-    fun glass(c: Canvas, shape: Path, key: String, g: LoxyGlassShape, screen: RectF, alpha: Float = 1f) {
-        val behind = wallShader(screen)
-        val n = if (alpha < 1f) c.saveLayerAlpha(null, (255 * clamp(alpha)).toInt()) else c.save()
-        if (behind == null || !g.draw(c, shape, key, behind, unit, 0f, Color.WHITE)) {
-            fill.shader = null
-            fill.color = 0x33FFFFFF
-            c.drawPath(shape, fill)
-        }
-        c.restoreToCount(n)
+    internal val glass = PickGlass()
+
+    /** Draws [draw], what the glass of this scene lies on; the glass drawn after it bends exactly this. */
+    fun behind(c: Canvas, s: RectF, draw: (Canvas) -> Unit) = glass.behind(c, s, draw)
+
+    /**
+     * A body of the system's glass ([LoxyGlassShape.CLEAR], LIGHT or HEAVY) over what [behind] drew. [tint]: a colour
+     * inside it ([PickGlass.inside]). [toScene]: how [c] was moved since [behind], null = not at all.
+     */
+    fun glass(
+        c: Canvas, r: RectF, radius: Float, kind: Int, alpha: Float = 1f, tint: Int = 0,
+        n: Float = LoxySquircle.N_CARD, toScene: Matrix? = null,
+    ) {
+        if (alpha <= 0.01f) return
+        if (glass.draw(c, r, radius, kind, unit, theme != LoxyDesign.THEME_LIGHT, tint, alpha, n, toScene)) return
+        body(c, r, radius, LoxyDesign.withAlpha(if (tint != 0) tint or (0xFF shl 24) else ink, (if (tint != 0) 0.72f else 0.13f) * alpha), n)
     }
 
     fun face(weight: Int): Typeface = faces.getOrPut(weight) { typeface(weight) }

@@ -303,19 +303,21 @@ object LoxyQsPanel {
         TileListener(tiles, listening)
         val colors = rememberLoxyColors()
         val shape = remember { LoxySquircleShape(LoxyDesign.RADIUS_L.dp) }
-        Column(
-            verticalArrangement = spacedBy(6.dp),
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(colors.glass)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+        // 318: the same system glass as the tiles beside it
+        val glass = rememberLoxyTileSystemGlass()
+        Box(
+            modifier.fillMaxWidth().clip(shape).then(if (glass) Modifier else Modifier.background(colors.card))
         ) {
-            tiles.chunked(2).forEach { row ->
-                Row(horizontalArrangement = spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    row.forEach { tile -> ConnectivityCell(tile, colors, Modifier.weight(1f)) }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+            if (glass) LoxyTileSystemGlass(false, LoxyDesign.RADIUS_L.dp, Modifier.matchParentSize())
+            Column(
+                verticalArrangement = spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                tiles.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { tile -> ConnectivityCell(tile, colors, Modifier.weight(1f)) }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }

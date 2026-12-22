@@ -37,7 +37,7 @@ object PickScenes {
         add("loxy_v_shape", { IconScene("loxy_v_shape", true) })
         add("loxy_icon_specular", { IconScene("loxy_icon_specular", true) })
         add("loxy_icon_shadow", { IconScene("loxy_icon_shadow", false) })
-        add(LoxyKeys.QS_TILE_SHAPE, { PanelScene(LoxyKeys.QS_TILE_SHAPE) }, emptyList(), "ios" to "iOS", "rounded" to "Yumuşak")
+        add(LoxyKeys.QS_TILE_SHAPE, { PanelScene(LoxyKeys.QS_TILE_SHAPE) }, emptyList(), "ios" to "Daire", "rounded" to "Yumuşak")
         add(PanelPainter.SLIDERS, { PanelScene(PanelPainter.SLIDERS) }, listOf(LoxyKeys.QS_SLIDER_POSITION),
             "vertical" to "Dikey", "horizontal" to "Yatay")
         add(LoxyKeys.QS_SLIDER_POSITION, { PanelScene(LoxyKeys.QS_SLIDER_POSITION) })
@@ -52,7 +52,7 @@ object PickScenes {
 
     /** Not a setting of its own: a view of the clock in the lock screen's document. */
     const val LOCK_CLOCK = "loxy_v_lock_clock"
-    val LOCK_CLOCK_PARTS get() = listOf("_cam", "_light", "_size", "_weight", "_width", "_tall", "_color", "_seconds", "_depth")
+    val LOCK_CLOCK_PARTS get() = listOf("_cam", "_kind", "_size", "_weight", "_width", "_tall", "_color", "_seconds", "_depth")
 
     fun has(key: String) = key in all
 

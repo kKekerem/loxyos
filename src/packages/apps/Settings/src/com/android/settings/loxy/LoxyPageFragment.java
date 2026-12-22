@@ -85,7 +85,6 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
 
     /** Places of the system glass (com.android.internal.loxy.LoxyMaterial.PLACES). */
     private static final String[] CAM_PLACES = {
-            "kilit_saat",
             "kilit_dugme",
             "medya_kontrol",
             "tutamak",
@@ -476,7 +475,6 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
                         "loxy_cam_ton_hafif",
                         "loxy_cam_bulaniklik_yogun",
                         "loxy_cam_ton_yogun",
-                        "loxy_cam_yer_kilit_saat",
                         "loxy_cam_yer_kilit_dugme",
                         "loxy_cam_yer_medya_kontrol",
                         "loxy_cam_yer_tutamak",

@@ -116,6 +116,7 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
 
     /** [seen] = the part on screen (null = all of it): nothing outside it is drawn. */
     fun draw(c: Canvas, seen: android.graphics.Rect? = null) {
+        k.glass.frame()
         val top = seen?.top?.toFloat() ?: 0f
         val bottom = seen?.bottom?.toFloat() ?: height
         if (stage.bottom > top) k.clipped(c, stage, k.dp(34f)) {

@@ -170,12 +170,7 @@ private fun ClockRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element)
         }
     }
     if (style.glass) {
-        val light = (style.light * 100f).roundToInt()
-        LoxySliderRow(
-            "Işık", light, 0, 100, 1, valueText = if (light == 0) "Berrak" else "%$light",
-            onChange = { model.setProp(id, "light", it / 100.0, coalesce = true) },
-            onDone = { model.endGesture() },
-        )
+        LoxyChips(listOf("Şeffaf" to 1, "Hafif" to 2, "Yoğun" to 3), style.kind, { model.setProp(id, "glassKind", it) })
     }
     val number = { key: String, v: Int ->
         model.editElement(id, key) {
