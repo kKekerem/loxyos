@@ -156,6 +156,7 @@ public final class LoxyKeys {
     // ---------------------------------------------------------------- status bar & QS
     public static final String SB_BATTERY_STYLE = "loxy_sb_battery";      // icon|pill|circle|bar|dots|text
     public static final String SB_BATTERY_PERCENT = "loxy_sb_battery_pct";// 0/1
+    public static final String SB_BATTERY_SIZE = "loxy_sb_battery_size";  // % of the status bar icon height, 80..140
     public static final String SB_CLOCK_POSITION = "loxy_sb_clock_pos";   // left|center|right
     public static final String SB_NET_SPEED = "loxy_sb_net_speed";        // 0/1
     public static final String SB_HEIGHT = "loxy_sb_height";              // compact|normal|tall

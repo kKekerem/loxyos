@@ -1,0 +1,11 @@
+// Loxy OS shared drawings: what the status bar, the panels and the home screen really draw, so that a
+// choice in Settings shows the same thing (item 307). Linked statically into SystemUI and Settings.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+java_library {
+    name: "LoxyDrawing",
+    srcs: ["src/**/*.kt"],
+    libs: ["LoxyCommon"],
+}
