@@ -130,7 +130,11 @@ public final class LoxyKeyDrawable extends Drawable {
         mCacheH[slot] = h;
         mTmpRect.set(0f, 0f, w, h);
         if (!mTmpRect.isEmpty()) {
-            LoxySquircle.addRect(path, mTmpRect, mRadius, mN);
+            // the corner follows the key (244a): never a box with small corners
+            final float shortSide = Math.min(w, h);
+            final float r = Math.min(shortSide / 2f,
+                    Math.max(mRadius, LoxyKbTokens.KEY_ROUNDNESS * shortSide));
+            LoxySquircle.addRect(path, mTmpRect, r, mN);
         }
         return path;
     }

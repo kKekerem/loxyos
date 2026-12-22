@@ -23,7 +23,7 @@ public final class LoxyMotion {
     private static final String TAG = "LoxyMotion";
 
     /** Corner radius / size ratio of a G2 squircle icon (superellipse n = 4). */
-    public static final float SQUIRCLE_ICON_RADIUS_RATIO = 0.29f;
+    public static final float SQUIRCLE_ICON_RADIUS_RATIO = 0.5f; // item 269: the window starts from the near-circle icon
 
     /** Variant 0: "squircle bloom from icon". */
     public static final int VARIANT_SQUIRCLE_BLOOM = 0;

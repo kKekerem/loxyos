@@ -25,8 +25,13 @@ public final class LoxyKbTokens {
     public static final int STYLE_ACCENT = 5;
 
     // ------------------------------------------------------------------ key geometry
-    /** Key corners: G2 squircle, LTD radius "s". */
+    /** Key corners: G2 squircle, LTD radius "s" at least. */
     public static final float KEY_RADIUS_DP = LoxyDesign.RADIUS_S;
+    /**
+     * Item 244a (15 Dec): a fixed 12 dp corner on a 38 x 54 dp key read as a box ("kare"). The corner now
+     * follows the key: 42 % of its short side (a soft pebble; never a rectangle, never a circular arc).
+     */
+    public static final float KEY_ROUNDNESS = 0.42f;
     public static final float KEY_SQUIRCLE_N = LoxySquircle.N_CARD;
     /** Visible gap between two keys (horizontal and vertical). */
     public static final float KEY_GAP_DP = 6f;
@@ -44,9 +49,13 @@ public final class LoxyKbTokens {
     public static final float ACCENT_PRESSED_ALPHA = 0.78f;
     /** AMOLED: pure black background, extra dark card keys. */
     public static final int AMOLED_BG = LoxyDesign.BG[LoxyDesign.THEME_EXTRA_DARK];
-    public static final int AMOLED_KEY = LoxyDesign.CARD[LoxyDesign.THEME_EXTRA_DARK];
-    public static final int AMOLED_KEY_PRESSED =
-            LoxyDesign.CARD_PRESSED[LoxyDesign.THEME_EXTRA_DARK];
+    // Item 244a: the letter keys were pure black on black (invisible) while only the function keys showed as
+    // grey boxes. Now every key is visible and one family: letters a lighter tone, function keys a darker one
+    // (as on Apple's dark keyboard), all over the true-black background.
+    public static final int AMOLED_KEY = 0x2EFFFFFF;
+    public static final int AMOLED_KEY_PRESSED = 0x57FFFFFF;
+    public static final int AMOLED_FUNCTIONAL = 0x17FFFFFF;
+    public static final int AMOLED_FUNCTIONAL_PRESSED = 0x3DFFFFFF;
     /** Glass: dark card keys at ~70 % alpha with a 1 px light edge. */
     public static final float GLASS_KEY_ALPHA = 0.70f;
     public static final float GLASS_KEY_PRESSED_ALPHA = 0.85f;

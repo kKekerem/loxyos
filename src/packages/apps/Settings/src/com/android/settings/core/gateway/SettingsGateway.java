@@ -148,6 +148,7 @@ import com.android.settings.location.LocationServices;
 import com.android.settings.location.LocationSettings;
 import com.android.settings.loxy.LoxyDashboardFragment;
 import com.android.settings.loxy.LoxyLedMatrixFragment;
+import com.android.settings.loxy.LoxyKeyboardEditorFragment;
 import com.android.settings.loxy.LoxyIconPackFragment;
 import com.android.settings.loxy.LoxyHiddenAppsFragment;
 import com.android.settings.loxy.LoxyAppStylesFragment;
@@ -156,6 +157,7 @@ import com.android.settings.loxy.LoxyPageFragment;
 import com.android.settings.loxy.LoxyLockWidgetsFragment;
 import com.android.settings.loxy.LoxyLockShortcutsFragment;
 import com.android.settings.loxy.LoxyVolumePositionFragment;
+import com.android.settings.loxy.LoxyButtonPositionFragment;
 import com.android.settings.loxy.LoxyWallpaperFragment;
 import com.android.settings.loxy.LoxyStatusIconsFragment;
 import com.android.settings.loxy.LoxyIslandAppsFragment;
@@ -250,6 +252,7 @@ public class SettingsGateway {
     public static final String[] ENTRY_FRAGMENTS = {
             LoxyDashboardFragment.class.getName(),
             LoxyLedMatrixFragment.class.getName(),
+            LoxyKeyboardEditorFragment.class.getName(),
             LoxyIconPackFragment.class.getName(),
             LoxyHiddenAppsFragment.class.getName(),
             LoxyAppStylesFragment.class.getName(),
@@ -258,6 +261,7 @@ public class SettingsGateway {
             LoxyLockWidgetsFragment.class.getName(),
             LoxyLockShortcutsFragment.class.getName(),
             LoxyVolumePositionFragment.class.getName(),
+            LoxyButtonPositionFragment.class.getName(),
             LoxyWallpaperFragment.class.getName(),
             LoxyStatusIconsFragment.class.getName(),
             LoxyIslandAppsFragment.class.getName(),

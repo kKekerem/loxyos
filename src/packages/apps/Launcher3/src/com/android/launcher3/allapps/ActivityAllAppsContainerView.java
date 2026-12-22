@@ -1240,6 +1240,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return super.dispatchApplyWindowInsets(insets);
     }
 
+    /**
+     * Loxy 203b (16 Dec, Anayasa Madde 19: G2 corners, never a circular arc): the sheet's rounded top corners as
+     * continuous corners (LoxySquircle); square corners stay as AOSP draws them.
+     */
+    private void loxySheetPath(Path out, RectF r) {
+        float top = mBottomSheetCornerRadii[0];
+        boolean onlyTop = mBottomSheetCornerRadii[4] == 0f && mBottomSheetCornerRadii[6] == 0f;
+        if (top > 0f && onlyTop) {
+            com.loxy.common.LoxySquircle.addRect(out, r, top, com.loxy.common.LoxySquircle.N_CARD,
+                    com.loxy.common.LoxySquircle.CORNER_TOP);
+        } else {
+            out.addRoundRect(r, mBottomSheetCornerRadii, Direction.CW);
+        }
+    }
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
@@ -1472,7 +1487,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 rightWithScale,
                 bottomWithOffset);
         mTmpPath.reset();
-        mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
+        loxySheetPath(mTmpPath, mTmpRectF);
         canvas.drawPath(mTmpPath, mHeaderPaint);
 
         // TODO (b/414671116): Apply header protection whenever search bar is focused.
@@ -1513,7 +1528,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     rightWithScale,
                     headerBottomWithScaleOnTablet);
             mTmpPath.reset();
-            mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
+            loxySheetPath(mTmpPath, mTmpRectF);
             canvas.drawPath(mTmpPath, mHeaderPaint);
         }
 

@@ -139,6 +139,16 @@ public final class LoxyKbStyler {
         p.functionalFill = p.keyPressed;
         p.functionalPressed = LoxyDesign.tint(p.keyPressed, p.textPrimary,
                 LoxyKbTokens.FUNCTIONAL_PRESSED_TEXT_MIX);
+        if (style == LoxyKbTokens.STYLE_AMOLED) {
+            p.functionalFill = LoxyKbTokens.AMOLED_FUNCTIONAL;
+            p.functionalPressed = LoxyKbTokens.AMOLED_FUNCTIONAL_PRESSED;
+        } else if (t == LoxyDesign.THEME_DARK && style != LoxyKbTokens.STYLE_GLASS) {
+            // 244a: #0F0F0F letter keys on black were invisible; same family as AMOLED, a touch of accent
+            p.keyFill = LoxyDesign.tint(0xFF2E2E30, accent, tintAmount);
+            p.keyPressed = LoxyDesign.tint(0xFF555558, accent, tintAmount);
+            p.functionalFill = LoxyDesign.tint(0xFF19191A, accent, tintAmount);
+            p.functionalPressed = LoxyDesign.tint(0xFF3C3C3F, accent, tintAmount);
+        }
         if (style == LoxyKbTokens.STYLE_ACCENT) {
             p.actionFill = accent;
             p.actionPressed = LoxyDesign.withAlpha(accent, LoxyKbTokens.ACCENT_PRESSED_ALPHA);
@@ -202,9 +212,11 @@ public final class LoxyKbStyler {
             final float n = LoxyKbTokens.KEY_SQUIRCLE_N;
             final float edgeW = LoxyKbTokens.GLASS_EDGE_WIDTH_PX;
             final int intrinsic = Math.round(LoxyKbTokens.KEY_INTRINSIC_DP * d);
-            final int edge = panel ? 0 : p.edge;
-            final int normalFill = panel ? 0 : p.keyFill;
-            final int functionalFill = panel ? 0 : p.functionalFill;
+            // Stüdyo klavye B (floating glass): no key plates on the glass panel; the pressed key turns into glass
+            final boolean floatingGlass = !panel && LoxyKeyGlass.on(context);
+            final int edge = panel || floatingGlass ? 0 : p.edge;
+            final int normalFill = panel || floatingGlass ? 0 : p.keyFill;
+            final int functionalFill = panel || floatingGlass ? 0 : p.functionalFill;
             final Drawable normal = new LoxyKeyDrawable(normalFill, p.keyPressed, p.actionFill,
                     p.actionPressed, p.stickyOnFill, edge, radius, n, edgeW, intrinsic);
             final Drawable functional = new LoxyKeyDrawable(functionalFill, p.functionalPressed,
@@ -223,6 +235,12 @@ public final class LoxyKbStyler {
 
     /** Opaque keyboard colour for the IME navigation bar, {@code fallback} for AOSP. */
     public static int navigationBarColor(final int fallback) {
+        return navigationBarColor(null, fallback);
+    }
+
+    /** As above; the floating glass keyboard (Stüdyo B) leaves the bar see-through under the floating panel. */
+    public static int navigationBarColor(final Context context, final int fallback) {
+        if (context != null && LoxyKeyGlass.on(context)) return android.graphics.Color.TRANSPARENT;
         try {
             final Palette p = paletteFor(LoxyKbSettings.themeStyle());
             return p == null ? fallback : (p.keyboardBg | 0xFF000000);
@@ -251,6 +269,11 @@ public final class LoxyKbStyler {
     public static void applyKeyboardBackground(final View view) {
         final Palette p = paletteFor(styleOf(view.getContext()));
         if (p == null) return;
+        // Stüdyo klavye B: the floating glass panel behind (the frame) shows through
+        if (LoxyKeyGlass.on(view.getContext())) {
+            view.setBackground(null);
+            return;
+        }
         if (LoxyKbSettings.BG_GRADIENT.equals(LoxyKbSettings.background())) {
             // From the background colour at the top into a deep tone of the accent at the bottom.
             final int bottom = LoxyDesign.tint(p.keyboardBg, LoxyKbSettings.accentColor(), 0.35f);

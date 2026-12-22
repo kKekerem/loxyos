@@ -2029,7 +2029,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             // Loxy: the navigation bar under a Loxy keyboard takes the keyboard colour.
             getWindow().getWindow().setNavigationBarColor(visible
                     ? com.android.inputmethod.keyboard.loxy.LoxyKbStyler.navigationBarColor(
-                            Color.BLACK)
+                            this, Color.BLACK)
                     : Color.TRANSPARENT);
             com.android.inputmethod.keyboard.loxy.LoxyKbStyler.applyNavigationBarAppearance(
                     getWindow().getWindow(), visible);

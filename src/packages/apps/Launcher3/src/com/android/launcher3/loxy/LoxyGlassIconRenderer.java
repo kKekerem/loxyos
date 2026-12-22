@@ -544,7 +544,70 @@ public final class LoxyGlassIconRenderer {
             canvas.drawBitmap(l.fg, null, sRect, paint);
             canvas.restoreToCount(save);
             paint.setAlpha(255);
+            drawEdgeStrip(canvas, shapePath, size, r.bg, alpha);
         }
+    }
+
+    /** The system strip's numbers (framework LoxyMaterial: edgeGain/edgeBack x 0.45, edgeShift, lightDeg). */
+    private static final float EDGE_GAIN = 0.45f;
+    private static final float EDGE_BACK = 0.225f;
+    private static final float EDGE_SHIFT = 0.07f;
+    private static final float EDGE_LIGHT_DEG = 45f;
+    /** Strip width against the icon: 0.5 dp of a ~60 dp icon (razor thin, never under one pixel). */
+    private static final float EDGE_WIDTH = 0.5f / 60f;
+    private static final Paint sEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /**
+     * The edge strip on a flat icon (user, 15 Dec main directive: every object, glass on or off, carries a
+     * razor-thin flat strip along its edge, lit from the top left, told apart by colour and not by width): the
+     * plate's own tone a little lighter (a dark plate) or deeper (a light one), much lighter where the light falls,
+     * a little on the far side. The framework strip's light and colour rules, per angle around the icon (the
+     * icon shapes are convex and centred, so the outward normal follows the angle).
+     */
+    static void drawEdgeStrip(@NonNull Canvas canvas, @NonNull Path shapePath, int size, int plate,
+            int alpha) {
+        if (Color.alpha(plate) == 0 || alpha == 0) {
+            return;
+        }
+        int n = 48;
+        int[] cols = new int[n + 1];
+        float[] pos = new float[n + 1];
+        float cr = Color.red(plate) / 255f;
+        float cg = Color.green(plate) / 255f;
+        float cb = Color.blue(plate) / 255f;
+        boolean light = luminance(plate) > 0.62f;
+        double la = Math.toRadians(EDGE_LIGHT_DEG);
+        float lx = (float) Math.cos(la);
+        float ly = (float) Math.sin(la);
+        for (int i = 0; i <= n; i++) {
+            double t = 2.0 * Math.PI * i / n;
+            float d = (float) Math.cos(t) * lx + (float) Math.sin(t) * ly;
+            float facing = Math.max(0f, -d);
+            float back = Math.max(0f, d);
+            float h = Math.max(0f, Math.min(1f, EDGE_GAIN * (float) Math.pow(facing, 1.6)
+                    + EDGE_BACK * (float) Math.pow(back, 1.6)));
+            cols[i] = Color.argb(alpha, edgeTone(cr, light, h), edgeTone(cg, light, h),
+                    edgeTone(cb, light, h));
+            pos[i] = i / (float) n;
+        }
+        float sw = Math.max(1f, size * EDGE_WIDTH);
+        synchronized (sEdgePaint) {
+            sEdgePaint.setStyle(Paint.Style.STROKE);
+            // twice as wide, clipped to the shape: exactly [sw] lies inside, along the edge
+            sEdgePaint.setStrokeWidth(sw * 2f);
+            sEdgePaint.setShader(new android.graphics.SweepGradient(size / 2f, size / 2f, cols, pos));
+            int save = canvas.save();
+            canvas.clipPath(shapePath);
+            canvas.drawPath(shapePath, sEdgePaint);
+            canvas.restoreToCount(save);
+            sEdgePaint.setShader(null);
+        }
+    }
+
+    private static int edgeTone(float c, boolean lightPlate, float h) {
+        float o = lightPlate ? c * (1f - EDGE_SHIFT * (1f - 0.6f * h))
+                : c + (1f - c) * Math.min(EDGE_SHIFT + h, 1f);
+        return Math.round(Math.max(0f, Math.min(1f, o)) * 255f);
     }
 
     /**

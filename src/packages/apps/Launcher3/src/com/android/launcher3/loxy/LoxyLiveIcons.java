@@ -149,6 +149,39 @@ public final class LoxyLiveIcons {
      * İkon Stüdyosu); the Loxy card colours in the other modes.
      */
     private static Colors colors(Context ctx, @Nullable String pkg) {
+        // Item 66 (16 Dec): the clock face redraws every second; reading the icon style (a dozen settings and the
+        // app colour JSON) and resolving the wallpaper colours on every tick of every clock icon was steady work
+        // on the home screen. The colours are cached per package until the icon theme changes
+        // (invalidateColors, from ThemeManager), light / dark flips, or a minute passes (wallpaper colours).
+        int night = ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (night != sColorsNight || now - sColorsStamp > COLORS_TTL_MS) {
+            sColors.clear();
+            sColorsNight = night;
+            sColorsStamp = now;
+        }
+        String key = pkg != null ? pkg : "";
+        Colors cached = sColors.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        Colors made = computeColors(ctx, pkg);
+        sColors.put(key, made);
+        return made;
+    }
+
+    /** Drops the cached live-face colours (icon mode, accent, theme or wallpaper colours changed). */
+    public static void invalidateColors() {
+        sColors.clear();
+    }
+
+    private static final long COLORS_TTL_MS = 60_000L;
+    private static final java.util.HashMap<String, Colors> sColors = new java.util.HashMap<>(); // main thread
+    private static int sColorsNight = -1;
+    private static long sColorsStamp;
+
+    private static Colors computeColors(Context ctx, @Nullable String pkg) {
         LoxyIconStyle style = LoxyIconStyle.read(ctx.getContentResolver());
         if (style.params.flat()) {
             LoxyIconStyle.Resolved r = style.resolve(ctx);

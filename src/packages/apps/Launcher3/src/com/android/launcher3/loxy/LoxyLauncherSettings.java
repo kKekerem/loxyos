@@ -223,6 +223,8 @@ public final class LoxyLauncherSettings {
             Set<String> keys = new java.util.LinkedHashSet<>();
             Collections.addAll(keys, OBSERVED_KEYS);
             Collections.addAll(keys, MATERIAL_KEYS);
+            // the system glass (one setting, one place): dock / folder follow their place's kind
+            Collections.addAll(keys, LoxyMaterial.CAM_KEYS);
             Collections.addAll(keys, LoxyIconStyle.KEYS);
             for (String key : keys) {
                 mResolver.registerContentObserver(LoxyKeys.uri(key), false, mObserver);
@@ -326,6 +328,9 @@ public final class LoxyLauncherSettings {
     }
 
     private static boolean isMaterialKey(String key) {
+        if (key.startsWith(LoxyMaterial.CAM_PREFIX)) {
+            return true;
+        }
         for (String k : MATERIAL_KEYS) {
             if (k.equals(key)) {
                 return true;
@@ -567,7 +572,26 @@ public final class LoxyLauncherSettings {
             return color;
         }
         int alpha = Math.round(Color.alpha(color) * (spec.fillAlpha / 255f));
-        return (color & 0x00FFFFFF) | (clamp(alpha, 0, 255) << 24);
+        // Item 25 (15 Dec): the see-through drawer kept the wallpaper-derived Material You hue and only lost
+        // alpha, so a purple-blue wallpaper made it blue. The veil over the blur is neutral (graphite on dark,
+        // frost on light), never the wallpaper hue. Item 45 (user, 11 Nov 18:00): the app drawer gets a very faint
+        // ~5 % wash of the accent, as the shade does (SystemUI LoxyMaterials.ACCENT_WASH).
+        int neutral = neutralVeil(color);
+        if (LoxyMaterial.DRAWER.equals(surface)) {
+            neutral = androidx.core.graphics.ColorUtils.blendARGB(neutral,
+                    com.loxy.common.LoxyDesign.accent(mContext) | 0xFF000000, ACCENT_WASH);
+        }
+        return (neutral & 0x00FFFFFF) | (clamp(alpha, 0, 255) << 24);
+    }
+
+    /** Item 45: share of the accent in the drawer veil (the same as the shade's). */
+    private static final float ACCENT_WASH = 0.05f;
+
+    /** Graphite for a dark AOSP colour, frost for a light one (black in Ekstra koyu). */
+    private int neutralVeil(int aospColor) {
+        boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(aospColor | 0xFF000000) < 0.5;
+        if (!dark) return 0xFFF2F2F7;
+        return LoxyKeys.getBool(mResolver, LoxyKeys.EXTRA_DARK_ACTIVE, false) ? 0xFF000000 : 0xFF1C1C1E;
     }
 
     /**
@@ -598,9 +622,8 @@ public final class LoxyLauncherSettings {
     public static int surfaceTint(@NonNull Context context) {
         boolean night = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        return context.getColor(night
-                ? android.R.color.system_neutral1_900
-                : android.R.color.system_neutral1_50);
+        // neutral1 carries a little of the wallpaper hue (blue on a blue wallpaper): plain graphite / frost
+        return night ? 0xFF1C1C1E : 0xFFF2F2F7;
     }
 
     // ------------------------------------------------------------------------- helpers

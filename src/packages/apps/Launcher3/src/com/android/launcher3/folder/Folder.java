@@ -767,7 +767,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         Folder openFolder = getOpen(mActivityContext);
         closeOpenFolder(openFolder);
 
-        if (blurOnMoreSurfaces()) {
+        updateLoxySystemGlass();
+        if (blurOnMoreSurfaces() && !mLoxySystemGlass) {
             mBlurBackgroundHelper.prepareToOpenFolder(this);
         }
 
@@ -1915,6 +1916,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Override
     public void setClipPath(PathWrapper clipPath) {
         mClipPath = clipPath;
+        // Loxy: the system glass follows the reveal
+        if (mLoxySystemGlass) invalidateOutline();
         invalidate();
     }
 
@@ -1925,8 +1928,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             int count = canvas.save();
             canvas.clipPath(mClipPath.getPath());
 
-            mBlurBackgroundHelper.drawFolderBlur(canvas, mClipPath, this);
-            drawFolderBackground(canvas);
+            if (!mLoxySystemGlass) {
+                mBlurBackgroundHelper.drawFolderBlur(canvas, mClipPath, this);
+                drawFolderBackground(canvas);
+            }
 
             if (!mIsAnimatingClosed) {
                 // If animating open, clip the content to the clip path to keep in bounds.
@@ -1938,12 +1943,54 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 super.dispatchDraw(canvas);
             }
         } else {
-            mBlurBackgroundHelper.drawFolderBlur(canvas, null, this);
-            drawFolderBackground(canvas);
+            if (!mLoxySystemGlass) {
+                mBlurBackgroundHelper.drawFolderBlur(canvas, null, this);
+                drawFolderBackground(canvas);
+            }
 
             super.dispatchDraw(canvas);
         }
     }
+
+    /** Loxy UI glass place of the open folder (com.android.internal.loxy.LoxyMaterial.PLACES). */
+    private static final String LOXY_FOLDER_PLACE = "klasor";
+    private boolean mLoxySystemGlass;
+
+    /**
+     * Loxy 215e-6b (16 Dec): a GLASS folder whose place is on is the system glass (lens, real backdrop every frame,
+     * the edge strip); the drawn painter and the cross-window blur (a blur region on the launcher window that would
+     * frost the glass layer under it) stay off then. Read again at every open.
+     */
+    private void updateLoxySystemGlass() {
+        LoxyLauncherSettings.Surface surface = LoxyLauncherSettings.get(getContext())
+                .getMaterial(LoxyMaterial.FOLDER);
+        boolean want = surface.isGlass()
+                && com.android.launcher3.loxy.LoxySystemGlass.placeOn(this, LOXY_FOLDER_PLACE);
+        boolean on = want && com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, LOXY_FOLDER_PLACE);
+        if (!on && mLoxySystemGlass) com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, null);
+        if (on != mLoxySystemGlass) {
+            setOutlineProvider(on ? mLoxyGlassOutline : android.view.ViewOutlineProvider.BACKGROUND);
+        }
+        mLoxySystemGlass = on;
+    }
+
+    /** The glass's shape: the reveal while it plays, else the folder background's rounded rect. */
+    private final android.view.ViewOutlineProvider mLoxyGlassOutline = new android.view.ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, android.graphics.Outline outline) {
+            if (mClipPath != null && android.os.Build.VERSION.SDK_INT >= 30) {
+                outline.setPath(mClipPath.getPath());
+                return;
+            }
+            Rect b = mBackground.getBounds();
+            if (b.isEmpty()) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                        mBackground.getCornerRadius());
+            } else {
+                outline.setRoundRect(b, mBackground.getCornerRadius());
+            }
+        }
+    };
 
     /**
      * Loxy: OPAQUE (default) draws the AOSP rounded rect. Other folder materials draw a G2

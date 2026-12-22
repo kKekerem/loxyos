@@ -1,0 +1,57 @@
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.android.launcher3.loxy;
+
+import android.view.View;
+
+import androidx.annotation.Nullable;
+
+import com.loxy.common.LoxyMaterial;
+
+/**
+ * The Loxy system glass for launcher views (item 215e, 16 Dec): View.setLoxyGlassPlace of the Loxy framework, by
+ * reflection because launcher-src is also built against the public SDK.
+ */
+public final class LoxySystemGlass {
+    private LoxySystemGlass() {}
+
+    /** Whether the user's kind for [place] in Loxy UI is on (0 = off). */
+    public static boolean placeOn(View v, String place) {
+        return LoxyMaterial.camKind(v.getContext().getContentResolver(), place) > 0;
+    }
+
+    /** Whether this system has the glass flag at all. */
+    public static boolean supported() {
+        try {
+            View.class.getMethod("setLoxyGlassPlace", String.class);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * The edge strip alone (View.setLoxyEdge of the Loxy framework): the razor-thin flat strip lit from the top left
+     * that every object has, glass or not (15 Dec). False where the system has no such flag.
+     */
+    public static boolean setEdge(View v, boolean edge) {
+        try {
+            View.class.getMethod("setLoxyEdge", boolean.class).invoke(v, edge);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Puts [v] in [place] (null takes it out); false where the system has no glass flag. */
+    public static boolean setPlace(View v, @Nullable String place) {
+        try {
+            View.class.getMethod("setLoxyGlassPlace", String.class).invoke(v, place);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+}

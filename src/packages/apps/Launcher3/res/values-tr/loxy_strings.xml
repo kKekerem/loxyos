@@ -26,4 +26,6 @@
     <string name="loxy_widget_shape">Şekil</string>
     <string name="loxy_widget_shape_default">Varsayılan</string>
     <string name="loxy_widget_shape_done">Bitti</string>
+    <!-- Long press on the home screen (item 262): opens the home screen's section in Settings. -->
+    <string name="loxy_customize">Özelleştir</string>
 </resources>

@@ -476,6 +476,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     public void onKeyPressed(@Nonnull final Key key, final boolean withPreview) {
         key.onPressed();
         invalidateKey(key);
+        loxyKeyGlass(key, true);
         if (withPreview && !key.noKeyPreview()) {
             showKeyPreview(key);
         }
@@ -483,6 +484,25 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             locatePreviewPlacerView();
             mLoxyTypingEffects.onKeyPressed(key, mLoxyTouchX, mLoxyTouchY, getPaddingLeft(),
                     getPaddingTop(), getKeyDrawParams());
+        }
+    }
+
+    /** Loxy (Stüdyo klavye B): the pressed key turns into glass; null while the floating glass is off. */
+    private com.android.inputmethod.keyboard.loxy.LoxyKeyGlass mLoxyKeyGlass;
+    private Boolean mLoxyKeyGlassOn;
+
+    private void loxyKeyGlass(@Nonnull final Key key, final boolean down) {
+        if (mLoxyKeyGlassOn == null) {
+            mLoxyKeyGlassOn = com.android.inputmethod.keyboard.loxy.LoxyKeyGlass.on(getContext());
+        }
+        if (!mLoxyKeyGlassOn) return;
+        if (mLoxyKeyGlass == null) {
+            mLoxyKeyGlass = new com.android.inputmethod.keyboard.loxy.LoxyKeyGlass(this);
+        }
+        if (down) {
+            mLoxyKeyGlass.show(key);
+        } else {
+            mLoxyKeyGlass.hide(key);
         }
     }
 
@@ -513,6 +533,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     public void onKeyReleased(@Nonnull final Key key, final boolean withAnimation) {
         key.onReleased();
         invalidateKey(key);
+        loxyKeyGlass(key, false);
         mLoxyTypingEffects.onKeyReleased(key);
         if (!key.noKeyPreview()) {
             if (withAnimation) {

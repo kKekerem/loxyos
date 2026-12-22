@@ -123,6 +123,13 @@ public class Hotseat extends CellLayout implements Insettable {
     private int mLoxyDockBlurRadius = -1;
     private boolean mLoxyDockBlurEdge;
     private final LoxyDrawerButton mLoxyDrawerButton;
+    // Loxy (item 215e, 16 Dec): the dock as SYSTEM glass, the "dock" place of Loxy UI > Malzemeler > Sıvı cam. A
+    // plain view under the icons whose outline is the dock pill; the framework draws the glass (what lies behind,
+    // the lens, the tint) and the edge strip. Systems without the glass flag keep the drawn dock below.
+    private final View mLoxyDockGlass;
+    private final RectF mLoxyDockGlassRect = new RectF();
+    private float mLoxyDockGlassRadius = -1f;
+    private boolean mLoxyDockSystemGlass;
     // Loxy: the drawer button follows the icons' state alpha (all apps, overview...).
     private final ViewTreeObserver.OnPreDrawListener mLoxyButtonAlphaSync = () -> {
         syncLoxyDrawerButtonAlpha();
@@ -171,6 +178,24 @@ public class Hotseat extends CellLayout implements Insettable {
         mLoxyDockPainter = new LoxyGlassPainter(density);
         mLoxyDockPadH = 6 * density;
         mLoxyDockPadV = 8 * density;
+        mLoxyDockGlass = new View(context);
+        mLoxyDockGlass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mLoxyDockGlass.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, android.graphics.Outline o) {
+                // never empty or square: the framework would put its own shape in place for good
+                if (mLoxyDockGlassRect.isEmpty() || mLoxyDockGlassRadius <= 0f) {
+                    o.setRoundRect(0, 0, Math.max(1, v.getWidth()), Math.max(1, v.getHeight()),
+                            Math.max(1f, Math.min(v.getWidth(), v.getHeight()) / 2f));
+                    return;
+                }
+                o.setRoundRect(Math.round(mLoxyDockGlassRect.left), Math.round(mLoxyDockGlassRect.top),
+                        Math.round(mLoxyDockGlassRect.right), Math.round(mLoxyDockGlassRect.bottom),
+                        mLoxyDockGlassRadius);
+            }
+        });
+        mLoxyDockGlass.setVisibility(View.GONE);
+        addView(mLoxyDockGlass, 0);
         updateLoxyDock();
 
         // Loxy: app drawer button at the end of the dock (loxy_drawer_button, default on).
@@ -225,7 +250,13 @@ public class Hotseat extends CellLayout implements Insettable {
     private void updateLoxyDock() {
         LoxyLauncherSettings.Surface surface = mLoxySettings.getMaterial(LoxyMaterial.DOCK);
         mLoxyDockPainter.setSurface(surface, LoxyLauncherSettings.surfaceTint(getContext()));
-        int blurRadius = surface.isGlass() ? surface.blurRadiusPx : 0;
+        boolean wantSystem = surface.isGlass()
+                && LoxyMaterial.camKind(getContext().getContentResolver(), LOXY_DOCK_PLACE) > 0;
+        boolean system = wantSystem && setLoxyGlassPlace(mLoxyDockGlass, LOXY_DOCK_PLACE);
+        if (!system && mLoxyDockSystemGlass) setLoxyGlassPlace(mLoxyDockGlass, null);
+        mLoxyDockSystemGlass = system;
+        syncLoxyDockGlass();
+        int blurRadius = surface.isGlass() && !system ? surface.blurRadiusPx : 0;
         if (blurRadius != mLoxyDockBlurRadius) {
             releaseLoxyDockBlur();
             mLoxyDockBlurRadius = blurRadius;
@@ -237,6 +268,42 @@ public class Hotseat extends CellLayout implements Insettable {
             mLoxyDockBlur.setVisible(false, false);
             mLoxyDockBlur = null;
         }
+    }
+
+    /** The Loxy UI glass place of the dock (com.android.internal.loxy.LoxyMaterial.PLACES). */
+    private static final String LOXY_DOCK_PLACE = "dock";
+
+    /**
+     * View.setLoxyGlassPlace of the Loxy framework (hidden), by reflection: launcher-src is also built against the
+     * public SDK. False where the system has no glass flag (then the drawn dock stays).
+     */
+    private static boolean setLoxyGlassPlace(View v, @Nullable String place) {
+        try {
+            View.class.getMethod("setLoxyGlassPlace", String.class).invoke(v, place);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Shows the system-glass dock view with the current dock shape (after layout and setting changes). */
+    private void syncLoxyDockGlass() {
+        if (mLoxyDockGlass == null) {
+            return;
+        }
+        boolean show = mLoxyDockSystemGlass && !mHasVerticalHotseat && mLoxyDockPainter.isVisible()
+                && !LoxyLauncherSettings.DOCK_NONE.equals(mLoxySettings.getDockStyle());
+        float radius = show ? computeLoxyDockShape() : -1f;
+        if (radius <= 0f) {
+            mLoxyDockGlass.setVisibility(View.GONE);
+            return;
+        }
+        if (!mLoxyDockRect.equals(mLoxyDockGlassRect) || radius != mLoxyDockGlassRadius) {
+            mLoxyDockGlassRect.set(mLoxyDockRect);
+            mLoxyDockGlassRadius = radius;
+            mLoxyDockGlass.invalidateOutline();
+        }
+        mLoxyDockGlass.setVisibility(View.VISIBLE);
     }
 
     /** Loxy: hides the hotseat search bar when loxy_home_search is 0. */
@@ -256,11 +323,15 @@ public class Hotseat extends CellLayout implements Insettable {
         if (mLoxyDockBlur != null) {
             mLoxyDockBlur.setAlpha(Math.round(255 * Math.max(0f, Math.min(1f, alpha))));
         }
+        // the system glass takes its fade from the view tree when the glass view draws
+        if (mLoxyDockSystemGlass && mLoxyDockGlass != null) {
+            mLoxyDockGlass.invalidate();
+        }
     }
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        if (!mHasVerticalHotseat && mLoxyDockPainter.isVisible()
+        if (!mLoxyDockSystemGlass && !mHasVerticalHotseat && mLoxyDockPainter.isVisible()
                 && !LoxyLauncherSettings.DOCK_NONE.equals(mLoxySettings.getDockStyle())) {
             drawLoxyDock(canvas);
         }
@@ -268,9 +339,19 @@ public class Hotseat extends CellLayout implements Insettable {
     }
 
     private void drawLoxyDock(Canvas canvas) {
+        float radius = computeLoxyDockShape();
+        if (radius < 0f) {
+            return;
+        }
+        boolean edge = LoxyLauncherSettings.DOCK_EDGE.equals(mLoxySettings.getDockStyle());
+        drawLoxyDockShape(canvas, radius, edge);
+    }
+
+    /** The dock pill (or edge panel) into mLoxyDockRect; its corner radius, or -1 before the icons are laid out. */
+    private float computeLoxyDockShape() {
         View icons = getShortcutsAndWidgets();
         if (icons.getWidth() <= 0 || icons.getHeight() <= 0) {
-            return;
+            return -1f;
         }
         DeviceProfile dp = mActivity.getDeviceProfile();
         float rowHeight = Math.min(icons.getHeight(), dp.getHotseatProfile().getCellHeightPx());
@@ -298,6 +379,10 @@ public class Hotseat extends CellLayout implements Insettable {
                     icons.getTop() + rowHeight + mLoxyDockPadV);
             radius = mLoxyDockRect.height() / 2f;
         }
+        return radius;
+    }
+
+    private void drawLoxyDockShape(Canvas canvas, float radius, boolean edge) {
         if (edge != mLoxyDockBlurEdge) {
             // The blur drawable bakes its corner radius in, rebuild it for the new shape.
             releaseLoxyDockBlur();
@@ -576,6 +661,8 @@ public class Hotseat extends CellLayout implements Insettable {
                 makeMeasureSpec(dp.getHotseatProfile().getQsbWidth(), MeasureSpec.EXACTLY),
                 makeMeasureSpec(dp.getHotseatProfile().getQsbHeight(), MeasureSpec.EXACTLY)
         );
+        mLoxyDockGlass.measure(makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY),
+                makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
         if (mLoxyDrawerButton.getVisibility() != View.GONE) {
             int size = dp.getWorkspaceProfile().getIconSizePx();
             mLoxyDrawerButton.setGlyphSize(Math.round(size * 0.46f));
@@ -618,6 +705,8 @@ public class Hotseat extends CellLayout implements Insettable {
             mLoxyDrawerButton.layout(bLeft, centerY - size / 2, bLeft + size,
                     centerY - size / 2 + size);
         }
+        mLoxyDockGlass.layout(0, 0, r - l, b - t);
+        syncLoxyDockGlass();
     }
 
     /**

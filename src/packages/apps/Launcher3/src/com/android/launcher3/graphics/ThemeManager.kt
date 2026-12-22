@@ -133,8 +133,10 @@ constructor(
                         key == LoxyKeys.ACCENT_COLOR ||
                         key == LoxyKeys.THEME_MODE ||
                         key == LoxyKeys.EXTRA_DARK_ACTIVE
-                )
+                ) {
+                    com.android.launcher3.loxy.LoxyLiveIcons.invalidateColors()
                     verifyIconState()
+                }
             }
         loxySettings.addListener(loxyListener)
         lifecycle.addCloseable { loxySettings.removeListener(loxyListener) }

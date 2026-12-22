@@ -179,7 +179,8 @@ public final class LoxyIconStyle {
             }
             // v3 (11 Nov): flat modes are drawn without any effect; icons baked before must
             // be redrawn.
-            return "bake3:" + p.hash() + ":" + colors + ":" + (night ? 1 : 0);
+            // v4 (16 Dec): flat icons carry the system edge strip; icons baked before must be redrawn.
+            return "bake4:" + p.hash() + ":" + colors + ":" + (night ? 1 : 0);
         }
 
         /** This look with an app's own plate / glyph colour (0 keeps the style's colour). */
@@ -193,6 +194,14 @@ public final class LoxyIconStyle {
     @NonNull
     public Resolved resolve(@NonNull Context context) {
         boolean night = isNight(context);
+        if ("auto".equals(params.mode)) {
+            // Loxy 140 (16 Dec): "Otomatik" = the app's own colours in the light theme, the dark look in the dark
+            // theme. The resolved style carries the concrete mode, so every renderer below sees default / dark;
+            // night is in the bake key, both looks are cached apart.
+            LoxyGlassShader.Params p = params.copy();
+            p.mode = night ? LoxyGlassShader.MODE_DARK : LoxyGlassShader.MODE_DEFAULT;
+            return new LoxyIconStyle(p, colorBg, colorGlyph, colorDetail, appColors).resolve(context);
+        }
         String mode = params.mode;
         int bg;
         int glyph;

@@ -485,6 +485,9 @@ public final class KeyboardSwitcher implements KeyboardState.SwitchActions {
         mEmojiPalettesView.setHardwareAcceleratedDrawingEnabled(
                 isHardwareAcceleratedDrawingEnabled);
         mEmojiPalettesView.setKeyboardActionListener(mLatinIME);
+        // Loxy (Stüdyo klavye B): the keyboard and the emoji palettes are the floating system glass
+        com.android.inputmethod.keyboard.loxy.LoxyKeyGlass.applyPanel(mMainKeyboardFrame);
+        com.android.inputmethod.keyboard.loxy.LoxyKeyGlass.applyPanel(mEmojiPalettesView);
         return mCurrentInputView;
     }
 

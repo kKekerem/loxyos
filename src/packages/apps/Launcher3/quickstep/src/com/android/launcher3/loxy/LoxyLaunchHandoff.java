@@ -421,7 +421,7 @@ public final class LoxyLaunchHandoff {
         /** Share of the clock over which the window fades in over its icon. */
         private static final float FADE_IN = 0.12f;
         /** Icon corner radius as a share of the icon size (Loxy squircle icons). */
-        private static final float ICON_RADIUS_RATIO = 0.28f;
+        private static final float ICON_RADIUS_RATIO = 0.5f; // item 269: near-circle icon
 
         private final android.view.RemoteAnimationTarget mTarget;
         private final LoxyAppTransition mTransition;

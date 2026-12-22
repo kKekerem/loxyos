@@ -173,7 +173,8 @@ public final class LoxyIconResizeFrame extends AbstractFloatingView {
         float inset = STROKE_DP * mDensity / 2f;
         mDrawn.set(mShown.left + inset, mShown.top + inset, mShown.right - inset,
                 mShown.bottom - inset);
-        canvas.drawPath(LoxySquircle.rect(mDrawn, CORNER_DP * mDensity, LoxySquircle.N_CARD),
+        canvas.drawPath(LoxySquircle.rect(mDrawn, Math.max(CORNER_DP * mDensity,
+                0.42f * Math.min(mDrawn.width(), mDrawn.height())), LoxySquircle.N_CARD), // item 269
                 mFrame);
         float r = DOT_RADIUS_DP * mDensity;
         float cx = mDrawn.centerX();

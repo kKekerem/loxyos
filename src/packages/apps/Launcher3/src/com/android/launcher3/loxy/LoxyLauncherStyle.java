@@ -22,11 +22,11 @@ public final class LoxyLauncherStyle {
     // ------------------------------------------------------------------ geometry (G2 squircle)
 
     /** Superellipse exponent for icon sized shapes (LoxySquircle.N_ICON). */
-    public static final float SQUIRCLE_N_ICON = 4.0f;
+    public static final float SQUIRCLE_N_ICON = 2.6f; // item 269: near-circle, as the icon mask
     /** Superellipse exponent for cards / widget stacks (LoxySquircle.N_CARD). */
-    public static final float SQUIRCLE_N_CARD = 3.8f;
+    public static final float SQUIRCLE_N_CARD = 3.0f; // item 269
     /** Corner radius / size ratio of a G2 squircle icon. */
-    public static final float ICON_RADIUS_RATIO = 0.29f;
+    public static final float ICON_RADIUS_RATIO = 0.5f; // item 269: the whole n 2.6 superellipse, as the mask
 
     // ------------------------------------------------------------------ app transitions
 
@@ -51,7 +51,7 @@ public final class LoxyLauncherStyle {
     /** Variant 7: number of grid columns of the block reveal. */
     public static final int MOTION_GRID_COLUMNS = 6;
     /** Variant 7: block corner radius as a share of the block size. */
-    public static final float MOTION_GRID_BLOCK_RADIUS = 0.18f;
+    public static final float MOTION_GRID_BLOCK_RADIUS = 0.42f; // item 269: roundish blocks
     /** Variant 7 close: steps the closing window path is quantised into. */
     public static final int MOTION_GRID_CLOSE_STEPS = 14;
 

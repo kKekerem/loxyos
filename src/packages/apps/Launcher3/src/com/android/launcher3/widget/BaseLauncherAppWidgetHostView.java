@@ -66,6 +66,14 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     private boolean mIsCornerRadiusEnforced;
     /** Loxy: the widget's chosen shape inside {@link #mEnforcedRectangle}, null = rounded. */
     @androidx.annotation.Nullable private android.graphics.Path mLoxyShape;
+    /** Loxy (item 251): the default shape, the continuous (G2) corner of the enforced radius; reused. */
+    private final android.graphics.Path mLoxyDefaultShape = new android.graphics.Path();
+    private final android.graphics.RectF mLoxyRectF = new android.graphics.RectF();
+    /** Loxy (item 251): the widget's own background taken off while its body is glass (given back after). */
+    @androidx.annotation.Nullable private View mLoxyClearedView;
+    @androidx.annotation.Nullable private android.graphics.drawable.Drawable mLoxyClearedBg;
+    private boolean mLoxyGlass;
+    private boolean mLoxyEdge;
 
     public BaseLauncherAppWidgetHostView(Context context) {
         super(context);
@@ -107,8 +115,61 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         enforceRoundedCorners();
     }
 
+    /**
+     * Loxy (item 251, 16 Dec): every widget gets the system edge strip (the razor-thin flat strip lit from the top
+     * left, 15 Dec: on every object, glass or not); in the glass icon modes (clear light / clear dark / tinted, as
+     * iOS's clear and tinted Home Screen) the widget's body is the system glass of the "widget" place (its kind from
+     * Loxy UI) and the widget's own background is taken off while it is glass, given back when it is not.
+     */
+    @UiThread
+    private void loxyMaterial(@androidx.annotation.Nullable View background) {
+        boolean glass = false;
+        try {
+            String mode = com.loxy.common.LoxyKeys.getString(getContext().getContentResolver(),
+                    com.loxy.common.LoxyKeys.ICON_MODE, "");
+            glass = background != null
+                    && (com.loxy.common.LoxyGlassShader.MODE_CLEAR_LIGHT.equals(mode)
+                    || com.loxy.common.LoxyGlassShader.MODE_CLEAR_DARK.equals(mode)
+                    || com.loxy.common.LoxyGlassShader.MODE_TINTED.equals(mode))
+                    && com.android.launcher3.loxy.LoxySystemGlass.supported()
+                    && com.android.launcher3.loxy.LoxySystemGlass.placeOn(this, "widget");
+        } catch (RuntimeException e) {
+            glass = false;
+        }
+        if (mLoxyClearedView != null && (!glass || mLoxyClearedView != background)) {
+            // the background we took off: back (also when the widget re-inflated, harmless on a dead view)
+            if (mLoxyClearedView.getBackground() == null) mLoxyClearedView.setBackground(mLoxyClearedBg);
+            mLoxyClearedView = null;
+            mLoxyClearedBg = null;
+        }
+        if (glass && mLoxyClearedView == null && background.getBackground() != null) {
+            mLoxyClearedView = background;
+            mLoxyClearedBg = background.getBackground();
+            background.setBackground(null);
+        }
+        if (glass != mLoxyGlass) {
+            mLoxyGlass = glass;
+            com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, glass ? "widget" : null);
+        }
+        if (!mLoxyEdge) {
+            mLoxyEdge = com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, true);
+        }
+    }
+
     @UiThread
     private void resetRoundedCorners() {
+        if (mLoxyGlass || mLoxyEdge || mLoxyClearedView != null) {
+            // no shape to hold the material (no background / opted out): plain widget
+            if (mLoxyClearedView != null && mLoxyClearedView.getBackground() == null) {
+                mLoxyClearedView.setBackground(mLoxyClearedBg);
+            }
+            mLoxyClearedView = null;
+            mLoxyClearedBg = null;
+            if (mLoxyGlass) com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, null);
+            if (mLoxyEdge) com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, false);
+            mLoxyGlass = false;
+            mLoxyEdge = false;
+        }
         mLoxyShape = null;
         setOutlineProvider(VIEW_OUTLINE_PROVIDER);
         mIsCornerRadiusEnforced = false;
@@ -131,6 +192,16 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
                 mEnforcedRectangle);
         mLoxyShape = com.android.launcher3.loxy.LoxyWidgetShape.outline(getContext(),
                 getAppWidgetId(), mEnforcedRectangle);
+        if (mLoxyShape == null) {
+            // Loxy (item 251, Anayasa Madde 19): the default corner is the continuous G2 corner, never a circular
+            // arc (a path outline clips since API 33, as the chosen shapes above).
+            mLoxyDefaultShape.rewind();
+            mLoxyRectF.set(mEnforcedRectangle);
+            com.loxy.common.LoxySquircle.addRect(mLoxyDefaultShape, mLoxyRectF, mEnforcedCornerRadius,
+                    com.loxy.common.LoxySquircle.N_CARD);
+            mLoxyShape = mLoxyDefaultShape;
+        }
+        loxyMaterial(background);
         setOutlineProvider(mCornerRadiusEnforcementOutline);
         mIsCornerRadiusEnforced = true;
         invalidateOutline();
