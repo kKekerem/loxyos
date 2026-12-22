@@ -74,12 +74,12 @@ fun LoxyStatusBarBattery(
         return
     }
 
-    val size by rememberLoxyInt(LoxyKeys.SB_BATTERY_SIZE, 100)
+    val sizePercent by rememberLoxyInt(LoxyKeys.SB_BATTERY_SIZE, 100)
     val percentSetting by rememberLoxyBool(LoxyKeys.SB_BATTERY_PERCENT, true)
     val showPercent = percentSetting || style == LoxyBatteryStyle.TEXT
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val tall = height * (size.coerceIn(80, 140) / 100f)
+    val tall = height * (sizePercent.coerceIn(80, 140) / 100f)
     val heightPx = with(density) { tall.toPx() }
 
     val level = (viewModel.level ?: 0).coerceIn(0, 100)

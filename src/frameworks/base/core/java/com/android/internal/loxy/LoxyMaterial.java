@@ -337,16 +337,19 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            // 310: the glass is lit from inside in the wallpaper's own colour, at the brightness the numerals need to
-            // be read (bright over a dark picture, deep over a light one); what is behind still shows and bends
+            // 310, 315: frosted glass lit from inside in the wallpaper's own colour: over a dark picture the light is
+            // added to the soft colour behind, over a light one the glass is a deep one
             + "  if (uBody > 0.001) {\n"
-            + "    half bl = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
             + "    half3 lamp = half3(uLitR, uLitG, uLitB);\n"
             + "    half tone = dot(lamp, half3(0.2126, 0.7152, 0.0722));\n"
-            + "    half3 lit = clamp(col * (tone / max(bl, 0.06)), 0.0, 1.0);\n"
-            + "    half rest = tone > 0.5 ? 0.10 : 0.88;\n"
-            + "    lit = clamp(mix(lamp, lit, 0.26) * (1.0 + (bl - rest) * 0.6), 0.0, 1.0);\n"
-            + "    col = mix(col, lit, half(uBody));\n"
+            + "    half k = half(uBody);\n"
+            + "    col = clamp(sat(col, 1.0 + 0.9 * uBody), 0.0, 1.0);\n"
+            + "    if (tone > 0.5) {\n"
+            + "      half3 seen = clamp(col * (1.0 + 0.7 * k), 0.0, 1.0);\n"
+            + "      col = 1.0 - (1.0 - lamp * 0.58 * k) * (1.0 - seen);\n"
+            + "    } else {\n"
+            + "      col = col * mix(half3(1.0), lamp, 0.72 * k);\n"
+            + "    }\n"
             + "  }\n"
             + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
             + "  float facing = max(0.0, dot(n, -L));\n"
@@ -357,7 +360,9 @@ public final class LoxyMaterial {
             + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
             + "    half s = half(uEdgeShift);\n"
             + "    half3 o;\n"
-            + "    if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
+            // the light of a lit glass is in its strip, whatever is behind
+            + "    if (uBody > 0.001) { o = col + (1.0 - col) * clamp(s + h * (1.0 + uBody), 0.0, 0.96); }\n"
+            + "    else if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
             + "    else { o = col + (1.0 - col) * min(s + h, 1.0); }\n"
             + "    col = mix(col, o, half(band));\n"
             + "  }\n"
@@ -706,6 +711,11 @@ public final class LoxyMaterial {
     /** 310: how much a free shape is lit from inside (0 = clear), and the colour of that light. */
     private float mBody;
     private int mBodyColor = 0xFFFFFFFF;
+    /** 315: numerals are always frosted: the picture behind gives its colour, never its details. */
+    private boolean mFrost;
+    private static final float FROST_DP = 9f;
+    /** Soft colours need a longer bend for the edge to be seen. */
+    private static final float FROST_BEND = 2f;
 
     /**
      * 310 (the lock clock): lights a free-shaped glass over other windows from inside. [body] 0..1: 0 is the clear
@@ -713,7 +723,8 @@ public final class LoxyMaterial {
      */
     public void setBody(float body, int color) {
         body = Math.max(0f, Math.min(1f, body));
-        if (Math.abs(body - mBody) < 0.004f && color == mBodyColor) return;
+        if (mFrost && Math.abs(body - mBody) < 0.004f && color == mBodyColor) return;
+        mFrost = true;
         mBody = body;
         mBodyColor = color;
         if (mGlass && mFree) {
@@ -999,14 +1010,16 @@ public final class LoxyMaterial {
                     // 259: a free shape: the mask layer (its distance field is built off the UI thread)
                     if (mMaskDirty) askMask(p, d);
                     mSfCorner = 0f;
+                    if (mFrost) mSfBlur = Math.round(Math.max(FROST_DP, p.kindBlurDp[kind]) * d);
                     // the whole view: the shadow reaches past the shape
                     mSfShape.set(0, 0, mW, mH);
                     double la = Math.toRadians(p.lightDeg);
                     float kb = p.bezelDp > 0f ? mMaskBezel / (p.bezelDp * d) : 1f;
-                    mSfUniforms = floats(d, mMaskBezel, p.refractDp * d * Math.max(0.55f, Math.min(1f, kb)),
+                    mSfUniforms = floats(d, mMaskBezel,
+                            p.refractDp * d * Math.max(0.55f, Math.min(1f, kb)) * (mFrost ? FROST_BEND : 1f),
                             mMaskBezel < 30f * d ? p.dispersion * 0.4f : p.dispersion, p.saturation, p.lift,
-                            tr, tg, tb, tA, kind == KIND_CLEAR ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
-                            Math.max(1f, p.edgeWidthDp * d), 0.45f * p.edgeGain, 0.45f * p.edgeBack, p.edgeShift,
+                            tr, tg, tb, tA, kind == KIND_CLEAR && !mFrost ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
+                            Math.max(1f, p.edgeWidthDp * d * (mFrost ? 1.4f : 1f)), 0.45f * p.edgeGain, 0.45f * p.edgeBack, p.edgeShift,
                             FREE_SHADOW, mBody, android.graphics.Color.red(mBodyColor) / 255f,
                             android.graphics.Color.green(mBodyColor) / 255f,
                             android.graphics.Color.blue(mBodyColor) / 255f, mSfAlpha);
@@ -1023,7 +1036,7 @@ public final class LoxyMaterial {
                 }
             }
             RenderEffect e = RenderEffect.createRuntimeShaderEffect(s, "backdrop");
-            float blur = p.kindBlurDp[kind] * d;
+            float blur = (mFree && mFrost ? Math.max(FROST_DP, p.kindBlurDp[kind]) : p.kindBlurDp[kind]) * d;
             if (blur >= 0.5f) {
                 e = RenderEffect.createChainEffect(e,
                         RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
