@@ -56,7 +56,7 @@ final class LoxyIconAssets {
         void onAssetsReady();
     }
 
-    private static final int MAX_ICONS = 16;
+    private static final int MAX_ICONS = 28;
     private static final Object LOCK = new Object();
     private static volatile List<Icon> sIcons;
     private static volatile Bitmap sWall;

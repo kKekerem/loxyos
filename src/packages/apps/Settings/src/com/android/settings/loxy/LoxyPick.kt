@@ -129,6 +129,7 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
     init {
         ViewCompat.setAccessibilityDelegate(this, touch)
         kit.values = { read(it) }
+        kit.iconPainter = { c, r, i, key, value -> drawIcon(c, r, i, key, value) }
     }
 
     fun show(key: String, names: Array<CharSequence>, values: Array<CharSequence>, chosen: String, onChosen: (String) -> Unit) {
@@ -157,6 +158,7 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
         kit.time = DateFormat.getTimeFormat(c).format(Date())
         c.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             ?.takeIf { it in 0..100 }?.let { kit.level = it }
+        iconLooks.clear()
         readLock()
         invalidate()
     }
@@ -196,8 +198,25 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     private val iconsListener = LoxyIconAssets.Listener { post(iconsReady) }
 
+    private val iconRenderer = LoxyIconRenderer(context)
+    private val iconLooks = HashMap<String, LoxyIconRenderer.Params>()
+    private var iconList: List<LoxyIconAssets.Icon> = emptyList()
+    private val iconScreen = android.graphics.RectF()
+
+    /** Item 307: the icon as the home screen draws it with [key] set to [value]. */
+    private fun drawIcon(c: Canvas, r: android.graphics.RectF, i: Int, key: String?, value: String?) {
+        val icon = iconList.getOrNull(i) ?: return
+        val look = iconLooks.getOrPut("$key=$value") {
+            LoxyIconRenderer.read(context, if (key == null) null else mapOf<String, Any?>(key to value))
+        }
+        // the piece of the wallpaper behind a small picture is not the screen's: the glass modes take the middle of it
+        iconScreen.set(r.centerX() - 4f * r.width(), r.centerY() - 8f * r.width(), r.centerX() + 4f * r.width(), r.centerY() + 8f * r.width())
+        iconRenderer.draw(c, r, icon, look, iconScreen, 0f, 0f)
+    }
+
     private fun loadIcons() {
-        kit.icons = LoxyIconAssets.icons()?.filter { it.flat != null }?.map { PickIcon(it.label ?: "", it.flat, it.color) } ?: emptyList()
+        iconList = LoxyIconAssets.icons().filter { it.flat != null }
+        kit.icons = iconList.map { PickIcon(it.label ?: "", it.flat, it.color) }
         invalidate()
     }
 
