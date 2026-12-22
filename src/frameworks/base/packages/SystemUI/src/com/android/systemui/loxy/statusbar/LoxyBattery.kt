@@ -40,12 +40,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.loxy.rememberLoxyBool
+import com.android.systemui.loxy.rememberLoxyInt
 import com.android.systemui.loxy.rememberLoxyString
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 import com.loxy.common.LoxyKeys
+import com.loxy.drawing.LoxyBatteryMotion
+import com.loxy.drawing.LoxyBatteryPainter
+import com.loxy.drawing.LoxyBatteryStyle
 
 /**
  * Status bar battery honouring [LoxyKeys.SB_BATTERY_STYLE]. "icon" renders the stock [UnifiedBattery] untouched, every
@@ -70,11 +74,13 @@ fun LoxyStatusBarBattery(
         return
     }
 
+    val size by rememberLoxyInt(LoxyKeys.SB_BATTERY_SIZE, 100)
     val percentSetting by rememberLoxyBool(LoxyKeys.SB_BATTERY_PERCENT, true)
     val showPercent = percentSetting || style == LoxyBatteryStyle.TEXT
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val heightPx = with(density) { height.toPx() }
+    val tall = height * (size.coerceIn(80, 140) / 100f)
+    val heightPx = with(density) { tall.toPx() }
 
     val level = (viewModel.level ?: 0).coerceIn(0, 100)
     val charging = viewModel.isCharging
@@ -104,7 +110,7 @@ fun LoxyStatusBarBattery(
     Canvas(
         modifier =
             modifier
-                .height(height)
+                .height(tall)
                 .width(with(density) { widthPx.toDp() })
                 .onLayoutRectChanged { relativeLayoutBounds ->
                     bounds =
