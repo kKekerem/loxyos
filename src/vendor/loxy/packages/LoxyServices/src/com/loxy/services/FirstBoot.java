@@ -65,6 +65,15 @@ final class FirstBoot {
             Settings.Secure.putString(cr, LoxyKeys.VOLUME_POSITION, "notch");
             Settings.Secure.putInt(cr, MIGRATION_KEY, 4);
         }
+        // 22 Dec: the gesture handle is thick and wide like the iPhone home indicator. "thin" was
+        // written by the first boot itself (there is no screen that sets it), so it moves along.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 5) {
+            String pill = Settings.Secure.getString(cr, LoxyKeys.NAV_PILL);
+            if (pill == null || "thin".equals(pill)) {
+                Settings.Secure.putString(cr, LoxyKeys.NAV_PILL, "wide");
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 5);
+        }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;
         Log.i(LoxyApp.TAG, "Applying Loxy first boot defaults (v" + BOOT_VERSION + ")");
@@ -80,7 +89,7 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.VOLUME_POSITION, "notch");
         // No synthetic Loxy sounds out of the box: the Android defaults (27 Oct).
         putIfMissing(cr, LoxyKeys.SOUND_THEME, "none");
-        putIfMissing(cr, LoxyKeys.NAV_PILL, "thin");
+        putIfMissing(cr, LoxyKeys.NAV_PILL, "wide");
         // Disable intrusive lockscreen audio on startup
         Settings.System.putInt(cr, Settings.System.LOCKSCREEN_SOUNDS_ENABLED, 0);
         // Clean homescreen defaults: no dock box, no drawer button in dock, no empty search gap, Loxy icons

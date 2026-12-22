@@ -126,7 +126,7 @@ public final class LoxyKeys {
     public static final String KB_KEYMAP = "loxy_kb_keymap";
 
     // ---------------------------------------------------------------- navigation bar
-    public static final String NAV_PILL = "loxy_nav_pill";      // aosp|thin|long|hidden (default thin)
+    public static final String NAV_PILL = "loxy_nav_pill";      // wide|aosp|thin|long|hidden (default wide)
     public static final String NAV_BUTTONS = "loxy_nav_buttons";// aosp|loxy|dots|lines
 
     // ---------------------------------------------------------------- user decisions 15 Oct (LOXY_TASARIM_DILI.md §8b)
