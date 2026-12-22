@@ -208,8 +208,14 @@ public final class LoxyClockFace {
         }
         final int ink = ink(s, env);
         if (s.glass && env.glassMode == GLASS_SYSTEM) return;
+        if (s.glass && env.glassMode == GLASS_OWN && env.sharpWallpaper != null
+                && !env.sharpWallpaper.isRecycled() && c.isHardwareAccelerated() && rolling(env)) {
+            rollGlass(c, s, ink, env);
+            return;
+        }
         if (s.glass && env.glassMode == GLASS_OWN && env.sharpWallpaper != null && !env.sharpWallpaper.isRecycled()
-                && mGlass.draw(c, mPath, mPathKey, wallpaper(env), env.density, s.light, ink)) {
+                && mGlass.draw(c, mPath, mPathKey, wallpaper(env, false), wallpaper(env, true), env.density,
+                        s.light, ink)) {
             return;
         }
         if (rolling(env)) {
@@ -329,11 +335,97 @@ public final class LoxyClockFace {
         }
     }
 
-    private static Shader wallpaper(Env env) {
-        final Bitmap b = env.sharpWallpaper;
+    private final java.util.HashMap<Integer, LoxyGlassShape> mRollGlass = new java.util.HashMap<>();
+
+    /** Item 308 in a picture: every numeral is a glass of its own while the time rolls. */
+    private void rollGlass(Canvas c, Style s, int ink, Env env) {
+        for (int i = 0; i < mLines.length && i < env.rolls.length; i++) {
+            final float y = mLineY[i];
+            final int line = i;
+            env.rolls[i].pieces(mNumerals, mLineX[i], y, env.frameNanos,
+                    (ch, slot, id, x, cx, cy, dx, dy, scale, alpha) -> {
+                        if (alpha <= 0.01f) return;
+                        mNumerals.outline(ch, slot, x, y, mOne);
+                        final Matrix move = new Matrix();
+                        move.setScale(scale, scale, cx, cy);
+                        move.postTranslate(dx, dy);
+                        final Matrix back = new Matrix();
+                        if (!move.invert(back)) return;
+                        final int n = alpha < 0.999f
+                                ? c.saveLayerAlpha(null, Math.round(255 * alpha)) : c.save();
+                        c.concat(move);
+                        // its picture ends at its outline: the numeral beside it stays
+                        c.clipPath(mOne);
+                        final Shader behind = moved(wallpaper(env, false), back);
+                        final Shader frost = moved(wallpaper(env, true), back);
+                        mRollGlass.computeIfAbsent(line * 100 + id, k -> new LoxyGlassShape())
+                                .draw(c, mOne, ch + "@" + slot + "@" + x + "@" + mNumerals.key()
+                                        + mNumerals.size(), behind, frost, env.density, s.light, ink);
+                        c.restoreToCount(n);
+                    });
+        }
+    }
+
+    private static Shader moved(Shader s, Matrix by) {
+        final Matrix local = new Matrix();
+        s.getLocalMatrix(local);
+        local.postConcat(by);
+        s.setLocalMatrix(local);
+        return s;
+    }
+
+    /** How wide the softened picture is, and how far each of its three passes reaches: about 9 dp of a phone. */
+    private static final int FROST_WIDTH = 128;
+    private static final int FROST_REACH = 2;
+    private static final java.util.WeakHashMap<Bitmap, Bitmap> sFrost = new java.util.WeakHashMap<>();
+
+    /** Item 315: the picture as frosted glass lets it through: its colours, none of its details. */
+    private static synchronized Bitmap frost(Bitmap b) {
+        Bitmap f = sFrost.get(b);
+        if (f != null) return f;
+        Bitmap s = b.getConfig() == Bitmap.Config.HARDWARE ? b.copy(Bitmap.Config.ARGB_8888, false) : b;
+        while (s.getWidth() > FROST_WIDTH * 2) {
+            s = Bitmap.createScaledBitmap(s, s.getWidth() / 2, Math.max(1, s.getHeight() / 2), true);
+        }
+        s = Bitmap.createScaledBitmap(s, FROST_WIDTH, Math.max(1, FROST_WIDTH * b.getHeight() / b.getWidth()), true);
+        final int w = s.getWidth();
+        final int h = s.getHeight();
+        int[] a = new int[w * h];
+        int[] o = new int[w * h];
+        s.getPixels(a, 0, w, 0, 0, w, h);
+        for (int pass = 0; pass < 6; pass++) {
+            final boolean across = pass % 2 == 0;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int r = 0;
+                    int g = 0;
+                    int bl = 0;
+                    for (int k = -FROST_REACH; k <= FROST_REACH; k++) {
+                        final int p = across ? a[y * w + clamp(x + k, 0, w - 1)] : a[clamp(y + k, 0, h - 1) * w + x];
+                        r += (p >> 16) & 0xFF;
+                        g += (p >> 8) & 0xFF;
+                        bl += p & 0xFF;
+                    }
+                    final int n = 2 * FROST_REACH + 1;
+                    o[y * w + x] = 0xFF000000 | ((r / n) << 16) | ((g / n) << 8) | (bl / n);
+                }
+            }
+            final int[] t = a;
+            a = o;
+            o = t;
+        }
+        f = Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888);
+        sFrost.put(b, f);
+        return f;
+    }
+
+    private static Shader wallpaper(Env env, boolean frosted) {
+        final Bitmap sharp = env.sharpWallpaper;
+        final Bitmap b = frosted ? frost(sharp) : sharp;
         final Matrix m = new Matrix();
         if (env.sharpToScreen != null) {
             m.set(env.sharpToScreen);
+            m.preScale(sharp.getWidth() / (float) b.getWidth(), sharp.getHeight() / (float) b.getHeight());
         } else {
             m.setScale(env.screenW / (float) b.getWidth(), env.screenH / (float) b.getHeight());
         }

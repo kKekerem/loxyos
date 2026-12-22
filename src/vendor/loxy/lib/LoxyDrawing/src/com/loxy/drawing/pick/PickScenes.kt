@@ -32,6 +32,21 @@ object PickScenes {
             "duz" to "Düz", "egri" to "Eğri", "yigin" to "Yığın", "kucuk" to "Küçük", "dikey" to "Deste", "izgara" to "Izgara")
         add("loxy_back_anim", ::BackScene, emptyList(),
             "kart" to "Kart", "sayfa" to "Sayfa", "orta" to "Ortada", "parmak" to "Parmakla")
+        add("loxy_icon_mode", { IconScene("loxy_icon_mode", false) }, emptyList(),
+            "default" to "Kendi rengi", "auto" to "Otomatik")
+        add("loxy_v_shape", { IconScene("loxy_v_shape", true) })
+        add("loxy_icon_specular", { IconScene("loxy_icon_specular", true) })
+        add("loxy_icon_shadow", { IconScene("loxy_icon_shadow", false) })
+        add(LoxyKeys.QS_TILE_SHAPE, { PanelScene(LoxyKeys.QS_TILE_SHAPE) }, emptyList(), "ios" to "iOS", "rounded" to "Yumuşak")
+        add(PanelPainter.SLIDERS, { PanelScene(PanelPainter.SLIDERS) }, listOf(LoxyKeys.QS_SLIDER_POSITION),
+            "vertical" to "Dikey", "horizontal" to "Yatay")
+        add(LoxyKeys.QS_SLIDER_POSITION, { PanelScene(LoxyKeys.QS_SLIDER_POSITION) })
+        add(PanelPainter.MEDIA, ::PanelMediaScene, emptyList(), "large" to "Büyük")
+        add(PanelPainter.LAYOUT, ::PanelLayoutScene, emptyList(), "dual" to "Bölünmüş", "unified" to "Tek panel")
+        add("loxy_notif_card", ::NotificationCardScene, emptyList(), "pixel" to "Android", "ios" to "Ayrık", "oneui" to "Blok")
+        add("loxy_notif_anim", ::NotificationArrivalScene, emptyList(), "notch_detach" to "Çentikten", "island" to "Adadan",
+            "spring_drop" to "Yaylı", "slide_side" to "Yandan", "pop" to "Büyüyerek", "droplet" to "Damla",
+            "fade_rise" to "Yükselerek", "flip" to "Kapak", "aosp" to "Android")
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
     }
 

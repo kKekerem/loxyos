@@ -26,7 +26,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.util.PathParser
 import com.loxy.common.LoxySquircle
 import kotlin.math.PI
 import kotlin.math.abs
@@ -472,7 +471,7 @@ class LoxyBatteryPainter {
         const val BOLT_W = 8f
         const val BOLT_H = 9f
         val BOLT: Path =
-            PathParser.createPathFromPathData(
+            glyphPath(
                 "M7.672,3.375L4.302,3.375L5.038,0.563C5.113,0.281 4.91,0 4.633,0C4.515,0 4.398,0.056 4.324,0.146" +
                     "L0.09,5.051C-0.102,5.276 0.047,5.625 0.335,5.625L3.705,5.625L2.969,8.438C2.895,8.719 3.097,9 " +
                     "3.374,9C3.492,9 3.609,8.944 3.684,8.854L7.917,3.949C8.109,3.724 7.96,3.375 7.672,3.375Z"

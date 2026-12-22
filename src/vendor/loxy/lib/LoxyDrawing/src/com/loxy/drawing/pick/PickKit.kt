@@ -84,7 +84,7 @@ class PickKit(val density: Float) {
     }
     val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
-    /** Draws the app [Int] the way the home screen does, in an icon mode and a shape (null = as set). */
+    /** Draws the app [Int] the way the home screen does; the two strings are a setting to show it with (null = as set). */
     var iconPainter: ((Canvas, RectF, Int, String?, String?) -> Unit)? = null
     private val path = Path()
     private val src = android.graphics.Rect()
@@ -155,11 +155,11 @@ class PickKit(val density: Float) {
         fill.alpha = 255
     }
 
-    fun icon(c: Canvas, r: RectF, i: Int, mode: String? = null, shape: String? = null, alpha: Float = 1f) {
+    fun icon(c: Canvas, r: RectF, i: Int, key: String? = null, value: String? = null, alpha: Float = 1f) {
         val n = if (alpha < 1f) c.saveLayerAlpha(r, (255 * clamp(alpha)).toInt()) else c.save()
         val own = iconPainter
         if (own != null) {
-            own(c, r, i, mode, shape)
+            own(c, r, i, key, value)
         } else {
             c.clipPath(outline(r, r.width() / 2f, LoxySquircle.N_ICON))
             fill.shader = null

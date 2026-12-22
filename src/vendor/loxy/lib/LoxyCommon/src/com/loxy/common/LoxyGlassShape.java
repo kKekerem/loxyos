@@ -48,6 +48,12 @@ public final class LoxyGlassShape {
      * the shape does. {@code light} 0..1 and {@code ink}: the light inside. False: this canvas cannot show it.
      */
     public boolean draw(Canvas c, Path shape, String key, Shader behind, float density, float light, int ink) {
+        return draw(c, shape, key, behind, null, density, light, ink);
+    }
+
+    /** The same, frosted: only {@code frost} (the softened picture) shows inside the shape; null = clear glass. */
+    public boolean draw(Canvas c, Path shape, String key, Shader behind, Shader frost, float density, float light,
+            int ink) {
         if (!c.isHardwareAccelerated()) return false;
         if (mMask == null || !key.equals(mKey)) {
             final RectF b = new RectF();
@@ -73,13 +79,13 @@ public final class LoxyGlassShape {
         mask.setLocalMatrix(mM);
         final float bezel = mBezel[0] / MASK_SCALE;
         final RuntimeShader s = mShader;
-        s.setInputShader("backdrop", behind);
+        s.setInputShader("backdrop", frost != null ? frost : behind);
         s.setInputShader("sharp", behind);
         s.setInputShader("shape", mask);
         s.setFloatUniform("uDp", density);
         s.setFloatUniform("uBezel", bezel);
         s.setFloatUniform("uRefract", REFRACT * density
-                * Math.max(0.55f, Math.min(1f, bezel / (BEZEL * density))));
+                * Math.max(0.55f, Math.min(1f, bezel / (BEZEL * density))) * (frost != null ? 2f : 1f));
         s.setFloatUniform("uDisperse", DISPERSION);
         s.setFloatUniform("uSat", SATURATION);
         s.setFloatUniform("uLift", 0f);
@@ -87,10 +93,10 @@ public final class LoxyGlassShape {
         s.setFloatUniform("uTintG", 1f);
         s.setFloatUniform("uTintB", 1f);
         s.setFloatUniform("uTintA", 0f);
-        s.setFloatUniform("uClear", 1f);
+        s.setFloatUniform("uClear", frost != null ? 0f : 1f);
         s.setFloatUniform("uLightX", 0.7071f);
         s.setFloatUniform("uLightY", 0.7071f);
-        s.setFloatUniform("uEdgeW", Math.max(1f, 0.5f * density));
+        s.setFloatUniform("uEdgeW", Math.max(1f, (frost != null ? 0.7f : 0.5f) * density));
         s.setFloatUniform("uEdgeGain", EDGE_GAIN);
         s.setFloatUniform("uEdgeBack", EDGE_BACK);
         s.setFloatUniform("uEdgeShift", EDGE_SHIFT);
@@ -170,16 +176,19 @@ public final class LoxyGlassShape {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            // 310: the glass is lit from inside in the wallpaper's own colour, at the brightness the numerals need to
-            // be read (bright over a dark picture, deep over a light one); what is behind still shows and bends
+            // 310, 315: frosted glass lit from inside in the wallpaper's own colour: over a dark picture the light is
+            // added to the soft colour behind, over a light one the glass is a deep one
             + "  if (uBody > 0.001) {\n"
-            + "    half bl = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
             + "    half3 lamp = half3(uLitR, uLitG, uLitB);\n"
             + "    half tone = dot(lamp, half3(0.2126, 0.7152, 0.0722));\n"
-            + "    half3 lit = clamp(col * (tone / max(bl, 0.06)), 0.0, 1.0);\n"
-            + "    half rest = tone > 0.5 ? 0.10 : 0.88;\n"
-            + "    lit = clamp(mix(lamp, lit, 0.26) * (1.0 + (bl - rest) * 0.6), 0.0, 1.0);\n"
-            + "    col = mix(col, lit, half(uBody));\n"
+            + "    half k = half(uBody);\n"
+            + "    col = clamp(sat(col, 1.0 + 0.9 * uBody), 0.0, 1.0);\n"
+            + "    if (tone > 0.5) {\n"
+            + "      half3 seen = clamp(col * (1.0 + 0.7 * k), 0.0, 1.0);\n"
+            + "      col = 1.0 - (1.0 - lamp * 0.58 * k) * (1.0 - seen);\n"
+            + "    } else {\n"
+            + "      col = col * mix(half3(1.0), lamp, 0.72 * k);\n"
+            + "    }\n"
             + "  }\n"
             + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
             + "  float facing = max(0.0, dot(n, -L));\n"
@@ -190,7 +199,9 @@ public final class LoxyGlassShape {
             + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
             + "    half s = half(uEdgeShift);\n"
             + "    half3 o;\n"
-            + "    if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
+            // the light of a lit glass is in its strip, whatever is behind
+            + "    if (uBody > 0.001) { o = col + (1.0 - col) * clamp(s + h * (1.0 + uBody), 0.0, 0.96); }\n"
+            + "    else if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
             + "    else { o = col + (1.0 - col) * min(s + h, 1.0); }\n"
             + "    col = mix(col, o, half(band));\n"
             + "  }\n"
