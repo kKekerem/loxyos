@@ -24106,6 +24106,27 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
+     * Loxy OS: lights a free-shaped glass (the lock clock's numerals) from inside so that it can be read; see
+     * com.android.internal.loxy.LoxyMaterial#setBody.
+     * @hide
+     */
+    @UnsupportedAppUsage
+    public void setLoxyGlassBody(float body, @ColorInt int color) {
+        if (mLoxyMaterial != null) mLoxyMaterial.setBody(body, color);
+    }
+
+    /**
+     * Loxy OS: moves the pieces of a free-shaped glass (the lock clock's rolling numerals) for this frame; see
+     * com.android.internal.loxy.LoxyMaterial#setPieces. Null pieces: the outline alone is the shape again.
+     * @return whether the glass shows the pieces now
+     * @hide
+     */
+    @UnsupportedAppUsage
+    public boolean setLoxyGlassPieces(@Nullable android.graphics.Path[] pieces, @Nullable float[] state) {
+        return mLoxyMaterial != null && mLoxyMaterial.setPieces(pieces, state);
+    }
+
+    /**
      * Loxy OS: the edge strip alone — a razor-thin, flat, semi-transparent strip along this view's outline, lit
      * from the top left. Glass views have it anyway; this gives it to an object that is not glass.
      * @hide

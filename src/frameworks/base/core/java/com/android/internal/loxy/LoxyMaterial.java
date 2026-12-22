@@ -294,6 +294,10 @@ public final class LoxyMaterial {
             + "uniform float uEdgeBack;\n"
             + "uniform float uEdgeShift;\n"
             + "uniform float uShadow;\n"
+            + "uniform float uBody;\n"
+            + "uniform float uLitR;\n"
+            + "uniform float uLitG;\n"
+            + "uniform float uLitB;\n"
             + "uniform float uAlpha;\n"
             + "half3 sat(half3 c, float s) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
@@ -333,6 +337,17 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
+            // 310: the glass is lit from inside in the wallpaper's own colour, at the brightness the numerals need to
+            // be read (bright over a dark picture, deep over a light one); what is behind still shows and bends
+            + "  if (uBody > 0.001) {\n"
+            + "    half bl = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
+            + "    half3 lamp = half3(uLitR, uLitG, uLitB);\n"
+            + "    half tone = dot(lamp, half3(0.2126, 0.7152, 0.0722));\n"
+            + "    half3 lit = clamp(col * (tone / max(bl, 0.06)), 0.0, 1.0);\n"
+            + "    half rest = tone > 0.5 ? 0.10 : 0.88;\n"
+            + "    lit = clamp(mix(lamp, lit, 0.26) * (1.0 + (bl - rest) * 0.6), 0.0, 1.0);\n"
+            + "    col = mix(col, lit, half(uBody));\n"
+            + "  }\n"
             + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
             + "  float facing = max(0.0, dot(n, -L));\n"
             + "  float away = max(0.0, dot(n, L));\n"
@@ -688,6 +703,26 @@ public final class LoxyMaterial {
         }
     }
 
+    /** 310: how much a free shape is lit from inside (0 = clear), and the colour of that light. */
+    private float mBody;
+    private int mBodyColor = 0xFFFFFFFF;
+
+    /**
+     * 310 (the lock clock): lights a free-shaped glass over other windows from inside. [body] 0..1: 0 is the clear
+     * glass; [color]: the wallpaper's own colour at the brightness that reads over it.
+     */
+    public void setBody(float body, int color) {
+        body = Math.max(0f, Math.min(1f, body));
+        if (Math.abs(body - mBody) < 0.004f && color == mBodyColor) return;
+        mBody = body;
+        mBodyColor = color;
+        if (mGlass && mFree) {
+            mBuiltW = -1f;
+            update();
+            mView.invalidate();
+        }
+    }
+
     /** Glass whose kind the user chooses for this place in Loxy UI (one of {@link #PLACES}); null takes it off. */
     public void setPlace(String place) {
         mPlace = place;
@@ -972,7 +1007,9 @@ public final class LoxyMaterial {
                             mMaskBezel < 30f * d ? p.dispersion * 0.4f : p.dispersion, p.saturation, p.lift,
                             tr, tg, tb, tA, kind == KIND_CLEAR ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
                             Math.max(1f, p.edgeWidthDp * d), 0.45f * p.edgeGain, 0.45f * p.edgeBack, p.edgeShift,
-                            FREE_SHADOW, mSfAlpha);
+                            FREE_SHADOW, mBody, android.graphics.Color.red(mBodyColor) / 255f,
+                            android.graphics.Color.green(mBodyColor) / 255f,
+                            android.graphics.Color.blue(mBodyColor) / 255f, mSfAlpha);
                     if (mMaskBuf != null) mSf.push();
                 } else {
                 // a circular corner inside the continuous one (the shader draws the exact shape, this only bounds the blur)
@@ -1059,63 +1096,7 @@ public final class LoxyMaterial {
      */
     private static HardwareBuffer makeMask(Path shape, int w, int h, float bezelMax, float[] bezOut) {
         try {
-            Bitmap cov = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
-            Canvas cc = new Canvas(cov);
-            cc.drawPath(shape, new Paint(Paint.ANTI_ALIAS_FLAG));
-            int stride = cov.getRowBytes();
-            byte[] a = new byte[stride * h];
-            cov.copyPixelsToBuffer(ByteBuffer.wrap(a));
-            cov.recycle();
-            int n = w * h;
-            if (sIn == null || sIn.length < n) {
-                sIn = new float[n];
-                sOut = new float[n];
-                sPx = new int[n];
-            }
-            int m = Math.max(w, h);
-            if (sF == null || sF.length < m) {
-                sF = new double[m];
-                sD = new double[m];
-                sV = new int[m];
-                sZ = new double[m + 1];
-            }
-            float[] in = sIn;
-            float[] out = sOut;
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    boolean inside = (a[y * stride + x] & 0xFF) >= 128;
-                    in[y * w + x] = inside ? FAR : 0f;
-                    out[y * w + x] = inside ? 0f : FAR;
-                }
-            }
-            edt(in, w, h);
-            edt(out, w, h);
-            float depth = 0f;
-            for (int i = 0; i < n; i++) {
-                int v = a[(i / w) * stride + (i % w)] & 0xFF;
-                float sd;
-                if (v > 0 && v < 255) {
-                    sd = v / 255f - 0.5f;
-                } else if (v >= 128) {
-                    sd = (float) Math.sqrt(in[i]) - 0.5f;
-                } else {
-                    sd = 0.5f - (float) Math.sqrt(out[i]);
-                }
-                in[i] = sd;
-                if (sd > depth) depth = sd;
-            }
-            float bez = Math.max(1.5f, Math.min(bezelMax, depth * 0.85f));
-            bezOut[0] = bez;
-            int[] px = sPx;
-            for (int i = 0; i < n; i++) {
-                int v = a[(i / w) * stride + (i % w)] & 0xFF;
-                float g = 0.5f + in[i] / (2f * bez);
-                int gi = Math.round(Math.max(0f, Math.min(1f, g)) * 255f);
-                px[i] = 0xFF000000 | (v << 16) | (gi << 8);
-            }
-            Bitmap mask = Bitmap.createBitmap(px, 0, w, w, h, Bitmap.Config.ARGB_8888);
-            Bitmap hw = mask.copy(Bitmap.Config.HARDWARE, false);
-            mask.recycle();
+            Bitmap hw = maskBitmap(shape, 0, 0, w, h, bezelMax, 0f, bezOut);
             if (hw == null) return null;
             HardwareBuffer buf = hw.getHardwareBuffer();
             hw.recycle();
@@ -1124,6 +1105,73 @@ public final class LoxyMaterial {
             Log.w(TAG, "glass mask unavailable: " + e);
             return null;
         }
+    }
+
+    /**
+     * The mask of the [w] x [h] window of [shape] whose top left corner is ([x0], [y0]), as a hardware bitmap.
+     * [bezelFixed] > 0: this rim depth (px) instead of one found from the shape (pieces of one shape share it).
+     */
+    private static Bitmap maskBitmap(Path shape, int x0, int y0, int w, int h, float bezelMax, float bezelFixed,
+            float[] bezOut) {
+        Bitmap cov = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8);
+        Canvas cc = new Canvas(cov);
+        cc.translate(-x0, -y0);
+        cc.drawPath(shape, new Paint(Paint.ANTI_ALIAS_FLAG));
+        int stride = cov.getRowBytes();
+        byte[] a = new byte[stride * h];
+        cov.copyPixelsToBuffer(ByteBuffer.wrap(a));
+        cov.recycle();
+        int n = w * h;
+        if (sIn == null || sIn.length < n) {
+            sIn = new float[n];
+            sOut = new float[n];
+            sPx = new int[n];
+        }
+        int m = Math.max(w, h);
+        if (sF == null || sF.length < m) {
+            sF = new double[m];
+            sD = new double[m];
+            sV = new int[m];
+            sZ = new double[m + 1];
+        }
+        float[] in = sIn;
+        float[] out = sOut;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                boolean inside = (a[y * stride + x] & 0xFF) >= 128;
+                in[y * w + x] = inside ? FAR : 0f;
+                out[y * w + x] = inside ? 0f : FAR;
+            }
+        }
+        edt(in, w, h);
+        edt(out, w, h);
+        float depth = 0f;
+        for (int i = 0; i < n; i++) {
+            int v = a[(i / w) * stride + (i % w)] & 0xFF;
+            float sd;
+            if (v > 0 && v < 255) {
+                sd = v / 255f - 0.5f;
+            } else if (v >= 128) {
+                sd = (float) Math.sqrt(in[i]) - 0.5f;
+            } else {
+                sd = 0.5f - (float) Math.sqrt(out[i]);
+            }
+            in[i] = sd;
+            if (sd > depth) depth = sd;
+        }
+        float bez = bezelFixed > 0f ? bezelFixed : Math.max(1.5f, Math.min(bezelMax, depth * 0.85f));
+        bezOut[0] = bez;
+        int[] px = sPx;
+        for (int i = 0; i < n; i++) {
+            int v = a[(i / w) * stride + (i % w)] & 0xFF;
+            float g = 0.5f + in[i] / (2f * bez);
+            int gi = Math.round(Math.max(0f, Math.min(1f, g)) * 255f);
+            px[i] = 0xFF000000 | (v << 16) | (gi << 8);
+        }
+        Bitmap mask = Bitmap.createBitmap(px, 0, w, w, h, Bitmap.Config.ARGB_8888);
+        Bitmap hw = mask.copy(Bitmap.Config.HARDWARE, false);
+        mask.recycle();
+        return hw;
     }
 
     /** Squared Euclidean distance transform of [g] (0 = feature) in place: columns, then rows. */
@@ -1166,6 +1214,169 @@ public final class LoxyMaterial {
             while (z[k + 1] < q) k++;
             double dq = q - v[k];
             d[q] = dq * dq + f[v[k]];
+        }
+    }
+
+    // ------------------------------------------------------------------ 308: a free shape in moving pieces
+
+    /** Numbers per piece in {@link #setPieces}: centre x, y; move x, y; scale around the centre; opacity. */
+    public static final int PIECE_FLOATS = 6;
+
+    private Pieces mPieces;
+
+    /**
+     * 308 (the lock clock's rolling numerals): over other windows the free shape is made of [paths] for this frame,
+     * each one at its place at rest, then moved, scaled and faded by its {@link #PIECE_FLOATS} numbers in [state].
+     * Each piece's distance field is built once, off the UI thread; the GPU puts them together for every frame, so
+     * a moving numeral is bent, lit and edged as the same glass. The same array means the same pieces. Null ends it:
+     * the last picture stays until the outline's own mask is there.
+     *
+     * @return whether the glass shows the pieces now (false while they are being built, or without such glass)
+     */
+    public boolean setPieces(Path[] paths, float[] state) {
+        if (paths == null) {
+            if (mPieces != null) mPieces.end();
+            mPieces = null;
+            return false;
+        }
+        if (!mGlass || !mFree || mMaskBuf == null || mSf == null || !mSf.attached()) return false;
+        if (mPieces == null || mPieces.mPaths != paths || mPieces.mPw != mW || mPieces.mPh != mH) {
+            if (mPieces != null) mPieces.end();
+            mPieces = new Pieces(paths, mW, mH, mMaskBezel);
+        }
+        return mPieces.show(state);
+    }
+
+    private final class Pieces {
+        private static final int BUFFERS = 3;
+        final Path[] mPaths;
+        final int mPw;
+        final int mPh;
+        private final Bitmap[] mMasks;
+        private final int[] mX;
+        private final int[] mY;
+        private volatile boolean mReady;
+        private volatile boolean mEnded;
+        private float[] mShown;
+        private final HardwareBuffer[] mBufs = new HardwareBuffer[BUFFERS];
+        private final android.graphics.HardwareBufferRenderer[] mRenderers =
+                new android.graphics.HardwareBufferRenderer[BUFFERS];
+        private final java.util.concurrent.atomic.AtomicIntegerArray mBusy =
+                new java.util.concurrent.atomic.AtomicIntegerArray(BUFFERS);
+        private final RenderNode mPieceNode = new RenderNode("LoxyGlassPieces");
+        private final Paint mPiecePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final android.graphics.ColorMatrix mCm = new android.graphics.ColorMatrix();
+
+        Pieces(Path[] paths, int w, int h, float bezel) {
+            mPaths = paths;
+            mPw = w;
+            mPh = h;
+            mMasks = new Bitmap[paths.length];
+            mX = new int[paths.length];
+            mY = new int[paths.length];
+            mPiecePaint.setBlendMode(android.graphics.BlendMode.LIGHTEN);
+            final Path[] copy = new Path[paths.length];
+            for (int i = 0; i < copy.length; i++) copy[i] = new Path(paths[i]);
+            maskExec().execute(() -> {
+                try {
+                    final RectF b = new RectF();
+                    final int margin = (int) Math.ceil(bezel * 0.6f) + 4;
+                    final float[] unused = new float[1];
+                    for (int i = 0; i < copy.length && !mEnded; i++) {
+                        copy[i].computeBounds(b, true);
+                        if (b.isEmpty()) continue;
+                        mX[i] = (int) Math.floor(b.left) - margin;
+                        mY[i] = (int) Math.floor(b.top) - margin;
+                        mMasks[i] = maskBitmap(copy[i], mX[i], mY[i], (int) Math.ceil(b.right) + margin - mX[i],
+                                (int) Math.ceil(b.bottom) + margin - mY[i], bezel, bezel, unused);
+                    }
+                    mReady = !mEnded;
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    Log.w(TAG, "glass pieces unavailable: " + e);
+                }
+            });
+        }
+
+        boolean show(float[] state) {
+            if (!mReady) return false;
+            if (java.util.Arrays.equals(mShown, state)) return true;
+            int k = -1;
+            for (int i = 0; i < BUFFERS && k < 0; i++) {
+                if (mBusy.get(i) == 0) k = i;
+            }
+            // every picture is still on its way to the screen: this frame keeps the last one
+            if (k < 0) return true;
+            try {
+                if (mBufs[k] == null) {
+                    mBufs[k] = HardwareBuffer.create(mPw, mPh, HardwareBuffer.RGBA_8888, 1,
+                            HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE | HardwareBuffer.USAGE_GPU_COLOR_OUTPUT);
+                    mRenderers[k] = new android.graphics.HardwareBufferRenderer(mBufs[k]);
+                    mRenderers[k].setContentRoot(mPieceNode);
+                }
+                record(state);
+                mShown = state.clone();
+                final int slot = k;
+                final HardwareBuffer buf = mBufs[k];
+                mBusy.set(slot, 1);
+                mRenderers[k].obtainRenderRequest().draw(Runnable::run, result -> {
+                    final Sf sf = mSf;
+                    if (mEnded || sf == null || result.getStatus()
+                            != android.graphics.HardwareBufferRenderer.RenderResult.SUCCESS
+                            || !sf.showPieces(buf, result.getFence(), released -> {
+                                released.await(java.time.Duration.ofMillis(100));
+                                released.close();
+                                mBusy.set(slot, 0);
+                            })) {
+                        mBusy.set(slot, 0);
+                    }
+                });
+                return true;
+            } catch (RuntimeException | OutOfMemoryError e) {
+                Log.w(TAG, "glass pieces unavailable: " + e);
+                mReady = false;
+                return false;
+            }
+        }
+
+        /** The union of the pieces: the larger coverage and the larger inside distance of each pixel. */
+        private void record(float[] state) {
+            mPieceNode.setPosition(0, 0, mPw, mPh);
+            final android.graphics.RecordingCanvas c = mPieceNode.beginRecording(mPw, mPh);
+            try {
+                c.drawColor(0xFF000000, android.graphics.BlendMode.SRC);
+                for (int i = 0; i < mMasks.length; i++) {
+                    final int o = i * PIECE_FLOATS;
+                    final float scale = state[o + 4];
+                    final float alpha = state[o + 5];
+                    if (mMasks[i] == null || alpha <= 0.002f || scale <= 0.01f) continue;
+                    if (scale == 1f && alpha == 1f) {
+                        mPiecePaint.setColorFilter(null);
+                    } else {
+                        // a smaller numeral has smaller distances; its coverage carries the fade
+                        mCm.set(new float[] {
+                                alpha, 0, 0, 0, 0,
+                                0, scale, 0, 0, 127.5f * (1f - scale),
+                                0, 0, 0, 0, 0,
+                                0, 0, 0, 1, 0});
+                        mPiecePaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(mCm));
+                    }
+                    final int save = c.save();
+                    c.translate(state[o + 2], state[o + 3]);
+                    c.scale(scale, scale, state[o], state[o + 1]);
+                    c.drawBitmap(mMasks[i], mX[i], mY[i], mPiecePaint);
+                    c.restoreToCount(save);
+                }
+            } finally {
+                mPieceNode.endRecording();
+            }
+        }
+
+        void end() {
+            mEnded = true;
+            for (int i = 0; i < BUFFERS; i++) {
+                if (mRenderers[i] != null) mRenderers[i].close();
+                if (mBufs[i] != null) mBufs[i].close();
+            }
         }
     }
 
@@ -1800,6 +2011,19 @@ public final class LoxyMaterial {
             t.setBackgroundBlurRadius(mSc, mSfBlur);
             t.setCornerRadius(mSc, mSfCorner);
             t.setPostProcess(mSc, sfShader(), mSfUniforms, SurfaceControl.Transaction.SAMPLE_BEHIND);
+        }
+
+        /** 308: this frame's picture of the moving pieces (render thread). False: no layer takes it. */
+        boolean showPieces(HardwareBuffer buf, android.hardware.SyncFence ready,
+                java.util.function.Consumer<android.hardware.SyncFence> released) {
+            synchronized (mLock) {
+                if (mSc == null || !mFreeLayer || !mSc.isValid()) return false;
+                try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+                    t.setBuffer(mSc, buf, ready, released);
+                    t.apply();
+                }
+                return true;
+            }
         }
 
         /** New numbers (UI thread): they arrive with the next frame of the window. */
