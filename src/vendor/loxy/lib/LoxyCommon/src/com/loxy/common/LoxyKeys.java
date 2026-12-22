@@ -208,14 +208,14 @@ public final class LoxyKeys {
     public static final String MOTION_BOUNCE = "loxy_motion_bounce";      // 0..100
     // Home Up style tuning (floats stored as strings)
     public static final String MOTION_MOVE_DAMPING = "loxy_motion_move_damping";     // 0.50..1.00 (1.00)
-    public static final String MOTION_MOVE_STIFFNESS = "loxy_motion_move_stiffness"; // 100..1500 (224)
-    public static final String MOTION_SCALE_DAMPING = "loxy_motion_scale_damping";   // 0.50..1.00 (0.93)
-    public static final String MOTION_SCALE_STIFFNESS = "loxy_motion_scale_stiffness"; // 100..1500 (300)
+    public static final String MOTION_MOVE_STIFFNESS = "loxy_motion_move_stiffness"; // 100..1500 (300)
+    public static final String MOTION_SCALE_DAMPING = "loxy_motion_scale_damping";   // 0.50..1.00 (0.95)
+    public static final String MOTION_SCALE_STIFFNESS = "loxy_motion_scale_stiffness"; // 100..1500 (340)
     public static final String MOTION_WALL_SCALE = "loxy_motion_wall_scale";         // 1.00..1.40 (1.06)
     public static final String MOTION_HOME_SCALE = "loxy_motion_home_scale";         // 0.80..1.00 (0.92)
     public static final String MOTION_CORNER = "loxy_motion_corner";                 // 0..100 (100)
     public static final String MOTION_ICON_BLUR = "loxy_motion_icon_blur";           // 0/1 (0)
-    public static final String MOTION_WALL_BLUR = "loxy_motion_wall_blur";           // 0/1 (1)
+    public static final String MOTION_WALL_BLUR = "loxy_motion_wall_blur";           // 0/1 (0)
     public static final String MOTION_BLUR_LEVEL = "loxy_motion_blur_level";         // 0..100 (40)
 
     // ---------------------------------------------------------------- live capsule, every app
