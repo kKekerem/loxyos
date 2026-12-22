@@ -37,6 +37,8 @@ import java.util.Map;
 public class LoxyPageFragment extends SettingsPreferenceFragment
         implements LoxySecureDataStore.Listener {
     public static final String ARG_PAGE = "loxy_page";
+    /** The key of a visual choice: the page shows only it and its own settings (LoxyPicks, item 307). */
+    public static final String ARG_PICK = "loxy_pick";
 
     private static final int REQ_BOOTANIM = 4101;
     private static final String SERVICES_PKG = "com.loxy.services";
@@ -156,8 +158,53 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         onScreenInflated();
     }
 
+    private String pick() {
+        Bundle args = getArguments();
+        return args != null ? args.getString(ARG_PICK) : null;
+    }
+
+    /** A visual choice opens its own page instead of a list of names (item 307). */
+    @Override
+    public void onDisplayPreferenceDialog(Preference preference) {
+        String key = preference.getKey();
+        if (preference instanceof androidx.preference.ListPreference && LoxyPicks.has(key)) {
+            Bundle args = new Bundle();
+            args.putString(ARG_PAGE, currentPage());
+            args.putString(ARG_PICK, key);
+            new com.android.settings.core.SubSettingLauncher(getContext())
+                    .setDestination(getClass().getName())
+                    .setArguments(args)
+                    .setTitleText(preference.getTitle())
+                    .setSourceMetricsCategory(getMetricsCategory())
+                    .launch();
+            return;
+        }
+        super.onDisplayPreferenceDialog(preference);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // A choice page above this one may have changed values: the rows re-read their stores.
+        if (pick() == null && getPreferenceScreen() != null) rereadLists(getPreferenceScreen());
+    }
+
+    private void rereadLists(androidx.preference.PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference p = group.getPreference(i);
+            if (p instanceof androidx.preference.PreferenceGroup) {
+                rereadLists((androidx.preference.PreferenceGroup) p);
+            } else if (p instanceof androidx.preference.ListPreference && LoxyPicks.has(p.getKey())) {
+                androidx.preference.ListPreference list = (androidx.preference.ListPreference) p;
+                String now = mStore.getString(p.getKey(), list.getValue());
+                if (now != null && !now.equals(list.getValue())) list.setValue(now);
+            }
+        }
+    }
+
     /** Wires the page preview and the "Uygula" row after (re)inflating the XML. */
     private void onScreenInflated() {
+        if (pick() != null && !LoxyPicks.apply(getPreferenceScreen(), pick())) finish();
         Preference preview = findPreference(KEY_PREVIEW);
         if (preview instanceof LoxyPreviewPreference) {
             ((LoxyPreviewPreference) preview).setPage(currentPage());
@@ -174,6 +221,8 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         if (preview instanceof LoxyPreviewPreference) {
             ((LoxyPreviewPreference) preview).refresh();
         }
+        Preference picker = findPreference("loxy_pick");
+        if (picker instanceof LoxyPickPreference) ((LoxyPickPreference) picker).refresh();
         updateApplyRow();
         updateRelevance();
         applyComponentVariant(key);

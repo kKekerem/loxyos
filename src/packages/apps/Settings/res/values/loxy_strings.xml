@@ -275,6 +275,7 @@
     <string name="lxs_loxy_action_show_qs_t">Paneli aç</string>
     <string name="lxs_loxy_action_show_qs_s">Hızlı ayarlar paneli bu ayarlarla açılır</string>
     <string name="lxs_loxy_sb_battery_t">Pil stili</string>
+    <string name="lxs_loxy_sb_battery_size_t">Pil boyutu (%)</string>
     <string name="lxs_loxy_sb_battery_pct_t">Pil yüzdesi</string>
     <string name="lxs_loxy_sb_battery_pct_s">Loxy pil stillerinde yüzde</string>
     <string name="lxs_loxy_sb_clock_pos_t">Saat konumu</string>

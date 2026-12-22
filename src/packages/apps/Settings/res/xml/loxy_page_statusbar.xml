@@ -31,6 +31,14 @@
             android:title="@string/lxs_loxy_sb_battery_pct_t"
             android:summary="@string/lxs_loxy_sb_battery_pct_s"
             android:defaultValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_sb_battery_size"
+            android:title="@string/lxs_loxy_sb_battery_size_t"
+            app:min="80"
+            android:max="140"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            android:defaultValue="100" />
         <ListPreference
             android:key="loxy_sb_clock_pos"
             android:title="@string/lxs_loxy_sb_clock_pos_t"
