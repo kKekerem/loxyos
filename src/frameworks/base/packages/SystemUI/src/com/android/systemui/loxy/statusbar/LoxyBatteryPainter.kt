@@ -21,6 +21,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.PathParser
@@ -83,6 +84,7 @@ class LoxyBatteryPainter {
     private val bolt = Path()
     private val matrix = Matrix()
     private val rect = RectF()
+    private val digits = Rect()
 
     /** Width in px needed for [style] at [h] px height. */
     fun measure(style: String, h: Float, text: String, showPercent: Boolean, charging: Boolean): Float {
@@ -168,8 +170,8 @@ class LoxyBatteryPainter {
         val w = h * BODY_W
         rect.set(0f, 0f, w, h)
         body.reset()
-        LoxySquircle.addRect(body, rect, h * 0.42f, LoxySquircle.N_CARD)
-        val restAlpha = if (tint == Color.WHITE) 0x66 else 0x52
+        LoxySquircle.addRect(body, rect, h * 0.48f, LoxySquircle.N_ICON)
+        val restAlpha = 0x80
 
         // the contact at the end, part of the uncharged body until the battery is full
         val nx = w + h * NUB_GAP
@@ -191,8 +193,13 @@ class LoxyBatteryPainter {
         c.drawRect(0f, 0f, split, h, fillPaint)
         c.restore()
 
-        val onFill = if (charging || color == RED_FILL) Color.WHITE else if (powerSave || tint == Color.WHITE) Color.BLACK else Color.WHITE
-        val onRest = if (tint == Color.WHITE) Color.WHITE else Color.BLACK
+        // one colour across the charged and the uncharged part: a number cut in two halves is hard to read
+        val ink =
+            when {
+                charging || level <= 20 && !powerSave -> Color.WHITE
+                powerSave || tint == Color.WHITE -> Color.BLACK
+                else -> Color.WHITE
+            }
         val number = if (showPercent) level.toString() else ""
         numberPaint.textSize = h * if (level >= 100 && charging) 0.70f else 0.80f
         val boltH = h * if (showPercent) 0.56f else 0.74f
@@ -201,29 +208,16 @@ class LoxyBatteryPainter {
         val total = numberW + if (charging) boltGap + boltWidth(boltH) else 0f
         if (total == 0f) return
         val x = (w - total) / 2f
-        fun content(col: Int) {
-            if (showPercent) {
-                numberPaint.color = col
-                val fm = numberPaint.fontMetrics
-                // centre the digits themselves (cap height), not the font's line box
-                val base = h / 2f - fm.ascent * 0.36f
-                if (rtl) {
-                    c.save()
-                    c.scale(-1f, 1f, x + numberW / 2f, 0f)
-                }
-                c.drawText(number, x, base, numberPaint)
-                if (rtl) c.restore()
-            }
-            if (charging) drawBolt(c, x + numberW + boltGap, (h - boltH) / 2f, boltH, col, rtl)
+        if (showPercent) {
+            numberPaint.color = ink
+            // centre the digits themselves, not the font's line box
+            numberPaint.getTextBounds(number, 0, number.length, digits)
+            c.save()
+            if (rtl) c.scale(-1f, 1f, x + numberW / 2f, 0f)
+            c.drawText(number, x, h / 2f - digits.exactCenterY(), numberPaint)
+            c.restore()
         }
-        c.save()
-        c.clipRect(0f, 0f, split, h)
-        content(onFill)
-        c.restore()
-        c.save()
-        c.clipRect(split, 0f, w, h)
-        content(onRest)
-        c.restore()
+        if (charging) drawBolt(c, x + numberW + boltGap, (h - boltH) / 2f, boltH, ink, rtl)
     }
 
     private fun drawCircle(
@@ -379,7 +373,6 @@ class LoxyBatteryPainter {
         const val BODY_W = 1.98f
         const val NUB_GAP = 0.09f
         const val NUB_W = 0.13f
-        const val RED_FILL = 0xFFFF453A.toInt()
 
         // AOSP's own battery bolt (BatteryGlyph.Bolt, Apache 2.0): rounded, drawn for this size
         const val BOLT_W = 8f
