@@ -173,6 +173,17 @@ fun CameraScreen(
         Viewfinder(controller, Modifier.align(Alignment.Center))
         TopBar(controller, Modifier.align(Alignment.TopCenter))
         BottomControls(controller, secure, openMedia, Modifier.align(Alignment.BottomCenter))
+        // the touch that wakes the camera does nothing else (CameraActivity.onUserInteraction wakes it)
+        if (controller.asleep) {
+            Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { } }) {
+                Text(
+                    stringResource(R.string.asleep),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+        }
     }
 }
 

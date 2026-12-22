@@ -28,7 +28,7 @@ abstract class ScreenScene(private val anchor: Float) : PickScene() {
 
     override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
         box.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
-        k.clipped(c, box, k.dp(21f)) { window(c, box, value, value, 1f, t, k) }
+        k.framed(c, box, k.dp(21f)) { window(c, box, value, value, 1f, t, k) }
     }
 
     override fun stage(c: Canvas, r: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) =
@@ -52,6 +52,9 @@ abstract class PhoneScene : PickScene() {
 
     abstract fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit)
 
+    /** Names the picture of [value] at [t] when nothing in it moves then: it is drawn once and only placed. */
+    open fun rest(value: String, t: Float): String? = null
+
     override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) =
         phone(c, r.centerX(), r.top + k.dp(3f), r.height() - k.dp(3f), value, value, 1f, t, k)
 
@@ -69,7 +72,12 @@ abstract class PhoneScene : PickScene() {
         val edge = k.dp(1f)
         k.at(u) {
             val radius = k.dp(SCREEN_RADIUS)
-            k.clipped(c, screen, radius) { paint(c, screen, from, to, p, t, k) }
+            val rest = if (from == to || p == 1f) rest(to, t) else null
+            k.framed(c, screen, radius) {
+                if (rest == null || !k.still(c, screen, "$to $rest", 1f, { _, _ -> }, { on, at -> paint(on, at, to, to, 1f, t, k) })) {
+                    paint(c, screen, from, to, p, t, k)
+                }
+            }
             k.line.strokeWidth = edge
             k.line.color = LoxyDesign.withAlpha(k.ink, 0.22f)
             c.drawPath(k.outline(screen, radius), k.line)
@@ -121,6 +129,12 @@ internal object Home {
 
     /** The home screen as set: two rows of apps above the dock; leaves room under [dockTop]. */
     fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f) {
+        if (k.icons.isEmpty()) return
+        if (!c.isHardwareAccelerated) return apps(c, s, k, rows, alpha)
+        k.sheets.still(c, s, "grid$rows", alpha) { on, at -> apps(on, at, k, rows, 1f) }
+    }
+
+    private fun apps(c: Canvas, s: RectF, k: PickKit, rows: Int, alpha: Float) {
         val size = iconSize(s, k)
         val cw = s.width() / COLUMNS
         val top = s.top + k.dp(70f)

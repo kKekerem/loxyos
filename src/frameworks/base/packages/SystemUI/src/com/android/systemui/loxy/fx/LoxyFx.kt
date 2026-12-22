@@ -17,6 +17,7 @@ import android.view.Choreographer
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.FrameLayout
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.loxy.LoxyPrefs
@@ -61,6 +62,20 @@ class FxSpring(initial: Float, var stiffness: Float, var damping: Float) {
     }
 }
 
+/** Something that plays on the [LoxyFxView]: [step] moves it and says when it is over. */
+interface FxPiece {
+    val key: String
+
+    fun step(dt: Float): Boolean
+
+    fun draw(canvas: Canvas, view: LoxyFxView)
+
+    /** The window is there: a piece with views of its own puts them into [root], and takes them out in [detach]. */
+    fun attach(root: ViewGroup) {}
+
+    fun detach(root: ViewGroup) {}
+}
+
 /**
  * One effect playing on the [LoxyFxView]: an AGSL shader drawn into [bounds], three springs that
  * feed the shader (`uP` main progress, `uFade` alpha, `uAux` variant specific) plus `uScan` (face
@@ -70,7 +85,7 @@ class FxSpring(initial: Float, var stiffness: Float, var damping: Float) {
  * Every shader starts with [LoxyFxShaders.PRELUDE] so all uniforms below always exist.
  */
 class FxRun(
-    val key: String,
+    override val key: String,
     val variant: String,
     private val shader: RuntimeShader,
     val bounds: RectF,
@@ -80,7 +95,7 @@ class FxRun(
     val color1: Int,
     val color2: Int,
     val script: (FxRun) -> Boolean,
-) {
+) : FxPiece {
     val paint = Paint().also { it.shader = shader }
     val p = FxSpring(0f, 420f, 0.74f)
     val fade = FxSpring(0f, 900f, 0.85f)
@@ -111,13 +126,18 @@ class FxRun(
         }
     }
 
-    fun step(dt: Float): Boolean {
+    override fun step(dt: Float): Boolean {
         val done = script(this)
         p.step(dt)
         fade.step(dt)
         aux.step(dt)
         scan.step(dt)
         return done
+    }
+
+    override fun draw(canvas: Canvas, view: LoxyFxView) {
+        applyUniforms(view.width, view.height, view.resources.displayMetrics.density)
+        canvas.drawRect(bounds, paint)
     }
 
     fun applyUniforms(w: Int, h: Int, density: Float) {
@@ -203,15 +223,15 @@ class FxRun(
  * Choreographer only while something runs and reports [onIdle] when the last run ended.
  */
 class LoxyFxView(context: Context) : View(context), Choreographer.FrameCallback {
-    private val runs = LinkedHashMap<String, FxRun>()
+    private val runs = LinkedHashMap<String, FxPiece>()
     private var ticking = false
     private var lastNanos = 0L
-    private val density = resources.displayMetrics.density
     var onIdle: (() -> Unit)? = null
 
-    fun play(run: FxRun) {
-        runs.remove(run.key)
+    fun play(run: FxPiece) {
+        runs.remove(run.key)?.let { leave(it) }
         runs[run.key] = run
+        (parent as? ViewGroup)?.let { run.attach(it) }
         if (!ticking) {
             ticking = true
             lastNanos = 0L
@@ -220,11 +240,16 @@ class LoxyFxView(context: Context) : View(context), Choreographer.FrameCallback 
         invalidate()
     }
 
-    fun find(key: String): FxRun? = runs[key]
+    fun find(key: String): FxPiece? = runs[key]
+
+    private fun leave(run: FxPiece) {
+        (parent as? ViewGroup)?.let { run.detach(it) }
+    }
 
     fun hasRuns(): Boolean = runs.isNotEmpty()
 
     fun clear() {
+        for (run in runs.values) leave(run)
         runs.clear()
         stopTicking()
         invalidate()
@@ -247,10 +272,13 @@ class LoxyFxView(context: Context) : View(context), Choreographer.FrameCallback 
                 try {
                     run.step(dt)
                 } catch (e: RuntimeException) {
-                    Log.w(TAG, "effect ${run.key}/${run.variant} failed", e)
+                    Log.w(TAG, "effect ${run.key} failed", e)
                     true
                 }
-            if (done) it.remove()
+            if (done) {
+                it.remove()
+                leave(run)
+            }
         }
         invalidate()
         if (runs.isEmpty()) {
@@ -262,10 +290,7 @@ class LoxyFxView(context: Context) : View(context), Choreographer.FrameCallback 
     }
 
     override fun onDraw(canvas: Canvas) {
-        for (run in runs.values) {
-            run.applyUniforms(width, height, density)
-            canvas.drawRect(run.bounds, run.paint)
-        }
+        for (run in runs.values) run.draw(canvas, this)
     }
 
     override fun onDetachedFromWindow() {
@@ -289,6 +314,7 @@ class LoxyFxOverlay
 constructor(private val context: Context, @Main private val mainHandler: Handler) {
     private val windowManager: WindowManager? = context.getSystemService(WindowManager::class.java)
     private var view: LoxyFxView? = null
+    private val root by lazy { FrameLayout(context) }
     private var attached = false
 
     val density: Float
@@ -308,16 +334,21 @@ constructor(private val context: Context, @Main private val mainHandler: Handler
     }
 
     /** Must be called on the main thread. */
-    fun play(run: FxRun) {
+    fun play(run: FxPiece) {
         val v =
             view
                 ?: LoxyFxView(context).also { created ->
                     created.onIdle = { mainHandler.post { removeIfIdle() } }
+                    root.addView(
+                        created,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
                     view = created
                 }
         if (!attached) {
             try {
-                windowManager?.addView(v, layoutParams()) ?: return
+                windowManager?.addView(root, layoutParams()) ?: return
                 attached = true
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Unable to add the effect window", e)
@@ -327,7 +358,9 @@ constructor(private val context: Context, @Main private val mainHandler: Handler
         v.play(run)
     }
 
-    fun find(key: String): FxRun? = view?.find(key)
+    fun find(key: String): FxRun? = view?.find(key) as? FxRun
+
+    fun piece(key: String): FxPiece? = view?.find(key)
 
     fun clear() {
         view?.clear()
@@ -338,7 +371,7 @@ constructor(private val context: Context, @Main private val mainHandler: Handler
         val v = view ?: return
         if (!attached || v.hasRuns()) return
         try {
-            windowManager?.removeViewImmediate(v)
+            windowManager?.removeViewImmediate(root)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Unable to remove the effect window", e)
         }

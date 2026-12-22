@@ -452,19 +452,19 @@
         <item>off</item>
     </string-array>
     <string-array name="loxy_button_anim_entries" translatable="false">
-        <item>Kenar parlaması</item>
-        <item>Dalga</item>
-        <item>Sıvı damla</item>
-        <item>Çizgi süpürme</item>
-        <item>Nabız</item>
-        <item>Kıvılcım (parçacık saçılır)</item>
-        <item>Cam kapsül</item>
+        <item>Kenar şişer (iPhone gibi)</item>
+        <item>Işık (tuşun yanında parlar)</item>
+        <item>Halkalar (tuştan yayılır)</item>
+        <item>Işık çizgisi (kenarı dolaşır)</item>
+        <item>Çubuk (tuşun yanında atar)</item>
+        <item>Kıvılcım (ışınlar saçılır)</item>
+        <item>Cam mercek</item>
         <item>Kapalı</item>
     </string-array>
     <string-array name="loxy_button_anim_values" translatable="false">
+        <item>liquid_drop</item>
         <item>edge_glow</item>
         <item>ripple</item>
-        <item>liquid_drop</item>
         <item>line_sweep</item>
         <item>pulse</item>
         <item>spark</item>

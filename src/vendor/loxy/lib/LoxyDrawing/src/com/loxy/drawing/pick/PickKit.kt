@@ -48,12 +48,17 @@ class PickKit(val density: Float) {
         set(b) {
             field = b
             wallDark = b == null && theme != LoxyDesign.THEME_LIGHT || b != null && topLuminance(b) < 0.5f
+            forget()
         }
 
     /** Whether the top of the wallpaper is dark: the status bar over it is white then. */
     var wallDark = true
         private set
     var icons: List<PickIcon> = emptyList()
+        set(v) {
+            field = v
+            forget()
+        }
 
     /** The lock screen's document (for a scene of the lock screen), and the colours its clock takes from the wallpaper. */
     var lock: LoxyCanvasLayout? = null
@@ -84,7 +89,8 @@ class PickKit(val density: Float) {
 
     /** Draws the app [Int] the way the home screen does; the two strings are a setting to show it with (null = as set). */
     var iconPainter: ((Canvas, RectF, Int, String?, String?) -> Unit)? = null
-    private val path = Path()
+    internal val sheets = PickSheets()
+    internal val glass = PickGlass()
     private val src = android.graphics.Rect()
     private val matrix = Matrix()
     private val faces = HashMap<Int, Typeface>()
@@ -118,10 +124,74 @@ class PickKit(val density: Float) {
         c.drawPath(outline(r, radius, n), fill)
     }
 
+    /** The outline of a body. A body that stays where it is keeps its path, so the GPU keeps its mask too. */
     fun outline(r: RectF, radius: Float, n: Float = LoxySquircle.N_CARD): Path {
-        path.rewind()
-        LoxySquircle.addRect(path, r, min(radius, min(r.width(), r.height()) / 2f), n)
-        return path
+        val round = min(radius, min(r.width(), r.height()) / 2f)
+        look.set(r, round, n, false)
+        return outlines[look] ?: Path().also {
+            LoxySquircle.addRect(it, r, round, n)
+            keep(it)
+        }
+    }
+
+    /** What is left of [r] around its rounded body: the four corners. */
+    private fun corners(r: RectF, radius: Float): Path {
+        val n = LoxySquircle.N_CARD
+        look.set(r, radius, n, true)
+        return outlines[look] ?: Path().also {
+            LoxySquircle.addRect(it, r, min(radius, min(r.width(), r.height()) / 2f), n)
+            // one pixel further out: the edge pixels of the picture are half covered
+            it.addRect(r.left - 1f, r.top - 1f, r.right + 1f, r.bottom + 1f, Path.Direction.CW)
+            it.fillType = Path.FillType.EVEN_ODD
+            keep(it)
+        }
+    }
+
+    private fun keep(p: Path) {
+        outlines[look.copy()] = p
+        if (outlines.size > 96) outlines.remove(outlines.keys.first())
+    }
+
+    /** Key of [outlines]. */
+    private class Look(var l: Float = 0f, var t: Float = 0f, var r: Float = 0f, var b: Float = 0f, var radius: Float = 0f, var n: Float = 0f, var around: Boolean = false) {
+        fun set(a: RectF, radius: Float, n: Float, around: Boolean) {
+            l = a.left
+            t = a.top
+            r = a.right
+            b = a.bottom
+            this.radius = radius
+            this.n = n
+            this.around = around
+        }
+
+        fun copy() = Look(l, t, r, b, radius, n, around)
+        override fun hashCode() = ((((l.toBits() * 31 + t.toBits()) * 31 + r.toBits()) * 31 + b.toBits()) * 31 + radius.toBits()) * 31 + n.toBits() + if (around) 1 else 0
+        override fun equals(other: Any?) = other is Look && l == other.l && t == other.t && r == other.r && b == other.b &&
+            radius == other.radius && n == other.n && around == other.around
+    }
+
+    private val look = Look()
+    private val outlines = LinkedHashMap<Look, Path>(64, 0.75f, true)
+
+    /** The colour a picture lies on ([framed] paints its corners with it). */
+    var ground = 0
+
+    /**
+     * [draw] inside the rounded [r], which lies on [ground]: the corners are painted over instead of cut out, because a
+     * cut along a curve is worked out by the processor in every frame.
+     */
+    inline fun framed(c: Canvas, r: RectF, radius: Float, draw: () -> Unit) {
+        val s = c.save()
+        c.clipRect(r)
+        draw()
+        c.restoreToCount(s)
+        cover(c, r, radius)
+    }
+
+    fun cover(c: Canvas, r: RectF, radius: Float) {
+        fill.shader = null
+        fill.color = ground
+        c.drawPath(corners(r, radius), fill)
     }
 
     inline fun clipped(c: Canvas, r: RectF, radius: Float, draw: () -> Unit) {
@@ -154,18 +224,35 @@ class PickKit(val density: Float) {
     }
 
     fun icon(c: Canvas, r: RectF, i: Int, key: String? = null, value: String? = null, alpha: Float = 1f) {
-        val n = if (alpha < 1f) c.saveLayerAlpha(r, (255 * clamp(alpha)).toInt()) else c.save()
-        val own = iconPainter
-        if (own != null) {
-            own(c, r, i, key, value)
-        } else {
-            c.clipPath(outline(r, r.width() / 2f, LoxySquircle.N_ICON))
-            fill.shader = null
-            fill.color = Color.BLACK
-            c.drawBitmap(icons[i].bitmap, null, r, fill)
+        if (c.isHardwareAccelerated) {
+            sheets.icon(c, r, i, icons.size, "$key=$value", clamp(alpha)) { on, at, n -> paintIcon(on, at, n, key, value) }
+            return
         }
+        val n = if (alpha < 1f) c.saveLayerAlpha(r, (255 * clamp(alpha)).toInt()) else c.save()
+        paintIcon(c, r, i, key, value)
         c.restoreToCount(n)
     }
+
+    private fun paintIcon(c: Canvas, r: RectF, i: Int, key: String?, value: String?) {
+        val own = iconPainter
+        if (own != null) return own(c, r, i, key, value)
+        val n = c.save()
+        c.clipPath(outline(r, r.width() / 2f, LoxySquircle.N_ICON))
+        fill.shader = null
+        fill.color = Color.BLACK
+        c.drawBitmap(icons[i].bitmap, null, r, fill)
+        c.restoreToCount(n)
+    }
+
+    /** A setting, the theme or the colours changed: what was drawn once is drawn anew. */
+    fun forget() {
+        sheets.forget()
+        glass.forget()
+    }
+
+    /** [PickGlass.still]: a group with glass in it that does not change; false when this canvas cannot. */
+    fun still(c: Canvas, s: RectF, id: String, alpha: Float, under: (Canvas, RectF) -> Unit, draw: (Canvas, RectF) -> Unit) =
+        glass.still(c, s, id, alpha, under, draw)
 
     /** What [wall] draws on [r], as something to paint with. */
     fun wallShader(r: RectF, zoom: Float = 1f): Shader? {
@@ -178,8 +265,6 @@ class PickKit(val density: Float) {
         shader.setLocalMatrix(matrix)
         return shader
     }
-
-    internal val glass = PickGlass()
 
     /** Draws [draw], what the glass of this scene lies on; the glass drawn after it bends exactly this. */
     fun behind(c: Canvas, s: RectF, draw: (Canvas) -> Unit) = glass.behind(c, s, draw)

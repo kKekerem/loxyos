@@ -73,10 +73,11 @@ class UnlockScene : PhoneScene() {
         if (gone >= 0.999f && back <= 0f) return
         if (back > 0f) return faded(c, s, back, k)
         val effect = if (gone <= 0.0005f) null else effects.getOrPut(to) { UnlockEffect.of(to) }?.at(gone, s.width(), s.height(), k.unit)
-        if (effect == null || !k.layer(c, s, effect) { locked(it, s, k) }) faded(c, s, 1f - gone, k)
+        if (effect == null || !k.layer(c, s, effect) { faded(it, s, 1f, k) }) faded(c, s, 1f - gone, k)
     }
 
     private fun faded(c: Canvas, s: RectF, alpha: Float, k: PickKit) {
+        if (k.still(c, s, "locked", alpha, { on, at -> k.wall(on, at) }, { on, at -> locked(on, at, k) })) return
         val n = if (alpha < 0.999f) c.saveLayerAlpha(s, (255 * clamp(alpha)).toInt()) else c.save()
         locked(c, s, k)
         c.restoreToCount(n)

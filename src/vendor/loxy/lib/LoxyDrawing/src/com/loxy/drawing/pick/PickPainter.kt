@@ -117,11 +117,13 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
     /** [seen] = the part on screen (null = all of it): nothing outside it is drawn. */
     fun draw(c: Canvas, seen: android.graphics.Rect? = null) {
         k.glass.frame()
+        k.sheets.frame()
         val top = seen?.top?.toFloat() ?: 0f
         val bottom = seen?.bottom?.toFloat() ?: height
         if (stage.bottom > top) k.clipped(c, stage, k.dp(34f)) {
             val a = options.getOrNull(from)?.value ?: ""
             val b = options.getOrNull(selected)?.value ?: ""
+            k.ground = k.card
             scene.stage(c, stage, a, b, swap.value, clock - chosenAt, k)
         }
         val radius = k.dp(30f)
@@ -130,7 +132,13 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
             scaled(c, i) {
                 val r = cells[i]
                 val on = clamp(marks[i].value)
-                k.body(c, r, radius, LoxyDesign.tint(k.card, k.accent, 0.20f * on))
+                k.ground = LoxyDesign.tint(k.card, k.accent, 0.20f * on)
+                k.body(c, r, radius, k.ground)
+                inner.set(r.left, r.top + k.dp(8f), r.right, r.bottom - k.dp(LABEL))
+                // the cards take turns, so that the eye can follow each of them
+                val wait = i * scene.cycle / max(1, cells.size)
+                val t = if (scene.still) 0f else (clock + scene.cycle - wait) % scene.cycle
+                scene.cell(c, inner, options[i].value, t, k)
                 if (on > 0.01f) {
                     val w = k.dp(2.5f)
                     mark.set(r)
@@ -139,11 +147,6 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
                     k.line.color = LoxyDesign.withAlpha(k.accent, on)
                     c.drawPath(k.outline(mark, radius - w / 2f), k.line)
                 }
-                inner.set(r.left, r.top + k.dp(8f), r.right, r.bottom - k.dp(LABEL))
-                // the cards take turns, so that the eye can follow each of them
-                val wait = i * scene.cycle / max(1, cells.size)
-                val t = if (scene.still) 0f else (clock + scene.cycle - wait) % scene.cycle
-                scene.cell(c, inner, options[i].value, t, k)
                 k.label(
                     c, options[i].label, r.centerX(), r.bottom - k.dp(15f), 14f, if (on > 0.5f) 600 else 500,
                     LoxyDesign.tint(k.ink, k.accent, on * if (k.theme == LoxyDesign.THEME_LIGHT) 1f else 0.55f),
@@ -152,6 +155,7 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
                 if (on > 0.01f) tick(c, r, on)
             }
         }
+        k.glass.hold(c)
     }
 
     private inline fun scaled(c: Canvas, i: Int, draw: () -> Unit) {

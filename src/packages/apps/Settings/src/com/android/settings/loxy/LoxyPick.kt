@@ -159,6 +159,7 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
         c.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             ?.takeIf { it in 0..100 }?.let { kit.level = it }
         iconLooks.clear()
+        kit.forget()
         readLock()
         invalidate()
     }

@@ -15,4 +15,5 @@
     <string name="permission_text">Fotoğraf ve video çekmek için kamera ve mikrofon izni ver.</string>
     <string name="permission_button">İzin ver</string>
     <string name="no_camera">Kamera açılamadı</string>
+    <string name="asleep">Kamera kapandı. Açmak için dokun.</string>
 </resources>

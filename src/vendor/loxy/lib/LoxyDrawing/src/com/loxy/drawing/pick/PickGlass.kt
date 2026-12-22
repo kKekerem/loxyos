@@ -25,8 +25,9 @@ import kotlin.math.min
  * (LoxyMaterial, through LoxyGlassShape): one of the three kinds and the thin line, nothing else.
  */
 internal class PickGlass {
-    private val pool = ArrayList<RenderNode>()
+    private var pool = ArrayList<RenderNode>()
     private var used = 0
+    private val kept = LinkedHashMap<String, RenderNode>(16, 0.75f, true)
     private var scene: RenderNode? = null
     private val shader by lazy { RuntimeShader(LoxyGlassShape.GLASS_BOX) }
     private val back = Matrix()
@@ -39,7 +40,68 @@ internal class PickGlass {
 
     private fun node(): RenderNode {
         if (used == pool.size) pool += RenderNode("LoxyPickGlass")
-        return pool[used++]
+        return pool[used++].also { it.setHasOverlappingRendering(true) }
+    }
+
+    /** What was drawn once ([still]) is drawn anew. */
+    fun forget() = kept.clear()
+
+    /**
+     * Something that stays as it is while [id] and its size do, glass included: drawn once into a layer of its own, then
+     * only placed at [s] with [alpha]. [under] paints what its glass bends (it is not shown); [draw] gets the rectangle.
+     */
+    fun still(c: Canvas, s: RectF, id: String, alpha: Float, under: (Canvas, RectF) -> Unit, draw: (Canvas, RectF) -> Unit): Boolean {
+        if (!c.isHardwareAccelerated) return false
+        val w = ceil(s.width()).toInt()
+        val h = ceil(s.height()).toInt()
+        val key = "$id $w $h"
+        // a node that was out of the window for a frame has lost its picture
+        if (kept[key]?.hasDisplayList() == false) kept.remove(key)
+        val n = kept.getOrPut(key) {
+            val at = RectF(0f, 0f, s.width(), s.height())
+            val shared = pool
+            val count = used
+            val before = scene
+            // the nodes of the glass inside belong to this picture, the next frame must not record them again
+            pool = ArrayList()
+            used = 0
+            val ground = RenderNode("LoxyPickUnder")
+            ground.setPosition(0, 0, w, h)
+            under(ground.beginRecording(), at)
+            ground.endRecording()
+            scene = ground
+            RenderNode("LoxyPickStill").also {
+                it.setPosition(0, 0, w, h)
+                it.setUseCompositingLayer(true, null)
+                draw(it.beginRecording(), at)
+                it.endRecording()
+                pool = shared
+                used = count
+                scene = before
+            }
+        }
+        if (kept.size > KEEPS) kept.remove(kept.keys.first())
+        val put = node()
+        put.setRenderEffect(null)
+        put.setPosition(0, 0, w, h)
+        put.setHasOverlappingRendering(false)
+        put.alpha = max(0f, min(1f, alpha))
+        put.beginRecording().drawRenderNode(n)
+        put.endRecording()
+        val back = c.save()
+        c.translate(Math.round(s.left).toFloat(), Math.round(s.top).toFloat())
+        c.drawRenderNode(put)
+        c.restoreToCount(back)
+        return true
+    }
+
+    /** Keeps what was drawn once alive: a node that no frame draws is emptied by the system. */
+    fun hold(c: Canvas) {
+        if (kept.isEmpty() || !c.isHardwareAccelerated) return
+        val back = c.save()
+        c.clipRect(0f, 0f, 0f, 0f)
+        for (n in kept.values) if (n.hasDisplayList()) c.drawRenderNode(n)
+        c.restoreToCount(back)
     }
 
     fun behind(c: Canvas, s: RectF, draw: (Canvas) -> Unit) {
@@ -116,6 +178,8 @@ internal class PickGlass {
     }
 
     companion object {
+        private const val KEEPS = 24
+
         /** A colour inside the glass, as strong as the system's coloured glass (LoxyButton). */
         fun inside(color: Int) = (color and 0xFFFFFF) or (0xB8 shl 24)
 

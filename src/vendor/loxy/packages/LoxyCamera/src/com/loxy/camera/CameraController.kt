@@ -73,6 +73,9 @@ class CameraController(private val context: Context) {
         private set
     var error by mutableStateOf(false)
         private set
+    /** The camera is off because nobody touched the screen for a while; [wake] turns it on again. */
+    var asleep by mutableStateOf(false)
+        private set
     /** Bumped on every shot: the UI flashes the viewfinder. */
     var shots by mutableStateOf(0)
         private set
@@ -250,6 +253,21 @@ class CameraController(private val context: Context) {
 
     private fun stopVideo() {
         activeRecording?.stop()
+    }
+
+    /** Item 319: turns the camera off, never while it records. */
+    fun sleep(): Boolean {
+        if (recording || activeRecording != null) return false
+        provider?.unbindAll()
+        camera = null
+        asleep = true
+        return true
+    }
+
+    fun wake() {
+        if (!asleep) return
+        asleep = false
+        bind()
     }
 
     fun release() {

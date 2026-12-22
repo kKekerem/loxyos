@@ -158,7 +158,10 @@ internal class PanelPainter {
                 k.glass(c, r, min(radius, r.height() / 2f), LoxyGlassShape.LIGHT, alpha)
                 val art = min(r.height() - k.dp(28f), k.dp(56f))
                 box.set(r.left + k.dp(16f), r.top + k.dp(14f), r.left + k.dp(16f) + art, r.top + k.dp(14f) + art)
-                k.clipped(c, box, k.dp(16f)) { k.wall(c, box, 3f, alpha) }
+                k.fill.color = LoxyDesign.withAlpha(Color.BLACK, alpha)
+                k.fill.shader = k.wallShader(box, 3f)
+                c.drawPath(k.outline(box, k.dp(16f)), k.fill)
+                k.fill.shader = null
                 bar(c, box.right + k.dp(14f), box.top + art * 0.22f, k.dp(120f), 9f, ink, k)
                 bar(c, box.right + k.dp(14f), box.top + art * 0.58f, k.dp(78f), 7f, LoxyDesign.withAlpha(k.ink, 0.45f * alpha), k)
                 val tall = clamp((r.height() - k.dp(100f)) / k.dp(60f))
@@ -185,10 +188,8 @@ internal class PanelPainter {
             q.level > 0f -> {
                 k.glass(c, r, radius, LoxyGlassShape.LIGHT, alpha)
                 val s = c.save()
-                c.clipPath(k.outline(r, radius))
-                k.fill.shader = null
-                k.fill.color = LoxyDesign.withAlpha(Color.WHITE, 0.92f * alpha)
-                c.drawRect(r.left, lerp(r.bottom, r.top, q.level), r.right, r.bottom, k.fill)
+                c.clipRect(r.left, lerp(r.bottom, r.top, q.level), r.right, r.bottom)
+                k.body(c, r, radius, LoxyDesign.withAlpha(Color.WHITE, 0.92f * alpha))
                 c.restoreToCount(s)
                 val x = r.centerX()
                 val y = r.bottom - k.dp(30f)
@@ -264,7 +265,7 @@ class PanelScene(private val key: String) : ScreenScene(0f) {
     override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
         if (key != LoxyKeys.QS_TILE_SHAPE) return super.cell(c, r, value, t, k)
         card.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
-        k.clipped(c, card, k.dp(21f)) {
+        k.framed(c, card, k.dp(21f)) {
             k.behind(c, card) { ground(it, card, k) }
             panel.tiles(c, card, panel.look(k, key, value), k)
         }
@@ -305,6 +306,12 @@ class PanelLayoutScene : PhoneScene() {
     override val cycle = 6f
     private val panel = PanelPainter()
     private val r = RectF()
+
+    override fun rest(value: String, t: Float): String? = when {
+        t < 0.3f || t > 5.95f -> "shut"
+        value == "dual" -> if (t > 1.15f && t < 2.5f) "news" else if (t > 3.95f && t < 5.3f) "controls" else null
+        else -> if (t > 1.15f && t < 5.3f) "open" else null
+    }
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val dual = to == "dual"

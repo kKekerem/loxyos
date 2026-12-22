@@ -473,6 +473,8 @@ final class LoxyIconRenderer {
     }
 
     /** Resolves a stored colour role; 0 when empty or unknown. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Integer> sRoles = new java.util.concurrent.ConcurrentHashMap<>();
+
     static int parseRole(Context ctx, String value) {
         if (TextUtils.isEmpty(value)) return 0;
         if (value.startsWith("#")) {
@@ -482,7 +484,12 @@ final class LoxyIconRenderer {
                 return 0;
             }
         }
-        int id = ctx.getResources().getIdentifier("system_" + value, "color", "android");
+        // looking a name up in the resources takes about a millisecond; the ids of the platform never change
+        Integer id = sRoles.get(value);
+        if (id == null) {
+            id = ctx.getResources().getIdentifier("system_" + value, "color", "android");
+            sRoles.put(value, id);
+        }
         if (id == 0) return 0;
         try {
             return ctx.getColor(id);

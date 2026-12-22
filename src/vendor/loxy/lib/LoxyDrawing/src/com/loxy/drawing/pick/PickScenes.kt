@@ -58,6 +58,8 @@ object PickScenes {
         add(LoxyKeys.UNLOCK_EFFECT, ::UnlockScene, listOf(LoxyKeys.UNLOCK_ANIM), "akis" to "Tek akış", "none" to "Yok",
             "fade" to "Solma", "swirl" to "Girdap", "curtain" to "Perde", "ripple" to "Su", "mosaic" to "Taşlar",
             "wave" to "Kumaş", "iris" to "Açıklık", "dissolve" to "Toz", "zoom_blur" to "İçinden")
+        add(LoxyKeys.BUTTON_ANIM, ::KeyScene, emptyList(), "liquid_drop" to "Kenar şişer", "edge_glow" to "Işık", "ripple" to "Halkalar",
+            "line_sweep" to "Işık çizgisi", "pulse" to "Çubuk", "spark" to "Kıvılcım", "glass" to "Cam mercek", "off" to "Kapalı")
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
     }
 

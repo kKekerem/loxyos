@@ -5,9 +5,15 @@
 package com.android.systemui.loxy.fx
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.view.Surface
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.android.internal.loxy.LoxyMaterial
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
@@ -18,11 +24,16 @@ import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.res.R
 import com.android.systemui.volume.Events
+import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
+import com.loxy.common.LoxySprings
+import com.loxy.drawing.key.KeyMotion
+import com.loxy.drawing.key.KeyPainter
 import javax.inject.Inject
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -47,6 +58,7 @@ constructor(
     @Application private val scope: CoroutineScope,
     @Main private val mainHandler: Handler,
 ) {
+    private val painter = KeyPainter()
     private var lastStream = -1
     private var lastLevel = -1
     private var levelMin = 0
@@ -131,17 +143,11 @@ constructor(
 
     private fun play(key: Key) {
         val variant = LoxyPrefs.getString(context, LoxyKeys.BUTTON_ANIM, DEFAULT)
-        if (variant == OFF) return
+        if (variant == KeyPainter.OFF) return
         val runKey = LoxyFxOverlay.KEY_BUTTON + "_" + key.id
-        overlay.find(runKey)?.let { running ->
-            if (running.variant == variant && !running.cancelled) {
-                // Held / repeated key: pulse again from where the springs are, no restart flash.
-                running.phase = 0
-                if (running.p.value > 0.35f) running.p.snap(0.35f)
-                if (variant == RIPPLE || variant == PULSE) running.aux.snap(0f)
-                running.fade.target = 1f
-                return
-            }
+        (overlay.piece(runKey) as? KeyRun)?.let { running ->
+            // a held or repeated key: its springs carry on from where they are
+            if (running.kind == variant) return running.press()
         }
         val dp = overlay.density
         val (w, h) = overlay.screenSize()
@@ -181,66 +187,90 @@ constructor(
         val (ox, oy) = map(1f, ny, rotation, w, h)
         val (ix, iy) = map(0.98f, ny, rotation, w, h)
         val len = max(1f, hypot(ix - ox, iy - oy))
-        val half = (if (key == Key.POWER) 30f else 26f) * dp
-        val source =
-            when (variant) {
-                RIPPLE -> LoxyFxShaders.BTN_RIPPLE
-                LIQUID_DROP -> LoxyFxShaders.BTN_LIQUID_DROP
-                LINE_SWEEP -> LoxyFxShaders.BTN_LINE_SWEEP
-                PULSE -> LoxyFxShaders.BTN_PULSE
-                SPARK -> LoxyFxShaders.BTN_SPARK
-                GLASS -> LoxyFxShaders.BTN_GLASS
-                else -> LoxyFxShaders.BTN_EDGE_GLOW
-            }
-        val shader = LoxyFxOverlay.shader(source) ?: return
-        val reach =
-            when (variant) {
-                LINE_SWEEP -> max(w, h).toFloat()
-                RIPPLE -> half * 5f
-                SPARK -> 120f * dp
-                else -> half * 2.6f
-            }
-        val bounds =
-            RectF(
-                max(0f, min(ox, ox + (ix - ox) / len * reach) - reach),
-                max(0f, min(oy, oy + (iy - oy) / len * reach) - reach),
-                min(w.toFloat(), max(ox, ox + (ix - ox) / len * reach) + reach),
-                min(h.toFloat(), max(oy, oy + (iy - oy) / len * reach) + reach),
-            )
-        val script: (FxRun) -> Boolean =
-            when (variant) {
-                RIPPLE -> FxRun.chained(0.35f)
-                PULSE -> FxRun.chained(0.5f)
-                GLASS -> FxRun.chained(0.01f)
-                LIQUID_DROP -> DROP
-                else -> FxRun.BURST
-            }
-        // Items 34 / 52: no accent (no blue) in the key effect: white light with a soft neutral second tone.
         val run =
-            FxRun(runKey, variant, shader, bounds, ox, oy, half, KEY_LIGHT, KEY_LIGHT_2, script).apply {
-                dirX = (ix - ox) / len
-                dirY = (iy - oy) / len
-                when (variant) {
-                    LIQUID_DROP -> p.apply { stiffness = 380f; damping = 0.45f }
-                    LINE_SWEEP -> p.apply { stiffness = 110f; damping = 1f }
-                    SPARK -> p.apply { stiffness = 140f; damping = 1f }
-                    RIPPLE -> {
-                        p.apply { stiffness = 130f; damping = 1f }
-                        aux.apply { stiffness = 130f; damping = 1f }
-                    }
-                    PULSE -> {
-                        p.apply { stiffness = 520f; damping = 0.55f }
-                        aux.apply { stiffness = 180f; damping = 1f }
-                    }
-                    GLASS -> {
-                        p.apply { stiffness = 420f; damping = 0.7f }
-                        aux.apply { stiffness = 45f; damping = 1f }
-                    }
-                    else -> p.apply { stiffness = 300f; damping = 0.8f }
-                }
-                tune(context)
-            }
+            KeyRun(runKey, variant, ox, oy, (ix - ox) / len, (iy - oy) / len, KeyPainter.half(key == Key.POWER) * dp, dp, w, h, motion(variant))
+        run.press()
         overlay.play(run)
+    }
+
+    /** The speed and the bounce of Loxy UI > Hareket, for the springs of a key. */
+    private fun motion(kind: String): KeyMotion {
+        val speed = LoxyPrefs.getInt(context, LoxyKeys.MOTION_SPEED, LoxySprings.MOTION_SPEED_DEFAULT) / 100f
+        val bounce = LoxyPrefs.getInt(context, LoxyKeys.MOTION_BOUNCE, 50)
+        return KeyMotion(kind, speed, (bounce - 50) / 250f)
+    }
+
+    /** One key's effect in the overlay; the drawing and its springs are [KeyPainter]'s, the lens is the system's glass. */
+    private inner class KeyRun(
+        override val key: String,
+        val kind: String,
+        private val x: Float,
+        private val y: Float,
+        private val inX: Float,
+        private val inY: Float,
+        private val half: Float,
+        private val dp: Float,
+        private val w: Int,
+        private val h: Int,
+        private val motion: KeyMotion,
+    ) : FxPiece {
+        private val turn = Math.toDegrees(atan2(inY, inX).toDouble()).toFloat()
+        private val box = RectF()
+        private var now = 0f
+        private var lens: View? = null
+
+        fun press() = motion.press(now)
+
+        override fun step(dt: Float): Boolean {
+            now += dt
+            place()
+            return motion.over(now)
+        }
+
+        override fun draw(canvas: Canvas, view: LoxyFxView) {
+            if (kind == KeyPainter.GLASS) return
+            // +y of the key's space points to (-inY, inX) on the screen
+            val down = if (inX != 0f) (if (inX > 0f) h - y else y) else (if (inY > 0f) x else w - x)
+            val all = if (inX != 0f) h.toFloat() else w.toFloat()
+            canvas.save()
+            canvas.translate(x, y)
+            canvas.rotate(turn)
+            painter.draw(canvas, kind, dp, half, motion, now, all - down, down, if (inX != 0f) w.toFloat() else h.toFloat())
+            canvas.restore()
+        }
+
+        override fun attach(root: ViewGroup) {
+            if (kind != KeyPainter.GLASS) return
+            KeyPainter.lens(1f, dp, half, box)
+            val side = inX != 0f
+            val across = box.width().roundToInt()
+            val along = box.height().roundToInt()
+            val v = View(root.context)
+            if (!LoxyMaterial.dress(v, "dugme", across / 2f, null, 0)) {
+                // buttons are not glass in Loxy UI: the same body, matte
+                v.background = GradientDrawable().apply {
+                    cornerRadius = across / 2f
+                    setColor(LoxyDesign.card(context))
+                }
+            }
+            root.addView(v, FrameLayout.LayoutParams(if (side) across else along, if (side) along else across))
+            lens = v
+            place()
+        }
+
+        override fun detach(root: ViewGroup) {
+            lens?.let { root.removeView(it) }
+            lens = null
+        }
+
+        private fun place() {
+            val v = lens ?: return
+            KeyPainter.lens(motion.out(now), dp, half, box)
+            val cx = x + inX * box.centerX()
+            val cy = y + inY * box.centerX()
+            v.translationX = cx - v.layoutParams.width / 2f
+            v.translationY = cy - v.layoutParams.height / 2f
+        }
     }
 
     private fun map(nx: Float, ny: Float, rotation: Int, w: Int, h: Int): Pair<Float, Float> =
@@ -252,46 +282,6 @@ constructor(
         }
 
     companion object {
-        /** Items 34 / 52: the key effect's light, never the accent. */
-        private const val KEY_LIGHT = 0xFFFFFFFF.toInt()
-        private const val KEY_LIGHT_2 = 0xFFD8D8DE.toInt()
-
-        const val EDGE_GLOW = "edge_glow" // default
-        const val RIPPLE = "ripple"
-        const val LIQUID_DROP = "liquid_drop"
-        const val LINE_SWEEP = "line_sweep"
-        const val PULSE = "pulse"
-        const val SPARK = "spark"
-        const val GLASS = "glass"
-        const val OFF = "off"
-        const val DEFAULT = EDGE_GLOW
-
-        /** liquid_drop: the drop swells with a wobble, is pulled back into the edge, then fades. */
-        private val DROP: (FxRun) -> Boolean = { r ->
-            when (r.phase) {
-                0 -> {
-                    r.fade.target = 1f
-                    r.p.target = 1f
-                    r.aux.target = 1f
-                    r.phase = 1
-                }
-                1 ->
-                    if ((r.p.value > 0.9f && r.p.settled(0.05f)) || r.cancelled) {
-                        r.p.stiffness = 220f
-                        r.p.damping = 0.9f
-                        r.p.target = 0f
-                        r.aux.target = 0f
-                        r.phase = 2
-                    }
-                2 ->
-                    if (r.p.value < 0.25f) {
-                        r.fade.stiffness = 200f
-                        r.fade.damping = 1f
-                        r.fade.target = 0f
-                        r.phase = 3
-                    }
-            }
-            r.phase == 3 && r.fade.value < 0.01f
-        }
+        const val DEFAULT = KeyPainter.GLOW
     }
 }
