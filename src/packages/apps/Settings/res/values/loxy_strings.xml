@@ -500,4 +500,18 @@
     <string name="lxs_lx_aosp_nav_s">Ekran kenarından yukarı ve aşağı kaydırma eylemleri</string>
     <string name="lxs_lx_aosp_back_tap_t">Arkaya dokunma</string>
     <string name="lxs_lx_aosp_back_tap_s">Telefonun arkasına iki ya da üç kez dokununca seçtiğiniz eylem çalışır</string>
+    <string name="lxs_loxy_v_lock_clock_t">Saat</string>
+    <string name="lxs_loxy_v_lock_clock_cam_t">Cam</string>
+    <string name="lxs_loxy_v_lock_clock_cam_s">Rakamlar aynı kalır, cama dönüşür</string>
+    <string name="lxs_loxy_v_lock_clock_light_t">Camın ışığı (%)</string>
+    <string name="lxs_loxy_v_lock_clock_size_t">Boyut (%)</string>
+    <string name="lxs_loxy_v_lock_clock_weight_t">Kalınlık</string>
+    <string name="lxs_loxy_v_lock_clock_width_t">Genişlik</string>
+    <string name="lxs_loxy_v_lock_clock_tall_t">Yükseklik</string>
+    <string name="lxs_loxy_v_lock_clock_color_t">Renk</string>
+    <string name="lxs_loxy_v_lock_clock_color_s">Otomatik: duvar kağıdından</string>
+    <string name="lxs_loxy_v_lock_clock_seconds_t">Saniye</string>
+    <string name="lxs_loxy_v_lock_clock_seconds_s">Yalnız kilit ekranında</string>
+    <string name="lxs_loxy_v_lock_clock_depth_t">Derinlik</string>
+    <string name="lxs_loxy_v_lock_clock_depth_s">Saat, fotoğraftaki nesnelerin arkasına geçer</string>
 </resources>

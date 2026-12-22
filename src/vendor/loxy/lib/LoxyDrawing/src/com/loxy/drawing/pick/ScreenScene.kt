@@ -3,3 +3,136 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.loxy.drawing.pick
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import com.loxy.common.LoxyDesign
+import com.loxy.drawing.pick.PickKit.Companion.clamp
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * A choice shown on a piece of the phone's own screen, in the screen's proportions: nearly life size on the stage, small
+ * on the cards. [anchor] 0 = the top of the screen, 1 = the bottom.
+ */
+abstract class ScreenScene(private val anchor: Float) : PickScene() {
+    private val screen = RectF()
+    private val box = RectF()
+    override val still = true
+    override val cellHeight = 100f
+
+    /** Draws the screen [s]; [PickKit.dp] is a dp of that screen here. */
+    abstract fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit)
+
+    override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
+        box.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
+        k.clipped(c, box, k.dp(21f)) { window(c, box, value, value, 1f, t, k) }
+    }
+
+    override fun stage(c: Canvas, r: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) =
+        window(c, r, from, to, p, t % cycle, k)
+
+    private fun window(c: Canvas, b: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
+        val u = b.width() / k.screenWidth
+        val h = k.screenHeight * u
+        val top = b.top + (b.height() - h) * anchor
+        screen.set(b.left, top, b.right, top + h)
+        k.at(u) { paint(c, screen, from, to, p, t, k) }
+    }
+}
+
+/** A choice that needs the whole screen: a small phone on every card, a larger one on the stage. */
+abstract class PhoneScene : PickScene() {
+    private val screen = RectF()
+    override val columns = 3
+    override val cellHeight = 178f
+    override val stageHeight = 316f
+
+    abstract fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit)
+
+    override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) =
+        phone(c, r.centerX(), r.top + k.dp(3f), r.height() - k.dp(3f), value, value, 1f, t, k)
+
+    override fun stage(c: Canvas, r: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
+        k.fill.shader = null
+        k.fill.color = k.card
+        c.drawRect(r, k.fill)
+        phone(c, r.centerX(), r.top + k.dp(14f), r.height() - k.dp(28f), from, to, p, t % cycle, k)
+    }
+
+    private fun phone(c: Canvas, cx: Float, top: Float, h: Float, from: String, to: String, p: Float, t: Float, k: PickKit) {
+        val u = h / k.screenHeight
+        val w = k.screenWidth * u
+        screen.set(cx - w / 2f, top, cx + w / 2f, top + h)
+        val edge = k.dp(1f)
+        k.at(u) {
+            val radius = k.dp(SCREEN_RADIUS)
+            k.clipped(c, screen, radius) { paint(c, screen, from, to, p, t, k) }
+            k.line.strokeWidth = edge
+            k.line.color = LoxyDesign.withAlpha(k.ink, 0.22f)
+            c.drawPath(k.outline(screen, radius), k.line)
+        }
+    }
+
+    companion object {
+        const val SCREEN_RADIUS = 46f
+    }
+}
+
+/** Things of the home screen that several scenes share, in the sizes the launcher gives them. */
+internal object Home {
+    const val COLUMNS = 4
+    const val LABEL = 13f
+    private const val ICON = 0.178f
+    private val r = RectF()
+
+    /** Side of an app icon on [s], as the size setting has it. */
+    fun iconSize(s: RectF, k: PickKit) = s.width() * ICON * k.number("loxy_icon_size", 112).coerceIn(70, 130) / 112f
+
+    fun icon(c: Canvas, cx: Float, cy: Float, size: Float, i: Int, k: PickKit, alpha: Float = 1f) {
+        if (k.icons.isEmpty() || alpha <= 0f) return
+        r.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
+        k.icon(c, r, i % k.icons.size, alpha = alpha)
+    }
+
+    /** The name under an icon; [lines] 1 or 2. */
+    fun label(c: Canvas, cx: Float, top: Float, width: Float, i: Int, k: PickKit, alpha: Float = 1f, ink: Int = 0) {
+        if (k.icons.isEmpty() || alpha <= 0f) return
+        val color = if (ink != 0) ink else if (k.wallDark) Color.WHITE else Color.BLACK
+        k.label(c, k.icons[i % k.icons.size].label, cx, top + k.dp(LABEL * 0.95f), LABEL, 500,
+            LoxyDesign.withAlpha(color, alpha), Paint.Align.CENTER, width)
+    }
+
+    /** An app's window: its colour and its icon, as the system shows it while the app opens. */
+    fun app(c: Canvas, w: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f) {
+        if (w.width() < 1f || alpha <= 0f) return
+        val color = if (k.icons.isEmpty()) k.accent else k.icons[i % k.icons.size].color
+        val base = if (k.theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF101114.toInt()
+        k.body(c, w, radius, LoxyDesign.withAlpha(LoxyDesign.tint(base, color, 0.16f), alpha))
+        icon(c, w.centerX(), w.centerY(), w.width() * 0.26f, i, k, alpha)
+    }
+
+    fun bar(c: Canvas, s: RectF, k: PickKit, dark: Boolean = k.wallDark) {
+        r.set(s.centerX() - k.dp(85f), s.bottom - k.dp(14f), s.centerX() + k.dp(85f), s.bottom - k.dp(8.5f))
+        k.body(c, r, k.dp(3f), if (dark) 0xE6FFFFFF.toInt() else 0xCC000000.toInt())
+    }
+
+    /** The home screen as set: two rows of apps above the dock; leaves room under [dockTop]. */
+    fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f) {
+        val size = iconSize(s, k)
+        val cw = s.width() / COLUMNS
+        val top = s.top + k.dp(70f)
+        val pitch = (s.bottom - k.dp(150f) - top) / rows
+        for (y in 0 until rows) for (x in 0 until COLUMNS) {
+            val cx = s.left + cw * (x + 0.5f)
+            val cy = top + pitch * y + size / 2f
+            icon(c, cx, cy, size, y * COLUMNS + x + COLUMNS, k, alpha)
+            label(c, cx, cy + size / 2f + k.dp(4f), cw - k.dp(8f), y * COLUMNS + x + COLUMNS, k, alpha)
+        }
+        for (x in 0 until COLUMNS) icon(c, s.left + cw * (x + 0.5f), s.bottom - k.dp(92f), size, x, k, alpha)
+    }
+
+    fun mix(p: Float) = max(0f, min(1f, clamp(p)))
+}

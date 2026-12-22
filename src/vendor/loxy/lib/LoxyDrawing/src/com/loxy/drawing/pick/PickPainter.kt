@@ -28,6 +28,9 @@ abstract class PickScene {
     /** True when nothing in the scene moves by itself (only the choosing does). */
     open val still = false
 
+    /** True when it shows the lock screen: over that one's wallpaper. */
+    open val lock = false
+
     abstract fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit)
 
     /**

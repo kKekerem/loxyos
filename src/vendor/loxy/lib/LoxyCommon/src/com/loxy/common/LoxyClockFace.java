@@ -41,6 +41,8 @@ public final class LoxyClockFace {
         public int width = design.width;
         /** 560..788: how tall the figures stand for their width; 700 = as designed. */
         public int figureHeight = TALL_AS_DESIGNED;
+        /** Item 313: percent of the size that fills the element's box; larger ones may leave it, never the screen. */
+        public int size = 100;
         /** 0 = the wallpaper's own. */
         public int color;
         /** Item 310: how much the glass is lit from inside in that colour (0 = clear glass). */
@@ -50,6 +52,8 @@ public final class LoxyClockFace {
         public boolean seconds;
 
         public static final int TALL_AS_DESIGNED = 700;
+        public static final int MIN_SIZE = 40;
+        public static final int MAX_SIZE = 160;
 
         public static Style fromProps(JSONObject p) {
             Style s = new Style();
@@ -69,6 +73,7 @@ public final class LoxyClockFace {
                 if (s.design.widens) s.width = clamp(p.optInt("width", s.width), 25, 151);
                 s.figureHeight = clamp(p.optInt("figureHeight", TALL_AS_DESIGNED), 560, 788);
             }
+            s.size = clamp(p.optInt("size", 100), MIN_SIZE, MAX_SIZE);
             s.color = p.optInt("color", 0);
             s.light = Math.max(0f, Math.min(1f, (float) p.optDouble("light", LIGHT)));
             if (p.has("hour24")) s.hour24 = p.optBoolean("hour24");
@@ -233,9 +238,18 @@ public final class LoxyClockFace {
         }
         // the two rows of the diagonal design stand a third of a row apart
         final float shift = step ? widest * 0.34f : 0f;
-        final float room = box.width() * 0.98f;
+        // full width still leaves the screen its margins
+        final float room = env.screenW > 0 ? Math.min(box.width() * 0.98f, env.screenW * 0.86f) : box.width() * 0.98f;
         if (widest + shift > room) {
             final float k = room / (widest + shift);
+            size *= k;
+            widest *= k;
+            mNumerals.setSize(size);
+        }
+        if (s.size != 100) {
+            float k = s.size / 100f;
+            final float wide = widest * (step ? 1.34f : 1f);
+            if (env.screenW > 0) k = Math.min(k, Math.max(1f, env.screenW * 0.96f / wide));
             size *= k;
             widest *= k;
             mNumerals.setSize(size);

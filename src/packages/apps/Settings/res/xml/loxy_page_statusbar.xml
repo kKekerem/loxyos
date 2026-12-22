@@ -38,6 +38,7 @@
             android:max="140"
             app:seekBarIncrement="5"
             app:showSeekBarValue="true"
+            app:updatesContinuously="true"
             android:defaultValue="100" />
         <ListPreference
             android:key="loxy_sb_clock_pos"

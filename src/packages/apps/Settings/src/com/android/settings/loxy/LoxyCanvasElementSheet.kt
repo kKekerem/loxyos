@@ -184,6 +184,11 @@ private fun ClockRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element)
         }
     }
     LoxySliderRow(
+        "Boyut", style.size, LoxyClockFace.Style.MIN_SIZE, LoxyClockFace.Style.MAX_SIZE, 1, valueText = "%${style.size}",
+        onChange = { number("size", it) },
+        onDone = { model.endGesture() },
+    )
+    LoxySliderRow(
         "Kalınlık", style.weight, 100, 1000, 10,
         onChange = { number("weight", it) },
         onDone = { model.endGesture() },

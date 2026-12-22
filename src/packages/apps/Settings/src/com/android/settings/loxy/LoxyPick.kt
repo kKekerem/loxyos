@@ -63,6 +63,12 @@ object LoxyPicks {
         return true
     }
 
+    /** The parts of a chosen thing (the lock clock's size, colour...) show on its own page only. */
+    @JvmStatic
+    fun hideParts(screen: PreferenceScreen) {
+        for (part in PickScenes.LOCK_CLOCK_PARTS) screen.findPreference<Preference>(PickScenes.LOCK_CLOCK + part)?.isVisible = false
+    }
+
     private fun keepOnly(group: PreferenceGroup, keys: Set<String>) {
         for (i in group.preferenceCount - 1 downTo 0) {
             val p = group.getPreference(i)
@@ -109,6 +115,7 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val kit = PickKit(resources.displayMetrics.density)
     private var painter: PickPainter? = null
     private var key = ""
+    private var lock = false
     private var onChosen: (String) -> Unit = {}
     private var last = 0L
     private var down = -1
@@ -130,6 +137,9 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
         if (painter != null && this.key == key) return
         this.key = key
         val scene = PickScenes.of(key) ?: return
+        lock = scene.lock
+        if (isAttachedToWindow) loadWallpaper()
+        readLock()
         painter = PickPainter(kit, scene, values.indices.map { PickOption(values[it].toString(), PickScenes.name(key, values[it].toString(), names[it].toString())) }, chosen)
         requestLayout()
     }
@@ -147,6 +157,7 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
         kit.time = DateFormat.getTimeFormat(c).format(Date())
         c.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             ?.takeIf { it in 0..100 }?.let { kit.level = it }
+        readLock()
         invalidate()
     }
 
@@ -157,15 +168,36 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        wallpaper(context) { kit.wallpaper = it; invalidate() }
+        loadWallpaper()
         LoxyIconAssets.ensure(context, iconsListener)
         loadIcons()
+    }
+
+    private fun loadWallpaper() {
+        val of = if (lock) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
+        wallpaper(context, of) {
+            if (lock == (of == WallpaperManager.FLAG_LOCK)) {
+                kit.wallpaper = it
+                invalidate()
+            }
+        }
+    }
+
+    private fun readLock() {
+        if (!lock) return
+        kit.lock = LoxyLockClockPick.document(context.contentResolver)
+        kit.hours24 = DateFormat.is24HourFormat(context)
+        // the colours the lock screen's clock theme uses
+        kit.wallInkDark = context.getColor(android.R.color.system_accent1_100)
+        kit.wallInkLight = context.getColor(android.R.color.system_accent2_600)
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id != 0) kit.barsTop = resources.getDimension(id) / kit.density
     }
 
     private val iconsListener = LoxyIconAssets.Listener { post(iconsReady) }
 
     private fun loadIcons() {
-        kit.icons = LoxyIconAssets.icons()?.filter { it.flat != null }?.map { PickIcon(it.label ?: "", it.flat) } ?: emptyList()
+        kit.icons = LoxyIconAssets.icons()?.filter { it.flat != null }?.map { PickIcon(it.label ?: "", it.flat, it.color) } ?: emptyList()
         invalidate()
     }
 
@@ -263,28 +295,32 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
     }
 
     private companion object {
-        @Volatile var wall: Bitmap? = null
-        @Volatile var wallId = -1
+        private class Wall(val id: Int, val bitmap: Bitmap)
 
-        /** The home wallpaper as wide as the screen, kept until it changes. */
-        fun wallpaper(c: Context, ready: (Bitmap) -> Unit) {
+        private val walls = java.util.concurrent.ConcurrentHashMap<Int, Wall>()
+
+        /** The wallpaper [of] a screen (FLAG_SYSTEM, FLAG_LOCK) as wide as the screen, kept until it changes. */
+        fun wallpaper(c: Context, of: Int, ready: (Bitmap) -> Unit) {
             val app = c.applicationContext
             val main = Handler(Looper.getMainLooper())
-            wall?.let(ready)
+            walls[of]?.let { ready(it.bitmap) }
             Thread({
                 val wm = WallpaperManager.getInstance(app)
-                val id = wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
-                if (wall != null && id == wallId) return@Thread
-                val d = runCatching { wm.getDrawable(WallpaperManager.FLAG_SYSTEM) }.getOrNull() ?: return@Thread
+                // the lock screen without a wallpaper of its own shows the home screen's
+                val which = if (of == WallpaperManager.FLAG_LOCK && wm.getWallpaperId(of) < 0) WallpaperManager.FLAG_SYSTEM else of
+                val id = wm.getWallpaperId(which)
+                if (walls[of]?.id == id) return@Thread
+                val d = runCatching { wm.getDrawable(which) }.getOrNull() ?: return@Thread
                 val w = max(1, app.resources.displayMetrics.widthPixels)
                 val h = max(1, w * max(1, d.intrinsicHeight) / max(1, d.intrinsicWidth))
                 val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                 d.setBounds(0, 0, w, h)
                 d.draw(Canvas(b))
                 b.setHasMipMap(true)
-                wall = b
-                wallId = id
-                main.post { ready(b) }
+                main.post {
+                    walls[of] = Wall(id, b)
+                    ready(b)
+                }
             }, "LoxyPickWallpaper").start()
         }
     }

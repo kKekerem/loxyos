@@ -186,7 +186,10 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     public void onResume() {
         super.onResume();
         // A choice page above this one may have changed values: the rows re-read their stores.
-        if (pick() == null && getPreferenceScreen() != null) rereadLists(getPreferenceScreen());
+        if (pick() == null && getPreferenceScreen() != null) {
+            LoxyLockClockPick.forget();
+            rereadLists(getPreferenceScreen());
+        }
     }
 
     private void rereadLists(androidx.preference.PreferenceGroup group) {
@@ -202,9 +205,28 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         }
     }
 
+    /** Another clock design brings its own numbers with it; rows that say nothing for it go away. */
+    private void rereadLockClock() {
+        android.content.ContentResolver cr = getContext().getContentResolver();
+        for (String key : com.loxy.drawing.pick.PickScenes.INSTANCE.related(pick())) {
+            Preference p = findPreference(key);
+            if (p == null) continue;
+            p.setVisible(LoxyLockClockPick.matters(cr, key));
+            if (p instanceof com.android.settingslib.widget.SliderPreference) {
+                com.android.settingslib.widget.SliderPreference s = (com.android.settingslib.widget.SliderPreference) p;
+                int now = LoxyLockClockPick.getInt(cr, key, s.getValue());
+                if (now != s.getValue()) s.setValue(now);
+            }
+        }
+    }
+
     /** Wires the page preview and the "Uygula" row after (re)inflating the XML. */
     private void onScreenInflated() {
-        if (pick() != null && !LoxyPicks.apply(getPreferenceScreen(), pick())) finish();
+        if (pick() != null) {
+            if (!LoxyPicks.apply(getPreferenceScreen(), pick())) finish();
+        } else {
+            LoxyPicks.hideParts(getPreferenceScreen());
+        }
         Preference preview = findPreference(KEY_PREVIEW);
         if (preview instanceof LoxyPreviewPreference) {
             ((LoxyPreviewPreference) preview).setPage(currentPage());
@@ -239,6 +261,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         String mode = mStore.getString(LoxyKeys.ICON_MODE, "duo");
         boolean roles = "pixel".equals(mode) || "tinted".equals(mode) || "duo".equals(mode)
                 || "trio".equals(mode);
+        if (LoxyLockClockPick.owns(pick())) rereadLockClock();
         enable(LoxyKeys.ICON_COLOR_BG, roles);
         enable(LoxyKeys.ICON_COLOR_GLYPH, roles);
         enable(LoxyKeys.ICON_COLOR_DETAIL, "trio".equals(mode));

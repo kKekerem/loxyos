@@ -9,6 +9,77 @@
     <PreferenceCategory
         android:key="lxcat_lock_layout"
         android:title="@string/lxs_cat_lock_layout">
+        <ListPreference
+            android:key="loxy_v_lock_clock"
+            android:title="@string/lxs_loxy_v_lock_clock_t"
+            android:entries="@array/loxy_v_lock_clock_entries"
+            android:entryValues="@array/loxy_v_lock_clock_values"
+            android:defaultValue="yumusak"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_v_lock_clock_cam"
+            android:title="@string/lxs_loxy_v_lock_clock_cam_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_cam_s"
+            android:defaultValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_light"
+            android:title="@string/lxs_loxy_v_lock_clock_light_t"
+            app:min="0"
+            android:max="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="80" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_size"
+            android:title="@string/lxs_loxy_v_lock_clock_size_t"
+            app:min="40"
+            android:max="160"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="100" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_weight"
+            android:title="@string/lxs_loxy_v_lock_clock_weight_t"
+            app:min="100"
+            android:max="1000"
+            app:seekBarIncrement="10"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="600" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_width"
+            android:title="@string/lxs_loxy_v_lock_clock_width_t"
+            app:min="25"
+            android:max="151"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="100" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_tall"
+            android:title="@string/lxs_loxy_v_lock_clock_tall_t"
+            app:min="560"
+            android:max="788"
+            app:seekBarIncrement="4"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="700" />
+        <com.android.settings.loxy.LoxyColorRolePreference
+            android:key="loxy_v_lock_clock_color"
+            android:title="@string/lxs_loxy_v_lock_clock_color_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_color_s" />
+        <SwitchPreferenceCompat
+            android:key="loxy_v_lock_clock_seconds"
+            android:title="@string/lxs_loxy_v_lock_clock_seconds_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_seconds_s"
+            android:defaultValue="false" />
+        <SwitchPreferenceCompat
+            android:key="loxy_v_lock_clock_depth"
+            android:title="@string/lxs_loxy_v_lock_clock_depth_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_depth_s"
+            android:defaultValue="true" />
         <Preference
             android:key="lx_lock_editor"
             android:title="@string/lxs_lx_lock_editor_t"

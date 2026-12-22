@@ -990,4 +990,28 @@
         <item>Turkuaz</item>
         <item>Kristal Beyaz</item>
     </string-array>
+    <string-array name="loxy_v_lock_clock_entries">
+        <item>Yumuşak</item>
+        <item>Uzun</item>
+        <item>İki satır</item>
+        <item>İnce</item>
+        <item>Dolgun</item>
+        <item>İkili</item>
+        <item>Çapraz</item>
+        <item>Kontur</item>
+        <item>Serif</item>
+        <item>Nokta</item>
+    </string-array>
+    <string-array name="loxy_v_lock_clock_values" translatable="false">
+        <item>yumusak</item>
+        <item>uzun</item>
+        <item>iki_satir</item>
+        <item>ince</item>
+        <item>dolgun</item>
+        <item>ikili</item>
+        <item>capraz</item>
+        <item>kontur</item>
+        <item>serif</item>
+        <item>nokta</item>
+    </string-array>
 </resources>

@@ -196,6 +196,10 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     }
 
     private void writeBoolean(String key, boolean value) {
+        if (LoxyLockClockPick.owns(key)) {
+            LoxyLockClockPick.put(mResolver, key, value);
+            return;
+        }
         if (V_FORCE_RESIZABLE.equals(key) || V_FREEFORM.equals(key)) {
             Settings.Global.putInt(mResolver, globalKey(key), value ? 1 : 0);
             return;
@@ -209,6 +213,10 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     }
 
     private void writeInt(String key, int value) {
+        if (LoxyLockClockPick.owns(key)) {
+            LoxyLockClockPick.put(mResolver, key, value);
+            return;
+        }
         if (V_BACK_LEFT.equals(key) || V_BACK_RIGHT.equals(key)) {
             float[] scales = backScales();
             int i = Math.max(0, Math.min(scales.length - 1, value));
@@ -224,6 +232,10 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     }
 
     private void writeString(String key, String value) {
+        if (LoxyLockClockPick.owns(key)) {
+            LoxyLockClockPick.put(mResolver, key, value);
+            return;
+        }
         if (key.startsWith(V_EDGE_PREFIX)) {
             putEdgeGesture(key.substring(V_EDGE_PREFIX.length()), value);
             return;
@@ -294,6 +306,7 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     @Override
     public boolean getBoolean(String key, boolean defValue) {
         if (mStaged.get(key) instanceof Boolean) return (Boolean) mStaged.get(key);
+        if (LoxyLockClockPick.owns(key)) return LoxyLockClockPick.getBoolean(mResolver, key, defValue);
         if (V_FORCE_RESIZABLE.equals(key) || V_FREEFORM.equals(key)) {
             return Settings.Global.getInt(mResolver, globalKey(key), defValue ? 1 : 0) != 0;
         }
@@ -303,6 +316,7 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     @Override
     public int getInt(String key, int defValue) {
         if (mStaged.get(key) instanceof Integer) return (Integer) mStaged.get(key);
+        if (LoxyLockClockPick.owns(key)) return LoxyLockClockPick.getInt(mResolver, key, defValue);
         if (V_BACK_LEFT.equals(key) || V_BACK_RIGHT.equals(key)) {
             float now = Settings.Secure.getFloat(mResolver, backKey(key), 1.0f);
             float[] scales = backScales();
@@ -333,6 +347,7 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     @Override
     public String getString(String key, String defValue) {
         if (mStaged.get(key) instanceof String) return (String) mStaged.get(key);
+        if (LoxyLockClockPick.owns(key)) return LoxyLockClockPick.getString(mResolver, key);
         if (key.startsWith(V_EDGE_PREFIX)) {
             return edgeGestures(mResolver).optString(key.substring(V_EDGE_PREFIX.length()),
                     defValue != null ? defValue : EDGE_NONE);

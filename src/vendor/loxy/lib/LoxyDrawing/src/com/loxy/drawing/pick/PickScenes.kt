@@ -22,7 +22,22 @@ object PickScenes {
             "icon" to "Android", "dots" to "Noktalar", "text" to "Yazı",
         )
         add(LoxyKeys.SB_CLOCK_POSITION, ::ClockPlaceScene, listOf("clock_seconds"))
+        add(LoxyKeys.DOCK_STYLE, { HomeBottomScene(LoxyKeys.DOCK_STYLE) }, listOf("loxy_drawer_button"),
+            "float" to "Yüzen", "edge" to "Kenardan", "none" to "Boş")
+        add(LoxyKeys.ICON_LABELS, { HomeBottomScene(LoxyKeys.ICON_LABELS) }, listOf("loxy_icon_size"))
+        add(LoxyKeys.HOME_GRID, ::HomeGridScene, listOf("loxy_icon_size"))
+        add(LoxyKeys.DRAWER_LAYOUT, ::DrawerScene, emptyList(),
+            "vertical" to "Liste", "paged" to "Sayfalı", "alpha" to "Harflerle")
+        add("loxy_recents_style", ::RecentsScene, emptyList(),
+            "duz" to "Düz", "egri" to "Eğri", "yigin" to "Yığın", "kucuk" to "Küçük", "dikey" to "Deste", "izgara" to "Izgara")
+        add("loxy_back_anim", ::BackScene, emptyList(),
+            "kart" to "Kart", "sayfa" to "Sayfa", "orta" to "Ortada", "parmak" to "Parmakla")
+        add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
     }
+
+    /** Not a setting of its own: a view of the clock in the lock screen's document. */
+    const val LOCK_CLOCK = "loxy_v_lock_clock"
+    val LOCK_CLOCK_PARTS get() = listOf("_cam", "_light", "_size", "_weight", "_width", "_tall", "_color", "_seconds", "_depth")
 
     fun has(key: String) = key in all
 

@@ -6,14 +6,19 @@ package com.loxy.drawing.pick
 
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxySquircle
 import kotlin.math.abs
 import kotlin.math.cos
@@ -24,7 +29,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** One of the phone's own apps, as the home screen shows it. */
-class PickIcon(val label: String, val bitmap: Bitmap)
+class PickIcon(val label: String, val bitmap: Bitmap, val color: Int)
 
 /** What the scenes of a choice page draw with: the phone's own wallpaper, icons, colours and live values. */
 class PickKit(val density: Float) {
@@ -52,6 +57,15 @@ class PickKit(val density: Float) {
         private set
     var icons: List<PickIcon> = emptyList()
 
+    /** The lock screen's document (for a scene of the lock screen), and the colours its clock takes from the wallpaper. */
+    var lock: LoxyCanvasLayout? = null
+    var wallInkDark = 0
+    var wallInkLight = 0
+    var hours24 = true
+
+    /** Height of the status bar in dp: the lock screen's elements start below it. */
+    var barsTop = 40f
+
     /** The phone's own charge and clock. */
     var level = 100
     var time = ""
@@ -69,8 +83,12 @@ class PickKit(val density: Float) {
         strokeJoin = Paint.Join.ROUND
     }
     val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+
+    /** Draws the app [Int] the way the home screen does, in an icon mode and a shape (null = as set). */
+    var iconPainter: ((Canvas, RectF, Int, String?, String?) -> Unit)? = null
     private val path = Path()
     private val src = android.graphics.Rect()
+    private val matrix = Matrix()
     private val faces = HashMap<Int, Typeface>()
     private val drawables = HashMap<String, Drawable?>()
 
@@ -135,6 +153,44 @@ class PickKit(val density: Float) {
         fill.alpha = (255 * clamp(alpha)).toInt()
         c.drawBitmap(b, src, r, fill)
         fill.alpha = 255
+    }
+
+    fun icon(c: Canvas, r: RectF, i: Int, mode: String? = null, shape: String? = null, alpha: Float = 1f) {
+        val n = if (alpha < 1f) c.saveLayerAlpha(r, (255 * clamp(alpha)).toInt()) else c.save()
+        val own = iconPainter
+        if (own != null) {
+            own(c, r, i, mode, shape)
+        } else {
+            c.clipPath(outline(r, r.width() / 2f, LoxySquircle.N_ICON))
+            fill.shader = null
+            fill.color = Color.BLACK
+            c.drawBitmap(icons[i].bitmap, null, r, fill)
+        }
+        c.restoreToCount(n)
+    }
+
+    /** What [wall] draws on [r], as something to paint with. */
+    fun wallShader(r: RectF, zoom: Float = 1f): Shader? {
+        val b = wallpaper ?: return null
+        val s = max(r.width() / b.width, r.height() / b.height) * zoom
+        matrix.setScale(s, s)
+        matrix.postTranslate(r.centerX() - b.width * s / 2f, r.centerY() - b.height * s / 2f)
+        val shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        shader.filterMode = BitmapShader.FILTER_MODE_LINEAR
+        shader.setLocalMatrix(matrix)
+        return shader
+    }
+
+    /** The system glass in [shape] over the wallpaper of [screen]; [key] changes with the shape. */
+    fun glass(c: Canvas, shape: Path, key: String, g: LoxyGlassShape, screen: RectF, alpha: Float = 1f) {
+        val behind = wallShader(screen)
+        val n = if (alpha < 1f) c.saveLayerAlpha(null, (255 * clamp(alpha)).toInt()) else c.save()
+        if (behind == null || !g.draw(c, shape, key, behind, unit, 0f, Color.WHITE)) {
+            fill.shader = null
+            fill.color = 0x33FFFFFF
+            c.drawPath(shape, fill)
+        }
+        c.restoreToCount(n)
     }
 
     fun face(weight: Int): Typeface = faces.getOrPut(weight) { typeface(weight) }
