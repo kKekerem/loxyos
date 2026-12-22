@@ -29,7 +29,6 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.graphics.ShapeDelegate;
 import com.android.launcher3.icons.IconNormalizer;
-import com.android.launcher3.icons.MonochromeIconFactory;
 import com.android.launcher3.icons.SourceHint;
 import com.loxy.common.LoxyGlassShader;
 
@@ -246,7 +245,7 @@ public final class LoxyGlassIconRenderer {
         return new Layers(size, bg, fg, shadow, fgAverage, darkBase);
     }
 
-    /** Monochrome glyph as an alpha mask: monochrome layer, Lawnicons glyph, silhouette. */
+    /** Monochrome glyph as an alpha mask: monochrome layer, Lawnicons glyph, LoxyIconGlyph. */
     @NonNull
     private static Bitmap glyphAlpha(Context context, AdaptiveIconDrawable icon, int size,
             @Nullable SourceHint hint, int dpi) {
@@ -278,11 +277,23 @@ public final class LoxyGlassIconRenderer {
             c.setBitmap(null);
             return normalizeGlyph(out, size, extent);
         }
-        Drawable generated = new MonochromeIconFactory(size).wrap(icon);
-        generated.setBounds(0, 0, size, size);
-        generated.draw(c);
         c.setBitmap(null);
-        return normalizeGlyph(out, size, extent);
+        out.recycle();
+        // Item 282: no layer of its own: the drawing inside the icon, the same as Settings shows
+        final Bitmap flat = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        final Bitmap front = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        final Canvas fc = new Canvas(flat);
+        fc.drawColor(Color.WHITE);
+        if (icon.getBackground() != null) icon.getBackground().draw(fc);
+        if (icon.getForeground() != null) {
+            icon.getForeground().draw(fc);
+            icon.getForeground().draw(new Canvas(front));
+        }
+        fc.setBitmap(null);
+        final com.loxy.common.LoxyIconGlyph own = com.loxy.common.LoxyIconGlyph.of(flat, front);
+        flat.recycle();
+        front.recycle();
+        return own.full ? own.mask : normalizeGlyph(own.mask, size, extent);
     }
 
     /**

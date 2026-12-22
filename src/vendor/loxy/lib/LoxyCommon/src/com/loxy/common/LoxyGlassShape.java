@@ -255,7 +255,7 @@ public final class LoxyGlassShape {
             + "  return (float(shape.eval(q).g) - 0.5) * 2.0 * uBezel;\n"
             + "}\n"
             + "half4 main(float2 xy) {\n"
-            + "  half4 outside = sharp.eval(xy);\n"
+            + "  half4 outside = half4(0.0);\n"
             + "  half4 m = shape.eval(xy);\n"
             + "  float cover = float(m.r);\n"
             + "  float2 L = float2(uLightX, uLightY);\n"

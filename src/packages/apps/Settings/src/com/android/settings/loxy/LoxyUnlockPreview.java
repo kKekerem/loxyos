@@ -15,7 +15,6 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
 import android.graphics.RuntimeShader;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.SensorLocationInternal;
@@ -36,6 +35,7 @@ import com.loxy.common.LoxyFxSources;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxySprings;
 import com.loxy.common.LoxySquircle;
+import com.loxy.common.LoxyUnlockMotion;
 
 import java.util.HashMap;
 import java.util.List;
@@ -44,13 +44,12 @@ import java.util.Map;
 /**
  * Live preview of the lock screen's unlock animations (Loxy UI > Güvenlik): the user's real lock
  * and home wallpapers, scaled from the real screen, with the SAME AGSL shaders, springs and
- * scripts SystemUI plays ({@link LoxyFxSources}, LoxyBiometricFx / LoxyUnlockFx) and the home
+ * scripts SystemUI plays ({@link LoxyFxSources}, LoxyBiometricFx) and the home
  * screen's zoom / slide of Launcher3 (LoxyUnlockEffects). Nothing is imitated by hand: a fingerprint
  * run is placed at the real sensor, a face run at the real front camera.
  */
 final class LoxyUnlockPreview extends FrameLayout implements Choreographer.FrameCallback {
     private static final String TAG = "LoxyUnlockPreview";
-    static final int MODE_SWIPE = 0;
     static final int MODE_FINGERPRINT = 1;
     static final int MODE_FACE = 2;
 
@@ -60,9 +59,6 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
     private static final int VIOLET = 0xFF8B5CF6;
     private static final int TEAL = 0xFF2DD4BF;
     private static final int PINK = 0xFFC084FC;
-    /** Launcher3 LoxyUnlockEffects. */
-    private static final float ZOOM_START_SCALE = 1.05f;
-    private static final float SLIDE_START_DP = 28f;
 
     private final ImageView mHome;
     private final ImageView mLock;
@@ -73,10 +69,8 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
     private final int[] mReal;
     private final float mDensity;
 
-    private int mMode = MODE_SWIPE;
+    private int mMode = MODE_FINGERPRINT;
     private Run mRun;
-    private RuntimeShader mUnlockShader;
-    private String mUnlockId = "none";
     private final Spring mUnlock = new Spring(0f, 160f, 1f);
     private final Spring mHomeMotion = new Spring(0f, LoxySprings.BASELINE);
     private boolean mSlide;
@@ -146,6 +140,11 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
     }
 
     // ------------------------------------------------------------------ public
+    /** What a touch plays from now on. */
+    void show(int mode) {
+        mMode = mode;
+    }
+
     /** Plays the unlock as the lock screen would with the current settings. */
     void play(int mode) {
         mMode = mode;
@@ -173,25 +172,17 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
         mRelocking = false;
         mUnlock.snap(0f);
         mHomeMotion.snap(0f);
-        mLock.setRenderEffect(null);
         mLock.setAlpha(1f);
         mHome.setScaleX(1f);
         mHome.setScaleY(1f);
         mHome.setTranslationY(0f);
     }
 
-    /** Keyguard -> gone: SystemUI's unlock effect on the lock layer, Launcher3's home motion. */
+    /** Keyguard -> gone: the wallpapers cross over, Launcher3's home motion. */
     private void beginUnlock() {
         mUnlocking = true;
-        mUnlockId = LoxyKeys.getString(mCr, LoxyKeys.UNLOCK_EFFECT, "none");
-        mUnlockShader = null;
-        String src = LoxyFxSources.unlockSource(mUnlockId);
-        if (src != null && LoxyKeys.getInt(mCr, LoxyKeys.QUALITY_TIER, 0) < 3) {
-            RuntimeShader s = shader(src);
-            if (s != null && setUnlockUniforms(s)) mUnlockShader = s;
-        }
         mSlide = "slide".equals(LoxyKeys.getString(mCr, LoxyKeys.UNLOCK_ANIM, "zoom"));
-        float[] spring = LoxySprings.tuned(mCr, LoxySprings.BASELINE);
+        float[] spring = LoxySprings.tuned(mCr, LoxyUnlockMotion.MOVE);
         mHomeMotion.stiffness = spring[0];
         mHomeMotion.damping = spring[1];
         mHomeMotion.snap(1f);
@@ -201,44 +192,15 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
         applyUnlock();
     }
 
-    private boolean setUnlockUniforms(RuntimeShader s) {
-        float w = Math.max(1, mLock.getWidth());
-        float h = Math.max(1, mLock.getHeight());
-        int accent = LoxyDesign.accent(getContext());
-        try {
-            s.setFloatUniform("uRes", w, h);
-            s.setFloatUniform("uOrigin", w / 2f, "ripple".equals(mUnlockId) ? h * 0.86f : h / 2f);
-            s.setFloatUniform("uDp", mDensity * scale());
-            s.setFloatUniform("uAccent", Color.red(accent) / 255f, Color.green(accent) / 255f,
-                    Color.blue(accent) / 255f);
-            return true;
-        } catch (IllegalArgumentException e) {
-            Log.w(TAG, "unlock effect " + mUnlockId + ": bad uniform", e);
-            return false;
-        }
-    }
-
     private void applyUnlock() {
         float p = Math.max(0f, Math.min(1f, mUnlock.value));
-        if (mUnlockShader != null) {
-            try {
-                mUnlockShader.setFloatUniform("uP", p);
-                mLock.setRenderEffect(RenderEffect.createRuntimeShaderEffect(mUnlockShader,
-                        "uContent"));
-            } catch (RuntimeException e) {
-                mUnlockShader = null;
-                mLock.setRenderEffect(null);
-            }
-        } else {
-            // "Yok": the lock screen simply goes away with the keyguard.
-            mLock.setRenderEffect(null);
-            mLock.setAlpha(1f - p);
-        }
+        // the wallpaper only crosses over to the home screen's; the unlock effect has a page of its own
+        mLock.setAlpha(1f - p);
         float m = mHomeMotion.value;
         if (mSlide) {
-            mHome.setTranslationY(m * SLIDE_START_DP * mDensity * scale());
+            mHome.setTranslationY(m * LoxyUnlockMotion.SLIDE_DP * mDensity * scale());
         } else {
-            float s = 1f + (ZOOM_START_SCALE - 1f) * m;
+            float s = 1f + (LoxyUnlockMotion.ZOOM - 1f) * m;
             mHome.setScaleX(s);
             mHome.setScaleY(s);
         }

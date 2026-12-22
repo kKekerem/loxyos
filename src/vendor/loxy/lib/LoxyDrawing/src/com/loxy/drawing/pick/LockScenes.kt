@@ -67,6 +67,27 @@ class LockClockScene : PickScene() {
             }
         }
 
+    /** The clock and the elements of the lock screen as they are set, on the whole screen [s]; no wallpaper. */
+    fun content(c: Canvas, s: RectF, k: PickKit) {
+        val w = k.screenWidth * k.density
+        val h = k.screenHeight * k.density
+        screen.set(0f, 0f, w, h)
+        area.set(0, (k.barsTop * k.density).toInt(), w.toInt(), h.toInt())
+        val clock = k.lock?.canvas(LoxyCanvasLayout.LOCK)?.firstOrNull { it.type == LoxyCanvasLayout.CLOCK } ?: standard
+        LoxyCanvasRenderer.cellRect(clock, area, LoxyCanvasLayout.LOCK, box)
+        val n = c.save()
+        c.translate(s.left, s.top)
+        c.scale(s.width() / w, s.width() / w)
+        k.lock?.let {
+            state.density = k.density
+            state.now = System.currentTimeMillis()
+            state.batteryPct = k.level
+            rest.draw(c, it, LoxyCanvasLayout.LOCK, area, state)
+        }
+        numerals(c, clock, LoxyClockFace.Style.fromProps(clock.props), "on", false, 1f, 1f, k)
+        c.restoreToCount(n)
+    }
+
     /** Puts the screen's own pixels under [draw], with the clock in the middle of [b] when there is room for it. */
     private inline fun screen(c: Canvas, b: RectF, k: PickKit, draw: (LoxyCanvasLayout.Element) -> Unit) {
         val w = k.screenWidth * k.density

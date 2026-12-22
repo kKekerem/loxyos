@@ -11,11 +11,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
@@ -32,7 +29,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyCanvasStore
-import com.loxy.common.LoxySquircle
+import com.loxy.common.LoxySpringValue
+import com.loxy.drawing.charge.ChargePainter
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.min
@@ -79,54 +77,16 @@ class LoxyCanvasView(context: Context) : View(context) {
     /** The LED time held while the AOD animation is over; -1 = playing. */
     private var frozenLedTime = -1L
 
-    // AOD charging (LOXY_YAPILACAKLAR_1111.md item 23): a battery with % and W and sparkles
-    // falling into it while a charger is plugged in.
-    private class Spark(
-        var x: Float,
-        var y: Float,
-        var vx: Float,
-        var vy: Float,
-        var life: Float,
-        val size: Float,
-    )
-
-    private val sparks = ArrayList<Spark>()
-    private val sparkRandom = java.util.Random(23)
-    /** The AOD charging battery is drawn (AOD, plugged in, effect not off). */
+    // AOD charging (items 23, 317.8): the charging animation's battery with the measured power, still. It springs up
+    // once; after that nothing moves, so the display stack is not woken for it.
     private var chargeShown = false
-    /** The sparkles flow until this uptime, then the battery stays still. */
-    private var chargeUntil = 0L
-    private var chargeLoop = false
-    private var lastChargeFrame = 0L
-    private var spawnDebt = 0f
     private var lastWattsRead = 0L
     private var voltageMv = 0
     private val chargeTarget = RectF()
     private var ownBattery = false
-    private val sparkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val chargeFill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val chargeStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val chargeText =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, 600, false)
-        }
-    private val tmpRect = RectF()
-
-    private val chargeTick =
-        object : Choreographer.FrameCallback {
-            override fun doFrame(now: Long) {
-                if (!chargeLoop) return
-                stepSparks(now)
-                invalidate()
-                // The flow is over and the last sparkle has gone: hold the battery still.
-                if (SystemClock.uptimeMillis() >= chargeUntil && sparks.isEmpty()) {
-                    chargeLoop = false
-                    return
-                }
-                Choreographer.getInstance().postFrameCallbackDelayed(this, CHARGE_FRAME_MS)
-            }
-        }
+    private val chargePainter = ChargePainter()
+    private val chargeBorn =
+        LoxySpringValue(0f, floatArrayOf(200f, 0.75f)) { _, _, _ -> invalidate() }
 
     private val observer =
         object : ContentObserver(main) {
@@ -187,9 +147,7 @@ class LoxyCanvasView(context: Context) : View(context) {
         context.unregisterReceiver(receiver)
         ledLoop = false
         Choreographer.getInstance().removeFrameCallback(ledTick)
-        chargeLoop = false
-        Choreographer.getInstance().removeFrameCallback(chargeTick)
-        sparks.clear()
+        chargeBorn.stop()
     }
 
     private fun reload() {
@@ -325,28 +283,18 @@ class LoxyCanvasView(context: Context) : View(context) {
 
     private fun updateChargeLoop() {
         val show = isAttachedToWindow && aod && state.plugged && layout != null && chargeAnimOn()
-        if (show != chargeShown) {
-            chargeShown = show
-            // Into the AOD, or the charger going in on it: the sparkles flow for a while
-            // (like the LED matrices; each frame redraws the whole shade window).
-            if (show) chargeUntil = SystemClock.uptimeMillis() + AOD_CHARGE_MS
-            invalidate()
+        if (show) readWatts()
+        if (show == chargeShown) return
+        chargeShown = show
+        if (show) {
+            chargeBorn.snapTo(0f)
+            chargeBorn.animateTo(1f)
         }
-        val want = chargeShown && SystemClock.uptimeMillis() < chargeUntil
-        if (want == chargeLoop) return
-        chargeLoop = want
-        if (want) {
-            lastChargeFrame = 0L
-            spawnDebt = 0f
-            Choreographer.getInstance().postFrameCallback(chargeTick)
-        } else if (!chargeShown) {
-            Choreographer.getInstance().removeFrameCallback(chargeTick)
-            sparks.clear()
-        }
+        invalidate()
     }
 
     /**
-     * Where the sparkles go: the user's own AOD battery element, or a battery of ours in the
+     * The user's own AOD battery element shows the charge, or a battery of ours in the
      * largest free band of rows over the middle columns (never on top of an element).
      */
     private fun placeBattery(l: LoxyCanvasLayout) {
@@ -392,113 +340,41 @@ class LoxyCanvasView(context: Context) : View(context) {
         }
     }
 
-    private fun stepSparks(now: Long) {
-        val dt = if (lastChargeFrame == 0L) 1f / 20f else min(0.1f, (now - lastChargeFrame) / 1e9f)
-        lastChargeFrame = now
-        val d = state.density
-        // Live charging power, once a second.
-        val wall = SystemClock.uptimeMillis()
-        if (wall - lastWattsRead > 1000L && voltageMv > 0) {
-            lastWattsRead = wall
-            val ua =
-                context
-                    .getSystemService(BatteryManager::class.java)
-                    ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: Int.MIN_VALUE
-            if (ua != Int.MIN_VALUE) state.watts = abs(ua) / 1e6f * voltageMv / 1000f
-        }
-        val tx = chargeTarget.centerX()
-        val ty = chargeTarget.centerY()
-        if (width > 0 && chargeTarget.height() > 0f && wall < chargeUntil) {
-            spawnDebt += dt * SPARKS_PER_SECOND
-            while (spawnDebt >= 1f && sparks.size < MAX_SPARKS) {
-                spawnDebt -= 1f
-                sparks.add(
-                    Spark(
-                        x = area.left + sparkRandom.nextFloat() * area.width(),
-                        y = area.top + sparkRandom.nextFloat() * 40f * d,
-                        vx = (sparkRandom.nextFloat() - 0.5f) * 30f * d,
-                        vy = (20f + sparkRandom.nextFloat() * 40f) * d,
-                        life = 1f,
-                        size = (1.2f + sparkRandom.nextFloat() * 2f) * d,
-                    )
-                )
-            }
-            if (spawnDebt > 1f) spawnDebt = 1f
-        }
-        val it = sparks.iterator()
-        while (it.hasNext()) {
-            val p = it.next()
-            // A soft spring towards the battery: they fall, then gather into it.
-            val ax = (tx - p.x) * 2.2f - p.vx * 1.6f
-            val ay = (ty - p.y) * 2.2f - p.vy * 1.6f
-            p.vx += ax * dt
-            p.vy += ay * dt
-            p.x += p.vx * dt
-            p.y += p.vy * dt
-            if (kotlin.math.hypot(tx - p.x, ty - p.y) < 24f * d) p.life -= dt * 2.5f
-            p.life -= dt * 0.15f
-            if (p.life <= 0f) it.remove()
-        }
+    /** The power the charger gives; read again whenever the system reports the battery (never on a timer of ours). */
+    private fun readWatts() {
+        val now = SystemClock.uptimeMillis()
+        if (voltageMv <= 0 || now - lastWattsRead < 1000L) return
+        lastWattsRead = now
+        val ua =
+            context
+                .getSystemService(BatteryManager::class.java)
+                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: Int.MIN_VALUE
+        if (ua != Int.MIN_VALUE) state.watts = abs(ua) / 1e6f * voltageMv / 1000f
     }
 
     private fun drawCharging(c: Canvas, l: LoxyCanvasLayout) {
         placeBattery(l)
+        if (!ownBattery || state.batteryPct < 0) return
         val d = state.density
-        val green = Color.rgb(48, 209, 88)
-        for (p in sparks) {
-            val a = p.life.coerceIn(0f, 1f)
-            sparkPaint.color = withAlpha(green, (90 * a).toInt())
-            c.drawCircle(p.x, p.y, p.size * 2.2f, sparkPaint)
-            sparkPaint.color = withAlpha(Color.WHITE, (230 * a).toInt())
-            c.drawCircle(p.x, p.y, p.size * 0.6f, sparkPaint)
-        }
-        if (!ownBattery) return
         // A few pixels of drift each minute, so the battery does not burn in overnight.
         val minute = (System.currentTimeMillis() / 60_000L).toInt()
-        val shiftX = ((minute * 7) % 9 - 4) * d
-        val shiftY = ((minute * 5) % 9 - 4) * d
-        // Battery block: body 120 dp + two text lines; shrinks to fit the free band.
-        val blockH = 184f * d
-        val scale = (chargeTarget.height() * 0.9f / blockH).coerceIn(0.45f, 1f)
-        val bw = 64f * d * scale
-        val bh = 120f * d * scale
-        val cx = chargeTarget.centerX() + shiftX
-        val top = chargeTarget.centerY() - blockH * scale / 2f + shiftY
-        tmpRect.set(cx - bw / 2f, top, cx + bw / 2f, top + bh)
-        chargeStroke.strokeWidth = 2.5f * d * scale
-        chargeStroke.color = withAlpha(Color.WHITE, 200)
-        c.drawPath(LoxySquircle.rect(tmpRect, 14f * d * scale, LoxySquircle.N_CARD), chargeStroke)
-        val pad = 6f * d * scale
-        val level = state.batteryPct.coerceIn(0, 100)
-        val innerTop = tmpRect.bottom - pad - (tmpRect.height() - 2 * pad) * level / 100f
-        chargeFill.color = withAlpha(green, 210)
-        val inner = RectF(tmpRect.left + pad, innerTop, tmpRect.right - pad, tmpRect.bottom - pad)
-        if (inner.height() > 0f) {
-            c.drawPath(LoxySquircle.rect(inner, 8f * d * scale, LoxySquircle.N_CARD), chargeFill)
-        }
-        chargeText.color = withAlpha(Color.WHITE, 235)
-        chargeText.textSize = 22f * d * scale
-        if (state.batteryPct >= 0) {
-            c.drawText("%" + state.batteryPct, cx, tmpRect.bottom + 34f * d * scale, chargeText)
-        }
-        if (state.watts >= 0.5f) {
-            chargeText.textSize = 15f * d * scale
-            c.drawText(String.format(java.util.Locale.getDefault(), "%.1f W", state.watts), cx,
-                tmpRect.bottom + 58f * d * scale, chargeText)
-        }
+        val h = min(56f * d, chargeTarget.height() * 0.36f)
+        chargePainter.still(
+            c,
+            chargeTarget.centerX() + ((minute * 7) % 9 - 4) * d,
+            chargeTarget.centerY() - h * 0.25f + ((minute * 5) % 9 - 4) * d,
+            h,
+            state.batteryPct.coerceIn(0, 100),
+            state.watts,
+            chargeBorn.value(),
+            0.85f,
+        )
     }
-
-    private fun withAlpha(color: Int, a: Int) = (color and 0x00FFFFFF) or (a.coerceIn(0, 255) shl 24)
 
     companion object {
         private val loader = Executors.newSingleThreadExecutor()
         /** How long the LED matrices animate after the screen goes to AOD. */
         private const val AOD_LED_MS = 10_000L
-        /** AOD charging sparkles: 15 frames / s for [AOD_CHARGE_MS], only while plugged in. */
-        private const val CHARGE_FRAME_MS = 66L
-        private const val AOD_CHARGE_MS = 12_000L
-        private const val SPARKS_PER_SECOND = 9f
-        private const val MAX_SPARKS = 60
         private const val CHARGE_ANIM_KEY = "loxy_charge_anim"
     }
 }

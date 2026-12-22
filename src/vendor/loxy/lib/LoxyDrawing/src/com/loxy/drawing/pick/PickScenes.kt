@@ -47,6 +47,17 @@ object PickScenes {
         add("loxy_notif_anim", ::NotificationArrivalScene, emptyList(), "notch_detach" to "Çentikten", "island" to "Adadan",
             "spring_drop" to "Yaylı", "slide_side" to "Yandan", "pop" to "Büyüyerek", "droplet" to "Damla",
             "fade_rise" to "Yükselerek", "flip" to "Kapak", "aosp" to "Android")
+        add(LoxyKeys.CHARGE_ANIM, ::ChargeScene, listOf("loxy_charge_height"), "energy" to "Enerji", "notch" to "Çentikten",
+            "capsule" to "Kapsül", "crystal" to "Cam mercek", "liquid" to "Sıvı", "wave" to "Dalga", "rings" to "Halkalar",
+            "bolt" to "Şimşek", "off" to "Kapalı")
+        for ((key, on) in listOf("loxy_screen_off_anim" to false, "loxy_screen_on_anim" to true)) {
+            add(key, { CurtainScene(on) }, emptyList(), "fade" to "Sönme", "crt" to "Eski TV", "crystal" to "Kristal",
+                "sweep" to "Göz kapağı", "notch" to "Çentiğe", "iris" to "İris", "pulse_ring" to "Halka",
+                "liquid_curtain" to "Sıvı", "dots" to "Noktalar", "blinds" to "Panjur", "squircle" to "Simge", "off" to "Android")
+        }
+        add(LoxyKeys.UNLOCK_EFFECT, ::UnlockScene, listOf(LoxyKeys.UNLOCK_ANIM), "akis" to "Tek akış", "none" to "Yok",
+            "fade" to "Solma", "swirl" to "Girdap", "curtain" to "Perde", "ripple" to "Su", "mosaic" to "Taşlar",
+            "wave" to "Kumaş", "iris" to "Açıklık", "dissolve" to "Toz", "zoom_blur" to "İçinden")
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
     }
 

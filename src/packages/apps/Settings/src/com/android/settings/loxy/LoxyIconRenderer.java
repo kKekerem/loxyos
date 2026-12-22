@@ -369,6 +369,11 @@ final class LoxyIconRenderer {
 
     private void tintGlyph(Canvas c, LoxyIconAssets.Icon icon, RectF dst, int color) {
         if (icon.glyph == null) return;
+        if (icon.fullGlyph) {
+            mPaint.setColor(color);
+            c.drawBitmap(icon.glyph, null, dst, mPaint);
+            return;
+        }
         // As the launcher (LoxyGlassIconRenderer.normalizeGlyph): the glyph's ink, centred,
         // its larger side at half the plate, so every app has the same visual size.
         Rect ink = inkBounds(icon.glyph);

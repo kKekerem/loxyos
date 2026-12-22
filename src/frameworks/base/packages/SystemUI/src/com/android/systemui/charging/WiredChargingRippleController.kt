@@ -38,6 +38,8 @@ import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.surfaceeffects.view.ripple.RippleView
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
+import com.loxy.drawing.charge.ChargePainter
+import com.loxy.drawing.charge.ChargeSetup
 import javax.inject.Inject
 import kotlin.math.min
 import kotlin.math.pow
@@ -253,12 +255,6 @@ constructor(
                 val s = it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
                 l * 100 / s
             } ?: 0
-        val millivolts = battery?.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, 0) ?: 0
-        val microamps =
-            context
-                .getSystemService(android.os.BatteryManager::class.java)
-                ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
-        val watts = kotlin.math.abs(microamps.toLong()) * millivolts / 1e9f
         val locked =
             context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked
                 ?: false
@@ -268,6 +264,21 @@ constructor(
                 "loxy_charge_height",
                 35,
             )
+        val bar = context.resources
+        val setup =
+            ChargeSetup().also {
+                it.mode = mode
+                it.locked = locked
+                it.portX = normalizedPortPosX
+                it.portY = normalizedPortPosY
+                it.reach = height.coerceIn(0, 100) / 100f
+                it.level = level
+                // where the status bar draws its battery
+                it.barMiddle = com.android.internal.policy.SystemBarUtils.getStatusBarHeight(context) /
+                    bar.displayMetrics.density / 2f
+                it.barHeight *= android.provider.Settings.Secure.getInt(
+                    context.contentResolver, com.loxy.common.LoxyKeys.SB_BATTERY_SIZE, 100) / 100f
+            }
         windowLayoutParams.packageName = context.opPackageName
         view.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
@@ -276,13 +287,7 @@ constructor(
                 override fun onViewAttachedToWindow(v: View) {
                     view.removeOnAttachStateChangeListener(this)
                     view.start(
-                        mode,
-                        locked,
-                        normalizedPortPosX,
-                        normalizedPortPosY,
-                        height,
-                        level,
-                        watts,
+                        setup,
                         Runnable {
                             if (view.parent != null) windowManager.removeView(view)
                             loxyView = null
@@ -293,6 +298,26 @@ constructor(
             }
         )
         windowManager.addView(view, windowLayoutParams)
+        // At the moment the plug goes in the battery still gives current: what the charger gives is known a little later.
+        loxyHandler.postDelayed({ if (loxyView === view) view.setWatts(loxyWatts()) }, 1100L)
+    }
+
+    /** What flows into the battery now, in watts; 0 when it is not charging. */
+    private fun loxyWatts(): Float {
+        val now =
+            context.registerReceiver(
+                null,
+                android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED),
+            ) ?: return 0f
+        val status = now.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, 0)
+        if (status != android.os.BatteryManager.BATTERY_STATUS_CHARGING) return 0f
+        val microamps =
+            context
+                .getSystemService(android.os.BatteryManager::class.java)
+                ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
+        if (microamps == Int.MIN_VALUE) return 0f
+        val millivolts = now.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, 0)
+        return kotlin.math.abs(microamps.toLong()) * millivolts / 1e9f
     }
 
     fun startRipple() {
@@ -301,13 +326,11 @@ constructor(
                 ?: "energy"
         // Loxy 144-145: no ripple or overlay in "notch" mode (the island shows charging from the notch)
         if (loxyMode == "off" || loxyMode == "notch") return
-        if (loxyMode != "crystal") {
+        if (loxyMode in ChargePainter.MODES) {
             startLoxyEffect(loxyMode)
             uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
             return
         }
-        // "crystal": the AOSP shader ripple, tinted with the Loxy spectral cyan.
-        rippleView.setColor(0xFF38BDF8.toInt())
         if (rippleView.rippleInProgress() || rippleView.parent != null) {
             // Skip if ripple is still playing, or not playing but already added the parent
             // (which might happen just before the animation starts or right after

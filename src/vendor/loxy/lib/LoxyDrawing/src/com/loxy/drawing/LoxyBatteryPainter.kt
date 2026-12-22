@@ -462,15 +462,26 @@ class LoxyBatteryPainter {
 
     private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha shl 24)
 
-    private companion object {
-        const val BODY_W = 1.98f
-        const val NUB_GAP = 0.09f
-        const val NUB_W = 0.13f
+    companion object {
+        private const val BODY_W = 1.98f
+        private const val NUB_GAP = 0.09f
+        private const val NUB_W = 0.13f
+
+        /** Width of the bolt for a height of 1. */
+        const val BOLT_ASPECT = 8f / 9f
+
+        /** The bolt [h] high with its box at ([x], [y]). */
+        fun bolt(x: Float, y: Float, h: Float): Path {
+            val m = Matrix()
+            m.setScale(h / BOLT_H, h / BOLT_H)
+            m.postTranslate(x, y)
+            return Path().also { BOLT.transform(m, it) }
+        }
 
         // AOSP's own battery bolt (BatteryGlyph.Bolt, Apache 2.0): rounded, drawn for this size
-        const val BOLT_W = 8f
-        const val BOLT_H = 9f
-        val BOLT: Path =
+        private const val BOLT_W = 8f
+        private const val BOLT_H = 9f
+        private val BOLT: Path =
             glyphPath(
                 "M7.672,3.375L4.302,3.375L5.038,0.563C5.113,0.281 4.91,0 4.633,0C4.515,0 4.398,0.056 4.324,0.146" +
                     "L0.09,5.051C-0.102,5.276 0.047,5.625 0.335,5.625L3.705,5.625L2.969,8.438C2.895,8.719 3.097,9 " +

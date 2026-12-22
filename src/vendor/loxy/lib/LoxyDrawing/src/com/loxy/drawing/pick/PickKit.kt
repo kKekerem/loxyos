@@ -20,12 +20,10 @@ import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxySquircle
+import com.loxy.drawing.Springs
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** One of the phone's own apps, as the home screen shows it. */
@@ -186,6 +184,9 @@ class PickKit(val density: Float) {
     /** Draws [draw], what the glass of this scene lies on; the glass drawn after it bends exactly this. */
     fun behind(c: Canvas, s: RectF, draw: (Canvas) -> Unit) = glass.behind(c, s, draw)
 
+    /** [draw] as one layer with [effect] on it, in the space of [s]; false when this canvas cannot do that. */
+    fun layer(c: Canvas, s: RectF, effect: android.graphics.RenderEffect, draw: (Canvas) -> Unit) = glass.layer(c, s, effect, draw)
+
     /**
      * A body of the system's glass ([LoxyGlassShape.CLEAR], LIGHT or HEAVY) over what [behind] drew. [tint]: a colour
      * inside it ([PickGlass.inside]). [toScene]: how [c] was moved since [behind], null = not at all.
@@ -253,18 +254,12 @@ class PickKit(val density: Float) {
     }
 
     companion object {
-        fun clamp(v: Float) = if (v < 0f) 0f else if (v > 1f) 1f else v
+        fun clamp(v: Float) = Springs.clamp(v)
 
         fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
         /** Where a spring that starts at 0 stands on its way to 1 after [t] seconds. */
-        fun spring(t: Float, k: Float, z: Float): Float {
-            if (t <= 0f) return 0f
-            val w = sqrt(k)
-            if (z >= 1f) return 1f - exp(-w * t) * (1f + w * t)
-            val wd = w * sqrt(1f - z * z)
-            return 1f - exp(-z * w * t) * (cos(wd * t) + z * w / wd * sin(wd * t))
-        }
+        fun spring(t: Float, k: Float, z: Float): Float = Springs.at(t, k, z)
     }
 }
 

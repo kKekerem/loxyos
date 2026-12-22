@@ -85,6 +85,8 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     private LoxyUnlockPreview mPreview;
     private LinearLayout mMethods;
     private LinearLayout mAnims;
+    private LinearLayout mSensors;
+    private LoxyPickView mPick;
 
     /** Item 262: the argument that opens the animations section (Kilit ekranı ve AOD > Animasyonlar). */
     public static final String ARG_SECTION = "loxy_section";
@@ -122,22 +124,31 @@ public class LoxySecurityFragment extends InstrumentedFragment {
             return scroll;
         }
 
-        // Viewing area: the live unlock preview (top third, no controls inside).
-        mPreview = new LoxyUnlockPreview(ctx);
-        int maxH = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.34f);
-        int w = Math.round(maxH / mPreview.aspect());
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(w, maxH);
-        plp.gravity = Gravity.CENTER_HORIZONTAL;
-        plp.topMargin = LoxyEditorUi.dp(ctx, 8);
-        col.addView(mPreview, plp);
-        col.addView(LoxyEditorUi.body(ctx, "Önizleme senin duvar kağıtlarınla, kilit ekranının "
-                + "kendi efektleriyle oynar. Dokununca tekrar oynar."));
-        col.addView(previewModes(ctx));
-
-        col.addView(LoxyEditorUi.header(ctx, "Kilit açma animasyonları"));
+        // Item 317.12: how the lock screen gives way is chosen on its own moving pictures.
+        col.addView(LoxyEditorUi.header(ctx, "Kilit ekranı açılırken"));
+        mPick = new LoxyPickView(ctx, null);
+        col.addView(mPick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         mAnims = new LinearLayout(ctx);
         mAnims.setOrientation(LinearLayout.VERTICAL);
         col.addView(mAnims);
+
+        if (hasFingerprint(ctx) || hasFaceHal(ctx)) {
+            col.addView(LoxyEditorUi.header(ctx, "Parmak izi ve yüz"));
+            mPreview = new LoxyUnlockPreview(ctx);
+            int maxH = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.34f);
+            int w = Math.round(maxH / mPreview.aspect());
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(w, maxH);
+            plp.gravity = Gravity.CENTER_HORIZONTAL;
+            plp.topMargin = LoxyEditorUi.dp(ctx, 8);
+            plp.bottomMargin = LoxyEditorUi.dp(ctx, 12);
+            col.addView(mPreview, plp);
+            View modes = previewModes(ctx);
+            if (modes != null) col.addView(modes);
+            mSensors = new LinearLayout(ctx);
+            mSensors.setOrientation(LinearLayout.VERTICAL);
+            col.addView(mSensors);
+        }
 
         LinearLayout tryRow = new LinearLayout(ctx);
         tryRow.setGravity(Gravity.CENTER);
@@ -194,9 +205,7 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     private View previewModes(Context ctx) {
         // item 263: THE system segmented control (glass capsule, the choice slides on a spring)
         List<int[]> modes = new ArrayList<>();
-        modes.add(new int[] {LoxyUnlockPreview.MODE_SWIPE});
         List<String> labels = new ArrayList<>();
-        labels.add("Kaydırarak");
         if (hasFingerprint(ctx)) {
             modes.add(new int[] {LoxyUnlockPreview.MODE_FINGERPRINT});
             labels.add("Parmak izi");
@@ -205,6 +214,8 @@ public class LoxySecurityFragment extends InstrumentedFragment {
             modes.add(new int[] {LoxyUnlockPreview.MODE_FACE});
             labels.add("Yüz");
         }
+        mPreview.show(modes.get(0)[0]);
+        if (modes.size() < 2) return null;
         com.android.internal.loxy.LoxySegment g = new com.android.internal.loxy.LoxySegment(mM3).setItems(labels.toArray(new CharSequence[0]));
         g.setSelectedIndex(0, false);
         g.setOnSelectedListener((s, i) -> mPreview.play(modes.get(i)[0]));
@@ -393,33 +404,43 @@ public class LoxySecurityFragment extends InstrumentedFragment {
 
     // ------------------------------------------------------------------ animations
     private void buildAnimations(Context ctx) {
-        mAnims.removeAllViews();
+        mPick.show(LoxyKeys.UNLOCK_EFFECT,
+                ctx.getResources().getTextArray(R.array.loxy_unlock_effect_entries),
+                ctx.getResources().getTextArray(R.array.loxy_unlock_effect_values),
+                LoxyKeys.getString(mCr, LoxyKeys.UNLOCK_EFFECT, "akis"), value -> {
+                    Settings.Secure.putString(mCr, LoxyKeys.UNLOCK_EFFECT, value);
+                    return kotlin.Unit.INSTANCE;
+                });
         List<View> rows = new ArrayList<>();
-        rows.add(choice(ctx, LoxyKeys.UNLOCK_EFFECT, "Kilit ekranı açılma efekti", "akis",
-                R.array.loxy_unlock_effect_entries, R.array.loxy_unlock_effect_values,
-                LoxyUnlockPreview.MODE_SWIPE));
-        rows.add(choice(ctx, LoxyKeys.UNLOCK_ANIM, "Ana ekrana geçiş", "zoom",
-                R.array.loxy_unlock_anim_entries, R.array.loxy_unlock_anim_values,
-                LoxyUnlockPreview.MODE_SWIPE));
+        rows.add(choice(ctx, LoxyKeys.UNLOCK_ANIM, "Ana ekranın gelişi", "zoom",
+                R.array.loxy_unlock_anim_entries, R.array.loxy_unlock_anim_values, mPick::refresh));
+        fill(ctx, mAnims, rows);
+        if (mSensors == null) return;
+        rows = new ArrayList<>();
         if (hasFingerprint(ctx)) {
             rows.add(choice(ctx, LoxyKeys.FP_ANIM, "Parmak izi animasyonu", "pressure_ripple",
                     R.array.loxy_fp_anim_entries, R.array.loxy_fp_anim_values,
-                    LoxyUnlockPreview.MODE_FINGERPRINT));
+                    () -> mPreview.play(LoxyUnlockPreview.MODE_FINGERPRINT)));
         }
         if (hasFaceHal(ctx)) {
             rows.add(choice(ctx, LoxyKeys.FACE_ANIM, "Yüz tanıma animasyonu", "ring_sweep",
                     R.array.loxy_face_anim_entries, R.array.loxy_face_anim_values,
-                    LoxyUnlockPreview.MODE_FACE));
+                    () -> mPreview.play(LoxyUnlockPreview.MODE_FACE)));
         }
+        fill(ctx, mSensors, rows);
+    }
+
+    private void fill(Context ctx, LinearLayout into, List<View> rows) {
+        into.removeAllViews();
         for (int i = 0; i < rows.size(); i++) {
             View r = rows.get(i);
             LoxyEditorUi.card(r, LoxyEditorUi.position(i, rows.size()));
-            mAnims.addView(r, cardParams(ctx));
+            into.addView(r, cardParams(ctx));
         }
     }
 
     private View choice(Context ctx, String key, String title, String def, int entriesRes,
-            int valuesRes, int mode) {
+            int valuesRes, Runnable chosen) {
         String[] entries = ctx.getResources().getStringArray(entriesRes);
         String[] values = ctx.getResources().getStringArray(valuesRes);
         String cur = LoxyKeys.getString(mCr, key, def);
@@ -432,7 +453,7 @@ public class LoxySecurityFragment extends InstrumentedFragment {
                     Settings.Secure.putString(mCr, key, values[which]);
                     d.dismiss();
                     buildAnimations(ctx);
-                    mPreview.play(mode);
+                    chosen.run();
                 })
                 .setNegativeButton("Kapat", null)
                 .show());

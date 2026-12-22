@@ -22,16 +22,14 @@ import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
-import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.Hotseat;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.Workspace;
-import com.android.launcher3.celllayout.CellLayoutLayoutParams;
-import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.quickstep.HomeVisibilityState;
 import com.loxy.common.LoxySprings;
+import com.loxy.common.LoxyUnlockMotion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +37,8 @@ import java.util.List;
 /**
  * Loxy unlock effects, played when the home screen appears because the keyguard went away:
  * <ul>
- * <li>Unlock zoom / slide (loxy_unlock_anim): home rows settle from 1.05x (zoom) or from a small
- * offset (slide) with springs, each row starting ~16 ms after the previous one.</li>
+ * <li>Unlock zoom / slide (loxy_unlock_anim): the page and the dock come to their place while the lock screen leaves
+ * ({@link LoxyUnlockMotion}).</li>
  * <li>Pressure ripple (loxy_fp_anim = pressure_ripple): an AGSL water ripple displacement on the
  * launcher root, from the fingerprint sensor (or bottom centre), with a spring driven ring.</li>
  * </ul>
@@ -50,9 +48,6 @@ public final class LoxyUnlockEffects implements HomeVisibilityState.VisibilityCh
 
     private static final String TAG = "LoxyUnlockEffects";
 
-    private static final float ZOOM_START_SCALE = 1.05f;
-    private static final float SLIDE_START_DP = 28f;
-    private static final long ROW_STAGGER_MS = 16;
     private static final float RIPPLE_AMPLITUDE_DP = 18f;
     private static final float RIPPLE_WIDTH_DP = 56f;
 
@@ -79,6 +74,7 @@ public final class LoxyUnlockEffects implements HomeVisibilityState.VisibilityCh
     private final LoxyLauncherSettings mSettings;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final List<SpringAnimation> mRunning = new ArrayList<>();
+    private final List<View> mArriving = new ArrayList<>();
     @Nullable private SpringAnimation mRippleAnim;
     @Nullable private View mRippleTarget;
     private boolean mDestroyed;
@@ -128,82 +124,56 @@ public final class LoxyUnlockEffects implements HomeVisibilityState.VisibilityCh
 
     // ------------------------------------------------------------------------- unlock zoom/slide
 
+    /**
+     * The page and the dock arrive as two bodies: nearer (or lower) and unseen first, then on springs to their place.
+     * Two layers move, not every icon, so a widget comes along and a slow phone keeps its frame rate.
+     */
     private void playRowMotion() {
         finishRowMotion();
-        boolean zoom = !LoxyLauncherSettings.UNLOCK_SLIDE.equals(mSettings.getUnlockAnim());
         Workspace<?> workspace = mLauncher.getWorkspace();
-        Hotseat hotseat = mLauncher.getHotseat();
         if (workspace == null) {
             return;
         }
-        View page = workspace.getPageAt(workspace.getCurrentPage());
-        float[] spring = LoxySprings.tuned(mLauncher.getContentResolver(), LoxySprings.BASELINE);
-        float density = mLauncher.getResources().getDisplayMetrics().density;
+        boolean zoom = !LoxyLauncherSettings.UNLOCK_SLIDE.equals(mSettings.getUnlockAnim());
+        float[] move = LoxySprings.tuned(mLauncher.getContentResolver(), LoxyUnlockMotion.MOVE);
+        if (workspace.getPageAt(workspace.getCurrentPage()) instanceof CellLayout page) {
+            arrive(page.getShortcutsAndWidgets(), zoom, LoxyUnlockMotion.WAIT_S, move);
+        }
+        Hotseat hotseat = mLauncher.getHotseat();
+        if (hotseat != null) {
+            arrive(hotseat.getShortcutsAndWidgets(), zoom,
+                    LoxyUnlockMotion.WAIT_S + LoxyUnlockMotion.DOCK_S, move);
+        }
+    }
 
+    private void arrive(ViewGroup body, boolean zoom, float wait, float[] move) {
+        mArriving.add(body);
+        body.setAlpha(0f);
+        SpringAnimation[] springs;
         if (zoom) {
-            int maxRow = 0;
-            if (page instanceof CellLayout) {
-                ViewGroup items = ((CellLayout) page).getShortcutsAndWidgets();
-                for (int i = 0; i < items.getChildCount(); i++) {
-                    View child = items.getChildAt(i);
-                    int row = rowOf(child);
-                    maxRow = Math.max(maxRow, row);
-                    startZoom(child, row, spring);
-                }
-            }
-            if (hotseat != null) {
-                ViewGroup items = hotseat.getShortcutsAndWidgets();
-                for (int i = 0; i < items.getChildCount(); i++) {
-                    startZoom(items.getChildAt(i), maxRow + 1, spring);
-                }
-            }
+            // one point for both: the middle of the screen
+            body.setPivotX(body.getWidth() / 2f);
+            int[] at = new int[2];
+            body.getLocationInWindow(at);
+            body.setPivotY(mLauncher.getDragLayer().getHeight() / 2f - at[1]);
+            body.setScaleX(LoxyUnlockMotion.ZOOM);
+            body.setScaleY(LoxyUnlockMotion.ZOOM);
+            springs = new SpringAnimation[] {
+                    newSpring(body, DynamicAnimation.SCALE_X, 1f, move),
+                    newSpring(body, DynamicAnimation.SCALE_Y, 1f, move),
+                    newSpring(body, DynamicAnimation.ALPHA, 1f, LoxyUnlockMotion.APPEAR)};
         } else {
-            float offset = SLIDE_START_DP * density;
-            if (page instanceof CellLayout) {
-                startSlide(((CellLayout) page).getShortcutsAndWidgets(), offset, 0, spring);
-            }
-            if (hotseat != null) {
-                startSlide(hotseat.getShortcutsAndWidgets(), offset, 1, spring);
-            }
+            body.setTranslationY(LoxyUnlockMotion.SLIDE_DP
+                    * mLauncher.getResources().getDisplayMetrics().density);
+            springs = new SpringAnimation[] {
+                    newSpring(body, DynamicAnimation.TRANSLATION_Y, 0f, move),
+                    newSpring(body, DynamicAnimation.ALPHA, 1f, LoxyUnlockMotion.APPEAR)};
         }
-    }
-
-    /** Only icons are scaled: widgets may use their scale for scale-to-fit. */
-    private static boolean isIcon(View child) {
-        return child instanceof BubbleTextView || child instanceof FolderIcon;
-    }
-
-    private static int rowOf(View child) {
-        if (child.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
-            return Math.max(0, lp.getCellY());
-        }
-        return 0;
-    }
-
-    private void startZoom(View view, int row, float[] spring) {
-        if (!isIcon(view)) {
-            return;
-        }
-        view.setScaleX(ZOOM_START_SCALE);
-        view.setScaleY(ZOOM_START_SCALE);
-        SpringAnimation sx = newSpring(view, DynamicAnimation.SCALE_X, 1f, spring);
-        SpringAnimation sy = newSpring(view, DynamicAnimation.SCALE_Y, 1f, spring);
         mHandler.postDelayed(() -> {
-            if (!mDestroyed) {
-                sx.start();
-                sy.start();
+            for (SpringAnimation a : springs) {
+                a.start();
             }
-        }, row * ROW_STAGGER_MS);
-    }
-
-    private void startSlide(View container, float offset, int row, float[] spring) {
-        container.setTranslationY(offset);
-        SpringAnimation ty = newSpring(container, DynamicAnimation.TRANSLATION_Y, 0f, spring);
-        mHandler.postDelayed(() -> {
-            if (!mDestroyed) {
-                ty.start();
-            }
-        }, row * ROW_STAGGER_MS);
+        }, (long) (wait * 1000));
     }
 
     private SpringAnimation newSpring(View view, DynamicAnimation.ViewProperty property,
@@ -217,6 +187,7 @@ public final class LoxyUnlockEffects implements HomeVisibilityState.VisibilityCh
         return anim;
     }
 
+    /** Also when the springs never started: nothing may stay unseen or out of its place. */
     private void finishRowMotion() {
         mHandler.removeCallbacksAndMessages(null);
         for (SpringAnimation anim : new ArrayList<>(mRunning)) {
@@ -225,29 +196,13 @@ public final class LoxyUnlockEffects implements HomeVisibilityState.VisibilityCh
             }
         }
         mRunning.clear();
-        // Restore final values in case springs never started.
-        Workspace<?> workspace = mLauncher.getWorkspace();
-        if (workspace != null) {
-            View page = workspace.getPageAt(workspace.getCurrentPage());
-            if (page instanceof CellLayout) {
-                resetChildren(((CellLayout) page).getShortcutsAndWidgets());
-            }
+        for (View body : mArriving) {
+            body.setTranslationY(0f);
+            body.setScaleX(1f);
+            body.setScaleY(1f);
+            body.setAlpha(1f);
         }
-        Hotseat hotseat = mLauncher.getHotseat();
-        if (hotseat != null) {
-            resetChildren(hotseat.getShortcutsAndWidgets());
-        }
-    }
-
-    private static void resetChildren(ViewGroup group) {
-        group.setTranslationY(0f);
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            if (isIcon(child)) {
-                child.setScaleX(1f);
-                child.setScaleY(1f);
-            }
-        }
+        mArriving.clear();
     }
 
     // ------------------------------------------------------------------------- pressure ripple

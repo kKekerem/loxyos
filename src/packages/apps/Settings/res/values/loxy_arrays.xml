@@ -378,13 +378,13 @@
         <item>10</item>
     </string-array>
     <string-array name="loxy_charge_anim_entries" translatable="false">
-        <item>Loxy Enerji (alttan yükselen enerji)</item>
-        <item>Yalnız çentik (ada)</item>
+        <item>Enerji (girişten yükselir, pile dolar)</item>
+        <item>Çentikten (ada)</item>
         <item>Durum çubuğu kapsülü</item>
-        <item>Kristal kırılma dalgası</item>
-        <item>Kilit ekranında sıvı dolum</item>
-        <item>Alttan yükselen dalga</item>
-        <item>Girişten yayılan halkalar</item>
+        <item>Cam mercek (ekranı bükerek geçer)</item>
+        <item>Sıvı küre</item>
+        <item>Dalga (ekran şarj kadar dolar)</item>
+        <item>Halkalar</item>
         <item>Dolan şimşek</item>
         <item>Kapalı</item>
     </string-array>
@@ -476,13 +476,13 @@
         <item>Yok</item>
         <item>Solma</item>
         <item>Girdap</item>
-        <item>Perde</item>
-        <item>Dalgalanma</item>
-        <item>Mozaik</item>
-        <item>Dalga</item>
-        <item>İris</item>
-        <item>Çözülme</item>
-        <item>Yakınlaşma bulanıklığı</item>
+        <item>Perde (iki yana toplanır)</item>
+        <item>Su (parmaktan halkalar yayılır)</item>
+        <item>Taşlar (yuvarlak parçalar düşer)</item>
+        <item>Kumaş (ortasından yukarı çekilir)</item>
+        <item>Açıklık (ortadan açılır, içindekiler kenara itilir)</item>
+        <item>Toz (havaya karışır)</item>
+        <item>İçinden geçiş</item>
     </string-array>
     <string-array name="loxy_unlock_effect_values" translatable="false">
         <item>akis</item>
@@ -548,15 +548,15 @@
     <string-array name="loxy_screen_anim_entries" translatable="false">
         <item>Yumuşak sönme</item>
         <item>Eski TV (CRT)</item>
-        <item>Kristal küçülme</item>
-        <item>Dikey perde</item>
+        <item>Kristal (parça parça söner)</item>
+        <item>Göz kapağı</item>
         <item>Çentiğe çekilme</item>
         <item>İris</item>
         <item>Nabız halkası</item>
         <item>Sıvı perde</item>
         <item>Noktalar</item>
         <item>Panjur</item>
-        <item>Squircle</item>
+        <item>Simge biçiminde küçülme</item>
         <item>Varsayılan (AOSP)</item>
     </string-array>
     <string-array name="loxy_screen_anim_values" translatable="false">

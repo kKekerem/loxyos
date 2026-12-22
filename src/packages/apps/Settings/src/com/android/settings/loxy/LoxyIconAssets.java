@@ -46,6 +46,8 @@ final class LoxyIconAssets {
         /** Monochrome glyph (Android 13 themed icon layer), else the foreground's silhouette. */
         Bitmap glyph;
         boolean hasMono;
+        /** The glyph is the whole picture in one colour: it covers the plate. */
+        boolean fullGlyph;
         /** Back + fore merged (the icon as the app ships it). */
         Bitmap flat;
         /** Average colour of the icon (chromatic shadow, capsule tint). */
@@ -220,7 +222,6 @@ final class LoxyIconAssets {
             icon.fore = b;
         }
         if (icon.fore == null) icon.fore = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
-        if (icon.glyph == null) icon.glyph = icon.fore.extractAlpha();
         icon.flat = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(icon.flat);
         if (icon.back != null) {
@@ -229,6 +230,13 @@ final class LoxyIconAssets {
             c.drawColor(Color.WHITE);
         }
         c.drawBitmap(icon.fore, 0, 0, null);
+        if (icon.glyph == null) {
+            com.loxy.common.LoxyIconGlyph own = com.loxy.common.LoxyIconGlyph.of(icon.flat, icon.fore);
+            icon.glyph = own.mask;
+            icon.fullGlyph = own.full;
+        }
+        // drawn from a stage down to a card the size of a fingertip
+        for (Bitmap b : new Bitmap[] {icon.back, icon.fore, icon.glyph}) if (b != null) b.setHasMipMap(true);
         Bitmap one = Bitmap.createScaledBitmap(icon.flat, 1, 1, true);
         icon.color = one.getPixel(0, 0) | 0xFF000000;
     }
@@ -285,6 +293,7 @@ final class LoxyIconAssets {
                 d.draw(new Canvas(b));
                 icon.glyph = b;
                 icon.hasMono = true;
+                icon.fullGlyph = false;
             }
         } catch (PackageManager.NameNotFoundException | RuntimeException
                 | org.xmlpull.v1.XmlPullParserException | java.io.IOException e) {

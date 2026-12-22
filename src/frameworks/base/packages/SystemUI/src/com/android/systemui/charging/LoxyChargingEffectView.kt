@@ -6,362 +6,115 @@ package com.android.systemui.charging
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
+import android.graphics.Outline
 import android.view.Choreographer
 import android.view.View
-import com.loxy.common.LoxySpringValue
-import com.loxy.common.LoxySprings
-import com.loxy.common.LoxySquircle
-import kotlin.math.PI
-import kotlin.math.max
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import com.loxy.drawing.charge.ChargePainter
+import com.loxy.drawing.charge.ChargeSetup
 import kotlin.math.min
-import kotlin.math.sin
-import kotlin.random.Random
+import kotlin.math.roundToInt
 
 /**
- * Loxy OS charging animations, drawn in a full screen trusted overlay:
- *  - "energy": the screen edge above the charging port slowly turns green; once
- *    full, the excess energy breaks into dots that rise and fade (max height is
- *    user adjustable). On the lock screen the dots flow into a battery in the
- *    centre that shows % and the charging power (W).
- *  - "capsule": a status bar pill expands with ⚡ % W and springs back.
- *  - "liquid": a liquid ring fills around % on the lock screen.
- *  - "wave": a liquid with a moving wavy surface rises from the bottom edge to a height
- *    that follows the battery level.
- *  - "rings": concentric rings spread out from the charging port.
- *  - "bolt": a lightning bolt in the centre fills from the bottom up to the level.
- * All motion is spring / physics driven (no fixed-duration animators); the wave and
- * ring phases advance with the frame clock.
+ * The charging animation in its full screen trusted overlay (items 317.8, 317.9). What is drawn is [ChargePainter]'s,
+ * the same as on the choice page in Settings; this view only runs its clock. [ChargePainter.CRYSTAL] is the system's
+ * glass itself: a clear lens that opens at the port and runs over the screen, bending what it passes.
  */
-class LoxyChargingEffectView(context: Context) : View(context), Choreographer.FrameCallback {
+class LoxyChargingEffectView(context: Context) : FrameLayout(context), Choreographer.FrameCallback {
 
     private val density = resources.displayMetrics.density
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, 600, false)
-    }
-    private val rect = RectF()
-
-    private var mode = "energy"
-    private var onLock = false
-    private var portX = 0.5f
-    private var portY = 1f
-    private var maxHeightFraction = 0.35f
-    private var level = 50
-    private var watts = 0f
-    private var finished: Runnable? = null
-
-    private val green = Color.rgb(48, 209, 88)
-    private val fill = LoxySpringValue(0f, floatArrayOf(60f, 1.0f)) { _, _, _ -> invalidate() }
-    private val pill = LoxySpringValue(0f, LoxySprings.CHARGE_PILL) { _, _, _ -> invalidate() }
-
-    private class Dot(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float,
-        val size: Float, var tx: Float = 0f, var ty: Float = 0f)
-
-    private val dots = ArrayList<Dot>()
-    private val energy = LoxyEnergyRenderer(density)
-    private var emitTime = 0f
-    private val random = Random(7)
-    private var spawned = 0
-    // Seconds of wall time spent in the "full" state (frame counts would depend on the
-    // frame rate: 110 frames are 1.8 s at 60 fps but half a minute on a slow device).
-    private var hold = 0f
-    private var startFrame = 0L
+    private val painter = ChargePainter()
+    private val setup = ChargeSetup()
+    private var lens: View? = null
+    private var radius = 0f
+    private var time = 0f
     private var lastFrame = 0L
     private var running = false
-    private var phase = 0f
-    private val shape = Path()
+    private var finished: Runnable? = null
 
-    fun start(
-        mode: String,
-        onLockScreen: Boolean,
-        normalizedPortX: Float,
-        normalizedPortY: Float,
-        heightPercent: Int,
-        level: Int,
-        watts: Float,
-        onFinished: Runnable,
-    ) {
-        this.mode = mode
-        onLock = onLockScreen
-        portX = normalizedPortX
-        portY = normalizedPortY
-        maxHeightFraction = heightPercent.coerceIn(0, 100) / 100f
-        this.level = level
-        this.watts = watts
-        finished = onFinished
-        dots.clear()
-        energy.reset()
-        emitTime = 0f
-        spawned = 0
-        hold = 0f
-        startFrame = 0L
-        lastFrame = 0L
-        phase = 0f
-        fill.snapTo(0f)
-        pill.snapTo(0f)
-        when (mode) {
-            "capsule" -> pill.animateTo(1f)
-            else -> fill.animateTo(1f)
+    init {
+        setWillNotDraw(false)
+        clipChildren = false
+    }
+
+    fun start(setup: ChargeSetup, onFinished: Runnable) {
+        with(this.setup) {
+            mode = setup.mode
+            locked = setup.locked
+            portX = setup.portX
+            portY = setup.portY
+            reach = setup.reach
+            level = setup.level
+            barEnd = setup.barEnd
+            barMiddle = setup.barMiddle
+            barHeight = setup.barHeight
+            watts = 0f
         }
+        finished = onFinished
+        time = 0f
+        lastFrame = 0L
+        if (setup.mode == ChargePainter.CRYSTAL) addLens()
         running = true
         Choreographer.getInstance().postFrameCallback(this)
     }
 
+    /** The power the charger really gives, once it has been measured. */
+    fun setWatts(watts: Float) {
+        if (watts < 0.5f || setup.watts > 0f) return
+        setup.watts = watts
+        setup.wattsAt = time
+    }
+
+    private fun addLens() {
+        val v = View(context)
+        v.outlineProvider =
+            object : ViewOutlineProvider() {
+                override fun getOutline(view: View, o: Outline) {
+                    val x = view.width * setup.portX
+                    val y = view.height * setup.portY
+                    o.setRoundRect((x - radius).roundToInt(), (y - radius).roundToInt(), (x + radius).roundToInt(),
+                        (y + radius).roundToInt(), radius)
+                }
+            }
+        v.setLoxyGlassKind(1)
+        addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        lens = v
+    }
+
     override fun doFrame(now: Long) {
         if (!running) return
-        if (startFrame == 0L) startFrame = now
-        val wall = if (lastFrame == 0L) 1f / 60f else (now - lastFrame) / 1e9f
-        // Motion uses a capped step so a long frame does not make the dots jump.
-        val dt = min(1f / 30f, wall)
+        // a long frame does not make the drops jump
+        if (lastFrame != 0L) time += min(1f / 24f, (now - lastFrame) / 1e9f)
         lastFrame = now
-        phase += dt
-        when (mode) {
-            "energy" -> stepEnergy(dt, wall)
-            "capsule" -> stepCapsule(wall)
-            else -> stepLiquid(wall)
-        }
-        // Safety net: the overlay never stays on screen longer than this, whatever happens.
-        if (running && now - startFrame > MAX_RUN_NANOS) finish()
-        invalidate()
-        if (running) Choreographer.getInstance().postFrameCallback(this)
-    }
-
-    private fun stepEnergy(dt: Float, wall: Float) {
-        // Item 148: energy rises from the port while the field grows; sparks are emitted for EMIT_SECONDS,
-        // then the field sinks back once every spark has faded (or reached the lock screen battery).
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val px = w * portX
-        val py = h * portY
-        val f = fill.value()
-        val emitting = maxHeightFraction > 0f && emitTime < EMIT_SECONDS && f > 0.15f
-        if (emitting) emitTime += wall
-        val tx = if (onLock) w / 2f else Float.NaN
-        val ty = if (onLock) h * 0.5f else Float.NaN
-        energy.step(dt, w, px, py, py - h * maxHeightFraction, if (emitting) f else 0f, tx, ty)
-        val done = maxHeightFraction <= 0f || emitTime >= EMIT_SECONDS
-        if (done && f > 0.97f && energy.isEmpty() || done && hold > 0f) {
-            hold += wall
-            if (hold > (if (onLock) 1.4f else 0.35f)) {
-                if (fill.value() > 0.01f) fill.animateTo(0f) else finish()
+        lens?.let {
+            radius = ChargePainter.lens(time, height.toFloat())
+            it.invalidateOutline()
+            // past every corner: nothing of its edge is on the screen any more
+            if (radius > height * 1.2f) {
+                removeView(it)
+                lens = null
             }
         }
-    }
-
-    private fun stepCapsule(wall: Float) {
-        if (pill.value() > 0.98f && hold <= 2f) {
-            hold += wall
-            if (hold > 2f) pill.animateTo(0f)
-        }
-        if (hold > 2f && pill.value() < 0.01f) finish()
-    }
-
-    private fun stepLiquid(wall: Float) {
-        if (fill.value() > 0.98f && hold <= 1.8f) {
-            hold += wall
-            if (hold > 1.8f) fill.animateTo(0f)
-        }
-        if (hold > 1.8f && fill.value() < 0.01f) finish()
+        invalidate()
+        if (time >= painter.length(setup)) finish() else Choreographer.getInstance().postFrameCallback(this)
     }
 
     private fun finish() {
-        running = false
-        Choreographer.getInstance().removeFrameCallback(this)
+        stop()
         finished?.run()
         finished = null
     }
 
-    override fun onDetachedFromWindow() {
+    private fun stop() {
         running = false
         Choreographer.getInstance().removeFrameCallback(this)
+    }
+
+    override fun onDetachedFromWindow() {
+        stop()
         super.onDetachedFromWindow()
     }
 
-    override fun onDraw(canvas: Canvas) {
-        when (mode) {
-            "energy" -> drawEnergy(canvas)
-            "capsule" -> drawCapsule(canvas)
-            "wave" -> drawWave(canvas)
-            "rings" -> drawRings(canvas)
-            "bolt" -> drawBolt(canvas)
-            else -> drawLiquid(canvas)
-        }
-    }
-
-    /** Liquid rising from the bottom edge; its height follows the level, its top moves. */
-    private fun drawWave(c: Canvas) {
-        val f = fill.value().coerceIn(0f, 1f)
-        if (f < 0.01f) return
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val surface = h - h * (0.10f + 0.45f * level / 100f) * f
-        val amp = 9 * density * f
-        shape.reset()
-        shape.moveTo(0f, h)
-        var x = 0f
-        val step = 6 * density
-        while (x <= w + step) {
-            val y = surface + sin(x / w * 2f * PI.toFloat() * 1.5f + phase * 2.4f) * amp +
-                sin(x / w * 2f * PI.toFloat() * 3.2f - phase * 1.7f) * amp * 0.35f
-            shape.lineTo(x, y)
-            x += step
-        }
-        shape.lineTo(w, h)
-        shape.close()
-        glowPaint.shader = LinearGradient(0f, surface - amp, 0f, h,
-            withAlpha(green, (210 * f).toInt()), withAlpha(green, (60 * f).toInt()),
-            Shader.TileMode.CLAMP)
-        c.drawPath(shape, glowPaint)
-        glowPaint.shader = null
-        textPaint.color = withAlpha(Color.WHITE, (255 * f).toInt())
-        textPaint.textSize = 28 * density
-        c.drawText("%$level", w / 2, min(h - 24 * density, surface + 52 * density), textPaint)
-    }
-
-    /** Concentric rings spreading out from the charging port. */
-    private fun drawRings(c: Canvas) {
-        val f = fill.value().coerceIn(0f, 1f)
-        if (f < 0.01f) return
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val px = w * portX
-        val py = h * portY
-        linePaint.strokeCap = Paint.Cap.ROUND
-        for (i in 0 until 4) {
-            val t = ((phase * 0.55f + i / 4f) % 1f)
-            val radius = t * w * 0.75f
-            linePaint.strokeWidth = (4f - 2.5f * t) * density
-            linePaint.color = withAlpha(green, (210 * (1f - t) * f).toInt())
-            c.drawCircle(px, py, radius, linePaint)
-        }
-        if (onLock) {
-            textPaint.color = withAlpha(Color.WHITE, (255 * f).toInt())
-            textPaint.textSize = 30 * density
-            c.drawText("%$level", w / 2, h * 0.5f + 11 * density, textPaint)
-        }
-    }
-
-    /** A lightning bolt in the centre that fills from the bottom up to the level. */
-    private fun drawBolt(c: Canvas) {
-        val f = fill.value().coerceIn(0f, 1f)
-        if (f < 0.01f) return
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val bw = 70 * density
-        val bh = 118 * density
-        val left = w / 2 - bw / 2
-        val top = h * 0.5f - bh / 2
-        shape.reset()
-        val pts = floatArrayOf(0.58f, 0f, 0.08f, 0.58f, 0.42f, 0.58f, 0.30f, 1f,
-            0.92f, 0.36f, 0.56f, 0.36f, 0.72f, 0f)
-        shape.moveTo(left + pts[0] * bw, top + pts[1] * bh)
-        var i = 2
-        while (i < pts.size) {
-            shape.lineTo(left + pts[i] * bw, top + pts[i + 1] * bh)
-            i += 2
-        }
-        shape.close()
-        linePaint.strokeWidth = 2.5f * density
-        linePaint.strokeJoin = Paint.Join.ROUND
-        linePaint.color = withAlpha(Color.WHITE, (220 * f).toInt())
-        c.drawPath(shape, linePaint)
-        c.save()
-        c.clipRect(left, top + bh * (1f - level / 100f * f), left + bw, top + bh)
-        dotPaint.color = withAlpha(green, (235 * f).toInt())
-        c.drawPath(shape, dotPaint)
-        c.restore()
-        textPaint.color = withAlpha(Color.WHITE, (255 * f).toInt())
-        textPaint.textSize = 22 * density
-        c.drawText("%$level", w / 2, top + bh + 34 * density, textPaint)
-    }
-
-    private fun drawEnergy(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val f = fill.value().coerceIn(0f, 1f)
-        val base = h * portY
-        energy.drawField(c, w, h, w * portX, base, max(64f * density, h * maxHeightFraction * 0.42f), f, phase)
-        energy.drawSparks(c, phase)
-        if (onLock) energy.drawBattery(c, w / 2f, h * 0.5f, level, f, phase, textPaint, watts)
-    }
-
-    private fun drawCenterBattery(c: Canvas, alpha: Float) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val bw = 64 * density
-        val bh = 120 * density
-        rect.set(w / 2 - bw / 2, h * 0.5f - bh / 2, w / 2 + bw / 2, h * 0.5f + bh / 2)
-        linePaint.strokeWidth = 2.5f * density
-        linePaint.color = withAlpha(Color.WHITE, (230 * alpha).toInt())
-        c.drawPath(LoxySquircle.rect(rect, 14 * density, LoxySquircle.N_CARD), linePaint)
-        val inner = RectF(rect.left + 6 * density, rect.top + 6 * density,
-            rect.right - 6 * density, rect.bottom - 6 * density)
-        val top = inner.bottom - inner.height() * level / 100f
-        dotPaint.color = withAlpha(green, (230 * alpha).toInt())
-        c.drawPath(LoxySquircle.rect(RectF(inner.left, top, inner.right, inner.bottom),
-            8 * density, LoxySquircle.N_CARD), dotPaint)
-        textPaint.color = withAlpha(Color.WHITE, (255 * alpha).toInt())
-        textPaint.textSize = 22 * density
-        c.drawText("%$level", w / 2, rect.bottom + 34 * density, textPaint)
-        if (watts >= 0.5f) {
-            textPaint.textSize = 15 * density
-            c.drawText(String.format("%.1f W", watts), w / 2, rect.bottom + 58 * density, textPaint)
-        }
-    }
-
-    private fun drawCapsule(c: Canvas) {
-        val p = pill.value().coerceIn(0f, 1.2f)
-        if (p < 0.01f) return
-        val w = width.toFloat()
-        val top = 6 * density
-        val height = 26 * density
-        val maxW = 150 * density
-        val right = w - 14 * density
-        rect.set(right - max(height, maxW * p), top, right, top + height)
-        dotPaint.color = withAlpha(green, (235 * min(1f, p)).toInt())
-        c.drawPath(LoxySquircle.rect(rect, height / 2, LoxySquircle.N_ICON), dotPaint)
-        if (p > 0.6f) {
-            textPaint.color = withAlpha(Color.BLACK, (255 * ((p - 0.6f) / 0.4f).coerceIn(0f, 1f)).toInt())
-            textPaint.textSize = 13 * density
-            val label = if (watts >= 0.5f) "⚡ %$level · ${String.format("%.0f", watts)}W" else "⚡ %$level"
-            c.drawText(label, rect.centerX(), rect.centerY() + 4.5f * density, textPaint)
-        }
-    }
-
-    private fun drawLiquid(c: Canvas) {
-        val f = fill.value().coerceIn(0f, 1f)
-        if (f < 0.01f) return
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val r = 70 * density
-        linePaint.strokeWidth = 8 * density
-        linePaint.color = withAlpha(Color.WHITE, (60 * f).toInt())
-        c.drawCircle(w / 2, h * 0.5f, r, linePaint)
-        linePaint.color = withAlpha(green, (255 * f).toInt())
-        rect.set(w / 2 - r, h * 0.5f - r, w / 2 + r, h * 0.5f + r)
-        linePaint.strokeCap = Paint.Cap.ROUND
-        c.drawArc(rect, -90f, 360f * level / 100f * f, false, linePaint)
-        textPaint.color = withAlpha(Color.WHITE, (255 * f).toInt())
-        textPaint.textSize = 30 * density
-        c.drawText("%$level", w / 2, h * 0.5f + 11 * density, textPaint)
-    }
-
-    private fun withAlpha(color: Int, a: Int) = (color and 0x00FFFFFF) or (a.coerceIn(0, 255) shl 24)
-
-    private companion object {
-        const val MAX_RUN_NANOS = 20_000_000_000L
-        /** Item 148: seconds of spark emission. */
-        const val EMIT_SECONDS = 2.4f
-    }
+    override fun onDraw(canvas: Canvas) = painter.draw(canvas, width.toFloat(), height.toFloat(), density, time, setup)
 }

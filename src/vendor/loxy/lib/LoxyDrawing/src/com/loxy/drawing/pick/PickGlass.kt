@@ -50,12 +50,28 @@ internal class PickGlass {
         val t = floor(s.top).toInt()
         n.setPosition(l, t, ceil(s.right).toInt(), ceil(s.bottom).toInt())
         n.setRenderEffect(null)
+        n.alpha = 1f
         val rc = n.beginRecording()
         rc.translate(-l.toFloat(), -t.toFloat())
         draw(rc)
         n.endRecording()
         c.drawRenderNode(n)
         scene = n
+    }
+
+    /** Draws [draw] as one layer with [effect] on it; false when this canvas cannot. */
+    fun layer(c: Canvas, s: RectF, effect: RenderEffect, draw: (Canvas) -> Unit): Boolean {
+        if (!c.isHardwareAccelerated) return false
+        val n = node()
+        n.setPosition(floor(s.left).toInt(), floor(s.top).toInt(), ceil(s.right).toInt(), ceil(s.bottom).toInt())
+        n.alpha = 1f
+        n.setRenderEffect(effect)
+        val rc = n.beginRecording()
+        rc.translate(-floor(s.left), -floor(s.top))
+        draw(rc)
+        n.endRecording()
+        c.drawRenderNode(n)
+        return true
     }
 
     /** False when this canvas shows no glass (the caller paints a plain body). [toScene]: from [c]'s space to the scene's. */
@@ -70,6 +86,7 @@ internal class PickGlass {
         val l = floor(r.left - pad).toInt()
         val t = floor(r.top - pad).toInt()
         val g = node()
+        g.setRenderEffect(null)
         g.setPosition(l, t, ceil(r.right + pad).toInt(), ceil(r.bottom + pad).toInt())
         val rc = g.beginRecording()
         rc.translate(-l.toFloat(), -t.toFloat())
