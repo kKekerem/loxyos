@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyClockFace
+import com.loxy.common.LoxyNumerals
 import com.loxy.common.LoxyLedFrames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -94,14 +95,6 @@ private val SHORTCUT_ACTIONS = listOf(
 private val LED_SHAPES = listOf("Yuvarlak" to "round", "Kare" to "square", "Squircle" to "squircle")
 
 private val ALIGNMENTS = listOf("Başa" to "start", "Ortaya" to "center", "Sona" to "end")
-
-private val CLOCK_LOOKS = listOf(
-    "Cam" to LoxyClockFace.GLASS,
-    "Düz" to LoxyClockFace.SOLID,
-    "Kontur" to LoxyClockFace.OUTLINE,
-)
-
-private val CLOCK_LAYOUTS = listOf("Tek satır" to "line", "Üst üste" to "stacked")
 
 /** props.hour24: absent = the system setting. */
 private val HOUR_MODES = listOf("Sistem" to "", "24 saat" to "24", "12 saat" to "12")
@@ -164,56 +157,56 @@ private fun ClockRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element)
     val id = e.id
     val p = e.props
     val style = LoxyClockFace.Style.fromProps(p)
-    // Item 116: one clock style. "Saat yüzü" (the old clocks) only changed the small clock and
-    // the old keys; the lock screen clock is drawn from "Görünüm".
-    LoxySectionLabel("Görünüm")
-    LoxyChips(CLOCK_LOOKS, style.face, { model.setProp(id, "look", it) })
-    LoxySectionLabel("Düzen")
-    LoxyChips(CLOCK_LAYOUTS, if (style.stacked) "stacked" else "line",
-        { model.setProp(id, "layout", it) })
-    LoxySliderRow(
-        "Kalınlık", style.weight, 100, 1000, 10,
-        onChange = { model.setProp(id, "weight", it, coalesce = true) },
-        onDone = { model.endGesture() },
-    )
-    LoxySliderRow(
-        "Genişlik", style.width, 25, 151, 1,
-        onChange = { model.setProp(id, "width", it, coalesce = true) },
-        onDone = { model.endGesture() },
-    )
-    LoxySliderRow(
-        "Yükseklik", style.figureHeight, 560, 788, 4,
-        onChange = { model.setProp(id, "figureHeight", it, coalesce = true) },
-        onDone = { model.endGesture() },
-    )
-    when (style.face) {
-        LoxyClockFace.GLASS -> {
-            val veil = (style.veil * 100f).roundToInt()
-            LoxySliderRow(
-                "Tül", veil, 20, 70, 1, valueText = "%$veil",
-                onChange = { model.setProp(id, "veil", it / 100.0, coalesce = true) },
-                onDone = { model.endGesture() },
-            )
-        }
-        LoxyClockFace.OUTLINE -> {
-            val halves = (style.outlineDp * 2f).roundToInt()
-            LoxySliderRow(
-                "Kontur kalınlığı", halves, 2, 8, 1,
-                valueText = String.format(Locale.getDefault(), "%.1f dp", halves / 2f),
-                onChange = { model.setProp(id, "outline", it / 2.0, coalesce = true) },
-                onDone = { model.endGesture() },
-            )
-        }
-        else -> {
-            LoxySectionLabel("Renk")
-            LoxyChips(
-                listOf("Otomatik" to 0) + PALETTE,
-                p.optInt("color", 0),
-                { model.setProp(id, "color", it) },
-                swatch = { c -> if (c == 0) null else Color(c) },
-            )
+    // Item 311: ten designs; item 312: glass is a switch of its own, whatever the design is.
+    LoxySectionLabel("Stil")
+    LoxyChips(LoxyNumerals.DESIGNS.map { it.name to it.id }, style.design.id, { chosen ->
+        model.editElement(id) { LoxyClockFace.Style.choose(it.props, LoxyNumerals.design(chosen)) }
+    })
+    LoxySwitchRow("Cam", "Rakamlar aynı kalır, cama dönüşür", style.glass) { on ->
+        // a document from before the designs gets its design written with the first change
+        model.editElement(id) {
+            if (!it.props.has("design")) LoxyClockFace.Style.choose(it.props, style.design)
+            it.props.put("cam", on)
         }
     }
+    if (style.glass) {
+        val light = (style.light * 100f).roundToInt()
+        LoxySliderRow(
+            "Işık", light, 0, 100, 1, valueText = if (light == 0) "Berrak" else "%$light",
+            onChange = { model.setProp(id, "light", it / 100.0, coalesce = true) },
+            onDone = { model.endGesture() },
+        )
+    }
+    val number = { key: String, v: Int ->
+        model.editElement(id, key) {
+            if (!it.props.has("design")) LoxyClockFace.Style.choose(it.props, style.design)
+            it.props.put(key, v)
+        }
+    }
+    LoxySliderRow(
+        "Kalınlık", style.weight, 100, 1000, 10,
+        onChange = { number("weight", it) },
+        onDone = { model.endGesture() },
+    )
+    if (style.design.widens) {
+        LoxySliderRow(
+            "Genişlik", style.width, 25, 151, 1,
+            onChange = { number("width", it) },
+            onDone = { model.endGesture() },
+        )
+        LoxySliderRow(
+            "Yükseklik", style.figureHeight, 560, 788, 4,
+            onChange = { number("figureHeight", it) },
+            onDone = { model.endGesture() },
+        )
+    }
+    LoxySectionLabel("Renk")
+    LoxyChips(
+        listOf("Duvar kağıdından" to 0) + PALETTE,
+        style.color,
+        { model.setProp(id, "color", it) },
+        swatch = { c -> if (c == 0) null else Color(c) },
+    )
     LoxySectionLabel("Saat biçimi")
     val hour = if (!p.has("hour24")) "" else if (p.optBoolean("hour24", true)) "24" else "12"
     LoxyChips(HOUR_MODES, hour, { model.setHour24(id, it) })

@@ -243,6 +243,7 @@ final class LoxyLockGallery {
             LoxyClockFace.Env env = new LoxyClockFace.Env();
             env.density = density;
             env.system24 = DateFormat.is24HourFormat(c);
+            env.ink = c.getColor(android.R.color.system_accent1_100);
             env.screenW = screenW;
             env.screenH = screenH;
             RectF r = new RectF();

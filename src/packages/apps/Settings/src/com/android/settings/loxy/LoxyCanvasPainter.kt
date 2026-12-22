@@ -674,9 +674,12 @@ internal class CanvasPainter(context: Context) {
         clockEnv.density = density
         clockEnv.doze = if (aod) 1f else 0f
         clockEnv.system24 = DateFormat.is24HourFormat(appContext)
-        clockEnv.blurredWallpaper = blurredWallpaper
         clockEnv.sharpWallpaper = sharpWallpaper
         clockEnv.lightWallpaper = lightWallpaper
+        // the colours the lock screen's clock theme uses (ThemeConfig.getDefaultColor)
+        clockEnv.ink = appContext.getColor(
+            if (lightWallpaper) android.R.color.system_accent2_600 else android.R.color.system_accent1_100
+        )
         clockEnv.screenW = screen[0]
         clockEnv.screenH = screen[1]
         clockEnv.screenX = 0f
