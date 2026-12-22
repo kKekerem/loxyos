@@ -32,6 +32,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Outline;
 import android.graphics.Rect;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 
@@ -129,6 +130,9 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
     // the AOSP adaptive light / dark colour; only its drawn size and visibility change, with
     // springs. "hidden" only fades the drawing (transition alpha): the view stays VISIBLE so the
     // reported insets, the gesture area and the long press keep working.
+    /** "wide" (default): the iPhone home indicator, 35.3 % of the short side and this thick (dp). */
+    private static final float LOXY_WIDE_WIDTH_FRACTION = 0.353f;
+    private static final float LOXY_WIDE_HEIGHT_DP = 5.5f;
     /** "thin": handle height (dp), the AOSP width is kept. */
     private static final float LOXY_THIN_HEIGHT_DP = 2.5f;
     /** "long": handle width (dp), clamped to the screen width minus the page margins. */
@@ -405,7 +409,12 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         float density = activity.getResources().getDisplayMetrics().density;
         int targetWidth = mStashedHandleWidth;
         int targetHeight = mStashedHandleHeight;
-        if (LoxyLauncherSettings.NAV_PILL_THIN.equals(pill)) {
+        if (LoxyLauncherSettings.NAV_PILL_WIDE.equals(pill)) {
+            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+            targetWidth = Math.max(mStashedHandleWidth, Math.round(
+                    Math.min(dm.widthPixels, dm.heightPixels) * LOXY_WIDE_WIDTH_FRACTION));
+            targetHeight = Math.round(LOXY_WIDE_HEIGHT_DP * density);
+        } else if (LoxyLauncherSettings.NAV_PILL_THIN.equals(pill)) {
             targetHeight = Math.max(1, Math.round(LOXY_THIN_HEIGHT_DP * density));
         } else if (LoxyLauncherSettings.NAV_PILL_LONG.equals(pill)) {
             targetWidth = getLoxyLongHandleWidth(activity, density);

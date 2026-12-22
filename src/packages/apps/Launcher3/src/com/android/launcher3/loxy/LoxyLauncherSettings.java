@@ -71,6 +71,7 @@ public final class LoxyLauncherSettings {
     public static final String RECENTS_CAROUSEL = "carousel";
 
     /** Gesture handle styles (loxy_nav_pill). */
+    public static final String NAV_PILL_WIDE = "wide";
     public static final String NAV_PILL_AOSP = "aosp";
     public static final String NAV_PILL_THIN = "thin";
     public static final String NAV_PILL_LONG = "long";
@@ -189,7 +190,7 @@ public final class LoxyLauncherSettings {
     private volatile String mDrawerLayout = DRAWER_VERTICAL;
     private volatile boolean mIconAnim = true;
     private volatile String mRecentsStyle = RECENTS_STACK;
-    private volatile String mNavPill = NAV_PILL_THIN;
+    private volatile String mNavPill = NAV_PILL_WIDE;
     private volatile String mNavButtons = NAV_BUTTONS_AOSP;
     private volatile boolean mHomeLock = false;
 
@@ -302,8 +303,8 @@ public final class LoxyLauncherSettings {
                             RECENTS_STACK, RECENTS_STACK, RECENTS_CAROUSEL);
                     break;
                 case LoxyKeys.NAV_PILL:
-                    mNavPill = oneOf(LoxyKeys.getString(mResolver, key, NAV_PILL_THIN),
-                            NAV_PILL_THIN, NAV_PILL_AOSP, NAV_PILL_THIN, NAV_PILL_LONG,
+                    mNavPill = oneOf(LoxyKeys.getString(mResolver, key, NAV_PILL_WIDE),
+                            NAV_PILL_WIDE, NAV_PILL_WIDE, NAV_PILL_AOSP, NAV_PILL_THIN, NAV_PILL_LONG,
                             NAV_PILL_HIDDEN);
                     break;
                 case LoxyKeys.NAV_BUTTONS:
@@ -512,8 +513,8 @@ public final class LoxyLauncherSettings {
     // ------------------------------------------------------------------------- navigation bar
 
     /**
-     * Gesture handle style: {@link #NAV_PILL_THIN} (default), {@link #NAV_PILL_AOSP},
-     * {@link #NAV_PILL_LONG} or {@link #NAV_PILL_HIDDEN}.
+     * Gesture handle style: {@link #NAV_PILL_WIDE} (default, iPhone proportions),
+     * {@link #NAV_PILL_AOSP}, {@link #NAV_PILL_THIN}, {@link #NAV_PILL_LONG} or {@link #NAV_PILL_HIDDEN}.
      */
     @NonNull
     public String getNavPill() {
