@@ -28,7 +28,7 @@ import com.loxy.common.LoxyKeys;
 import java.util.Map;
 
 /**
- * Live preview header at the top of Loxy UI pages. Most pages draw a scene
+ * Live preview header at the top of Loxy UI pages: the scenes of the page's choices
  * ({@link LoxyPreviewView}); the "Tema ve renk" page also shows the REAL components in the
  * selected variants: the system switch (LoxySwitch, in the selected style) and SettingsLib's
  * Material Slider (thick / Material 3 / thin, with the spring touch reaction). They can be
@@ -36,10 +36,6 @@ import java.util.Map;
  */
 public class LoxyPreviewPreference extends Preference {
     private static final String PAGE_COMPONENTS = "loxy_page_appearance";
-    /** The lock screen + AOD page: its lock screen preview is SystemUI's real one (item 21). */
-    private static final String PAGE_LOCK = "loxy_page_aod";
-
-    private LoxyLockLivePreview mLive;
 
     private LoxyPreviewView mView;
     private LinearLayout mComponents;
@@ -72,40 +68,19 @@ public class LoxyPreviewPreference extends Preference {
             mView.setStaged(mStaged);
             mView.refresh();
         }
-        bindLive(holder.itemView);
         bindComponents();
     }
 
     public void refresh() {
         if (mView != null) mView.refresh();
-        if (mLive != null) mLive.refresh();
         bindComponents();
-    }
-
-    /** Puts SystemUI's live lock screen first in the row on the lock / AOD page, takes it out elsewhere. */
-    private void bindLive(View row) {
-        if (!(row instanceof LinearLayout)) return;
-        LinearLayout r = (LinearLayout) row;
-        boolean want = PAGE_LOCK.equals(mPage);
-        if (mLive != null && (mLive.getParent() != r || !want)) {
-            if (mLive.getParent() instanceof ViewGroup) ((ViewGroup) mLive.getParent()).removeView(mLive);
-            mLive = null;
-        }
-        if (want && mLive == null) {
-            Context ctx = getContext();
-            int h = LoxyDesign.dpi(ctx, 264);
-            mLive = new LoxyLockLivePreview(ctx);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LoxyLockLivePreview.widthFor(ctx, h), h);
-            lp.setMarginEnd(LoxyDesign.dpi(ctx, 8));
-            r.addView(mLive, 0, lp);
-        }
-        if (mView != null) mView.setLockLive(want);
     }
 
     /** Which Loxy UI page hosts this preview (the scene depends on it). */
     public void setPage(String page) {
         mPage = page;
+        // a page that is not about looks has no picture
+        setVisible(LoxyPickHero.has(page));
         if (mView != null) mView.setPage(page);
         bindComponents();
     }

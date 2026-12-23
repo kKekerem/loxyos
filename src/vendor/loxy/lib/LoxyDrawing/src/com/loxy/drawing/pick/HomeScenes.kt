@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.graphics.Path
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.pick.PickKit.Companion.clamp
@@ -76,7 +75,7 @@ class HomeBottomScene(private val key: String) : ScreenScene(1f) {
             radius = r
             dock.set(s.left + k.dp(9f), cy - r, s.right - k.dp(9f), cy + r)
         }
-        k.glass(c, dock, radius, LoxyGlassShape.LIGHT, alpha)
+        k.placed(c, dock, radius, "dock", alpha)
     }
 }
 
@@ -134,7 +133,7 @@ class DrawerScene : PhoneScene() {
             it.drawRect(s, k.fill)
         }
         r.set(s.left + k.dp(18f), s.top + k.dp(52f), s.right - k.dp(18f), s.top + k.dp(104f))
-        k.glass(c, r, k.dp(26f), LoxyGlassShape.LIGHT)
+        k.placed(c, r, k.dp(26f), "arama")
         k.line.strokeWidth = k.dp(2.4f)
         k.line.color = LoxyDesign.withAlpha(k.ink, 0.7f)
         c.drawCircle(r.left + k.dp(28f), r.centerY() - k.dp(1.5f), k.dp(7f), k.line)

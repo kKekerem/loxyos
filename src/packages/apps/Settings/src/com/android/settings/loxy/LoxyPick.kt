@@ -6,9 +6,11 @@ package com.android.settings.loxy
 
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.Handler
@@ -267,6 +269,7 @@ internal class LoxyPickSource(private val view: View) {
     init {
         kit.values = { read(it) }
         kit.colors = { LoxyIconColors.resolve(context, it, true) }
+        kit.fonts = { font(it) }
         kit.iconPainter = { c, r, i, key, value -> drawIcon(c, r, i, key, value) }
     }
 
@@ -311,6 +314,18 @@ internal class LoxyPickSource(private val view: View) {
         }
         val r = context.contentResolver
         return if (key.startsWith("status_bar_")) Settings.System.getString(r, key) else Settings.Secure.getString(r, key)
+    }
+
+    /** The body typeface an overlay package of loxy_v_font sets, read from the package itself; null = the phone's own. */
+    private fun font(pkg: String): Typeface? {
+        if (pkg.isEmpty() || pkg == "default") return null
+        return try {
+            val r = context.packageManager.getResourcesForApplication(pkg)
+            val id = r.getIdentifier("config_bodyFontFamily", "string", pkg)
+            if (id != 0) Typeface.create(r.getString(id), Typeface.NORMAL) else null
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
     }
 
     private fun loadWallpaper() {
@@ -442,8 +457,19 @@ class LoxyPickHero(private val view: View) {
         }
     }
 
-    private companion object {
-        val PAGES = mapOf(
+    companion object {
+        /** Whether the page [page] has a picture. */
+        @JvmStatic fun has(page: String?): Boolean = page in PAGES
+
+        private val PAGES = mapOf(
+            "loxy_ui_main" to listOf(LoxyKeys.THEME_MODE, PickScenes.LOCK_CLOCK, LoxyKeys.HOME_GRID),
+            "loxy_cat_look" to listOf(LoxyKeys.THEME_MODE, "loxy_cam_yer_bildirim"),
+            "loxy_page_appearance" to listOf(LoxyKeys.THEME_MODE),
+            "loxy_page_materials" to listOf("loxy_cam_yer_dock", "loxy_cam_yer_bildirim"),
+            "loxy_page_display" to listOf("loxy_v_font"),
+            "loxy_cat_screens" to listOf(LoxyKeys.HOME_GRID, LoxyKeys.ICON_MODE),
+            "loxy_page_icons" to listOf(LoxyKeys.ICON_MODE, "loxy_icon_anim"),
+            "loxy_page_navigation" to listOf("loxy_back_anim", "loxy_recents_style"),
             "loxy_page_keyboard" to listOf(LoxyKeys.KB_ANIM),
             "loxy_page_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),
             "loxy_cat_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),

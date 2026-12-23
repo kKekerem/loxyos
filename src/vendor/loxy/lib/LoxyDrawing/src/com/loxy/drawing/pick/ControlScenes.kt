@@ -368,7 +368,7 @@ class CheckScene : ControlScene() {
 }
 
 /** What the alert and the menu stand over: an app of this phone, its texts as lines. */
-private fun page(c: Canvas, s: RectF, k: PickKit, dots: Boolean) {
+internal fun page(c: Canvas, s: RectF, k: PickKit, dots: Boolean) {
     val light = k.theme == LoxyDesign.THEME_LIGHT
     k.fill.shader = null
     k.fill.color = if (light) 0xFFF4F4F7.toInt() else 0xFF0B0B0D.toInt()

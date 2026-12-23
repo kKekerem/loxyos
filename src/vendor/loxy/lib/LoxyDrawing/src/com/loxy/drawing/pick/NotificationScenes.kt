@@ -50,7 +50,7 @@ internal object NotificationScenes {
     /** A card: the app's icon and name, its lines as bars (nobody's words are made up). */
     fun card(c: Canvas, r: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f, toScene: Matrix? = null) {
         if (alpha <= 0.01f) return
-        k.glass(c, r, radius, LoxyGlassShape.HEAVY, alpha, toScene = toScene)
+        k.placed(c, r, radius, "bildirim", alpha, toScene = toScene)
         says(c, r, i, k, alpha)
     }
 

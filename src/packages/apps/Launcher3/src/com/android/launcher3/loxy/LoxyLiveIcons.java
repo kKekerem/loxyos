@@ -5,13 +5,8 @@
 package com.android.launcher3.loxy;
 
 import android.content.Context;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -19,24 +14,24 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.LauncherSettings;
+import com.android.launcher3.icons.BitmapInfo;
+import com.android.launcher3.icons.FastBitmapDrawableDelegate.DelegateFactory;
+import com.android.launcher3.icons.IconThemeController;
 import com.android.launcher3.model.data.ItemInfo;
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyGlassShader;
 import com.loxy.common.LoxySpringValue;
-import com.loxy.common.LoxySquircle;
+import com.loxy.drawing.icon.LiveIconPainter;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Locale;
 
 /**
  * Loxy animated icons (loxy_icon_anim, default on):
  * <ul>
- *   <li>live clock face for the clock apps (hands move, second hand ticks every second)</li>
- *   <li>live date (weekday + day of month) for the calendar apps</li>
+ *   <li>the clock apps' icon shows the time, the calendar apps' the day ({@link LoxyLiveIconFactory})</li>
  *   <li>a short spring bounce when an icon is tapped (LTD press 0.97, bouncy release)</li>
  * </ul>
- * The face is drawn by the icon view itself over its icon bounds (LTD squircle, card colour,
- * accent details), so no icon cache entry changes.
+ * The face is the icon's own drawable ({@link #live}), on the plate every other icon of the look has: it is the same
+ * icon on the home screen, in the app list, in a folder, under the finger and in the opening app.
  */
 public final class LoxyLiveIcons {
 
@@ -56,12 +51,6 @@ public final class LoxyLiveIcons {
 
     /** Bouncy release of the tap feedback {stiffness, dampingRatio}. */
     private static final float[] TAP_RELEASE_SPRING = {700f, 0.5f};
-
-    private static final Paint sFace = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Paint sLine = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Paint sText = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Path sPath = new Path();
-    private static final RectF sRect = new RectF();
 
     private LoxyLiveIcons() { }
 
@@ -90,200 +79,70 @@ public final class LoxyLiveIcons {
     }
 
     /**
-     * Draws the live face over {@code iconBounds} (visible icon area) and schedules the next
-     * redraw of {@code view}.
+     * {@code bitmap} as {@code item} shows it: with the live face when the item has one, else as it is.
+     * {@code themed}: the icon look is on for this icon.
      */
-    public static void draw(@NonNull View view, @NonNull Canvas canvas, int kind,
-            @NonNull Rect iconBounds) {
-        if (kind == KIND_NONE || iconBounds.isEmpty()) {
-            return;
-        }
-        Context ctx = view.getContext();
-        float size = iconBounds.width();
-        sRect.set(iconBounds);
-        sPath.reset();
-        String pkg = view.getTag() instanceof ItemInfo info ? info.getTargetPackage() : null;
-        Colors c = colors(ctx, pkg);
-        // The system icon shape, like every other icon (user, 11 Nov: the live icons did not
-        // follow the one / two / three colour modes).
-        Path mask = iconMask(Math.round(size));
-        if (mask != null) {
-            sPath.set(mask);
-            sPath.offset(sRect.left, sRect.top);
-        } else {
-            LoxySquircle.addRect(sPath, sRect, size * LoxyLauncherStyle.ICON_RADIUS_RATIO,
-                    LoxySquircle.N_ICON);
-        }
-        sFace.setStyle(Paint.Style.FILL);
-        sFace.setColor(c.face);
-        canvas.drawPath(sPath, sFace);
-
-        Calendar now = Calendar.getInstance();
-        if (kind == KIND_CLOCK) {
-            drawClock(canvas, c, now, size);
-            // Tick on the next whole second.
-            long delay = 1000L - (System.currentTimeMillis() % 1000L);
-            view.postInvalidateDelayed(Math.max(16L, delay));
-        } else {
-            drawCalendar(canvas, c, now, size);
-            // Re-check the date at the next minute.
-            long delay = 60_000L - (System.currentTimeMillis() % 60_000L);
-            view.postInvalidateDelayed(Math.max(1000L, delay));
-        }
-    }
-
-    /** Colours of a live face: plate, ink (hands, day), ticks, detail (second hand, weekday). */
-    private static final class Colors {
-        final int face;
-        final int ink;
-        final int ticks;
-        final int detail;
-
-        Colors(int face, int ink, int ticks, int detail) {
-            this.face = face;
-            this.ink = ink;
-            this.ticks = ticks;
-            this.detail = detail;
-        }
-    }
-
-    /**
-     * The icon mode's colours (tinted / duo / trio / pixel, with the app's own colours from the
-     * İkon Stüdyosu); the Loxy card colours in the other modes.
-     */
-    private static Colors colors(Context ctx, @Nullable String pkg) {
-        // Item 66 (16 Dec): the clock face redraws every second; reading the icon style (a dozen settings and the
-        // app colour JSON) and resolving the wallpaper colours on every tick of every clock icon was steady work
-        // on the home screen. The colours are cached per package until the icon theme changes
-        // (invalidateColors, from ThemeManager), light / dark flips, or a minute passes (wallpaper colours).
-        int night = ctx.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        long now = android.os.SystemClock.uptimeMillis();
-        if (night != sColorsNight || now - sColorsStamp > COLORS_TTL_MS) {
-            sColors.clear();
-            sColorsNight = night;
-            sColorsStamp = now;
-        }
-        String key = pkg != null ? pkg : "";
-        Colors cached = sColors.get(key);
-        if (cached != null) {
-            return cached;
-        }
-        Colors made = computeColors(ctx, pkg);
-        sColors.put(key, made);
-        return made;
-    }
-
-    /** Drops the cached live-face colours (icon mode, accent, theme or wallpaper colours changed). */
-    public static void invalidateColors() {
-        sColors.clear();
-    }
-
-    private static final long COLORS_TTL_MS = 60_000L;
-    private static final java.util.HashMap<String, Colors> sColors = new java.util.HashMap<>(); // main thread
-    private static int sColorsNight = -1;
-    private static long sColorsStamp;
-
-    private static Colors computeColors(Context ctx, @Nullable String pkg) {
-        LoxyIconStyle style = LoxyIconStyle.read(ctx.getContentResolver());
-        if (style.params.flat()) {
-            LoxyIconStyle.Resolved r = style.resolve(ctx);
-            if (pkg != null) {
-                int[] own = style.appColors(ctx).get(pkg);
-                if (own != null) r = r.withColors(own[0], own[1]);
-            }
-            int ink = r.glyph | 0xFF000000;
-            int detail = Color.alpha(r.detail) != 0 ? r.detail | 0xFF000000 : ink;
-            return new Colors(r.bg | 0xFF000000, ink, (ink & 0x00FFFFFF) | 0x99000000, detail);
-        }
-        return new Colors(LoxyDesign.card(ctx), LoxyDesign.textPrimary(ctx),
-                LoxyDesign.textTertiary(ctx), LoxyDesign.accent(ctx));
-    }
-
-    private static int sMaskSize;
-    @Nullable private static Path sMask;
-
-    /** The system icon mask (shape overlay) at {@code size}, cached. */
-    @Nullable
-    private static Path iconMask(int size) {
-        if (size <= 0) return null;
-        if (sMask == null || sMaskSize != size) {
+    @NonNull
+    public static BitmapInfo live(@NonNull Context context, @NonNull ItemInfo item, @NonNull BitmapInfo bitmap,
+            boolean themed, @Nullable IconThemeController theme) {
+        int kind = bitmap.isLowRes() ? KIND_NONE : kindOf(item);
+        if (kind == KIND_NONE) return bitmap;
+        String pkg = item.getTargetPackage();
+        DelegateFactory plate = null;
+        if (themed && theme instanceof LoxyGlassIconThemeController glass) {
             try {
-                android.graphics.drawable.AdaptiveIconDrawable d =
-                        new android.graphics.drawable.AdaptiveIconDrawable(
-                                new android.graphics.drawable.ColorDrawable(Color.BLACK), null);
-                d.setBounds(0, 0, size, size);
-                sMask = new Path(d.getIconMask());
-                sMaskSize = size;
-            } catch (RuntimeException e) {
-                return null;
+                plate = glass.livePlate(pkg, LiveIconPainter.Companion.own(kind == KIND_CLOCK,
+                        LoxyIconStyle.isNight(context), 0).getPlate(), bitmap.icon.getWidth());
+            } catch (RuntimeException | OutOfMemoryError e) {
+                android.util.Log.w("LoxyLiveIcons", "No plate, the face brings its own", e);
             }
         }
-        return sMask;
+        return LoxyLiveIconFactory.live(bitmap, context, kind, pkg, plate);
     }
 
-    private static void drawClock(Canvas canvas, Colors c, Calendar now, float size) {
-        float cx = sRect.centerX();
-        float cy = sRect.centerY();
-        float r = size * 0.36f;
-        sLine.setStyle(Paint.Style.STROKE);
-        sLine.setStrokeCap(Paint.Cap.ROUND);
-
-        // 12 ticks, LTD line weight.
-        sLine.setColor(c.ticks);
-        sLine.setStrokeWidth(Math.max(1f, size * 0.022f));
-        for (int i = 0; i < 12; i++) {
-            double a = Math.toRadians(i * 30);
-            float in = i % 3 == 0 ? r * 0.80f : r * 0.88f;
-            canvas.drawLine(cx + (float) Math.sin(a) * in, cy - (float) Math.cos(a) * in,
-                    cx + (float) Math.sin(a) * r, cy - (float) Math.cos(a) * r, sLine);
+    /** The colours of the live face in the icon look that is on ({@code plated}: the look draws the plate). */
+    @NonNull
+    static LiveIconPainter.Look look(@NonNull Context context, int kind, @Nullable String pkg, boolean plated) {
+        int accent = LoxyDesign.accent(context);
+        LiveIconPainter.Look own = LiveIconPainter.Companion.own(kind == KIND_CLOCK,
+                LoxyIconStyle.isNight(context), accent);
+        if (!plated) return own;
+        LoxyIconStyle style = LoxyIconStyle.read(context.getContentResolver());
+        LoxyIconStyle.Resolved r = style.resolve(context);
+        LoxyGlassShader.Params p = r.style.params;
+        if (p.isClearMode()) {
+            // the glass shows through the hands
+            return new LiveIconPainter.Look(0, Color.WHITE, 0, LiveIconPainter.FLAT, 0);
         }
-
-        int h = now.get(Calendar.HOUR);
-        int m = now.get(Calendar.MINUTE);
-        int s = now.get(Calendar.SECOND);
-        float hourAngle = (h + m / 60f) * 30f;
-        float minuteAngle = (m + s / 60f) * 6f;
-        float secondAngle = s * 6f;
-
-        sLine.setColor(c.ink);
-        sLine.setStrokeWidth(size * 0.05f);
-        hand(canvas, cx, cy, hourAngle, r * 0.52f);
-        sLine.setStrokeWidth(size * 0.035f);
-        hand(canvas, cx, cy, minuteAngle, r * 0.78f);
-
-        int accent = c.detail;
-        sLine.setColor(accent);
-        sLine.setStrokeWidth(Math.max(1f, size * 0.018f));
-        hand(canvas, cx, cy, secondAngle, r * 0.86f);
-        sFace.setColor(accent);
-        canvas.drawCircle(cx, cy, size * 0.035f, sFace);
+        if (p.flat()) {
+            int[] c = pkg == null ? null : style.appColors(context).get(pkg);
+            if (c != null) r = r.withColors(c[0], c[1]);
+            int detail = Color.alpha(r.detail) != 0 ? r.detail | 0xFF000000 : 0;
+            return new LiveIconPainter.Look(r.bg | 0xFF000000, r.glyph | 0xFF000000, detail,
+                    LiveIconPainter.FLAT, detail);
+        }
+        if (LoxyGlassShader.MODE_DARK.equals(p.mode)) {
+            return new LiveIconPainter.Look(r.bg | 0xFF000000, 0xFFF6F6F8, accent, LiveIconPainter.OWN, 0);
+        }
+        return own;
     }
 
-    private static void hand(Canvas canvas, float cx, float cy, float degrees, float length) {
-        double a = Math.toRadians(degrees);
-        canvas.drawLine(cx, cy, cx + (float) Math.sin(a) * length,
-                cy - (float) Math.cos(a) * length, sLine);
+    private static volatile int sGeneration;
+    private static volatile long sTouchedAt;
+
+    /** Changes when the live faces have to read their colours again. */
+    static int generation() {
+        return sGeneration;
     }
 
-    private static void drawCalendar(Canvas canvas, Colors c, Calendar now, float size) {
-        float cx = sRect.centerX();
-        sText.setTextAlign(Paint.Align.CENTER);
+    /** When an icon was last touched (uptime): the second hand springs for a while after that. */
+    static long touchedAt() {
+        return sTouchedAt;
+    }
 
-        String weekday = new SimpleDateFormat("EEE", Locale.getDefault())
-                .format(now.getTime()).toUpperCase(Locale.getDefault());
-        sText.setColor(c.detail);
-        sText.setTypeface(Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY,
-                Typeface.NORMAL), LoxyDesign.WEIGHT_TITLE, false));
-        sText.setTextSize(size * 0.16f);
-        canvas.drawText(weekday, cx, sRect.top + size * 0.30f, sText);
-
-        sText.setColor(c.ink);
-        sText.setTypeface(Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY,
-                Typeface.NORMAL), LoxyDesign.WEIGHT_LARGE_TITLE, false));
-        sText.setTextSize(size * 0.44f);
-        canvas.drawText(Integer.toString(now.get(Calendar.DAY_OF_MONTH)), cx,
-                sRect.top + size * 0.76f, sText);
+    /** The icon look, the accent or the wallpaper's colours changed. */
+    public static void invalidateColors() {
+        sGeneration++;
     }
 
     // ------------------------------------------------------------------------------ tap bounce
@@ -304,6 +163,7 @@ public final class LoxyLiveIcons {
             }
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    sTouchedAt = android.os.SystemClock.uptimeMillis();
                     iconBounds.accept(mTmp);
                     if (!mTmp.isEmpty()) {
                         view.setPivotX(mTmp.exactCenterX());

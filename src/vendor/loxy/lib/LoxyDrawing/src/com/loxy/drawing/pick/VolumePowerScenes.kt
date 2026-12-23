@@ -263,11 +263,11 @@ class VolumeScene : PhoneScene() {
                 val open = if (streams) Springs.at(t - 1.7f, 158f, 0.7f) - Springs.at(t - HIDE + 0.25f, 158f, 1f) else 0f
                 VolumePlan.capsule(base, show, full, 0f, u, s.right, y)
                 VolumePlan.card(r, base, open, u)
-                k.glass(c, r, VolumePlan.cardRadius(r, open, u), LoxyGlassShape.HEAVY)
+                k.placed(c, r, VolumePlan.cardRadius(r, open, u), "ses_paneli")
                 if (!streams) return a.level(c, r, u, level, 0, full, 1f)
                 VolumePlan.more(dots, base, show, open, full, u)
                 if (!dots.isEmpty) {
-                    k.glass(c, dots, dots.width() / 2f, LoxyGlassShape.HEAVY)
+                    k.placed(c, dots, dots.width() / 2f, "ses_paneli")
                     a.more(c, dots, dots.width() / (40f * u))
                 }
                 val others = PickKit.clamp(open)
@@ -280,7 +280,7 @@ class VolumeScene : PhoneScene() {
             VolumePlan.DROP -> {
                 if (show <= 0.01f) return
                 VolumePlan.drop(r, show, 0f, u, s.right, y)
-                k.glass(c, r, r.width() / 2f, LoxyGlassShape.HEAVY)
+                k.placed(c, r, r.width() / 2f, "ses_paneli")
                 a.drop(c, r, u, s.right, level, 0, show)
             }
             "left", "right" -> panel(c, s, t, to == "left", level, k, a)
@@ -299,7 +299,7 @@ class VolumeScene : PhoneScene() {
         val y = s.top + s.height() * 0.45f
         val cx = edge - dir * (w / 2f + k.dp(12f)) + dir * (w + k.dp(16f)) * (1f - at)
         r.set(cx - w / 2f, y - h / 2f, cx + w / 2f, y + h / 2f)
-        k.glass(c, r, k.dp(32f), LoxyGlassShape.HEAVY)
+        k.placed(c, r, k.dp(32f), "ses_paneli")
         val b = k.dp(48f)
         col.set(cx - b / 2f, r.top + k.dp(8f), cx + b / 2f, r.top + k.dp(8f) + b)
         a.body(c, col, b / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.16f))

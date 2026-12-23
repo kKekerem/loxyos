@@ -74,22 +74,6 @@ public class LoxyStatusIconsFragment extends SettingsPreferenceFragment {
         {"sensors_off", R.string.loxy_gl_slot_sensors_off, R.drawable.ic_location_blocked},
     };
 
-    /** Slots in status bar order, right to left (LoxyScenes still reads them). */
-    static final String[] PREVIEW_ORDER = {
-        "battery", "wifi", "mobile", "airplane", "ethernet", "vpn", "bluetooth", "hotspot",
-        "data_saver", "location", "zen", "volume", "mute", "alarm_clock", "cast", "nfc",
-        "rotate", "headset",
-    };
-
-    static int iconFor(String slot) {
-        for (Object[][] group : new Object[][][] {CONNECTIVITY, STATE}) {
-            for (Object[] row : group) {
-                if (row[0].equals(slot)) return (Integer) row[2];
-            }
-        }
-        return 0;
-    }
-
     @Override
     public int getMetricsCategory() {
         return SettingsEnums.PAGE_UNKNOWN;

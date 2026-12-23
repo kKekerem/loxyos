@@ -53,7 +53,7 @@ public class LoxyIconPackFragment extends SettingsPreferenceFragment {
         setPreferenceScreen(screen);
         LoxyPreviewPreference preview = new LoxyPreviewPreference(ctx, null);
         preview.setKey("loxy_preview");
-        preview.setPage(LoxyScenes.PAGE_ICONS);
+        preview.setPage("loxy_page_icons");
         screen.addPreference(preview);
         ContentResolver cr = ctx.getContentResolver();
         String current = LoxyKeys.getString(cr, LoxyKeys.ICON_PACK, "");

@@ -130,6 +130,7 @@ constructor(
                 if (
                     LoxyIconStyle.isStyleKey(key) ||
                         key == LoxyKeys.ICON_PACK ||
+                        key == LoxyKeys.ICON_ANIM ||
                         key == LoxyKeys.ACCENT_COLOR ||
                         key == LoxyKeys.THEME_MODE ||
                         key == LoxyKeys.EXTRA_DARK_ACTIVE
@@ -157,6 +158,7 @@ constructor(
             WallpaperManager.OnColorsChangedListener { _, which ->
                 if (which and WallpaperManager.FLAG_SYSTEM != 0) {
                     LoxyIconColors.invalidate()
+                    com.android.launcher3.loxy.LoxyLiveIcons.invalidateColors()
                     verifyIconState()
                 }
             }
@@ -258,6 +260,8 @@ constructor(
             if (loxyGlass) LoxyGlassIconThemeController.themeIdFor(context, loxyStyle, iconMask)
             else themeKey?.toString() ?: "no-theme"
         if (loxyPack.isNotEmpty()) themeCode = "$themeCode|pack:$loxyPack"
+        // the live clock and calendar turned off: the icons are made again, with their own pictures
+        if (!loxySettings.isIconAnimEnabled) themeCode = "$themeCode|still"
         // Loxy: the built-in icon set is drawn with the accent and the light / dark surface.
         if (loxyPack == com.android.launcher3.loxy.LoxySystemIcons.PACK_ID) {
             themeCode = "$themeCode|" + com.android.launcher3.loxy.LoxySystemIcons.stateCode(context)

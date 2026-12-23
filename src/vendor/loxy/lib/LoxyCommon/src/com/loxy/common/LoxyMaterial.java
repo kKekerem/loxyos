@@ -137,14 +137,15 @@ public final class LoxyMaterial {
     private static final String[] CAM_KIND_KEYS = {"", "seffaf", "hafif", "yogun"};
     /** Factory blur (dp) and tint (%) per kind = the framework Params defaults (tools/cam_varsayilan_denetle.py). */
     private static final float[] CAM_KIND_BLUR_DP = {0f, 0f, 1.125f, 10f};
-    private static final float[] CAM_KIND_TINT_PCT = {0f, 4f, 6f, 16f};
+    private static final float[] CAM_KIND_TINT_PCT = {0f, 0f, 2f, 10f};
 
     /** Default kind of a place = the framework PLACE_DEFAULTS (tools/cam_varsayilan_denetle.py). */
-    private static int camDefaultKind(String place) {
+    public static int camDefaultKind(String place) {
         switch (place) {
-            case "kilit_saat": case "kilit_dugme": case "medya_kontrol": case "tutamak":
+            case "kilit_dugme": case "medya_kontrol": case "tutamak":
                 return 1;
-            case "bildirim": case "menu": case "popover": case "alt_sayfa": case "uyari": case "klavye":
+            case "kilit_saat": case "ses_paneli": case "bildirim": case "menu": case "popover": case "alt_sayfa":
+            case "uyari": case "klavye":
                 return 3;
             default:
                 return 2;

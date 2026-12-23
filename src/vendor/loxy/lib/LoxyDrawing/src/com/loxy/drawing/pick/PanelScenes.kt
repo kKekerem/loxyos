@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.panel.PanelPlan
@@ -159,7 +158,7 @@ internal class PanelPainter {
         val ink = LoxyDesign.withAlpha(k.ink, 0.92f * alpha)
         when {
             q.id == "net" -> {
-                k.glass(c, r, radius, LoxyGlassShape.LIGHT, alpha)
+                k.placed(c, r, radius, "denetim_merkezi", alpha)
                 val d = k.dp(44f)
                 for (i in 0..3) {
                     val x = r.left + k.dp(12f) + (i % 2) * (r.width() - k.dp(16f)) / 2f
@@ -178,7 +177,7 @@ internal class PanelPainter {
                 }
             }
             q.id == "media" -> {
-                k.glass(c, r, min(radius, r.height() / 2f), LoxyGlassShape.LIGHT, alpha)
+                k.placed(c, r, min(radius, r.height() / 2f), "denetim_merkezi", alpha)
                 val art = min(r.height() - k.dp(28f), k.dp(56f))
                 box.set(r.left + k.dp(16f), r.top + k.dp(14f), r.left + k.dp(16f) + art, r.top + k.dp(14f) + art)
                 k.fill.color = LoxyDesign.withAlpha(Color.BLACK, alpha)
@@ -209,7 +208,7 @@ internal class PanelPainter {
                 c.drawRoundRect(at - k.dp(19f), r.centerY() - k.dp(12f), at + k.dp(19f), r.centerY() + k.dp(12f), k.dp(12f), k.dp(12f), k.fill)
             }
             q.level > 0f -> {
-                k.glass(c, r, radius, LoxyGlassShape.LIGHT, alpha)
+                k.placed(c, r, radius, "denetim_merkezi", alpha)
                 val s = c.save()
                 c.clipRect(r.left, lerp(r.bottom, r.top, q.level), r.right, r.bottom)
                 k.body(c, r, radius, LoxyDesign.withAlpha(Color.WHITE, 0.92f * alpha))
@@ -221,7 +220,7 @@ internal class PanelPainter {
             }
             else -> {
                 if (q.on != 0) k.body(c, r, radius, LoxyDesign.withAlpha(q.on, alpha), LoxySquircle.N_TILE)
-                else k.glass(c, r, radius, LoxyGlassShape.LIGHT, alpha, n = LoxySquircle.N_TILE)
+                else k.placed(c, r, radius, "denetim_merkezi", alpha, n = LoxySquircle.N_TILE)
                 icon(c, q.icon, r.centerX(), r.centerY(), 24f, when (q.on) {
                     Color.WHITE -> LoxyDesign.withAlpha(0xFF1C1C1E.toInt(), alpha)
                     0 -> ink

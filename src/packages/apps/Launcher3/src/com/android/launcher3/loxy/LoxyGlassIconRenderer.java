@@ -245,6 +245,19 @@ public final class LoxyGlassIconRenderer {
         return new Layers(size, bg, fg, shadow, fgAverage, darkBase);
     }
 
+    /** The layers of an icon with nothing on it; {@code color} 0: the wallpaper is the plate. */
+    @NonNull
+    static Layers plateLayers(int size, int color) {
+        Bitmap bg = null;
+        if (color != 0) {
+            bg = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            bg.eraseColor(color);
+        }
+        return new Layers(size, bg, Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888),
+                Bitmap.createBitmap(Math.max(1, size / 2), Math.max(1, size / 2), Bitmap.Config.ARGB_8888),
+                Color.TRANSPARENT, color == 0 || luminance(color) < 0.42f);
+    }
+
     /** Monochrome glyph as an alpha mask: monochrome layer, Lawnicons glyph, LoxyIconGlyph. */
     @NonNull
     private static Bitmap glyphAlpha(Context context, AdaptiveIconDrawable icon, int size,

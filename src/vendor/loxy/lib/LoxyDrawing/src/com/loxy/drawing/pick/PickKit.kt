@@ -19,6 +19,7 @@ import android.graphics.drawable.Drawable
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyGlassShape
+import com.loxy.common.LoxyMaterial
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.Springs
 import kotlin.math.abs
@@ -118,6 +119,8 @@ class PickKit(val density: Float) {
 
     /** What a colour setting's value is on this phone: "#RRGGBB", or a role of the wallpaper's colours. */
     var colors: (String) -> Int = { runCatching { Color.parseColor(it) }.getOrDefault(0) }
+    /** The body typeface of a font package of loxy_v_font, null = the phone's own. */
+    var fonts: (String) -> Typeface? = { null }
     var typeface: (Int) -> Typeface = { w ->
         Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY, Typeface.NORMAL), w, false)
     }
@@ -339,6 +342,21 @@ class PickKit(val density: Float) {
         if (alpha <= 0.01f) return
         if (glass.draw(c, r, radius, kind, unit, dark, tint, alpha, n, toScene)) return
         body(c, r, radius, LoxyDesign.withAlpha(if (tint != 0) tint or (0xFF shl 24) else ink, (if (tint != 0) 0.72f else 0.13f) * alpha), n)
+    }
+
+    /** The kind of glass the user gave [place] (a name of LoxyMaterial's: "dock", "bildirim"), 0 = none. */
+    fun kind(place: String): Int = number(LoxyMaterial.CAM_PREFIX + "yer_" + place, LoxyMaterial.camDefaultKind(place)).coerceIn(0, LoxyGlassShape.HEAVY)
+
+    /** The body of a thing that stands at [place]: the glass chosen for it, or a plain body when it has none. */
+    fun placed(
+        c: Canvas, r: RectF, radius: Float, place: String, alpha: Float = 1f, tint: Int = 0,
+        n: Float = LoxySquircle.N_CARD, toScene: Matrix? = null,
+    ) {
+        val kind = kind(place)
+        if (kind != 0) return glass(c, r, radius, kind, alpha, tint, n, toScene)
+        if (alpha <= 0.01f) return
+        val plain = if (tint != 0) tint or (0xFF shl 24) else if (theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF1E1E21.toInt()
+        body(c, r, radius, LoxyDesign.withAlpha(plain, alpha), n)
     }
 
     fun face(weight: Int): Typeface = faces.getOrPut(weight) { typeface(weight) }

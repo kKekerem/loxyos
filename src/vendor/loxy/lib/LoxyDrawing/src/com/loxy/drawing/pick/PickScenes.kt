@@ -5,6 +5,7 @@
 package com.loxy.drawing.pick
 
 import com.loxy.common.LoxyKeys
+import com.loxy.common.LoxyMaterial
 import com.loxy.drawing.panel.PanelPlan
 
 /** Which settings are chosen on pictures, with what scene, and which settings belong to the chosen thing. */
@@ -38,6 +39,7 @@ object PickScenes {
         add("loxy_v_shape", { IconScene("loxy_v_shape", true) })
         add("loxy_icon_specular", { IconScene("loxy_icon_specular", true) })
         add("loxy_icon_shadow", { IconScene("loxy_icon_shadow", false) })
+        add("loxy_icon_anim", ::LiveIconScene, emptyList(), "1" to "Canlı", "0" to "Durgun")
         add(LoxyKeys.QS_TILE_SHAPE, { PanelScene(LoxyKeys.QS_TILE_SHAPE) }, emptyList(), "ios" to "Daire", "rounded" to "Yumuşak")
         add(PanelPainter.SLIDERS, { PanelScene(PanelPainter.SLIDERS) }, listOf(LoxyKeys.QS_SLIDER_POSITION),
             "vertical" to "Dikey", "horizontal" to "Yatay")
@@ -96,6 +98,18 @@ object PickScenes {
         add(LoxyKeys.ALERT_STYLE, ::AlertScene, emptyList(), "loxy" to "Loxy", "aosp" to "Android")
         add(LoxyKeys.MENU_STYLE, ::MenuScene, emptyList(), "loxy" to "Loxy", "aosp" to "Android")
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
+        add(ThemeScene.MODE, { ThemeScene(ThemeScene.MODE) }, emptyList(), "solar" to "Güneşe göre", "light" to "Açık", "dark" to "Koyu", "extra_dark" to "Siyah")
+        add(ThemeScene.ACCENT, { ThemeScene(ThemeScene.ACCENT) }, listOf("loxy_v_accent_hex"), "auto" to "Duvar kağıdı", "#3E91FF" to "Mavi", "#38BDF8" to "Siyan",
+            "#2563EB" to "Kobalt", "#8B5CF6" to "Ametist", "#EF4444" to "Kırmızı", "#F97316" to "Turuncu", "#FACC15" to "Sarı", "#10B981" to "Zümrüt",
+            "#22C55E" to "Çimen", "#FFFFFF" to "Beyaz")
+        add(ThemeScene.ICONS, { ThemeScene(ThemeScene.ICONS) }, emptyList(), "accent" to "Vurgu", "category" to "Kategori", "mono" to "Siyah / beyaz",
+            "gray" to "Gri", "aosp" to "Android")
+        add("loxy_v_font", ::FontScene, emptyList(), "default" to "Roboto", "com.loxy.overlay.font.flex" to "Roboto Flex",
+            "com.loxy.overlay.font.inter" to "Inter", "com.loxy.overlay.font.manrope" to "Manrope", "com.loxy.overlay.font.condensed" to "Dar",
+            "com.loxy.overlay.font.source" to "Source Sans", "com.android.theme.font.notoserifsource" to "Noto Serif",
+            "com.loxy.overlay.font.casual" to "Rahat", "com.loxy.overlay.font.cursive" to "El yazısı")
+        for ((place, scene) in GlassScene.PLACES) add(GlassScene.PREFIX + place, scene, emptyList(), LoxyMaterial.camDefaultKind(place).toString() to "",
+            "0" to "Camsız", "1" to "Şeffaf", "2" to "Hafif", "3" to "Yoğun")
     }
 
     /** Not a setting of its own: a view of the clock in the lock screen's document. */

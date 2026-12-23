@@ -298,10 +298,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         MINIMIZED,
     }
 
-    // Loxy: animated icons (live clock / calendar faces, tap bounce).
+    // Loxy: tap bounce.
     private final com.android.launcher3.loxy.LoxyLiveIcons.TapBounce mLoxyTapBounce =
             new com.android.launcher3.loxy.LoxyLiveIcons.TapBounce();
-    private final Rect mLoxyLiveBounds = new Rect();
 
     @ViewDebug.ExportedProperty(category = "launcher")
     private boolean mStayPressed;
@@ -961,26 +960,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         drawSelectedBackgroundIfNecessary(canvas);
 
         super.onDraw(canvas);
-        drawLoxyLiveIcon(canvas);
         drawDotIfNecessary(canvas);
         drawRunningAppIndicatorIfNecessary(canvas);
-    }
-
-    /** Loxy: live clock / calendar face over the icon (loxy_icon_anim). */
-    private void drawLoxyLiveIcon(Canvas canvas) {
-        if (!mIsIconVisible || mIcon == null) {
-            return;
-        }
-        int kind = com.android.launcher3.loxy.LoxyLiveIcons.kindOf(getTag());
-        if (kind == com.android.launcher3.loxy.LoxyLiveIcons.KIND_NONE) {
-            return;
-        }
-        getIconBounds(mLoxyLiveBounds);
-        Utilities.scaleRectAboutCenter(mLoxyLiveBounds, ICON_VISIBLE_AREA_FACTOR);
-        int save = canvas.save();
-        canvas.translate(getScrollX(), getScrollY());
-        com.android.launcher3.loxy.LoxyLiveIcons.draw(this, canvas, kind, mLoxyLiveBounds);
-        canvas.restoreToCount(save);
     }
 
     protected void drawSelectedBackgroundIfNecessary(Canvas canvas) {

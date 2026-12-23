@@ -55,7 +55,7 @@ public class LoxyIslandAppsFragment extends SettingsPreferenceFragment {
         setPreferenceScreen(screen);
         mPreview = new LoxyPreviewPreference(ctx, null);
         mPreview.setKey("loxy_preview");
-        mPreview.setPage(LoxyScenes.PAGE_ISLAND_APPS);
+        mPreview.setPage("loxy_page_island");
         screen.addPreference(mPreview);
 
         PreferenceCategory cat = new PreferenceCategory(ctx);

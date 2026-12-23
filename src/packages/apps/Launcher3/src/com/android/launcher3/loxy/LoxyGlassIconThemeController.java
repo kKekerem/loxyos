@@ -188,6 +188,32 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
         return c == null ? mResolved : mResolved.withColors(c[0], c[1]);
     }
 
+    private final java.util.HashMap<String, DelegateFactory> mPlates = new java.util.HashMap<>();
+
+    /**
+     * The empty plate of an app's icon in this look, as under every other icon: what the live clock and calendar
+     * ({@link LoxyLiveIconFactory}) stand on. {@code own}: the plate's colour where the look keeps the app's.
+     */
+    @NonNull
+    synchronized DelegateFactory livePlate(@Nullable String pkg, int own, int size) {
+        String key = pkg + "@" + own + "@" + size;
+        DelegateFactory plate = mPlates.get(key);
+        if (plate != null) return plate;
+        int[] c = pkg == null ? null : mAppColors.get(pkg);
+        LoxyIconStyle.Resolved r = c == null ? mResolved : mResolved.withColors(c[0], c[1]);
+        LoxyGlassShader.Params p = r.style.params;
+        int color = p.isClearMode() ? 0 : LoxyGlassShader.MODE_DEFAULT.equals(p.mode) ? own : r.bg;
+        LoxyGlassIconRenderer.Layers layers = LoxyGlassIconRenderer.plateLayers(size, color);
+        if (r.style.isDrawTime()) {
+            plate = new LoxyLayeredIconDrawable.Factory(layers.toHardware(), mShape);
+        } else {
+            plate = new BakedInfo(new Baked(LoxyGlassIconRenderer.bake(layers, r, mShape), isGlyphMode(), 0));
+            recycle(layers);
+        }
+        mPlates.put(key, plate);
+        return plate;
+    }
+
     private boolean isGlyphMode() {
         return !LoxyGlassShader.MODE_DEFAULT.equals(mResolved.style.mode());
     }
