@@ -26,6 +26,7 @@ class IslandScene : ScreenScene(0f) {
     override val stageHeight = 236f
     override val cellHeight = 96f
     override val cycle = 6f
+    override fun pose(value: String) = 2.3f
     override val still = false
     private val body = IslandBody()
     private val r = RectF()

@@ -8,11 +8,9 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.os.Looper;
 import android.os.SystemProperties;
 import android.view.HapticFeedbackConstants;
@@ -30,8 +28,9 @@ import com.android.internal.dynamicanimation.animation.SpringForce;
  *   <li>A 6 dp capsule track in the system fill colour; the part before the thumb in the accent colour (or the
  *       app's progress tint); buffered (secondary) progress a step lighter.</li>
  *   <li>A white 38 × 24 dp oval thumb with a soft shadow.</li>
- *   <li>Touched: the thumb grows by 14 × 8 dp and turns into a liquid-glass lens — no fill, the track magnified
- *       inside it, a razor-thin rim lit from the top left (item 268), back to white on release.</li>
+ *   <li>Touched: the thumb grows by 14 × 8 dp and turns into the system glass ({@link LoxyMaterial.Lens}, place
+ *       "tutamak"): the rail bends inside it, the system's razor-thin strip round it, nothing else; it is drawn out
+ *       along its way as a drop is, and goes back to white on release (317.20).</li>
  *   <li>The value follows the finger directly while dragging; a tap (or a value set by the app) travels there on
  *       a spring (k 900, ζ 0.85 — Stüdyo's KAYDIRICI). Springs only (Anayasa Madde 24): ProgressBar's 80 ms animator is not used.</li>
  *   <li>Haptic ticks at both ends, and on every step of a stepped slider (tick marks or ≤ 20 steps).</li>
@@ -51,7 +50,9 @@ public final class LoxySeekBar {
     private static final float THUMB_H = 24f;
     private static final float GROW_W = 14f;
     private static final float GROW_H = 8f;
-    private static final float LENS_ZOOM = 1.25f;
+    private static final float MAGNIFY = 0.25f;
+    /** How far the glass is drawn out at most (dp). */
+    private static final float TAIL_DP = 12f;
     /** Room for the held thumb's shadow / lens above and below. */
     private static final float MIN_H = THUMB_H + GROW_H + 4f;
 
@@ -66,7 +67,6 @@ public final class LoxySeekBar {
     private final float mD;
     private final int mAccent;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mRim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mTrack = new RectF();
     private final RectF mThumb = new RectF();
     private final RectF mTmp = new RectF();
@@ -79,11 +79,20 @@ public final class LoxySeekBar {
     private boolean mJumpNext;
     private boolean mPlaced;
     private int mLastUserProgress = Integer.MIN_VALUE;
-    /** The rim light: one gradient over the unit square, placed on the knob with a matrix every frame. */
-    private final LinearGradient mRimShader = new LinearGradient(0f, 0f, 1f, 1f,
-            new int[] {0xD9FFFFFF, 0x33FFFFFF, 0x14FFFFFF, 0x59FFFFFF},
-            new float[] {0f, 0.45f, 0.7f, 1f}, Shader.TileMode.CLAMP);
-    private final android.graphics.Matrix mRimMatrix = new android.graphics.Matrix();
+    /** 317.20: the held thumb is THE system glass (place "tutamak"), bending the rail under it. */
+    private final LoxyMaterial.Lens mLens = new LoxyMaterial.Lens();
+    private final LoxyMaterial.Lens.Behind mUnderLens = this::rail;
+    /** The rail being drawn: what the glass bends. */
+    private boolean mDark;
+    private boolean mMirror;
+    private boolean mUpright;
+    private float mX;
+    private float mSecX;
+    private int mActive;
+    private int mInactive;
+    /** Where the drop's tail is: it follows the thumb on its own spring, so the glass is drawn out along its way. */
+    private final FloatValueHolder mTailValue = new FloatValueHolder(0f);
+    private final SpringAnimation mTail;
 
     private LoxySeekBar(View host) {
         mHost = host;
@@ -92,12 +101,18 @@ public final class LoxySeekBar {
         mShown = new SpringAnimation(mShownValue);
         mShown.setSpring(new SpringForce(0f).setStiffness(900f).setDampingRatio(0.85f));
         mShown.setMinimumVisibleChange(0.0005f);
-        mShown.addUpdateListener((a, v, vel) -> mHost.invalidate());
+        mShown.addUpdateListener((a, v, vel) -> {
+            follow(v);
+            mHost.invalidate();
+        });
         mPress = new SpringAnimation(mPressValue);
         mPress.setSpring(new SpringForce(0f).setStiffness(HOLD_STIFFNESS).setDampingRatio(HOLD_DAMPING));
         mPress.setMinimumVisibleChange(0.002f);
         mPress.addUpdateListener((a, v, vel) -> mHost.invalidate());
-        mRim.setStyle(Paint.Style.STROKE);
+        mTail = new SpringAnimation(mTailValue);
+        mTail.setSpring(new SpringForce(0f).setStiffness(420f).setDampingRatio(0.7f));
+        mTail.setMinimumVisibleChange(0.0005f);
+        mTail.addUpdateListener((a, v, vel) -> mHost.invalidate());
     }
 
     /** The Loxy slider for [host], or null when the device runs AOSP's slider. */
@@ -141,7 +156,9 @@ public final class LoxySeekBar {
             return;
         }
         if (followFinger && !jump && !mShown.isRunning()) {
-            snap(scale);
+            mShownValue.setValue(scale);
+            follow(scale);
+            mHost.invalidate();
             return;
         }
         mShown.animateToFinalPosition(scale);
@@ -150,9 +167,17 @@ public final class LoxySeekBar {
     /** Puts the thumb at [scale] at once (layout, first value). */
     public void snap(float scale) {
         if (mShown.isRunning()) mShown.cancel();
+        if (mTail.isRunning()) mTail.cancel();
         mShownValue.setValue(scale);
+        mTailValue.setValue(scale);
         mPlaced = true;
         mHost.invalidate();
+    }
+
+    /** The tail runs after the thumb, now at [scale]. */
+    private void follow(float scale) {
+        if (canAnimate()) mTail.animateToFinalPosition(scale);
+        else mTailValue.setValue(scale);
     }
 
     private void setPressed(boolean pressed) {
@@ -170,6 +195,7 @@ public final class LoxySeekBar {
     public void jumpToCurrentState() {
         if (mPress.isRunning()) mPress.skipToEnd();
         if (mShown.isRunning()) mShown.skipToEnd();
+        if (mTail.isRunning()) mTail.skipToEnd();
     }
 
     /** The user moved the value to [progress]: a haptic tick at the ends and on every step of a stepped slider. */
@@ -227,12 +253,18 @@ public final class LoxySeekBar {
         float secX = sec < 0f ? x : (mirror ? end - sec * (end - start) : start + sec * (end - start));
         int active = tint != 0 ? tint : (mAccent | 0xFF000000);
         int inactive = inactiveColor(dark);
-        track(c, dark, x, secX, mirror, active, inactive);
+        rail(dark, x, secX, mirror, active, inactive, false);
         if (ticks > 0) ticks(c, dark, start, end, ticks);
 
         float h1 = Math.max(0f, Math.min(1f, mPressValue.getValue()));
         placeThumb(x, cy, h1, false);
-        knob(c, dark, x, secX, mirror, active, inactive, h1, false);
+        // a drop of glass is drawn out along its way and gets thinner for it
+        float tail = (mTailValue.getValue() - shown) * (end - start) * (mirror ? -1f : 1f) * 0.6f * h1;
+        tail = Math.max(-TAIL_DP * mD, Math.min(TAIL_DP * mD, tail));
+        if (tail < 0f) mThumb.left += tail;
+        else mThumb.right += tail;
+        mThumb.inset(0f, Math.abs(tail) * 0.10f);
+        knob(c, h1);
         if (focused) {
             mPaint.setStyle(Paint.Style.STROKE);
             mPaint.setStrokeWidth(2f * mD);
@@ -269,7 +301,8 @@ public final class LoxySeekBar {
         float th = TRACK_H * mD;
         float reach = HELD_LENGTH_DP * mD;
         mTrack.set(cx - reach, cy - th / 2f, cx + reach, cy + th / 2f);
-        knob(c, dark, cx, cx, mirror, active, inactive != 0 ? inactive : inactiveColor(dark), h1, vertical);
+        rail(dark, cx, cx, mirror, active, inactive != 0 ? inactive : inactiveColor(dark), vertical);
+        thumb(c, h1);
         if (save >= 0) c.restoreToCount(save);
     }
 
@@ -326,11 +359,47 @@ public final class LoxySeekBar {
         mThumb.set(x - w / 2f, cy - h / 2f, x + w / 2f, cy + h / 2f);
     }
 
-    /** The thumb at {@link #mThumb}: white with a soft shadow, fading into the glass lens as it is held. */
-    private void knob(Canvas c, boolean dark, float x, float secX, boolean mirror, int active, int inactive,
-            float h1, boolean vertical) {
+    /** What lies under the thumb this frame. */
+    private void rail(boolean dark, float x, float secX, boolean mirror, int active, int inactive,
+            boolean vertical) {
+        mDark = dark;
+        mX = x;
+        mSecX = secX;
+        mMirror = mirror;
+        mActive = active;
+        mInactive = inactive;
+        mUpright = vertical;
+    }
+
+    private void rail(Canvas c) {
+        int s = c.save();
+        // a vertical rail is the horizontal one turned a quarter left: its start (the accent) at the bottom
+        if (mUpright) c.rotate(-90f, mThumb.centerX(), mThumb.centerY());
+        track(c, mDark, mX, mSecX, mMirror, mActive, mInactive);
+        c.restoreToCount(s);
+    }
+
+    /** The rail and the thumb over it: outside the glass the rail, inside it only what the glass lets through. */
+    private void knob(Canvas c, float h1) {
+        if (h1 > 0.01f) {
+            float r = Math.min(mThumb.width(), mThumb.height()) / 2f;
+            mClip.rewind();
+            mClip.addRoundRect(mThumb, r, r, Path.Direction.CW);
+            int s = c.save();
+            c.clipOutPath(mClip);
+            rail(c);
+            c.restoreToCount(s);
+        } else {
+            rail(c);
+        }
+        thumb(c, h1);
+    }
+
+    /** The thumb at {@link #mThumb}: white with a soft shadow, giving way to the glass as it is held. */
+    private void thumb(Canvas c, float h1) {
         float r = Math.min(mThumb.width(), mThumb.height()) / 2f;
-        if (h1 > 0.01f) lens(c, dark, x, secX, mirror, active, inactive, h1, r, vertical);
+        boolean dark = mDark;
+        if (h1 > 0.01f) mLens.draw(c, mHost.getContext(), mThumb, r, h1, MAGNIFY, mUnderLens);
         float fill = 1f - h1;
         if (fill > 0.01f) {
             mPaint.setStyle(Paint.Style.FILL);
@@ -375,31 +444,6 @@ public final class LoxySeekBar {
         for (int i = 0; i <= n; i++) {
             c.drawCircle(start + (end - start) * i / n, dy, rad, mPaint);
         }
-    }
-
-    /** The held thumb: clear glass — the track magnified inside it, the rim lit from the top left. */
-    private void lens(Canvas c, boolean dark, float x, float secX, boolean mirror, int active, int inactive,
-            float t, float r, boolean vertical) {
-        int s = c.save();
-        mClip.rewind();
-        mClip.addRoundRect(mThumb, r, r, Path.Direction.CW);
-        c.clipPath(mClip);
-        float z = 1f + (LENS_ZOOM - 1f) * t;
-        // a vertical rail is the horizontal one turned a quarter left: its start (the accent) at the bottom
-        if (vertical) c.rotate(-90f, mThumb.centerX(), mThumb.centerY());
-        c.scale(z, z, mThumb.centerX(), mThumb.centerY());
-        track(c, dark, x, secX, mirror, active, inactive);
-        c.restoreToCount(s);
-        mRimMatrix.setScale(mThumb.width(), mThumb.height());
-        mRimMatrix.postTranslate(mThumb.left, mThumb.top);
-        mRimShader.setLocalMatrix(mRimMatrix);
-        if (mRim.getShader() != mRimShader) mRim.setShader(mRimShader);
-        mRim.setStrokeWidth(Math.max(1f, 0.9f * mD));
-        mRim.setAlpha(Math.round(255 * t));
-        float hw = mRim.getStrokeWidth() / 2f;
-        mTmp.set(mThumb);
-        mTmp.inset(hw, hw);
-        c.drawRoundRect(mTmp, r - hw, r - hw, mRim);
     }
 
     private static int accent(Context c) {

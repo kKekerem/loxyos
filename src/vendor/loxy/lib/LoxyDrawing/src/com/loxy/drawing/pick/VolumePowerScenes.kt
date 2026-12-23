@@ -31,6 +31,7 @@ class KeyScene : PickScene() {
     override val cellHeight = 118f
     override val stageHeight = 262f
     override val cycle = 2.8f
+    override fun pose(value: String) = PRESS + 0.16f
     private val painter = KeyPainter()
     private val box = RectF()
     private val screen = RectF()
@@ -110,6 +111,7 @@ class KeyScene : PickScene() {
  */
 class PowerScene : PhoneScene() {
     override val cycle = 5.2f
+    override fun pose(value: String) = 2f
     private val pose = PowerPose()
     private val r = RectF()
     private var painter: PowerPainter? = null
@@ -226,6 +228,7 @@ class PowerScene : PhoneScene() {
 /** Item 317.14: the volume keys are pressed twice; each kind answers as the system does ([VolumePlan], [VolumePainter]). */
 class VolumeScene : PhoneScene() {
     override val cycle = 5f
+    override fun pose(value: String) = 2.3f
     private val r = RectF()
     private val base = RectF()
     private val col = RectF()

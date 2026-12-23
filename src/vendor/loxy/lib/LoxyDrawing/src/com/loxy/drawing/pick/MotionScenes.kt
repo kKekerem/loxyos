@@ -24,6 +24,8 @@ class ChargeScene : PhoneScene() {
     private val lens = RectF()
     private val styles = arrayOf(LoxyBatteryStyle.PILL, LoxyBatteryStyle.PILL)
 
+    override fun pose(value: String) = PLUG + 1.1f
+
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val at = t - PLUG
         val radius = if (to == ChargePainter.CRYSTAL && at > 0f) ChargePainter.lens(at, s.height()) else 0f

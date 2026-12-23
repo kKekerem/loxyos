@@ -51,6 +51,9 @@ public final class LoxyLiveIcons {
             "com.android.calendar", "com.google.android.calendar", "com.loxy.calendar",
     };
 
+    /** An icon is small: what a large button does (0.97) would not be seen on it. */
+    private static final float ICON_PRESS_SCALE = 0.90f;
+
     /** Bouncy release of the tap feedback {stiffness, dampingRatio}. */
     private static final float[] TAP_RELEASE_SPRING = {700f, 0.5f};
 
@@ -307,7 +310,7 @@ public final class LoxyLiveIcons {
                         view.setPivotY(mTmp.exactCenterY());
                     }
                     spring(view).setSpring(LoxyLauncherStyle.PRESS_SPRING);
-                    spring(view).animateTo(LoxyLauncherStyle.PRESS_SCALE);
+                    spring(view).animateTo(ICON_PRESS_SCALE);
                     break;
                 case MotionEvent.ACTION_UP:
                     spring(view).setSpring(TAP_RELEASE_SPRING);

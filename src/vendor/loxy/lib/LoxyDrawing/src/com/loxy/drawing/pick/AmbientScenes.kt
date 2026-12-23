@@ -21,6 +21,8 @@ class CurtainScene(private val on: Boolean) : PhoneScene() {
     override val cycle = 4.2f
     private val painter = CurtainPainter()
 
+    override fun pose(value: String) = (if (on) BACK else AWAY) + TIME * 0.42f
+
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         k.wall(c, s)
         Home.grid(c, s, k)
@@ -50,6 +52,9 @@ class UnlockScene : PhoneScene() {
     override val cycle = 4.4f
     override val lock = true
     private val content = LockClockScene()
+
+    override fun pose(value: String) = OPEN + TIME * 0.40f
+
     private val effects = HashMap<String, UnlockEffect?>()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {

@@ -18,6 +18,7 @@ import kotlin.math.min
 /** Recents: the numbers of RecentsView.loxyApplyRecentsStyle, two swipes and the way back. */
 class RecentsScene : PhoneScene() {
     override val cycle = 5.4f
+    override fun pose(value: String) = 3.1f
     private val r = RectF()
     private val a = FloatArray(4)
     private val b = FloatArray(4)
@@ -102,6 +103,7 @@ class BackScene : PhoneScene() {
     override val columns = 4
     override val cellHeight = 150f
     override val cycle = 4.2f
+    override fun pose(value: String) = 1.9f
     private val r = RectF()
     private val a = FloatArray(3)
     private val b = FloatArray(3)

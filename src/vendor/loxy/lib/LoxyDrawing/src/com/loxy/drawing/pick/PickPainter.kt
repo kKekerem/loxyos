@@ -28,6 +28,15 @@ abstract class PickScene {
     /** True when nothing in the scene moves by itself (only the choosing does). */
     open val still = false
 
+    /**
+     * The moment (seconds into the [cycle]) that tells [value] from the others best: a card whose turn it is not stands
+     * still there. Only a few cards play at a time; ten small films at once are too much for the eye and for the phone.
+     */
+    open fun pose(value: String): Float = 0.4f * cycle
+
+    /** False for small cheap cards that may all play at once. */
+    open val turns = true
+
     /** True when it shows the lock screen: over that one's wallpaper. */
     open val lock = false
 
@@ -56,6 +65,13 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
     private val inner = RectF()
     private val mark = RectF()
     private val check = Path()
+
+    /** How long each card has been playing; [REST] = it stands still. */
+    private val turn = FloatArray(options.size) { REST }
+    private var next = 0
+    private var wait = 0.6f
+    private var top = 0f
+    private var bottom = Float.MAX_VALUE
     private var clock = 0f
     private var chosenAt = 0f
     var height = 0f
@@ -111,15 +127,46 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
             s.step(dt)
             moving = moving || s.moving
         }
+        if (!scene.still && scene.turns) turns(dt)
         return moving || !scene.still
+    }
+
+    private fun seen(i: Int) = cells[i].bottom >= top && cells[i].top <= bottom
+
+    /** The cards on screen play one after another, [LIVE] of them at a time. */
+    private fun turns(dt: Float) {
+        val length = scene.cycle + SOFT
+        var live = 0
+        for (i in turn.indices) {
+            if (turn[i] < 0f) continue
+            turn[i] += dt
+            if (turn[i] >= length) turn[i] = REST else live++
+        }
+        wait -= dt
+        if (live >= LIVE || wait > 0f) return
+        for (n in cells.indices) {
+            val i = (next + n) % cells.size
+            if (turn[i] >= 0f || !seen(i)) continue
+            turn[i] = 0f
+            next = i + 1
+            wait = length / LIVE
+            return
+        }
+    }
+
+    /** Where a card's film stands [e] seconds into its turn: it sets off from its pose and comes back to it, softly. */
+    private fun film(e: Float): Float = when {
+        e <= 0f -> 0f
+        e < SOFT -> e * e / (2f * SOFT)
+        e > scene.cycle -> scene.cycle - (scene.cycle + SOFT - e).let { it * it } / (2f * SOFT)
+        else -> e - SOFT / 2f
     }
 
     /** [seen] = the part on screen (null = all of it): nothing outside it is drawn. */
     fun draw(c: Canvas, seen: android.graphics.Rect? = null) {
-        k.glass.frame()
-        k.sheets.frame()
-        val top = seen?.top?.toFloat() ?: 0f
-        val bottom = seen?.bottom?.toFloat() ?: height
+        k.frame()
+        top = seen?.top?.toFloat() ?: 0f
+        bottom = seen?.bottom?.toFloat() ?: height
         if (stage.bottom > top) k.clipped(c, stage, k.dp(34f)) {
             val a = options.getOrNull(from)?.value ?: ""
             val b = options.getOrNull(selected)?.value ?: ""
@@ -128,17 +175,26 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
         }
         val radius = k.dp(30f)
         for (i in cells.indices) {
-            if (cells[i].bottom < top || cells[i].top > bottom) continue
+            if (!seen(i)) continue
             scaled(c, i) {
                 val r = cells[i]
                 val on = clamp(marks[i].value)
                 k.ground = LoxyDesign.tint(k.card, k.accent, 0.20f * on)
                 k.body(c, r, radius, k.ground)
                 inner.set(r.left, r.top + k.dp(8f), r.right, r.bottom - k.dp(LABEL))
-                // the cards take turns, so that the eye can follow each of them
-                val wait = i * scene.cycle / max(1, cells.size)
-                val t = if (scene.still) 0f else (clock + scene.cycle - wait) % scene.cycle
-                scene.cell(c, inner, options[i].value, t, k)
+                val value = options[i].value
+                if (scene.still) {
+                    scene.cell(c, inner, value, 0f, k)
+                } else if (!scene.turns) {
+                    scene.cell(c, inner, value, (clock + scene.cycle * (1f - i / max(1, cells.size).toFloat())) % scene.cycle, k)
+                } else {
+                    val t = (scene.pose(value) + film(turn[i])) % scene.cycle
+                    // a card that stands still is one picture, drawn once (its ground changes while it is being chosen)
+                    val rests = turn[i] < 0f && !marks[i].moving
+                    if (!rests || !k.still(c, inner, "card $i ${k.ground} ${k.time} ${k.level}", 1f, NOTHING) { on, at -> scene.cell(on, at, value, t, k) }) {
+                        scene.cell(c, inner, value, t, k)
+                    }
+                }
                 if (on > 0.01f) {
                     val w = k.dp(2.5f)
                     mark.set(r)
@@ -155,7 +211,7 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
                 if (on > 0.01f) tick(c, r, on)
             }
         }
-        k.glass.hold(c)
+        k.hold(c)
     }
 
     private inline fun scaled(c: Canvas, i: Int, draw: () -> Unit) {
@@ -186,5 +242,11 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
     companion object {
         /** dp under the drawing of a card for its name. */
         const val LABEL = 42f
+
+        /** Cards that play at the same time. */
+        private const val LIVE = 2
+        private const val SOFT = 0.4f
+        private const val REST = -1f
+        private val NOTHING = { _: Canvas, _: RectF -> }
     }
 }

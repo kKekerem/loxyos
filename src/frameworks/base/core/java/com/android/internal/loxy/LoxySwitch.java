@@ -7,11 +7,9 @@ package com.android.internal.loxy;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.animation.ValueAnimator;
 import android.os.Looper;
 import android.os.SystemProperties;
@@ -28,9 +26,9 @@ import com.android.internal.dynamicanimation.animation.SpringForce;
  * <ul>
  *   <li>A 63 × 28 dp capsule track: green when on (Apple's system green), light grey when off (#39393D in dark).</li>
  *   <li>A white 39 × 24 dp capsule knob with a faint shadow (fainter in dark mode, item 244d).</li>
- *   <li>Held: the knob lifts 4 dp, stretches 8 dp and turns into a liquid-glass lens — no fill, the track under it
- *       drawn magnified inside it (the track's edge bends where the lens passes it) and a razor-thin rim lit from
- *       the top left (item 268: light only in the strip, no glow, no shadow).</li>
+ *   <li>Held: the knob lifts 4 dp, stretches 8 dp and turns into the system glass ({@link LoxyMaterial.Lens}, place
+ *       "tutamak"): the track bends inside it, the system's razor-thin strip round it, nothing else (317.20).</li>
+ *   <li>Tapped: it crosses as a drop of that glass and lands white.</li>
  *   <li>The knob travels on a spring (k 800, ζ 0.78 — Stüdyo's ANAHTAR) and stretches with its speed, switching on
  *       and off alike. Springs only (Anayasa Madde 24): AOSP's 250 ms ObjectAnimator is not used.</li>
  * </ul>
@@ -61,7 +59,9 @@ public final class LoxySwitch {
     private static final float SIDE = 6f;
     private static final float LIFT_DP = 4f;
     private static final float STRETCH_DP = 8f;
-    private static final float LENS_ZOOM = 1.22f;
+    private static final float MAGNIFY = 0.10f;
+    /** How near its place the knob turns white again. */
+    private static final float SETTLE = 0.22f;
 
     private final View mHost;
     private final float mD;
@@ -70,7 +70,6 @@ public final class LoxySwitch {
     private final int mAccent;
     private final boolean mAccentOn;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mRim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mTrack = new RectF();
     private final RectF mKnob = new RectF();
     private final RectF mTmp = new RectF();
@@ -84,11 +83,13 @@ public final class LoxySwitch {
     /** How far on the switch is in the frame being drawn (0..1). */
     private float mOnNow;
     private boolean mPressed;
-    /** The rim light: one gradient over the unit square, placed on the knob with a matrix every frame. */
-    private final LinearGradient mRimShader = new LinearGradient(0f, 0f, 1f, 1f,
-            new int[] {0xD9FFFFFF, 0x33FFFFFF, 0x14FFFFFF, 0x59FFFFFF},
-            new float[] {0f, 0.45f, 0.7f, 1f}, Shader.TileMode.CLAMP);
-    private final android.graphics.Matrix mRimMatrix = new android.graphics.Matrix();
+    /** 317.20: the held knob is THE system glass (place "tutamak"), bending the track under it. */
+    private final LoxyMaterial.Lens mLens = new LoxyMaterial.Lens();
+    private final LoxyMaterial.Lens.Behind mUnderLens = this::underLens;
+    private int mTrackNow;
+    /** The knob is on its way after a tap: it stays glass until it is nearly there. */
+    private boolean mTravelling;
+    private float mTarget;
 
     private LoxySwitch(View host, PositionSink sink, String style, boolean accentOn) {
         mHost = host;
@@ -104,16 +105,17 @@ public final class LoxySwitch {
         mPosition.addUpdateListener((a, value, velocity) -> {
             mSpeed = velocity;
             sink.setPosition(value);
+            if (mTravelling && Math.abs(value - mTarget) < SETTLE) arrived();
         });
         mPosition.addEndListener((a, canceled, value, velocity) -> {
             mSpeed = 0f;
+            arrived();
             mHost.invalidate();
         });
         mPress = new SpringAnimation(mPressValue);
         mPress.setSpring(new SpringForce(0f).setStiffness(700f).setDampingRatio(0.74f));
         mPress.setMinimumVisibleChange(0.002f);
         mPress.addUpdateListener((a, value, velocity) -> mHost.invalidate());
-        mRim.setStyle(Paint.Style.STROKE);
     }
 
     /** The Loxy switch for [host], or null when the device runs AOSP's switch. */
@@ -162,13 +164,31 @@ public final class LoxySwitch {
             return;
         }
         if (!mPosition.isRunning()) mPositionValue.setValue(from);
+        mTarget = target;
+        // a quick tap is over before the knob has lifted: it crosses as a drop of glass and lands white
+        if (Math.abs(target - from) > SETTLE && mHost.isShown()) {
+            mTravelling = true;
+            hold();
+        }
         mPosition.animateToFinalPosition(target);
+    }
+
+    private void arrived() {
+        if (!mTravelling) return;
+        mTravelling = false;
+        hold();
+    }
+
+    /** Glass while a finger is on it or while it is crossing. */
+    private void hold() {
+        mPress.animateToFinalPosition(mPressed || mTravelling ? 1f : 0f);
     }
 
     /** Stops the knob where it is (Switch jumps / drags it itself then). */
     public void cancel() {
         if (mPosition.isRunning()) mPosition.cancel();
         mSpeed = 0f;
+        arrived();
     }
 
     /** The finger is on the switch: the knob turns into the lens (or back). */
@@ -176,15 +196,17 @@ public final class LoxySwitch {
         if (mPressed == pressed) return;
         mPressed = pressed;
         if (!canAnimate()) {
+            mTravelling = false;
             if (mPress.isRunning()) mPress.cancel();
             mPressValue.setValue(pressed ? 1f : 0f);
             mHost.invalidate();
             return;
         }
-        mPress.animateToFinalPosition(pressed ? 1f : 0f);
+        hold();
     }
 
     public void jumpToCurrentState() {
+        arrived();
         if (mPress.isRunning()) mPress.skipToEnd();
         if (mPosition.isRunning()) mPosition.skipToEnd();
         mSpeed = 0f;
@@ -228,17 +250,7 @@ public final class LoxySwitch {
         int onColor = mAccentOn ? (mAccent | 0xFF000000) : (dark ? 0xFF30D158 : 0xFF34C759);
         float onAmount = Math.max(0f, Math.min(1f, on));
         mOnNow = onAmount;
-        int trackColor = mix(offColor, onColor, onAmount);
-        track(c, trackColor);
-        if (mOutline && onAmount < 0.99f) {
-            mPaint.setStyle(Paint.Style.STROKE);
-            mPaint.setStrokeWidth(1.5f * mD);
-            int tertiary = dark ? 0x008E8E93 : 0x00AEAEB2;
-            mPaint.setColor(tertiary | (Math.round(255 * 0.6f * (1f - onAmount)) << 24));
-            c.drawRoundRect(mTrack, mTrack.height() / 2f, mTrack.height() / 2f, mPaint);
-            mPaint.setStyle(Paint.Style.FILL);
-        }
-        if (mMarks) marks(c, onAmount, dark);
+        mTrackNow = mix(offColor, onColor, onAmount);
 
         float held = Math.max(0f, Math.min(1.15f, mPressValue.getValue()));
         float h1 = Math.min(1f, held);
@@ -254,7 +266,18 @@ public final class LoxySwitch {
                 mTrack.top + inset + kh + lift);
         float kr = mKnob.height() / 2f;
 
-        if (held > 0.01f) lens(c, trackColor, h1, kr);
+        if (held > 0.01f) {
+            // the glass shows the track itself, bent: outside it the track, inside it only what the glass lets through
+            mClip.rewind();
+            mClip.addRoundRect(mKnob, kr, kr, Path.Direction.CW);
+            int s = c.save();
+            c.clipOutPath(mClip);
+            underLens(c);
+            c.restoreToCount(s);
+            mLens.draw(c, mHost.getContext(), mKnob, kr, h1, MAGNIFY, mUnderLens);
+        } else {
+            underLens(c);
+        }
         float fill = 1f - h1;
         if (fill > 0.01f) {
             mPaint.setStyle(Paint.Style.FILL);
@@ -278,6 +301,21 @@ public final class LoxySwitch {
         if (save >= 0) c.restoreToCount(save);
     }
 
+    /** Everything of the switch that lies under its knob. */
+    private void underLens(Canvas c) {
+        boolean dark = dark();
+        track(c, mTrackNow);
+        if (mOutline && mOnNow < 0.99f) {
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeWidth(1.5f * mD);
+            int tertiary = dark ? 0x008E8E93 : 0x00AEAEB2;
+            mPaint.setColor(tertiary | (Math.round(255 * 0.6f * (1f - mOnNow)) << 24));
+            c.drawRoundRect(mTrack, mTrack.height() / 2f, mTrack.height() / 2f, mPaint);
+            mPaint.setStyle(Paint.Style.FILL);
+        }
+        if (mMarks) marks(c, mOnNow, dark);
+    }
+
     /** The on/off marks ("I" where the knob is not when on, "O" when off), centred in the free strip. */
     private void marks(Canvas c, float p, boolean dark) {
         float inset = (mTrack.height() - KNOB_H * mD) / 2f;
@@ -299,30 +337,6 @@ public final class LoxySwitch {
         mPaint.setColor(ring | (Math.round(255 * Math.max(0f, (1f - p) * 1.6f - 0.6f)) << 24));
         c.drawCircle(offX, cy, (mOutline ? 4.4f : 3.8f) * mD, mPaint);
         mPaint.setStyle(Paint.Style.FILL);
-    }
-
-    /** The held knob: clear glass — the track magnified inside it, the rim lit from the top left. */
-    private void lens(Canvas c, int trackColor, float t, float kr) {
-        int s = c.save();
-        mClip.rewind();
-        mClip.addRoundRect(mKnob, kr, kr, Path.Direction.CW);
-        c.clipPath(mClip);
-        float z = 1f + (LENS_ZOOM - 1f) * t;
-        c.scale(z, z, mKnob.centerX(), mKnob.centerY());
-        track(c, trackColor);
-        if (mMarks) marks(c, mOnNow, dark());
-        c.restoreToCount(s);
-        // razor-thin rim: the only light, strongest at the top left, a faint counter light at the bottom right
-        mRimMatrix.setScale(mKnob.width(), mKnob.height());
-        mRimMatrix.postTranslate(mKnob.left, mKnob.top);
-        mRimShader.setLocalMatrix(mRimMatrix);
-        if (mRim.getShader() != mRimShader) mRim.setShader(mRimShader);
-        mRim.setStrokeWidth(Math.max(1f, 0.9f * mD));
-        mRim.setAlpha(Math.round(255 * t));
-        mTmp.set(mKnob);
-        float hw = mRim.getStrokeWidth() / 2f;
-        mTmp.inset(hw, hw);
-        c.drawRoundRect(mTmp, kr - hw, kr - hw, mRim);
     }
 
     /** Whether ([x], [y]) is on the switch (the whole track, plus [slop]). */

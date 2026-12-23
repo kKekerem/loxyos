@@ -94,6 +94,7 @@ class NotificationArrivalScene : ScreenScene(0f) {
     override val stageHeight = 236f
     override val cellHeight = 92f
     override val cycle = 3.4f
+    override fun pose(value: String) = COMES + 0.16f
     override val still = false
     private val place = ArrivalPlan.Place()
     private val pose = ArrivalPlan.Pose()
@@ -187,6 +188,7 @@ class NotificationArrivalScene : ScreenScene(0f) {
 /** The light along the edge of the screen in the colour of the app that calls ([EdgeLightPainter]). */
 class EdgeLightScene : PhoneScene() {
     override val cycle = 4.2f
+    override fun pose(value: String) = 2f
     override val still = false
     private val painter = EdgeLightPainter()
     private var hue = 0

@@ -187,6 +187,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
 
 /** loxy_kb_anim: what a key does when it is pressed. */
 class TypingScene : KeyboardScene() {
+    override fun pose(value: String) = TIMES[2] + 0.12f
     override val still = false
     override fun look(value: String, k: PickKit) =
         look(k.values("loxy_kb_theme") ?: KeyboardLook.AUTO, k.values("loxy_kb_bg") ?: KeyboardLook.BG_THEME, k)

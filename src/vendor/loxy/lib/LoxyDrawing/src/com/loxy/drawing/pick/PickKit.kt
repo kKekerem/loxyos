@@ -139,6 +139,14 @@ class PickKit(val density: Float) {
     private val faces = HashMap<Int, Typeface>()
     private val drawables = HashMap<String, Drawable?>()
 
+    /** Before the first scene of a frame, and after the last one ([hold]): what is drawn once stays drawn. */
+    fun frame() {
+        glass.frame()
+        sheets.frame()
+    }
+
+    fun hold(c: Canvas) = glass.hold(c)
+
     fun dp(v: Float) = v * unit
 
     /** Everything in [draw] is measured in [u]. */

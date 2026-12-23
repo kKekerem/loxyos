@@ -30,6 +30,8 @@ class AppWindowScene(private val opening: Boolean) : PhoneScene() {
     private val held = RectF()
     private var plans = HashMap<Int, WindowPlan>()
 
+    override fun pose(value: String) = if (opening) TAP + 0.13f else LET_GO + 0.13f
+
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val chosen = to.toIntOrNull() ?: WindowPlan.ICON
         val other = k.choice(if (opening) LoxyKeys.MOTION_APP_CLOSE else LoxyKeys.MOTION_APP_OPEN, "0").toIntOrNull() ?: 0

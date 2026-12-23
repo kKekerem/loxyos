@@ -131,16 +131,24 @@ internal object Home {
     /** The home screen as set: rows of apps above the dock; the icon of app [away] is in the air. */
     fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f, away: Int = -1) {
         if (k.icons.isEmpty()) return
-        if (!c.isHardwareAccelerated) return apps(c, s, k, rows, alpha, away)
-        k.sheets.still(c, s, "grid$rows/$away", alpha) { on, at -> apps(on, at, k, rows, 1f, away) }
+        val n = c.save()
+        if (away >= 0) {
+            // its place is left out of the sheet: drawing all the others again for it cost the first frame
+            place(s, k, away, at, rows)
+            at.inset(-at.width() * 0.05f, -at.height() * 0.05f)
+            c.clipOutRect(at)
+        }
+        if (c.isHardwareAccelerated) k.sheets.still(c, s, "grid$rows", alpha) { on, r -> apps(on, r, k, rows, 1f) }
+        else apps(c, s, k, rows, alpha)
+        c.restoreToCount(n)
     }
 
-    private fun apps(c: Canvas, s: RectF, k: PickKit, rows: Int, alpha: Float, away: Int) {
+    private fun apps(c: Canvas, s: RectF, k: PickKit, rows: Int, alpha: Float) {
         val size = iconSize(s, k)
         val cw = s.width() / COLUMNS
         for (i in 0 until (rows + 1) * COLUMNS) {
             place(s, k, i, at, rows)
-            if (i != away) icon(c, at.centerX(), at.centerY(), size, i, k, alpha)
+            icon(c, at.centerX(), at.centerY(), size, i, k, alpha)
             if (i >= COLUMNS) label(c, at.centerX(), at.bottom + k.dp(4f), cw - k.dp(8f), i, k, alpha)
         }
     }

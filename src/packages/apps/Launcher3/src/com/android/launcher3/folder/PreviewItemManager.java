@@ -30,7 +30,6 @@ import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_AUTOMATED;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
-import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -112,11 +111,13 @@ public class PreviewItemManager {
     private boolean mShouldSlideInFirstPage;
 
     static final int INITIAL_ITEM_ANIMATION_DURATION = 350;
-    private static final int FINAL_ITEM_ANIMATION_DURATION = 200;
 
     private static final int SLIDE_IN_FIRST_PAGE_ANIMATION_DURATION_DELAY = 100;
-    private static final int SLIDE_IN_FIRST_PAGE_ANIMATION_DURATION = 300;
     private static final int ITEM_SLIDE_IN_OUT_DISTANCE_PX = 200;
+
+    Context getContext() {
+        return mContext;
+    }
 
     public PreviewItemManager(FolderIcon icon) {
         mContext = icon.getContext();
@@ -134,9 +135,9 @@ public class PreviewItemManager {
             final Runnable onCompleteRunnable) {
         return reverse
                 ? new FolderPreviewItemAnim(this, mFirstPageParams.get(0), 0, 2, -1, -1,
-                FINAL_ITEM_ANIMATION_DURATION, onCompleteRunnable)
+                LoxyFolderSpring.SHIFT, onCompleteRunnable)
                 : new FolderPreviewItemAnim(this, mFirstPageParams.get(0), -1, -1, 0, 2,
-                        INITIAL_ITEM_ANIMATION_DURATION, onCompleteRunnable);
+                        LoxyFolderSpring.SHIFT, onCompleteRunnable);
     }
 
     Drawable prepareCreateAnimation(final View destView) {
@@ -302,7 +303,7 @@ public class PreviewItemManager {
                 }
             } else {
                 FolderPreviewItemAnim anim = new FolderPreviewItemAnim(this, p, i,
-                        mNumOfPrevItems, i, numItemsInFirstPagePreview, DROP_IN_ANIMATION_DURATION,
+                        mNumOfPrevItems, i, numItemsInFirstPagePreview, LoxyFolderSpring.SHIFT,
                         null);
 
                 if (p.anim != null) {
@@ -327,8 +328,8 @@ public class PreviewItemManager {
             buildParamsForPage(currentPage, mCurrentPageParams, false);
             onParamsChanged();
 
-            ValueAnimator slideAnimator = ObjectAnimator
-                    .ofFloat(this, CURRENT_PAGE_ITEMS_TRANS_X, 0, ITEM_SLIDE_IN_OUT_DISTANCE_PX);
+            ValueAnimator slideAnimator = LoxyFolderSpring.progress(mContext, LoxyFolderSpring.SHIFT,
+                    p -> CURRENT_PAGE_ITEMS_TRANS_X.setValue(this, p * ITEM_SLIDE_IN_OUT_DISTANCE_PX));
             slideAnimator.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
@@ -336,7 +337,6 @@ public class PreviewItemManager {
                 }
             });
             slideAnimator.setStartDelay(SLIDE_IN_FIRST_PAGE_ANIMATION_DURATION_DELAY);
-            slideAnimator.setDuration(SLIDE_IN_FIRST_PAGE_ANIMATION_DURATION);
             slideAnimator.start();
         }
     }
@@ -469,7 +469,7 @@ public class PreviewItemManager {
         setDrawable(p, item);
 
         FolderPreviewItemAnim anim = new FolderPreviewItemAnim(this, p, prevIndex, numItems,
-                newIndex, numItems, DROP_IN_ANIMATION_DURATION, null);
+                newIndex, numItems, LoxyFolderSpring.SHIFT, null);
         if (p.anim != null && !p.anim.hasEqualFinalState(anim)) {
             p.anim.cancel();
         }

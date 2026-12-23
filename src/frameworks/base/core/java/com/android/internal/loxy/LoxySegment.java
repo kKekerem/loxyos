@@ -8,12 +8,9 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Looper;
 import android.text.TextPaint;
@@ -43,8 +40,8 @@ import com.android.internal.dynamicanimation.animation.SpringAnimation;
  *   <li>The selection is a piece of glass: at rest a faint white capsule (16 % dark, 50 % light). When the selection
  *       changes it lifts and swells 13 × 7 dp (k 700, ζ 0.62), flies to the new segment on k 380, ζ 0.66 stretching
  *       along its speed like a drop of liquid (0.12 per segment/s, at most 0.7), and settles back; while it swells
- *       its fill gives way to the glass — a razor-thin light strip on its rim (rule 268: light only in the strip) —
- *       and the labels under it magnify 14 %.</li>
+ *       its fill gives way to the system glass ({@link LoxyMaterial.Lens}, 317.20): the labels under it bend at its
+ *       edge and magnify 14 %.</li>
  *   <li>Holding the selected segment and dragging moves the piece with the finger; a tap picks a segment. A vertical
  *       swipe that starts on it still scrolls the list it sits in.</li>
  *   <li>A tick on each change, arrow keys move the selection, right-to-left order. Never a square (item 269). With
@@ -84,11 +81,11 @@ public class LoxySegment extends View {
     private final Typeface mBold = Typeface.create(Typeface.DEFAULT, 600, false);
     private final float mTextPx;
     private final Paint mPill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mRim = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final LinearGradient mRimShader = new LinearGradient(0f, 0f, 1f, 1f,
-            new int[] {0xD9FFFFFF, 0x33FFFFFF, 0x14FFFFFF, 0x59FFFFFF},
-            new float[] {0f, 0.45f, 0.7f, 1f}, Shader.TileMode.CLAMP);
-    private final Matrix mRimMatrix = new Matrix();
+    private final LoxyMaterial.Lens mGlassPiece = new LoxyMaterial.Lens();
+    private final LoxyMaterial.Lens.Behind mLabels = this::labels;
+    private final android.graphics.Path mPiece = new android.graphics.Path();
+    private float mPieceAt;
+    private float mSegW;
     private final RectF mWell = new RectF();
     private final RectF mR = new RectF();
     private final float mD;
@@ -120,9 +117,6 @@ public class LoxySegment extends View {
         mTextPx = TEXT_SP * getResources().getDisplayMetrics().scaledDensity;
         mText.setTextSize(mTextPx);
         mText.setTextAlign(Paint.Align.CENTER);
-        mRim.setStyle(Paint.Style.STROKE);
-        mRim.setStrokeWidth(0.9f * mD);
-        mRim.setShader(mRimShader);
         setFocusable(true);
         setClickable(true);
         // the glass is the well only (the room around it stays clear)
@@ -295,27 +289,19 @@ public class LoxySegment extends View {
             mPill.setColor((fill << 24) | 0x00FFFFFF);
             c.drawRoundRect(mR, r, r, mPill);
         }
-        // the razor-thin light strip on the glass piece's rim (light only in the strip)
-        if (isEnabled()) {
-            mRimMatrix.setScale(mR.width(), mR.height());
-            mRimMatrix.postTranslate(mR.left, mR.top);
-            mRimShader.setLocalMatrix(mRimMatrix);
-            c.drawRoundRect(mR, r, r, mRim);
-        }
-
-        // labels; the ones under the glass piece magnify while it swells
-        Paint.FontMetrics fm;
-        float cy = mWell.centerY();
-        for (int i = 0; i < n; i++) {
-            float near = Math.max(0f, 1f - Math.abs(pos - i));
-            float grow = 1f + LENS * s1 * near;
-            mText.setTypeface(near > 0.5f ? mBold : mRegular);
-            mText.setTextSize(mTextPx * grow);
-            mText.setColor(mLabel);
-            mText.setAlpha(isEnabled() ? 255 : 100);
-            fm = mText.getFontMetrics();
-            CharSequence s = TextUtils.ellipsize(mItems[i], mText, sw * grow - 2 * 8 * mD, TextUtils.TruncateAt.END);
-            c.drawText(s, 0, s.length(), segmentLeft(i) + sw / 2f, cy - (fm.ascent + fm.descent) / 2f, mText);
+        mPieceAt = pos;
+        mSegW = sw;
+        if (s1 > 0.01f) {
+            // 317.20: the travelling piece is THE system glass; the labels bend and grow inside it as it passes
+            mPiece.rewind();
+            mPiece.addRoundRect(mR, r, r, android.graphics.Path.Direction.CW);
+            int cut = c.save();
+            c.clipOutPath(mPiece);
+            labels(c);
+            c.restoreToCount(cut);
+            mGlassPiece.draw(c, getContext(), mR, r, s1, LENS, mLabels);
+        } else {
+            labels(c);
         }
         if (isFocused() && !isInTouchMode()) {
             mPill.setStyle(Paint.Style.STROKE);
@@ -325,6 +311,20 @@ public class LoxySegment extends View {
             mR.inset(-3f * mD, -3f * mD);
             c.drawRoundRect(mR, mR.height() / 2f, mR.height() / 2f, mPill);
             mPill.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    /** The labels as they lie on the well; the one the piece is on is bold. */
+    private void labels(Canvas c) {
+        float cy = mWell.centerY();
+        mText.setTextSize(mTextPx);
+        mText.setColor(mLabel);
+        mText.setAlpha(isEnabled() ? 255 : 100);
+        for (int i = 0; i < mItems.length; i++) {
+            mText.setTypeface(Math.abs(mPieceAt - i) < 0.5f ? mBold : mRegular);
+            Paint.FontMetrics fm = mText.getFontMetrics();
+            CharSequence t = TextUtils.ellipsize(mItems[i], mText, mSegW - 2 * 8 * mD, TextUtils.TruncateAt.END);
+            c.drawText(t, 0, t.length(), segmentLeft(i) + mSegW / 2f, cy - (fm.ascent + fm.descent) / 2f, mText);
         }
     }
 

@@ -126,6 +126,7 @@ class BatteryScene : PickScene() {
     private val bar = StatusBarDrawing()
     private val row = RectF()
     override val cellHeight = 78f
+    override val turns = false
 
     private fun level(k: PickKit) = k.level.toFloat()
 

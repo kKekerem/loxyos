@@ -1589,6 +1589,107 @@ public final class LoxyMaterial {
         }
     }
 
+    // ------------------------------------------------------------------ a small moving piece of glass (317.20)
+
+    /**
+     * 317.20: a piece of THE system glass that a control moves over its own drawing: the held knob of a switch or a
+     * slider, the travelling piece of a segmented control. The same body ({@link #GLASS}) and the same edge strip as
+     * every glass view, of the kind chosen for the place; what it bends is what the control draws under it. Nothing
+     * is painted on it: no rim gradient, no shine, no shadow.
+     */
+    public static final class Lens {
+        /** Draws what lies under the glass, in the control's own coordinates. */
+        public interface Behind {
+            void draw(Canvas canvas);
+        }
+
+        /** The place whose kind the knobs use (Loxy UI: "tutamak"). */
+        public static final String PLACE = "tutamak";
+
+        private final Surface mStrip = new Surface();
+        private final android.graphics.RenderNode mNode = new android.graphics.RenderNode("loxy lens");
+        private final Path mPath = new Path();
+        private RuntimeShader mShader;
+        private boolean mNoShader;
+
+        /**
+         * The glass over {@code box} (corners {@code radius}). {@code amount}: 0 = as if it were not there, 1 = the
+         * whole lens; {@code magnify}: how much larger things look through it. The caller has not drawn there yet.
+         */
+        public void draw(Canvas canvas, Context c, RectF box, float radius, float amount, float magnify,
+                Behind behind) {
+            float t = Math.max(0f, Math.min(1f, amount));
+            if (box.isEmpty() || t <= 0f) return;
+            Params p = params(c);
+            int kind = Math.max(KIND_CLEAR, p.kindFor(PLACE));
+            float d = c.getResources().getDisplayMetrics().density;
+            mPath.rewind();
+            mPath.addRoundRect(box, radius, radius, Path.Direction.CW);
+            int save = canvas.save();
+            canvas.clipPath(mPath);
+            if (mNoShader || !canvas.isHardwareAccelerated() || !bend(canvas, p, box, radius, t, magnify, kind, d,
+                    behind)) {
+                // a picture of the view taken in software: what is under the glass, unbent
+                behind.draw(canvas);
+                canvas.restoreToCount(save);
+                return;
+            }
+            canvas.restoreToCount(save);
+            mStrip.drawEdge(canvas, c, mPath, box, radius, Math.round(255f * t));
+        }
+
+        private boolean bend(Canvas canvas, Params p, RectF box, float radius, float t, float magnify, int kind,
+                float d, Behind behind) {
+            // a pixel of air on each side: the picture under the glass ends outside its edge
+            int l = (int) Math.floor(box.left) - 2;
+            int tp = (int) Math.floor(box.top) - 2;
+            int w = (int) Math.ceil(box.right) + 2 - l;
+            int h = (int) Math.ceil(box.bottom) + 2 - tp;
+            try {
+                if (mShader == null) mShader = new RuntimeShader(GLASS);
+                float half = Math.min(box.width(), box.height()) / 2f;
+                float bez = Math.min(p.bezelDp * d, half * 0.8f);
+                float k = p.bezelDp > 0f ? bez / (p.bezelDp * d) : 1f;
+                RuntimeShader s = mShader;
+                s.setFloatUniform("uOrigin", box.left - l, box.top - tp);
+                s.setFloatUniform("uSize", box.width(), box.height());
+                s.setFloatUniform("uRadius", radius);
+                s.setFloatUniform("uN", 2f);
+                s.setFloatUniform("uBezel", bez);
+                s.setFloatUniform("uRefract", p.refractDp * d * Math.max(0.55f, k) * t);
+                s.setFloatUniform("uDisperse", p.dispersion * 0.4f * t);
+                s.setFloatUniform("uMag", (p.magnify + 1f - 1f / (1f + magnify)) * t);
+                s.setFloatUniform("uSat", 1f + (p.saturation - 1f) * t);
+                s.setFloatUniform("uLift", p.lift * t);
+                s.setFloatUniform("uTint", 0f, 0f, 0f, 0f);
+                s.setFloatUniform("uRead", 0f);
+                // the control's own surroundings stay as see-through as they are
+                s.setFloatUniform("uKeep", 1f);
+                RenderEffect e = RenderEffect.createRuntimeShaderEffect(s, "backdrop");
+                float blur = p.kindBlurDp[kind] * d * t;
+                if (blur >= 0.5f) {
+                    e = RenderEffect.createChainEffect(e,
+                            RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.DECAL));
+                }
+                mNode.setPosition(l, tp, l + w, tp + h);
+                mNode.setRenderEffect(e);
+            } catch (RuntimeException ex) {
+                Log.w(TAG, "lens unavailable: " + ex.getMessage());
+                mNoShader = true;
+                return false;
+            }
+            android.graphics.RecordingCanvas rc = mNode.beginRecording(w, h);
+            try {
+                rc.translate(-l, -tp);
+                behind.draw(rc);
+            } finally {
+                mNode.endRecording();
+            }
+            canvas.drawRenderNode(mNode);
+            return true;
+        }
+    }
+
     // ------------------------------------------------------------------ a stock button or bar made glass (318)
 
     /**

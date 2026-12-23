@@ -80,6 +80,13 @@ object PickScenes {
             add(key, { AppWindowScene(on) }, emptyList(), "0" to "Simgeden", "1" to "Kavisli", "2" to "Esnek", "3" to "Derinlik",
                 "4" to "Ortadan", "5" to "Alttan", "6" to "Yandan", "7" to "Damla", "8" to "Yalın", "9" to "İçine dal")
         }
+        add(SwitchScene.STYLE, { SwitchScene(SwitchScene.STYLE) }, listOf(SwitchScene.COLOR), "standart" to "Sade", "etiketli" to "İşaretli",
+            "cerceveli" to "Çerçeveli", "aosp" to "Android")
+        add(SwitchScene.COLOR, { SwitchScene(SwitchScene.COLOR) }, emptyList(), "yesil" to "Yeşil", "vurgu" to "Vurgu")
+        add(LoxyKeys.SLIDER_STYLE, ::SliderScene, emptyList(), "loxy" to "Cam topuz", "m3" to "Android", "thick" to "Kalın", "thin" to "İnce")
+        add(LoxyKeys.CHECK_STYLE, ::CheckScene, emptyList(), "loxy" to "Loxy", "aosp" to "Android")
+        add(LoxyKeys.ALERT_STYLE, ::AlertScene, emptyList(), "loxy" to "Loxy", "aosp" to "Android")
+        add(LoxyKeys.MENU_STYLE, ::MenuScene, emptyList(), "loxy" to "Loxy", "aosp" to "Android")
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
     }
 

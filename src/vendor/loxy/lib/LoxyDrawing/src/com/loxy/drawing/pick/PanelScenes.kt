@@ -327,6 +327,7 @@ class PanelMediaScene : PhoneScene() {
 class PanelLayoutScene : PhoneScene() {
     override val columns = 2
     override val cycle = 6f
+    override fun pose(value: String) = 4.5f
     private val panel = PanelPainter()
     private val r = RectF()
 
@@ -386,6 +387,7 @@ class PanelLayoutScene : PhoneScene() {
 class PanelOpeningScene : PhoneScene() {
     override val columns = 2
     override val cycle = 4.4f
+    override fun pose(value: String) = LET_GO + 0.04f
     private val panel = PanelPainter()
 
     override fun rest(value: String, t: Float): String? =

@@ -97,8 +97,6 @@ import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.dragndrop.DragController.DragListener;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.graphics.PathWrapper;
-import com.android.launcher3.graphics.ShapeDelegate;
-import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
@@ -752,6 +750,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * is played.
      */
     public void animateOpen() {
+        if (mIsAnimatingClosed && useLoxyMotion()) {
+            // Loxy 317.19: tapped again while it goes home, it turns around where it is
+            mLoxyTurning = true;
+            cancelRunningAnimations();
+            mLoxyTurning = false;
+            mIsOpen = true;
+            startOpening();
+            return;
+        }
         animateOpen(mInfo.getContents(), 0);
     }
 
@@ -810,6 +817,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         Log.d("b/383526431", "animateOpen: content child count after cancelling"
                 + " animation: " + mContent.getTotalChildCount());
 
+        startOpening();
+        mContent.verifyVisibleHighResIcons(mContent.getNextPage());
+    }
+
+    private void startOpening() {
         AnimatorSet animatorSet = getFolderAnimationManager()
                 .createAnimatorSet(/* isOpening */ true);
 
@@ -889,7 +901,6 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (mActivityContext.getDragController().isDragging()) {
             mActivityContext.getDragController().forceTouchMove();
         }
-        mContent.verifyVisibleHighResIcons(mContent.getNextPage());
     }
 
     /**
@@ -904,17 +915,50 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     private FolderAnimationCreator getFolderAnimationManager() {
-        boolean shouldUseSpringMotion = Flags.enableLauncherIconShapes()
-                && Flags.enableExpressiveFolderExpansion();
-        if (shouldUseSpringMotion) {
-            ShapeDelegate shapeDelegate =
-                    ThemeManager.INSTANCE.get(mActivityContext.asContext()).getFolderShape();
-            return new FolderAnimationSpringBuilderManager(
-                    this, shapeDelegate, mLauncherDelegate
-            );
-        } else {
-            return new FolderAnimationManager(this);
+        if (useLoxyMotion()) {
+            if (mLoxyMotion == null) mLoxyMotion = new LoxyFolderMotion(this, mLauncherDelegate);
+            return mLoxyMotion;
         }
+        return new FolderAnimationManager(this);
+    }
+
+    /** Loxy 317.19: the folder's one spring; it needs the preview's layout of the new icon shapes. */
+    private static boolean useLoxyMotion() {
+        return Flags.enableLauncherIconShapes() && Flags.enableExpressiveFolderExpansion();
+    }
+
+    @Nullable private LoxyFolderMotion mLoxyMotion;
+    /** The closing is stopped to open again: the folder stays where it is. */
+    private boolean mLoxyTurning;
+    /** What is seen of the folder while it moves, in its own pixels; empty = all of it. */
+    private final android.graphics.RectF mLoxyShape = new android.graphics.RectF();
+    private float mLoxyRestRadius = -1f;
+    private final android.graphics.Paint mLoxySolid =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    /**
+     * The folder's window while it moves ({@code null}: at rest). {@code solid} is the colour of its icon, still seen as
+     * strongly as {@code solidness} says over the glass that takes its place.
+     */
+    void setLoxyShape(@Nullable android.graphics.RectF shape, float radius, int colour, int solid, float solidness) {
+        if (mLoxyRestRadius < 0f) mLoxyRestRadius = mBackground.getCornerRadius();
+        mBackground.setColor(colour);
+        if (shape == null) {
+            mLoxyShape.setEmpty();
+            mBackground.setCornerRadius(mLoxyRestRadius);
+            mBackground.setBounds(0, 0, getWidth(), getHeight());
+            mLoxySolid.setAlpha(0);
+            mLoxyRestRadius = -1f;
+        } else {
+            mLoxyShape.set(shape);
+            mBackground.setCornerRadius(radius);
+            mBackground.setBounds(Math.round(shape.left), Math.round(shape.top), Math.round(shape.right),
+                    Math.round(shape.bottom));
+            mLoxySolid.setColor(solid);
+            mLoxySolid.setAlpha(Math.round(android.graphics.Color.alpha(solid) * solidness));
+        }
+        invalidateOutline();
+        invalidate();
     }
 
     /**
@@ -970,7 +1014,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     private void animateClosed() {
         if (mIsAnimatingClosed) {
-            cancelRunningAnimations();
+            // Loxy: it is on its way already, a second tap must not make it jump
+            if (!useLoxyMotion()) cancelRunningAnimations();
             return;
         }
 
@@ -1007,6 +1052,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 if (mKeyboardInsetAnimationCallback != null) {
                     setWindowInsetsAnimationCallback(mKeyboardInsetAnimationCallback);
                 }
+                if (mLoxyTurning) {
+                    mIsAnimatingClosed = false;
+                    return;
+                }
                 closeComplete(true);
                 announceAccessibilityChanges();
                 mIsAnimatingClosed = false;
@@ -1030,6 +1079,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     private void closeComplete(boolean wasAnimated) {
         mIsOpen = false;
+        if (mLoxyMotion != null) mLoxyMotion.forget();
         mBlurBackgroundHelper.folderCloseComplete();
 
         // TODO: Clear all active animations.
@@ -1944,13 +1994,31 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             }
         } else {
             if (!mLoxySystemGlass) {
-                mBlurBackgroundHelper.drawFolderBlur(canvas, null, this);
+                mBlurBackgroundHelper.drawFolderBlur(canvas, loxyShapePath(), this);
                 drawFolderBackground(canvas);
+            } else if (!mLoxyShape.isEmpty() && mLoxySolid.getAlpha() > 0) {
+                canvas.drawRoundRect(mLoxyShape, mBackground.getCornerRadius(), mBackground.getCornerRadius(),
+                        mLoxySolid);
             }
 
             super.dispatchDraw(canvas);
         }
     }
+
+    /** The moving window for the drawn blur of a folder that is no system glass; null at rest. */
+    @Nullable
+    private PathWrapper loxyShapePath() {
+        if (mLoxyShape.isEmpty() || !mBlurBackgroundHelper.isBlurEnabled()) return null;
+        if (mLoxyPath == null) mLoxyPath = new PathWrapper();
+        float r = mBackground.getCornerRadius();
+        mLoxyPath.reset();
+        mLoxyPath.getPath().addRoundRect(mLoxyShape, r, r, android.graphics.Path.Direction.CW);
+        mLoxyPath.setBounds(mLoxyShape.left, mLoxyShape.top, mLoxyShape.right, mLoxyShape.bottom);
+        mLoxyPath.setCornerRadius(r);
+        return mLoxyPath;
+    }
+
+    @Nullable private PathWrapper mLoxyPath;
 
     /** Loxy UI glass place of the open folder (com.android.internal.loxy.LoxyMaterial.PLACES). */
     private static final String LOXY_FOLDER_PLACE = "klasor";

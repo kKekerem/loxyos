@@ -435,10 +435,10 @@ class LoxyPickHero(private val view: View) {
         val wide = w / parts.size
         for ((i, part) in parts.withIndex()) {
             val k = part.source.kit
-            k.glass.frame()
-            k.sheets.frame()
+            k.frame()
             r.set(i * wide, 0f, (i + 1) * wide, h)
             part.scene.cell(c, r, part.source.read(part.key) ?: PickScenes.first(part.key), t % part.scene.cycle, k)
+            k.hold(c)
         }
     }
 

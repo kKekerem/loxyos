@@ -168,6 +168,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     };
 
 
+    private final com.android.launcher3.loxy.LoxyLiveIcons.TapBounce mLoxyTapBounce =
+            new com.android.launcher3.loxy.LoxyLiveIcons.TapBounce();
+
     public FolderIcon(Context context) {
         this(context, null);
     }
@@ -753,6 +756,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        // Loxy 317.19: a folder gives under the finger as every icon does
+        mLoxyTapBounce.onTouch(this, event, mBackground::getBounds);
         return onDelegateTouchEvent(event);
     }
 

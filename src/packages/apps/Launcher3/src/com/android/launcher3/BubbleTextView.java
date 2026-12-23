@@ -1461,6 +1461,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         if (mIcon != null) {
             mIcon.setVisible(getWindowVisibility() == VISIBLE && isShown(), false);
             mIcon.setHoverScaleEnabledForDisplay(mDisplay != DISPLAY_TASKBAR);
+            // Loxy: the spring under the finger is the press; the stock one grew the icon at the same time
+            if (com.android.launcher3.loxy.LoxyLauncherSettings.isIconAnimEnabledOrDefault()) {
+                mIcon.setAnimationEnabled(false);
+            }
         }
     }
 

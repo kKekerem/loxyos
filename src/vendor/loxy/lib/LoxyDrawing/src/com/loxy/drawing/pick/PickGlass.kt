@@ -29,13 +29,36 @@ internal class PickGlass {
     private var used = 0
     private val kept = LinkedHashMap<String, RenderNode>(16, 0.75f, true)
     private var scene: RenderNode? = null
+
+    /** [scene] as each kind of glass blurs it, made at the first glass that asks and shared by the others. */
+    private var soft = arrayOfNulls<RenderNode>(LoxyGlassShape.KIND_BLUR.size)
+    private var pieces = 0
+    private var many = false
     private val shader by lazy { RuntimeShader(LoxyGlassShape.GLASS_BOX) }
     private val back = Matrix()
 
     /** A new frame: last frame's nodes may be recorded again. */
     fun frame() {
         used = 0
-        scene = null
+        many = pieces >= MANY
+        pieces = 0
+        ground(null)
+    }
+
+    private fun ground(n: RenderNode?) {
+        scene = n
+        soft.fill(null)
+    }
+
+    private fun softened(what: RenderNode, kind: Int, blur: Float): RenderNode = soft[kind] ?: node().also {
+        it.setPosition(what.left, what.top, what.right, what.bottom)
+        it.setRenderEffect(RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP))
+        it.alpha = 1f
+        val rc = it.beginRecording()
+        rc.translate(-what.left.toFloat(), -what.top.toFloat())
+        rc.drawRenderNode(what)
+        it.endRecording()
+        soft[kind] = it
     }
 
     private fun node(): RenderNode {
@@ -62,6 +85,8 @@ internal class PickGlass {
             val shared = pool
             val count = used
             val before = scene
+            val softBefore = soft
+            val manyBefore = many
             // the nodes of the glass inside belong to this picture, the next frame must not record them again
             pool = ArrayList()
             used = 0
@@ -69,7 +94,9 @@ internal class PickGlass {
             ground.setPosition(0, 0, w, h)
             under(ground.beginRecording(), at)
             ground.endRecording()
+            soft = arrayOfNulls(softBefore.size)
             scene = ground
+            many = true
             RenderNode("LoxyPickStill").also {
                 it.setPosition(0, 0, w, h)
                 it.setUseCompositingLayer(true, null)
@@ -78,6 +105,8 @@ internal class PickGlass {
                 pool = shared
                 used = count
                 scene = before
+                soft = softBefore
+                many = manyBefore
             }
         }
         if (kept.size > KEEPS) kept.remove(kept.keys.first())
@@ -105,7 +134,7 @@ internal class PickGlass {
     }
 
     fun behind(c: Canvas, s: RectF, draw: (Canvas) -> Unit) {
-        scene = null
+        ground(null)
         if (!c.isHardwareAccelerated) return draw(c)
         val n = node()
         val l = floor(s.left).toInt()
@@ -143,8 +172,11 @@ internal class PickGlass {
     ): Boolean {
         val what = scene ?: return false
         if (!c.isHardwareAccelerated || r.width() < 2f || r.height() < 2f) return false
+        pieces++
         val blur = LoxyGlassShape.KIND_BLUR[kind] * unit
-        val pad = 2f + 2f * blur
+        val shared = many && blur >= 0.5f
+        val pad = if (shared) 2f else 2f + 2f * blur
+        val ground = if (shared) softened(what, kind, blur) else what
         val l = floor(r.left - pad).toInt()
         val t = floor(r.top - pad).toInt()
         val g = node()
@@ -153,7 +185,7 @@ internal class PickGlass {
         val rc = g.beginRecording()
         rc.translate(-l.toFloat(), -t.toFloat())
         if (toScene != null && toScene.invert(back)) rc.concat(back)
-        rc.drawRenderNode(what)
+        rc.drawRenderNode(ground)
         g.endRecording()
         val half = min(r.width(), r.height()) / 2f
         val round = min(radius, half)
@@ -169,7 +201,7 @@ internal class PickGlass {
         LoxyGlassShape.numbers(s, unit, half, kind, dark, tint)
         val lens = RenderEffect.createRuntimeShaderEffect(s, "backdrop")
         g.setRenderEffect(
-            if (blur < 0.5f) lens
+            if (shared || blur < 0.5f) lens
             else RenderEffect.createChainEffect(lens, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)),
         )
         g.alpha = max(0f, min(1f, alpha))
@@ -179,6 +211,9 @@ internal class PickGlass {
 
     companion object {
         private const val KEEPS = 24
+
+        /** From this many pieces of glass a frame on, one blurred picture for all costs less than one each. */
+        private const val MANY = 3
 
         /** A colour inside the glass, as strong as the system's coloured glass (LoxyButton). */
         fun inside(color: Int) = (color and 0xFFFFFF) or (0xB8 shl 24)
