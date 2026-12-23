@@ -18,6 +18,7 @@
 
 #include "SkiaRenderEngine.h"
 
+#include <algorithm>
 #include <string_view>
 
 #include <SkBlendMode.h>
@@ -1028,18 +1029,34 @@ void SkiaRenderEngine::drawLayersInternal(
         logSettings(display);
     }
     // Loxy OS: consecutive Loxy glass layers (only a post-process over what is behind them, nothing of their own to
-    // draw) that do not reach into what the previous ones changed share ONE picture of what is behind them, instead of
-    // a full-screen copy each (many glass notification cards cost no extra copies).
+    // draw; the third input of a glass in a free shape is its mask, never drawn either) share ONE picture of what is
+    // behind them instead of a full-screen copy each, and (356.1) ONE blur of it instead of five render passes each.
+    // Glass does not show other glass beside it: only a glass that lies over an earlier one takes a new picture.
+    const auto isLoxyCam = [](const LayerSettings& l) {
+        return l.postProcessEffect &&
+                l.postProcessTarget == renderengine::LayerSettings::SampleTarget::Behind &&
+                ((l.source.buffer.buffer == nullptr && l.skipContentDraw) ||
+                 l.postProcessEffect->children().size() == 3);
+    };
     sk_sp<SkImage> loxyBehind;
-    SkRect loxyChanged = SkRect::MakeEmpty();
+    ftl::SmallVector<SkRect, 16> loxyChanged;
+    const auto loxyOver = [&loxyChanged](const SkRect& r) {
+        const SkRect inner = r.makeInset(1.0f, 1.0f);
+        return std::any_of(loxyChanged.begin(), loxyChanged.end(),
+                           [&inner](const SkRect& c) { return SkRect::Intersects(c, inner); });
+    };
+    // the blur of loxyBehind: valid until the filter is used again
+    sk_sp<SkImage> loxyBlurred;
+    SkRect loxyBlurredRect = SkRect::MakeEmpty();
+    uint32_t loxyBlurredRadius = 0;
+    const SkMatrix loxyBase = canvas->getTotalMatrix();
     for (const auto& layer : layers) {
         SFTRACE_FORMAT("DrawLayer: %s", layer.name.c_str());
-        const bool loxyCam = layer.postProcessEffect &&
-                layer.postProcessTarget == renderengine::LayerSettings::SampleTarget::Behind &&
-                layer.source.buffer.buffer == nullptr && layer.skipContentDraw;
+        const bool loxyCam = isLoxyCam(layer);
         if (!loxyCam) {
             // anything else draws over the picture: the next glass needs a fresh one
             loxyBehind.reset();
+            loxyBlurred.reset();
         }
 
         if (kPrintLayerSettings) {
@@ -1055,7 +1072,8 @@ void SkiaRenderEngine::drawLayersInternal(
             if (loxyCam) {
                 // the offscreen surface is not drawn into again this frame: glass above may share it
                 loxyBehind = blurInput;
-                loxyChanged.setEmpty();
+                loxyBlurred.reset();
+                loxyChanged.clear();
             }
 
             // blit the offscreen framebuffer into the destination AHB. This ensures that
@@ -1148,10 +1166,7 @@ void SkiaRenderEngine::drawLayersInternal(
                     if (layer.postProcessEffect) {
                         requiresCrossFadeWithBlurInput = true;
                     }
-                    SkRect loxyReach = blurRect;
-                    loxyReach.outset(layer.backgroundBlurRadius * 2.0f + 96.0f,
-                                     layer.backgroundBlurRadius * 2.0f + 96.0f);
-                    if (loxyCam && loxyBehind && !SkRect::Intersects(loxyChanged, loxyReach)) {
+                    if (loxyCam && loxyBehind && !loxyOver(blurRect)) {
                         blurInput = loxyBehind;
                     } else if (requiresCrossFadeWithBlurInput) {
                         // If we require cross fading with the blur input, we need to make sure we
@@ -1160,7 +1175,8 @@ void SkiaRenderEngine::drawLayersInternal(
                         blurInput = activeSurface->makeImageSnapshot();
                         if (loxyCam) {
                             loxyBehind = blurInput;
-                            loxyChanged.setEmpty();
+                            loxyBlurred.reset();
+                            loxyChanged.clear();
                         }
                     } else {
                         blurInput = activeSurface->makeTemporaryImage();
@@ -1168,19 +1184,59 @@ void SkiaRenderEngine::drawLayersInternal(
                 }
 
                 sk_sp<SkImage> temporaryBlurredImage = nullptr; // Might be reused by blur regions.
-                if (layer.backgroundBlurRadius > 0) {
+                // the part of the screen temporaryBlurredImage covers
+                SkRect blurredRect = blurRect;
+                if (loxyCam && loxyBlurred && loxyBlurredRadius == layer.backgroundBlurRadius &&
+                    loxyBlurredRect.contains(blurRect)) {
+                    temporaryBlurredImage = loxyBlurred;
+                    blurredRect = loxyBlurredRect;
+                } else if (layer.backgroundBlurRadius > 0) {
                     SFTRACE_NAME("BackgroundBlur");
+                    if (loxyCam && blurInput == loxyBehind) {
+                        // Loxy OS (356.1): one blur for this glass and every following one that will read the same
+                        // picture with the same radius. Those that lie over a glass before them will not.
+                        const SkRect screen = SkRect::Make(dstSurface->imageInfo().bounds());
+                        const size_t kept = loxyChanged.size();
+                        loxyChanged.push_back(blurRect);
+                        for (size_t i = static_cast<size_t>(&layer - layers.data()) + 1;
+                             i < layers.size() && isLoxyCam(layers[i]); i++) {
+                            const auto& next = layers[i];
+                            const auto [nextBounds, _] =
+                                    getBoundsAndClip(next.geometry.boundaries,
+                                                     next.geometry.roundedCornersCrop,
+                                                     next.geometry.roundedCornersRadii);
+                            SkMatrix place = loxyBase;
+                            place.preConcat(getSkM44(next.geometry.positionTransform).asM33());
+                            SkRect r = place.mapRect(nextBounds.rect());
+                            if (!r.intersect(screen)) continue;
+                            if (loxyOver(r)) break;
+                            if (next.backgroundBlurRadius == layer.backgroundBlurRadius) {
+                                blurredRect.join(r);
+                            }
+                            loxyChanged.push_back(r);
+                        }
+                        while (loxyChanged.size() > kept) loxyChanged.pop_back();
+                    }
                     // Result is only valid until the next call to generateTemporaryImage (for a
                     // given BlurFilter). Safe to invalidate after all desired drawBlurRegion
                     // invocations have been made for a particular blurred SkImage.
+                    loxyBlurred.reset();
                     temporaryBlurredImage =
                             mBlurFilter->generateTemporaryImage(context, display,
                                                                 layer.backgroundBlurRadius,
-                                                                blurInput, blurRect);
+                                                                blurInput, blurredRect);
+                    if (loxyCam && blurInput == loxyBehind) {
+                        loxyBlurred = temporaryBlurredImage;
+                        loxyBlurredRect = blurredRect;
+                        loxyBlurredRadius = layer.backgroundBlurRadius;
+                    }
 
-                    mBlurFilter->drawBlurRegion(canvas, bounds, layer.backgroundBlurRadius,
-                                                layer.backgroundBlurScale, 1.0f, blurRect,
-                                                temporaryBlurredImage, blurInput);
+                    // Loxy OS: the lens paints every pixel of the glass itself, there is nothing to put under it
+                    if (!loxyCam) {
+                        mBlurFilter->drawBlurRegion(canvas, bounds, layer.backgroundBlurRadius,
+                                                    layer.backgroundBlurScale, 1.0f, blurRect,
+                                                    temporaryBlurredImage, blurInput);
+                    }
                 }
 
                 if (layer.blurRegions.size()) {
@@ -1248,7 +1304,7 @@ void SkiaRenderEngine::drawLayersInternal(
                         layer.blurRegions.empty()) {
                         inputShader = mBlurFilter->makeBlurredShader(canvas,
                                                                      layer.backgroundBlurRadius,
-                                                                     blurRect,
+                                                                     blurredRect,
                                                                      temporaryBlurredImage,
                                                                      blurInput);
                     }
@@ -1321,7 +1377,7 @@ void SkiaRenderEngine::drawLayersInternal(
                     }
                 }
                 if (loxyCam) {
-                    loxyChanged.join(blurRect);
+                    loxyChanged.push_back(blurRect);
                 }
             }
         }
