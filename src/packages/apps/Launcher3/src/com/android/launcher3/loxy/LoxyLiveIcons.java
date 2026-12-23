@@ -147,6 +147,23 @@ public final class LoxyLiveIcons {
 
     // ------------------------------------------------------------------------------ tap bounce
 
+    /** Windows in flight over the home screen (one may start before the last has ended), and when the last one started. */
+    private static volatile int sFlights;
+    private static volatile long sFlightAt;
+
+    /** No flight is longer; if an end ever gets lost, the clock runs again. */
+    private static final long LONGEST_FLIGHT_MS = 4000L;
+
+    /** While a window opens or closes, the home screen behind it is one picture: nothing on it moves by itself. */
+    public static void setStill(boolean still) {
+        sFlights = Math.max(0, sFlights + (still ? 1 : -1));
+        if (still) sFlightAt = android.os.SystemClock.uptimeMillis();
+    }
+
+    static boolean isStill() {
+        return sFlights > 0 && android.os.SystemClock.uptimeMillis() - sFlightAt < LONGEST_FLIGHT_MS;
+    }
+
     /** Per view tap feedback; create one per icon view. */
     public static final class TapBounce {
         @Nullable private LoxySpringValue mSpring;
@@ -196,8 +213,10 @@ public final class LoxyLiveIcons {
             if (mSpring == null) {
                 mSpring = new LoxySpringValue(1f, LoxyLauncherStyle.PRESS_SPRING,
                         (value, velocity, settled) -> {
-                            view.setScaleX(value);
-                            view.setScaleY(value);
+                            // the tapped icon is inside the window that flies; its spring must not redraw the page behind
+                            float s = isStill() ? 1f : value;
+                            view.setScaleX(s);
+                            view.setScaleY(s);
                         });
             }
             return mSpring;

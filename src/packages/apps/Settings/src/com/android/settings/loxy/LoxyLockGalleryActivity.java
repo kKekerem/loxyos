@@ -21,6 +21,10 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -32,6 +36,7 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -49,7 +54,8 @@ import java.util.concurrent.Executors;
  * KilitGaleriRound): the saved lock screens lie on each other, the ones waiting behind show at the top and along the
  * right side, the ones passed slide off to the left. It opens from the lock screen worn now (full screen) shrinking
  * into the deck; swipe through the cards, tap the front one to wear it (it grows back to full screen), "Özelleştir"
- * edits the front one in the lock screen editor, "+" adds a copy of the worn one, a long press removes a card.
+ * edits the front one in the lock screen editor, "+" adds a copy of the worn one, a tap on its name or a long press
+ * names or removes a card (item 313).
  * Springs only (Madde 24). Opened by a long press on the lock screen (SystemUI, after unlocking) and from Loxy UI.
  */
 public final class LoxyLockGalleryActivity extends Activity {
@@ -273,14 +279,54 @@ public final class LoxyLockGalleryActivity extends Activity {
         });
     }
 
-    private void askDelete(int i) {
-        if (mBusy || mEntries.size() <= 1 || i < 0 || i >= mEntries.size()) return;
+    /** Item 313: the name of card [i], and its removal while another card is left. */
+    private void edit(int i) {
+        if (mBusy || i < 0 || i >= mEntries.size()) return;
         LoxyLockGallery.Entry e = mEntries.get(i);
+        EditText name = new EditText(this);
+        name.setSingleLine(true);
+        name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(LoxyLockGallery.MAX_NAME)});
+        name.setText(e.name);
+        name.selectAll();
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(dp(24), dp(8), dp(24), 0);
+        box.addView(name, new FrameLayout.LayoutParams(-1, -2));
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle("Kilit ekranının adı")
+                .setView(box)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Kaydet", (d, which) -> rename(e, name.getText().toString().trim()));
+        if (mEntries.size() > 1) b.setNeutralButton("Kaldır", (d, which) -> askDelete(e));
+        AlertDialog dialog = b.create();
+        name.setOnEditorActionListener((v, action, event) -> {
+            rename(e, name.getText().toString().trim());
+            dialog.dismiss();
+            return true;
+        });
+        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        name.requestFocus();
+        dialog.show();
+    }
+
+    private void rename(LoxyLockGallery.Entry e, String name) {
+        if (name.isEmpty() || name.equals(e.name)) return;
+        e.name = name;
+        List<LoxyLockGallery.Entry> list = mEntriesCopy();
+        mIo.execute(() -> LoxyLockGallery.save(this, list));
+        mDeste.invalidate();
+    }
+
+    private void askDelete(LoxyLockGallery.Entry e) {
         new AlertDialog.Builder(this)
                 .setTitle(e.name)
                 .setMessage("Bu kilit ekranı galeriden kaldırılsın mı?")
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Kaldır", (d, which) -> delete(i))
+                .setPositiveButton("Kaldır", (d, which) -> {
+                    int i = mEntries.indexOf(e);
+                    if (i >= 0 && mEntries.size() > 1) delete(i);
+                })
                 .show();
     }
 
@@ -345,7 +391,7 @@ public final class LoxyLockGalleryActivity extends Activity {
         final LoxySpringValue press;
         boolean closing;
         private final Paint mPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-        private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint mText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final Path mClip = new Path();
         private final RectF mCard = new RectF();
         private final Matrix mM = new Matrix();
@@ -360,7 +406,7 @@ public final class LoxyLockGalleryActivity extends Activity {
         private Runnable mAfterClose;
         private final Runnable mLongPress = () -> {
             mLong = true;
-            askDelete(Math.round(Deste.this.page.value()));
+            edit(Math.round(Deste.this.page.value()));
         };
 
         Deste(Context c) {
@@ -456,9 +502,17 @@ public final class LoxyLockGalleryActivity extends Activity {
                 mText.setTextSize(15 * u);
                 mText.setAlpha(Math.round(255 * Math.min(1f, t) * (1f - Math.min(1f, Math.abs(p - front) * 2f))));
                 float top = getHeight() / 2f - 36 * u - getHeight() * scale(1f) / 2f;
-                c.drawText(mEntries.get(front).name, getWidth() / 2f, top - 14 * u, mText);
+                c.drawText(TextUtils.ellipsize(mEntries.get(front).name, mText, getWidth() - 64 * u,
+                        TextUtils.TruncateAt.END).toString(), getWidth() / 2f, top - 14 * u, mText);
                 mText.setAlpha(255);
             }
+        }
+
+        /** The front card's name above the open deck. */
+        private boolean onName(float x, float y) {
+            float u = u();
+            float top = getHeight() / 2f - 36 * u - getHeight() * scale(1f) / 2f;
+            return y < top - 2 * u && y > top - 50 * u && Math.abs(x - getWidth() / 2f) < 120 * u;
         }
 
         private void card(Canvas c, int i, float t, float p) {
@@ -545,6 +599,8 @@ public final class LoxyLockGalleryActivity extends Activity {
                         int i = Math.round(page.value());
                         if (place(i, 1f, page.value(), mCard) && mCard.contains(e.getX(), e.getY())) {
                             wear(i);
+                        } else if (onName(mDownX, mDownY) && onName(e.getX(), e.getY())) {
+                            edit(i);
                         }
                     }
                     mVel.recycle();

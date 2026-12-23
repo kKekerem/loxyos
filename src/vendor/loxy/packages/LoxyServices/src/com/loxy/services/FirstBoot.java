@@ -9,6 +9,7 @@ import android.content.Context;
 import android.provider.Settings;
 import android.util.Log;
 
+import com.loxy.common.LoxyDefaults;
 import com.loxy.common.LoxyKeys;
 
 /** One-time factory defaults that cannot be expressed as resource overlays. */
@@ -16,10 +17,6 @@ final class FirstBoot {
     private static final int BOOT_VERSION = 4;
     /** One-time migrations of existing installs (see applyIfNeeded()). */
     private static final String MIGRATION_KEY = "loxy_migration";
-    /** Default accent (user decision 23 Oct): blue in light and dark mode, 0xFF387AFF. */
-    static final int DEFAULT_ACCENT = 0xFF387AFF;
-    /** Default icon pack (user decision 23 Oct): none, the apps' own icons on One UI squircles. */
-    static final String DEFAULT_ICON_PACK = "";
     private FirstBoot() {}
 
     static void applyIfNeeded(Context context) {
@@ -86,43 +83,33 @@ final class FirstBoot {
             }
             Settings.Secure.putInt(cr, MIGRATION_KEY, 6);
         }
+        // 23 Dec: Google Sans Flex is the system font (item 288). Roboto Flex, which the first boot itself wrote, is gone.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 7) {
+            final String key = Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES;
+            String raw = Settings.Secure.getString(cr, key);
+            if (raw != null && raw.contains("\"com.loxy.overlay.font.flex\"")) {
+                Settings.Secure.putString(cr, key, raw.replace("\"com.loxy.overlay.font.flex\"", '"' + LoxyDefaults.FONT + '"'));
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 7);
+        }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;
         Log.i(LoxyApp.TAG, "Applying Loxy first boot defaults (v" + BOOT_VERSION + ")");
-        putIfMissing(cr, LoxyKeys.THEME_MODE, LoxyKeys.THEME_MODE_DEFAULT);
-        putIfMissing(cr, LoxyKeys.UI_SCALE, String.valueOf(LoxyKeys.UI_SCALE_DEFAULT));
-        putIfMissing(cr, LoxyKeys.ROOT_ENABLED, "0");
-        putIfMissing(cr, LoxyKeys.ROOT_AUTOGRANT, "0");
-        putIfMissing(cr, LoxyKeys.CHARGE_ANIM, "energy");
-        putIfMissing(cr, LoxyKeys.PBA_MS, "500");
-        putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");
-        putIfMissing(cr, LoxyKeys.VOLUME_POSITION, "notch");
-        // No synthetic Loxy sounds out of the box: the Android defaults (27 Oct).
-        putIfMissing(cr, LoxyKeys.SOUND_THEME, "none");
-        putIfMissing(cr, LoxyKeys.NAV_PILL, "wide");
+        LoxyDefaults.write(cr);
         // Disable intrusive lockscreen audio on startup
         Settings.System.putInt(cr, Settings.System.LOCKSCREEN_SOUNDS_ENABLED, 0);
-        // Clean homescreen defaults: no dock box, no drawer button in dock, no empty search gap, Loxy icons
-        Settings.Secure.putString(cr, LoxyKeys.DOCK_STYLE, "none");
-        Settings.Secure.putString(cr, LoxyKeys.DRAWER_BUTTON, "0");
-        Settings.Secure.putString(cr, LoxyKeys.HOME_SEARCH, "0");
-        Settings.Secure.putString(cr, LoxyKeys.ICON_PACK, DEFAULT_ICON_PACK);
-        putIfMissing(cr, LoxyKeys.ACCENT_COLOR, String.valueOf(DEFAULT_ACCENT));
         // Always-on display by default: the power key goes to AOD, the proximity sensor (pocket)
         // turns the screen fully off (SystemUI DozeTriggers pauses AOD while covered).
         putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON, "1");
         // AOD shows the dimmed wallpaper behind the clock (iOS-like AOD <-> lock screen).
         putIfMissing(cr, Settings.Secure.DOZE_ALWAYS_ON_WALLPAPER_ENABLED, "1");
-        putIfMissing(cr, LoxyKeys.AOD_STYLE, "dim_wallpaper");
         // The Loxy glass clock (real glass numerals with the depth effect) on the lock screen.
         if (Settings.Secure.getString(cr, LoxyKeys.CLOCK_STYLE) == null) {
-            Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, "LOXY_GLASS");
+            Settings.Secure.putString(cr, LoxyKeys.CLOCK_STYLE, LoxyDefaults.CLOCK);
             Settings.Secure.putString(cr, "lock_screen_custom_clock_face",
                     "{\"clockId\":\"LOXY_GLASS\",\"_applied_timestamp\":"
                             + System.currentTimeMillis() + "}");
         }
-        Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_STYLE, "pill");
-        Settings.Secure.putString(cr, LoxyKeys.SB_BATTERY_PERCENT, "1");
         // Default wallpaper pair: Loxy Genesis (Black + Crystal / White + Crystal follow theme).
         Settings.Secure.putString(cr, ThemeController.WALL_PAIR, ThemeController.DEFAULT_PAIR);
         Settings.Secure.putString(cr, ThemeController.WALL_APPLIED, "");
@@ -140,12 +127,12 @@ final class FirstBoot {
             boolean changed = false;
             final String shape = "android.theme.customization.adaptive_icon_shape";
             if (!json.has(shape)) {
-                json.put(shape, "com.loxy.overlay.shape.squircle");
+                json.put(shape, LoxyDefaults.SHAPE);
                 changed = true;
             }
             final String font = "android.theme.customization.font";
             if (!json.has(font)) {
-                json.put(font, "com.loxy.overlay.font.flex");
+                json.put(font, LoxyDefaults.FONT);
                 changed = true;
             }
             // VIBRANT: the accent (blue by default) stays vivid; AccentController keeps it.

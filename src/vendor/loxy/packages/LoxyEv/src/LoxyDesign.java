@@ -239,8 +239,8 @@ public final class LoxyDesign {
     }
 
     // ------------------------------------------------------------------- type
-    /** Default family (Roboto Flex); the user's font overlay may replace it. */
-    public static final String FONT_FAMILY = "roboto-flex";
+    /** The system font: the one the user chose (item 288). */
+    public static final String FONT_FAMILY = "sans-serif";
     public static final float TYPE_VIEWING_TITLE = 38f; // sp, One UI extended (viewing area) title
     public static final float TYPE_VIEWING_SUBTITLE = 15f; // sp, One UI extended subtitle
     public static final float TYPE_LARGE_TITLE = 28f;   // sp, weight 700

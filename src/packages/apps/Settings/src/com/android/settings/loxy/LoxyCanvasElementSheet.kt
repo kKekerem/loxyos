@@ -11,20 +11,30 @@ import android.content.Intent
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Crop
@@ -35,16 +45,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -78,21 +98,14 @@ private val TIME_ZONES = listOf(
 
 private val DATE_FORMATS = listOf("d MMMM EEEE", "EEEE, d MMMM", "EEE d", "dd.MM.yyyy")
 
-private val NOTIF_MODES = listOf(
+internal val NOTIF_MODES = listOf(
     "Liste" to "list",
     "Yığın" to "stack",
     "Yalnız sayı" to "count",
     "Yalnız simgeler" to "icons",
 )
 
-private val SHORTCUT_ACTIONS = listOf(
-    "Fener" to "flashlight",
-    "Kamera" to "camera",
-    "Sessiz" to "silent",
-    "Uygulama" to "app",
-)
-
-private val LED_SHAPES = listOf("Yuvarlak" to "round", "Kare" to "square", "Squircle" to "squircle")
+private val LED_SHAPES = listOf("Yuvarlak" to "round", "Yumuşak köşeli" to "squircle")
 
 private val ALIGNMENTS = listOf("Başa" to "start", "Ortaya" to "center", "Sona" to "end")
 
@@ -142,6 +155,8 @@ internal fun LoxyElementSheet(
                     LoxyCanvasLayout.NOTIFICATIONS -> NotificationRows(model, e)
                     LoxyCanvasLayout.SHORTCUT -> ShortcutRows(model, e)
                     LoxyCanvasLayout.WIDGET -> WidgetRows(model, e, onPickWidget)
+                    LoxyCanvasLayout.TEXT -> TextRows(model, e)
+                    LoxyCanvasLayout.BATTERY -> BatteryRows(model, e)
                 }
                 CommonRows(model, e)
             }
@@ -233,18 +248,65 @@ private fun DateRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) 
     val formats = DATE_FORMATS.map { f -> SimpleDateFormat(f, Locale.getDefault()).format(now) to f }
     LoxySectionLabel("Biçim")
     LoxyChips(formats, p.optString("format", DATE_FORMATS[0]), { model.setProp(id, "format", it) })
+    InkRows(model, e)
+}
+
+/** Colour and weight of what is written: the date, a text, the battery's power. */
+@Composable
+private fun InkRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) {
     LoxySectionLabel("Renk")
     LoxyChips(
         HEX_PALETTE,
-        p.optString("color", "#FFFFFF").uppercase(),
-        { model.setProp(id, "color", it) },
+        e.props.optString("color", "#FFFFFF").uppercase(),
+        { model.setProp(e.id, "color", it) },
         swatch = { parseHex(it) },
     )
     LoxySliderRow(
-        "Kalınlık", p.optInt("weight", 500), 100, 900, 100,
-        onChange = { model.setProp(id, "weight", it, coalesce = true) },
+        "Kalınlık", e.props.optInt("weight", 500), 100, 900, 100,
+        onChange = { model.setProp(e.id, "weight", it, coalesce = true) },
         onDone = { model.endGesture() },
     )
+}
+
+private const val TEXT_MAX = 120
+private const val TEXT_LINES = 4
+
+@Composable
+private fun TextRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) {
+    val stored = e.props.optString("text", "")
+    // The field's own text: the document follows it on every letter, and it follows an undo.
+    var typed by remember(e.id) { mutableStateOf(stored) }
+    LaunchedEffect(stored) { if (stored != typed) typed = stored }
+    val accent = MaterialTheme.colorScheme.primary
+    BasicTextField(
+        value = typed,
+        onValueChange = { v ->
+            val next = v.lines().take(TEXT_LINES).joinToString("\n").take(TEXT_MAX)
+            if (next != typed) {
+                typed = next
+                model.setProp(e.id, "text", next, coalesce = true)
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+        cursorBrush = SolidColor(accent),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        decorationBox = { field ->
+            Box(Modifier.background(ControlFill, CardShape).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                if (typed.isEmpty()) Text("Kilit ekranında yazsın", color = TextDim, fontSize = 17.sp)
+                field()
+            }
+        },
+    )
+    InkRows(model, e)
+}
+
+@Composable
+private fun BatteryRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) {
+    LoxySwitchRow("Şarj gücü", "Şarj olurken ölçülen güç, watt", e.props.optBoolean("watts", true)) {
+        model.setProp(e.id, "watts", it)
+    }
+    InkRows(model, e)
 }
 
 @Composable
@@ -388,10 +450,119 @@ private fun ShortcutRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Eleme
     @Suppress("UNUSED_VARIABLE")
     val revision = model.revision
     val id = e.id
-    val action = e.props.optString("action", "flashlight")
-    LoxySectionLabel("Eylem")
-    LoxyChips(SHORTCUT_ACTIONS, action, { model.setProp(id, "action", it) })
-    if (action == "app") AppPicker(model, id, e.props.optString("target", ""))
+    val action = e.props.optString("action", "flashlight").let { if (it == "silent") "mute" else it }
+    val target = e.props.optString("target", "")
+    ActionGrid(model, action, target, none = false) { model.setProp(id, "action", it) }
+    if (action == LoxyLockButtons.APP_ACTION) AppPicker(target) { model.setProp(id, "target", it) }
+}
+
+/** One of the two bottom buttons of the lock screen (SystemUI keeps the choice, [LoxyLockButtons]). */
+@Composable
+internal fun LoxyLockButtonSheet(model: LoxyCanvasEditorModel, slot: String, maxHeight: Dp, onClose: () -> Unit) {
+    val buttons = model.buttons
+    val now = buttons.of(slot)
+    // "Uygulama" is chosen with its first app; until then its list is only open.
+    var choosing by remember(slot) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        LoxySheetHeader(if (slot == LoxyLockButtons.START) "Sol alt düğme" else "Sağ alt düğme",
+            "Basılı tutunca çalışır", onClose)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = maxHeight)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 8.dp),
+        ) {
+            val app = now == LoxyLockButtons.APP || choosing
+            ActionGrid(model, if (app) LoxyLockButtons.APP_ACTION else now, buttons.app(slot), none = true) { id ->
+                choosing = id == LoxyLockButtons.APP_ACTION
+                if (!choosing) buttons.choose(slot, id)
+            }
+            if (app) AppPicker(buttons.app(slot)) { buttons.chooseApp(slot, it) }
+        }
+    }
+}
+
+private const val GRID = 4
+
+/** What a button can do: its picture on the button and its name; "" is no button ([none]). */
+@Composable
+private fun ActionGrid(
+    model: LoxyCanvasEditorModel,
+    chosen: String,
+    target: String,
+    none: Boolean,
+    onPick: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val actions = model.buttons.actions
+    val cells = ArrayList<LoxyLockButtons.Action>()
+    if (none) cells.add(LoxyLockButtons.Action("", "Yok", null, null, null))
+    cells.addAll(actions)
+    cells.add(LoxyLockButtons.Action(LoxyLockButtons.APP_ACTION, "Uygulama",
+        model.buttons.icon(LoxyLockButtons.APP_ACTION, target), null, null))
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        for (row in cells.chunked(GRID)) {
+            Row(Modifier.fillMaxWidth()) {
+                for (a in row) {
+                    ActionCell(a, a.id == chosen, Modifier.weight(1f)) {
+                        val off = a.off
+                        if (off == null) {
+                            onPick(a.id)
+                        } else {
+                            // Android says why it cannot be used and where that is changed
+                            if (off.isNotEmpty()) model.say(off)
+                            a.fix?.let { runCatching { context.startActivity(it) } }
+                        }
+                    }
+                }
+                repeat(GRID - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionCell(a: LoxyLockButtons.Action, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    val source = remember { MutableInteractionSource() }
+    val scale = pressScale(source)
+    Column(
+        modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                alpha = if (a.off == null) 1f else 0.4f
+            }
+            .selectable(on, interactionSource = source, indication = null, role = Role.RadioButton, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(56.dp)
+                .border(2.dp, if (on) accent else Color.Transparent, CircleShape)
+                .padding(4.dp)
+                .background(ControlFill, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            val icon = a.icon
+            when {
+                icon != null -> {
+                    // as large as on the button: its share of 48 dp
+                    val own = LocalDensity.current.run { icon.intrinsicWidth.toDp() }
+                    DrawableIcon(icon, Modifier.size(own.coerceIn(20.dp, 40.dp)))
+                }
+                a.id.isEmpty() -> Icon(Icons.Filled.Block, contentDescription = null, tint = TextSoft)
+                else -> Icon(Icons.Filled.Apps, contentDescription = null, tint = Color.White)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(a.name, color = if (on) accent else Color.White, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2,
+            textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+    }
 }
 
 private class AppEntry(val label: String, val component: String, val icon: Drawable?)
@@ -411,7 +582,7 @@ private fun loadLaunchableApps(context: Context): List<AppEntry> {
 }
 
 @Composable
-private fun AppPicker(model: LoxyCanvasEditorModel, id: String, target: String) {
+private fun AppPicker(target: String, onPick: (String) -> Unit) {
     val context = LocalContext.current
     val accent = MaterialTheme.colorScheme.primary
     val apps by produceState<List<AppEntry>>(emptyList(), context) {
@@ -425,7 +596,7 @@ private fun AppPicker(model: LoxyCanvasEditorModel, id: String, target: String) 
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .background(if (on) accent.copy(alpha = 0.18f) else Color.Transparent, CardShape)
-                .tap { model.setProp(id, "target", app.component) }
+                .tap { onPick(app.component) }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

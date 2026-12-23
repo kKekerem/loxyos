@@ -163,6 +163,26 @@ constructor(
             }
         }
 
+        /** Loxy (item 301): what is playing, then the notifications, both inside the user's notification area. */
+        @Composable
+        protected fun LockscreenScope<ContentScope>.LoxyMediaAndNotifications() {
+            com.android.systemui.loxy.lockscreen.LoxyNotificationArea {
+                Column(Modifier.fillMaxSize()) {
+                    AnimatedVisibility(viewModel.isMediaVisible) { MediaCarousel() }
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            viewModel.isNotificationStackActive
+                        ) {
+                            LockscreenElement(
+                                Notifications.Stack,
+                                modifier = Modifier.burnInAware(isClock = false),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         protected fun TransitionBuilder.configureClockCenteringTransition() {
             val duration =
                 if (viewModel.shouldSkipTransition) 1 else CLOCK_CENTERING_DURATION_MILLIS
@@ -207,12 +227,12 @@ constructor(
         override fun LockscreenScope<ContentScope>.Layout(modifier: Modifier) {
             val clockSize =
                 logDecision("NarrowLayout: ClockSize") {
-                    viewModel.evaluateClockSize {
+                    // Loxy (items 105, 301): the user's clock stays at its own cells whatever else is on the lock
+                    // screen. Android's small clock (top left) knew nothing of the user's layout: with music playing it
+                    // lay over the dates, texts and matrices there.
+                    if (viewModel.isLoxyClock) Decision(ClockSize.LARGE, "Loxy clock")
+                    else viewModel.evaluateClockSize {
                         when {
-                            // Loxy (item 105): the Loxy faces stay large, notifications go under
-                            // them (only media still takes the small clock).
-                            viewModel.isLoxyClock && !viewModel.isMediaVisible ->
-                                Decision(ClockSize.LARGE, "Loxy clock")
                             viewModel.isNotificationStackActive ->
                                 Decision(ClockSize.SMALL, "isNotificationStackActive")
                             viewModel.isMediaVisible -> Decision(ClockSize.SMALL, "isMediaVisible")
@@ -250,11 +270,12 @@ constructor(
             ) {
                 scene(NarrowScenes.LargeClock) {
                     if (viewModel.isLoxyClock) {
-                        // Loxy (item 105): the stack shows under the large clock, in the
-                        // editor's notification area (LoxyNotificationArea).
+                        // Loxy (items 105, 301): media and the stack show under each other in the editor's
+                        // notification area (LoxyNotificationArea), never on another element.
                         Box(Modifier.fillMaxSize()) {
                             LockscreenElement(Region.Clock.Large)
-                            Notifications(aodAlignment = Alignment.TopStart)
+                            AODNotifications(Modifier.align(Alignment.TopStart))
+                            LoxyMediaAndNotifications()
                         }
                     } else {
                         LockscreenElement(Region.Clock.Large)

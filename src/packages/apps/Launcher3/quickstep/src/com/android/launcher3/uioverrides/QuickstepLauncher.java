@@ -326,6 +326,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
+    public void loxySleep() {
+        SystemUiProxy.INSTANCE.get(this).loxySleep();
+    }
+
+    @Override
     protected void setupViews() {
         getAppWidgetHolder().setOnViewCreationCallback(new QuickstepInteractionHandler(this));
         setupBlurState();

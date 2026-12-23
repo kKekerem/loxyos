@@ -46,6 +46,9 @@
     <string name="loxy_preview_empty_notifs">Bildirim yok</string>
     <string name="loxy_preview_sound">Ses</string>
     <string name="loxy_preview_haptic">Titreşim</string>
+    <string name="loxy_lock_notif_look_t">Görünüm</string>
+    <string name="loxy_tap_to_sleep_t">Çift dokunarak kapat</string>
+    <string name="loxy_tap_to_sleep_s">Kilit ekranında ya da ana ekranın boş yerinde</string>
     <string name="loxy_preview_slider">Kaydırıcı</string>
     <string name="loxy_app_style_default">Varsayılan</string>
     <string name="loxy_app_style_has_color">Özel renk</string>
@@ -124,6 +127,9 @@
     <string name="lxs_cat_system">Sistem</string>
     <string name="lxs_loxy_action_reset_all_t">Loxy varsayılanlarına dön</string>
     <string name="lxs_loxy_action_reset_all_s">Tüm Loxy UI ayarlarını varsayılana döndürür</string>
+    <string name="loxy_reset_all_ask">Loxy varsayılanlarına dönülsün mü?</string>
+    <string name="loxy_reset_all_ask_s">Loxy UI\'deki bütün seçimlerin ilk günkü hâline döner. Kaydettiğin temalar, kilit ekranların ve duvar kağıdın kalır.</string>
+    <string name="loxy_reset_all_yes">Dön</string>
     <string name="lxs_cat_reset">Sıfırlama</string>
     <string name="lxs_loxy_theme_mode_t">Tema modu</string>
     <string name="lxs_cat_theme">Tema</string>

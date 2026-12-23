@@ -30,12 +30,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -404,7 +407,7 @@ internal fun typeName(type: String): String = when (type) {
     LoxyCanvasLayout.BATTERY -> "Pil ve şarj"
     LoxyCanvasLayout.MEDIA -> "Medya"
     LoxyCanvasLayout.WEATHER -> "Hava durumu"
-    LoxyCanvasLayout.TEXT -> "Metin"
+    LoxyCanvasLayout.TEXT -> "Yazı"
     else -> type
 }
 
@@ -414,6 +417,9 @@ internal fun typeIcon(type: String): ImageVector = when (type) {
     LoxyCanvasLayout.LED -> Icons.Filled.GridOn
     LoxyCanvasLayout.NOTIFICATIONS -> Icons.Filled.Notifications
     LoxyCanvasLayout.SHORTCUT -> Icons.Filled.TouchApp
+    LoxyCanvasLayout.WIDGET -> Icons.Filled.Widgets
+    LoxyCanvasLayout.TEXT -> Icons.Filled.TextFields
+    LoxyCanvasLayout.BATTERY -> Icons.Filled.BatteryFull
     else -> Icons.Filled.Apps
 }
 

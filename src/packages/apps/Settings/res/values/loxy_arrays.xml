@@ -214,8 +214,9 @@
         <item>-1</item>
     </string-array>
     <string-array name="loxy_font_entries" translatable="false">
-        <item>Varsayılan (Roboto)</item>
-        <item>Roboto Flex</item>
+        <item>Google Sans (yuvarlak)</item>
+        <item>Google Sans</item>
+        <item>Roboto</item>
         <item>Inter</item>
         <item>Manrope</item>
         <item>Dar (Condensed)</item>
@@ -225,8 +226,9 @@
         <item>El yazısı başlıklar</item>
     </string-array>
     <string-array name="loxy_font_values" translatable="false">
+        <item>com.loxy.overlay.font.round</item>
+        <item>com.loxy.overlay.font.plain</item>
         <item>default</item>
-        <item>com.loxy.overlay.font.flex</item>
         <item>com.loxy.overlay.font.inter</item>
         <item>com.loxy.overlay.font.manrope</item>
         <item>com.loxy.overlay.font.condensed</item>

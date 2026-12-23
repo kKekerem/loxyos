@@ -25,8 +25,11 @@ public final class LoxyCanvasLayout {
     public static final int VERSION = 1;
     public static final int COLS = 6;
     public static final int ROWS = 12;
-    /** The AOD keeps its last row free (charging line, fingerprint hint). */
-    public static final int AOD_ROWS = ROWS - 1;
+    /**
+     * The rows elements can have. The last one is Android's on both canvases: its two buttons and the hint between them
+     * on the lock screen, the charging line and the fingerprint hint on the AOD.
+     */
+    public static final int USABLE_ROWS = ROWS - 1;
 
     public static final String LOCK = "lock";
     public static final String AOD = "aod";
@@ -52,7 +55,7 @@ public final class LoxyCanvasLayout {
         public final int minH;
         public final boolean onLock;
         public final boolean onAod;
-        /** Phase 1 types are drawn by this build; the others are kept but not offered yet. */
+        /** The lock screen and the AOD draw it; the others are kept in the document but not offered. */
         public final boolean available;
 
         Type(String name, int maxCount, int minW, int minH, boolean onLock, boolean onAod,
@@ -74,16 +77,16 @@ public final class LoxyCanvasLayout {
     public static final Map<String, Type> TYPES;
     static {
         Map<String, Type> t = new LinkedHashMap<>();
-        t.put(CLOCK, new Type(CLOCK, 3, 2, 1, true, true, true));
+        t.put(CLOCK, new Type(CLOCK, 1, 2, 1, true, true, true));
         t.put(DATE, new Type(DATE, 3, 2, 1, true, true, true));
         t.put(LED, new Type(LED, 3, 1, 1, true, true, true));
         t.put(NOTIFICATIONS, new Type(NOTIFICATIONS, 1, 6, 3, true, true, true));
         t.put(SHORTCUT, new Type(SHORTCUT, 4, 1, 1, true, false, true));
         t.put(WIDGET, new Type(WIDGET, 4, 2, 2, true, false, true));
-        t.put(BATTERY, new Type(BATTERY, 2, 2, 1, true, true, false));
+        t.put(BATTERY, new Type(BATTERY, 1, 2, 1, true, true, true));
         t.put(MEDIA, new Type(MEDIA, 1, 6, 2, true, true, false));
         t.put(WEATHER, new Type(WEATHER, 2, 2, 1, true, true, false));
-        t.put(TEXT, new Type(TEXT, 3, 1, 1, true, true, false));
+        t.put(TEXT, new Type(TEXT, 3, 2, 1, true, true, true));
         TYPES = Collections.unmodifiableMap(t);
     }
 
@@ -191,11 +194,6 @@ public final class LoxyCanvasLayout {
     /** The elements of {@code canvas} (LOCK or AOD), drawing order (z, then list order). */
     public List<Element> canvas(String canvas) {
         return AOD.equals(canvas) ? mAod : mLock;
-    }
-
-    /** Rows of {@code canvas} usable by elements. */
-    public static int rows(String canvas) {
-        return AOD.equals(canvas) ? AOD_ROWS : ROWS;
     }
 
     public Element find(String canvas, String id) {
@@ -313,8 +311,10 @@ public final class LoxyCanvasLayout {
         if (CLOCK.equals(type)) {
             w = COLS;
             h = 2;
+        } else if (TEXT.equals(type) || DATE.equals(type)) {
+            w = 4;
         }
-        int rows = rows(canvas);
+        final int rows = USABLE_ROWS;
         for (int r = 0; r + h <= rows; r++) {
             for (int c = 0; c + w <= COLS; c++) {
                 Element e = newElement(type, c, r, w, h);
@@ -361,7 +361,7 @@ public final class LoxyCanvasLayout {
         Element e = find(canvas, id);
         Type t = e != null ? TYPES.get(e.type) : null;
         if (e == null || t == null) return false;
-        int rows = rows(canvas);
+        final int rows = USABLE_ROWS;
         w = clamp(w, t.minW, COLS);
         h = clamp(h, t.minH, rows);
         col = clamp(col, 0, COLS - w);
@@ -424,7 +424,7 @@ public final class LoxyCanvasLayout {
      */
     public void validate(String canvas) {
         List<Element> list = canvas(canvas);
-        int rows = rows(canvas);
+        final int rows = USABLE_ROWS;
         Map<String, Integer> counts = new LinkedHashMap<>();
         List<Element> kept = new ArrayList<>();
         for (Element e : list) {
@@ -492,7 +492,7 @@ public final class LoxyCanvasLayout {
             }
         }
         if (reserved != null) others.add(reserved);
-        return nearestFreeIn(others, e, col, row, rows(canvas));
+        return nearestFreeIn(others, e, col, row, USABLE_ROWS);
     }
 
     private static int[] nearestFreeIn(List<Element> others, Element e, int col, int row,

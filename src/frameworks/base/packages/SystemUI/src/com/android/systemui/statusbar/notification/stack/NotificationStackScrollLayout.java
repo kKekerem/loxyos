@@ -953,6 +953,12 @@ public class NotificationStackScrollLayout
     private final LoxyPrefs.Listener mLoxyListener = this::onLoxySettingChanged;
 
     private void onLoxySettingChanged(String key) {
+        if (com.loxy.common.LoxyKeys.LOCK_NOTIF_MODE.equals(key)) {
+            // item 285: how many cards the lock screen shows is counted again, the shelf changes its look
+            requestChildrenUpdate();
+            notifyHeightChangeListener(mShelf);
+            return;
+        }
         final boolean styleChanged = com.loxy.common.LoxyKeys.NOTIF_CARD_STYLE.equals(key);
         if (!styleChanged && !com.loxy.common.LoxyKeys.APP_STYLES.equals(key)
                 && !LoxyPrefs.isMaterialKey(key)) {

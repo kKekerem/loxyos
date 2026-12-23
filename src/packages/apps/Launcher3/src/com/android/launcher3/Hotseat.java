@@ -318,7 +318,11 @@ public class Hotseat extends CellLayout implements Insettable {
 
     @Override
     public void setAlpha(float alpha) {
+        // every frame of an app opening or closing comes here, mostly with the same value: drawing the glass again then
+        // would throw away the one picture of the dock that the flight uses
+        boolean changed = alpha != getAlpha();
         super.setAlpha(alpha);
+        if (!changed) return;
         // The backdrop blur region does not follow the view alpha, keep it in sync.
         if (mLoxyDockBlur != null) {
             mLoxyDockBlur.setAlpha(Math.round(255 * Math.max(0f, Math.min(1f, alpha))));

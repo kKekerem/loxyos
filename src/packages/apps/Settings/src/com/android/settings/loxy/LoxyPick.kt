@@ -316,9 +316,9 @@ internal class LoxyPickSource(private val view: View) {
         return if (key.startsWith("status_bar_")) Settings.System.getString(r, key) else Settings.Secure.getString(r, key)
     }
 
-    /** The body typeface an overlay package of loxy_v_font sets, read from the package itself; null = the phone's own. */
+    /** The body typeface an overlay package of loxy_v_font sets, read from the package itself; without one, Roboto. */
     private fun font(pkg: String): Typeface? {
-        if (pkg.isEmpty() || pkg == "default") return null
+        if (pkg.isEmpty() || pkg == "default") return Typeface.create("roboto", Typeface.NORMAL)
         return try {
             val r = context.packageManager.getResourcesForApplication(pkg)
             val id = r.getIdentifier("config_bodyFontFamily", "string", pkg)

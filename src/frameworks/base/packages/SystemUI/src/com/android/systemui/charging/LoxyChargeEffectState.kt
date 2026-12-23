@@ -9,8 +9,8 @@ import java.util.concurrent.CopyOnWriteArraySet
 
 /**
  * Whether the Loxy charging animation (LoxyChargingEffectView) is on screen. Its battery level and
- * wattage are drawn over the lock screen, so the lock screen widgets step aside meanwhile
- * (LoxyLockWidgetGrid). Main thread only.
+ * wattage are drawn over the lock screen, so what the user placed there (LoxyCanvasLayer, LoxyCanvasWidgetsArea) steps
+ * aside meanwhile. Main thread only.
  */
 object LoxyChargeEffectState {
     fun interface Listener {

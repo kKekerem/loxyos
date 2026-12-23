@@ -153,8 +153,6 @@ import com.android.settings.loxy.LoxyHiddenAppsFragment;
 import com.android.settings.loxy.LoxyAppStylesFragment;
 import com.android.settings.loxy.LoxyAboutFragment;
 import com.android.settings.loxy.LoxyPageFragment;
-import com.android.settings.loxy.LoxyLockWidgetsFragment;
-import com.android.settings.loxy.LoxyLockShortcutsFragment;
 import com.android.settings.loxy.LoxyVolumePositionFragment;
 import com.android.settings.loxy.LoxyButtonPositionFragment;
 import com.android.settings.loxy.LoxyWallpaperFragment;
@@ -256,8 +254,6 @@ public class SettingsGateway {
             LoxyAppStylesFragment.class.getName(),
             LoxyAboutFragment.class.getName(),
             LoxyPageFragment.class.getName(),
-            LoxyLockWidgetsFragment.class.getName(),
-            LoxyLockShortcutsFragment.class.getName(),
             LoxyVolumePositionFragment.class.getName(),
             LoxyButtonPositionFragment.class.getName(),
             LoxyWallpaperFragment.class.getName(),

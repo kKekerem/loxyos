@@ -1,4 +1,4 @@
 runtime_resource_overlay {
-    name: "LoxyFontFlexOverlay",
+    name: "LoxyFontRoundOverlay",
     product_specific: true,
 }

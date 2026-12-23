@@ -28,4 +28,9 @@
     <!-- Loxy lock-screen app shortcuts (quick affordances). -->
     <string name="loxy_lock_app_shortcut_1">App shortcut 1</string>
     <string name="loxy_lock_app_shortcut_2">App shortcut 2</string>
+    <!-- Loxy lock screen, "only the number" (item 285): stands after the figure, as in "4 notifications". -->
+    <plurals name="loxy_lock_notifications">
+        <item quantity="one">notification</item>
+        <item quantity="other">notifications</item>
+    </plurals>
 </resources>

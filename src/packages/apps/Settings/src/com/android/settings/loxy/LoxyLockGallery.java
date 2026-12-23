@@ -14,6 +14,7 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.BatteryManager;
 import android.os.ParcelFileDescriptor;
 import android.provider.Settings;
 import android.text.format.DateFormat;
@@ -24,6 +25,7 @@ import com.loxy.common.LoxyCanvasRenderer;
 import com.loxy.common.LoxyCanvasStore;
 import com.loxy.common.LoxyClockFace;
 import com.loxy.common.LoxyKeys;
+import com.loxy.drawing.LoxyCanvasBattery;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -54,6 +56,7 @@ final class LoxyLockGallery {
     static final String KEY_WORN = "loxy_kilit_galeri_secili";
     private static final String DIR = "kilit_galeri";
     static final int MAX = 12;
+    static final int MAX_NAME = 32;
 
     static final class Entry {
         String id;
@@ -259,6 +262,14 @@ final class LoxyLockGallery {
             LoxyCanvasRenderer.State st = new LoxyCanvasRenderer.State();
             st.density = density;
             st.now = now;
+            st.shortcutDensity = density;
+            st.shortcutIcons = LoxyLockButtons.pictures(c, l);
+            LoxyCanvasBattery battery = new LoxyCanvasBattery();
+            battery.setStyle(LoxyKeys.getString(c.getContentResolver(), LoxyKeys.SB_BATTERY_STYLE,
+                    battery.getStyle()));
+            st.batteryArt = battery;
+            st.batteryPct = c.getSystemService(BatteryManager.class)
+                    .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
             new LoxyCanvasRenderer().draw(cv, l, LoxyCanvasLayout.LOCK, area, st);
         } catch (RuntimeException ex) {
             Log.w(TAG, "Card picture incomplete", ex);

@@ -18,68 +18,41 @@ package com.android.systemui.loxy.lockscreen
 
 import android.graphics.Rect
 import android.graphics.RectF
-import android.view.View
-import android.view.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.android.systemui.loxy.rememberLoxyString
+import com.android.systemui.charging.LoxyChargeEffectState
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
-import androidx.compose.ui.res.dimensionResource
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
-import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxyKeys
 import kotlin.math.roundToInt
-
-/**
- * The lock screen widgets ([LoxyKeys.LOCK_WIDGETS], Settings > Kilit ekranı widget'ları) on the
- * Compose lock screen (scene container). The legacy keyguard blueprint hosts the same
- * [LoxyLockWidgetGrid] through [LoxyLockWidgetsSection]; with the scene container that blueprint
- * is not shown, so the clock regions place the grid under the clock themselves.
- */
-@Composable
-fun LoxyLockWidgetsArea(activityStarter: ActivityStarter, modifier: Modifier = Modifier) {
-    val raw by rememberLoxyString(LoxyKeys.LOCK_WIDGETS, "")
-    val context = LocalContext.current
-    // Nothing configured: no space is taken.
-    if (raw.isEmpty() || LoxyLockWidgets.current(context).isEmpty()) return
-    AndroidView(
-        factory = { ctx -> LoxyLockWidgetGrid(ctx, activityStarter) {} },
-        update = { grid -> grid.refresh() },
-        modifier =
-            // item 224: the same side lines as the notification cards below (not 12 dp next to their 16 dp)
-            modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = dimensionResource(R.dimen.notification_side_paddings_single),
-                    vertical = 8.dp,
-                ),
-    )
-}
 
 /**
  * The lock / AOD editor's widgets at their own cells of the lock canvas
  * (LOXY_KILIT_AOD_DUZENLEYICI.md, [LoxyCanvasWidgets]). The area is the screen between the
  * status bar and the navigation bar, as for the rest of the canvas ([LoxyCanvasView]). Placed
  * above the lock screen layout: each widget takes touches only inside its own frame. The
- * frames stay composed while dozing (only hidden) so a view is never re-parented.
+ * frames stay composed while dozing (only hidden) so a view is never re-parented. [covered]: something lies over the
+ * lock screen (the PIN pad, the shade).
  */
 @Composable
-fun LoxyCanvasWidgetsArea(activityStarter: ActivityStarter, modifier: Modifier = Modifier) {
+fun LoxyCanvasWidgetsArea(
+    activityStarter: ActivityStarter,
+    modifier: Modifier = Modifier,
+    covered: () -> Boolean = { false },
+) {
     val context = LocalContext.current
     val controller = remember(context) { LoxyCanvasWidgetController(context, activityStarter) }
     DisposableEffect(controller) {
@@ -89,6 +62,10 @@ fun LoxyCanvasWidgetsArea(activityStarter: ActivityStarter, modifier: Modifier =
     val shown = controller.shown.value
     if (shown.isEmpty()) return
     val awake = controller.awake.value
+    LoxyCanvasSource.start(context)
+    val light = LoxyCanvasSource.lightWallpaper
+    SideEffect { controller.setLightWallpaper(light) }
+    val aside = rememberLoxyChargeEffect().value
     val view = LocalView.current
     val area = remember { Rect() }
     val cell = remember { RectF() }
@@ -99,9 +76,13 @@ fun LoxyCanvasWidgetsArea(activityStarter: ActivityStarter, modifier: Modifier =
                     AndroidView(
                         factory = { s.frame },
                         update = { frame ->
-                            // item 223: in on the system spring when the lock screen wakes
-                            if (awake) LoxyWidgetSpring.show(frame, s.item.element.alpha)
-                            else LoxyWidgetSpring.hide(frame)
+                            // item 223: in on the system spring when the lock screen wakes; the charging animation
+                            // writes its level where they are
+                            when {
+                                !awake || covered() -> frame.hide()
+                                aside -> frame.leave()
+                                else -> frame.show(s.item.element.alpha)
+                            }
                         },
                     )
                 }
@@ -111,9 +92,7 @@ fun LoxyCanvasWidgetsArea(activityStarter: ActivityStarter, modifier: Modifier =
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val insets = view.rootWindowInsets?.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
-        // Item 120: the canvas starts below the notch, never in it.
-        area.set(0, LoxyCanvasRenderer.canvasTop(view), width, height - (insets?.bottom ?: 0))
+        loxyCanvasArea(view, width, height, area)
         // Item 224 (16 Dec): the canvas cells run edge to edge and touch each other; a widget's glass then sat on the
         // screen edge and against its neighbour. At the screen edges it keeps the notification cards' side line, between
         // cells a gutter (half on each side).
@@ -140,4 +119,17 @@ fun LoxyCanvasWidgetsArea(activityStarter: ActivityStarter, modifier: Modifier =
             placeables.forEachIndexed { i, p -> p.place(rects[i].left, rects[i].top) }
         }
     }
+}
+
+/** Whether the charging animation is on the screen. */
+@Composable
+internal fun rememberLoxyChargeEffect(): State<Boolean> {
+    val on = remember { mutableStateOf(LoxyChargeEffectState.active) }
+    DisposableEffect(Unit) {
+        val listener = LoxyChargeEffectState.Listener { on.value = it }
+        LoxyChargeEffectState.addListener(listener)
+        on.value = LoxyChargeEffectState.active
+        onDispose { LoxyChargeEffectState.removeListener(listener) }
+    }
+    return on
 }

@@ -5,6 +5,7 @@
 package com.android.settings.loxy;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.settings.SettingsEnums;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -446,9 +447,17 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
                 return;
             // ---- Bulk changes: write at once, then re-inflate so controls show them
             case "loxy_action_reset_all":
-                mStore.discardStaged();
-                LoxyPresets.resetAll(cr);
-                break;
+                new AlertDialog.Builder(getContext())
+                        .setTitle(R.string.loxy_reset_all_ask)
+                        .setMessage(R.string.loxy_reset_all_ask_s)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.loxy_reset_all_yes, (d, w) -> {
+                            mStore.discardStaged();
+                            LoxyPresets.resetAll(cr);
+                            showChanged(key);
+                        })
+                        .show();
+                return;
             case "loxy_action_materials_all_glass":
                 // every place back to its own kind (an unset key = the place's default kind), the panel
                 // backgrounds glass
@@ -514,6 +523,11 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             default:
                 return;
         }
+        showChanged(key);
+    }
+
+    /** Many settings changed at once: the page is built again with their new values. */
+    private void showChanged(String key) {
         toast(R.string.loxy_preset_applied);
         getPreferenceScreen().removeAll();
         addPreferencesFromResource(getPreferenceScreenResId());

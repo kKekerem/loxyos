@@ -196,6 +196,12 @@
             android:title="@string/tap_to_wake"
             android:summary="@string/tap_to_wake_summary"/>
 
+        <SwitchPreferenceCompat
+            android:key="loxy_tap_to_sleep"
+            android:title="@string/loxy_tap_to_sleep_t"
+            android:summary="@string/loxy_tap_to_sleep_s"
+            settings:controller="com.android.settings.loxy.LoxyTapToSleepController"/>
+
         <ListPreference
             android:key="theme"
             android:title="@string/device_theme"

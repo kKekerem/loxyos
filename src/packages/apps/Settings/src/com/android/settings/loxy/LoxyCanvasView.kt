@@ -22,11 +22,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.FlashlightOn
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -41,13 +36,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -189,7 +179,7 @@ internal class CanvasController(private val model: LoxyCanvasEditorModel) {
         val y = rootY - originY
         if (!g.phone.contains(x, y)) return null
         val size = defaultCells(type)
-        val rows = LoxyCanvasLayout.rows(model.canvas)
+        val rows = LoxyCanvasLayout.USABLE_ROWS
         val col = clampI(((x - g.area.left) / g.cellW - size[0] / 2f).roundToInt(), 0,
             LoxyCanvasLayout.COLS - size[0])
         val row = clampI(((y - g.area.top) / g.cellH - size[1] / 2f).roundToInt(), 0,
@@ -274,7 +264,7 @@ internal class CanvasController(private val model: LoxyCanvasEditorModel) {
             return
         }
         val sel = model.selected
-        if (sel != null) {
+        if (sel != null && slotAt(x, y) == null) {
             LoxyCanvasRenderer.cellRect(sel, g.area, canvasName, tmp)
             val m = edgeMask(tmp, x, y)
             if (m != 0) {
@@ -284,6 +274,7 @@ internal class CanvasController(private val model: LoxyCanvasEditorModel) {
                 return
             }
         }
+        if (slotAt(x, y) != null) return
         val hit = hit(x, y) ?: return
         mode = Mode.MOVE
         targetId = hit.id
@@ -302,7 +293,7 @@ internal class CanvasController(private val model: LoxyCanvasEditorModel) {
         val id = targetId ?: return
         val canvasName = model.canvas
         val e = model.layout.find(canvasName, id) ?: return
-        val rows = LoxyCanvasLayout.rows(canvasName)
+        val rows = LoxyCanvasLayout.USABLE_ROWS
         when (mode) {
             Mode.MOVE -> {
                 moveDx = dx / g.cellW
@@ -458,6 +449,14 @@ internal class CanvasController(private val model: LoxyCanvasEditorModel) {
             if (!inside) cropId = null
             return
         }
+        val slot = slotAt(x, y)
+        if (slot != null) {
+            onSelect()
+            model.selectedId = null
+            model.selectedSlot = slot
+            lastTapId = null
+            return
+        }
         val e = hit(x, y)
         if (e == null) {
             model.selectedId = null
@@ -501,6 +500,22 @@ internal class CanvasController(private val model: LoxyCanvasEditorModel) {
         val same = col == e.col && row == e.row && w == e.w && h == e.h
         ghostOk = same || model.canPlace(e.id, col, row, w, h)
         if (cur != null) view?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    /** The phone's density and writing direction, for the two bottom buttons. */
+    var density = 1f
+    var rtl = false
+
+    /** The bottom button of the lock screen under the finger. */
+    private fun slotAt(x: Float, y: Float): String? {
+        val g = geom ?: return null
+        if (model.canvas != LoxyCanvasLayout.LOCK) return null
+        return LoxyLockButtons.SLOTS.firstOrNull { slot ->
+            g.button(slot, density, rtl, tmp2)
+            // the drawing is smaller than the phone: a little more than the circle is for the finger
+            tmp2.inset(-8f * density, -8f * density)
+            tmp2.contains(x, y)
+        }
     }
 
     private fun hit(x: Float, y: Float): LoxyCanvasLayout.Element? {
@@ -627,17 +642,15 @@ internal fun LoxyCanvasView(
         CanvasPainter(context).also { it.accent = LoxyDesign.accent(context) }
     }
     val display = remember { DisplayState() }
-    val flash = rememberVectorPainter(Icons.Filled.FlashlightOn)
-    val camera = rememberVectorPainter(Icons.Filled.PhotoCamera)
-    val silent = rememberVectorPainter(Icons.Filled.NotificationsOff)
-    val app = rememberVectorPainter(Icons.Filled.Apps)
-    val iconCache = remember { HashMap<String, Drawable?>() }
     var ledTime by remember { mutableLongStateOf(0L) }
     var minute by remember { mutableIntStateOf(0) }
     val canvasName = model.canvas
     val revision = model.revision
     val animatedLed = remember(revision, canvasName) { model.hasAnimatedLed() }
-    val icons = remember(revision, canvasName) { shortcutIcons(context, model, iconCache) }
+    val actions = model.buttons.actions
+    val icons = remember(revision, canvasName, actions) { shortcutIcons(model) }
+    val flickering = remember(revision, canvasName) { model.flickering() }
+    val rtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
     val widgetCache = remember { HashMap<String, WidgetLook>() }
     val widgets = remember(revision, canvasName) { widgetLooks(context, model, widgetCache) }
     val description = remember(revision, canvasName) { describe(model) }
@@ -650,6 +663,16 @@ internal fun LoxyCanvasView(
             while (true) {
                 withFrameMillis { ledTime = it - start }
             }
+        }
+    }
+    LaunchedEffect(animatedLed, flickering) {
+        // Only an LED that fails now and then: drawn again when it does, not on every frame.
+        if (animatedLed || flickering.isEmpty()) return@LaunchedEffect
+        val start = withFrameMillis { it } - ledTime
+        while (true) {
+            val next = flickering.minOf { LoxyCanvasRenderer.nextFlicker(it, ledTime) }
+            delay(next - ledTime)
+            withFrameMillis { ledTime = maxOf(next, it - start) }
         }
     }
     LaunchedEffect(seconds) {
@@ -665,6 +688,8 @@ internal fun LoxyCanvasView(
             controller.scope = scope
             controller.view = view
             controller.bandPx = band
+            controller.density = density.density
+            controller.rtl = rtl
         }
     }
     val input = if (controller != null && !preview) {
@@ -694,7 +719,10 @@ internal fun LoxyCanvasView(
         } else {
             display.clear()
         }
-        val spots = ArrayList<IconSpot>()
+        val buttons = ButtonLook(
+            LoxyLockButtons.SLOTS.mapNotNull { s -> model.buttons.icon(s)?.let { s to it } }.toMap(),
+            model.selectedSlot, rtl,
+        )
         val now = System.currentTimeMillis()
         painter.blurredWallpaper = backdrop.blurred
         painter.sharpWallpaper = backdrop.sharp
@@ -703,39 +731,18 @@ internal fun LoxyCanvasView(
             painter.draw(
                 c.nativeCanvas, model.layout, canvasName, g, wallpaper, model.aodWallpaper,
                 preview, display, if (preview) null else model.selectedId, now, ledMs, icons,
-                widgets, spots,
+                widgets, buttons,
             )
-        }
-        for (s in spots) {
-            val p = when (s.action) {
-                "camera" -> camera
-                "silent" -> silent
-                "app" -> app
-                else -> flash
-            }
-            val side = min(s.rect.width(), s.rect.height()) * 0.4f
-            translate(left = s.rect.centerX() - side / 2f, top = s.rect.centerY() - side / 2f) {
-                with(p) {
-                    draw(Size(side, side), alpha = s.alpha, colorFilter = ColorFilter.tint(Color.White))
-                }
-            }
         }
     }
 }
 
-private fun shortcutIcons(
-    context: Context,
-    model: LoxyCanvasEditorModel,
-    cache: HashMap<String, Drawable?>,
-): Map<String, Drawable> {
+/** The picture on every shortcut of the canvas, by element id. */
+private fun shortcutIcons(model: LoxyCanvasEditorModel): Map<String, Drawable> {
     val out = HashMap<String, Drawable>()
     for (e in model.layout.canvas(model.canvas)) {
         if (e.type != LoxyCanvasLayout.SHORTCUT) continue
-        if (e.props.optString("action", "") != "app") continue
-        val target = e.props.optString("target", "")
-        if (target.isEmpty()) continue
-        val d = if (cache.containsKey(target)) cache[target] else loadAppIcon(context, target)
-        cache[target] = d
+        val d = model.buttons.icon(e.props.optString("action", "flashlight"), e.props.optString("target", ""))
         if (d != null) out[e.id] = d
     }
     return out

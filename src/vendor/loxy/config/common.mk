@@ -30,7 +30,8 @@ PRODUCT_PACKAGES += \
     LoxyShapeCloverOverlay \
     LoxyShapeFlowerOverlay \
     LoxyShapeSunnyOverlay \
-    LoxyFontFlexOverlay \
+    LoxyFontRoundOverlay \
+    LoxyFontPlainOverlay \
     LoxyFontCondensedOverlay \
     LoxyFontSourceOverlay \
     LoxyFontCasualOverlay \

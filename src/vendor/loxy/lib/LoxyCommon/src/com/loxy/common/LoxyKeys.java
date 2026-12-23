@@ -54,8 +54,7 @@ public final class LoxyKeys {
     public static final String CLOCK_FROST = "loxy_clock_frost";          // 0..100 glass frosting
     public static final String CLOCK_POSITION = "loxy_clock_position";    // top|center|bottom|left
     public static final String CLOCK_DEPTH = "loxy_clock_depth";          // 0/1
-    public static final String LOCK_NOTIF_MODE = "loxy_lock_notif_mode";  // count|stack|list|compact
-    public static final String LOCK_WIDGETS = "loxy_lock_widgets";        // JSON, max 4 on 5x5
+    public static final String LOCK_NOTIF_MODE = "loxy_lock_notif_mode";  // list|stack|count|compact (= icons)
 
     // ---------------------------------------------------------------- AOD
     /** Home screen version (item 272): "loxy" = the system image Launcher3, "yedek" = the 16 Dec backup. */
@@ -271,9 +270,7 @@ public final class LoxyKeys {
             return -1f;
         }
     }
-    public static final String LIFT_TO_WAKE = "loxy_lift_to_wake";    // 0/1 (1)
     public static final String LIFT_SENSITIVITY = "loxy_lift_sensitivity"; // 0..100 (50)
-    public static final String DOUBLE_TAP_WAKE = "loxy_double_tap_wake";   // 0/1 (1) where the hardware allows it
     public static final String BACK_TAP = "loxy_back_tap";            // JSON {"double": action, "triple": action}
     public static final String BACK_TAP_SENSITIVITY = "loxy_back_tap_sensitivity"; // 0..100 (50)
     public static final String BADGE_STYLE = "loxy_badge_style";      // number|dot|off (number, like One UI)

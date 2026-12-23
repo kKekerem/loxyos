@@ -85,7 +85,10 @@ fun Modifier.loxyPanelGround(motion: LoxyPanelMotion, color: Color, radius: Dp, 
 fun Modifier.loxyPanelPart(alone: Boolean = false): Modifier = this then PartElement(alone)
 
 /** On the glass of a part: a glass layer lies outside Compose and has to be told how strong its part is. */
-fun Modifier.loxyGlassOfPart(view: () -> View?): Modifier = this then GlassElement(view)
+fun Modifier.loxyGlassOfPart(strength: () -> Float = Whole, view: () -> View?): Modifier =
+    this then GlassElement(strength, view)
+
+private val Whole: () -> Float = { 1f }
 
 private object Part
 
@@ -150,15 +153,17 @@ private class PartNode(var alone: Boolean) :
     fun strength(): Float = motion?.let { poseAt(it)?.alpha } ?: 1f
 }
 
-private data class GlassElement(val view: () -> View?) : ModifierNodeElement<GlassNode>() {
-    override fun create() = GlassNode(view)
+private data class GlassElement(val strength: () -> Float, val view: () -> View?) :
+    ModifierNodeElement<GlassNode>() {
+    override fun create() = GlassNode(strength, view)
 
     override fun update(node: GlassNode) {
+        node.strength = strength
         node.view = view
     }
 }
 
-private class GlassNode(var view: () -> View?) : Modifier.Node(), DrawModifierNode {
+private class GlassNode(var strength: () -> Float, var view: () -> View?) : Modifier.Node(), DrawModifierNode {
     private var part: PartNode? = null
 
     override fun onAttach() {
@@ -170,7 +175,7 @@ private class GlassNode(var view: () -> View?) : Modifier.Node(), DrawModifierNo
     }
 
     override fun ContentDrawScope.draw() {
-        val a = part?.strength() ?: 1f
+        val a = (part?.strength() ?: 1f) * strength()
         val v = view()
         if (v != null && v.alpha != a && (a == 1f || a == 0f || abs(v.alpha - a) > 0.004f)) v.alpha = a
         drawContent()

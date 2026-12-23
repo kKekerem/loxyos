@@ -104,7 +104,8 @@ object PickScenes {
             "#22C55E" to "Çimen", "#FFFFFF" to "Beyaz")
         add(ThemeScene.ICONS, { ThemeScene(ThemeScene.ICONS) }, emptyList(), "accent" to "Vurgu", "category" to "Kategori", "mono" to "Siyah / beyaz",
             "gray" to "Gri", "aosp" to "Android")
-        add("loxy_v_font", ::FontScene, emptyList(), "default" to "Roboto", "com.loxy.overlay.font.flex" to "Roboto Flex",
+        add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.round" to "Google Sans (yuvarlak)",
+            "com.loxy.overlay.font.plain" to "Google Sans", "default" to "Roboto",
             "com.loxy.overlay.font.inter" to "Inter", "com.loxy.overlay.font.manrope" to "Manrope", "com.loxy.overlay.font.condensed" to "Dar",
             "com.loxy.overlay.font.source" to "Source Sans", "com.android.theme.font.notoserifsource" to "Noto Serif",
             "com.loxy.overlay.font.casual" to "Rahat", "com.loxy.overlay.font.cursive" to "El yazısı")

@@ -151,14 +151,6 @@
             settings:controller="com.android.settings.notification.PoliteNotificationsPreferenceController" />
 
         <SwitchPreferenceCompat
-            android:key="lock_screen_notif_minimalism"
-            android:order="20"
-            android:title="@string/lock_screen_notif_minimalism"
-            android:summary="@string/lock_screen_notif_minimalism_summary"
-            settings:controller="com.android.settings.notification.LockscreenNotificationMinimalismPreferenceController"
-            />
-
-        <SwitchPreferenceCompat
             android:key="lock_screen_show_only_unseen_notifs"
             android:order="21"
             android:title="@string/unseen_notifs_lock_screen"

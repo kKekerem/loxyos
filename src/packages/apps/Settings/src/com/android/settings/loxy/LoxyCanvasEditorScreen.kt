@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -52,7 +54,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.FlipToFront
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
@@ -66,15 +67,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -135,6 +132,7 @@ internal fun LoxyCanvasEditorScreen(
     val revision = model.revision
     val aod = model.canvas == LoxyCanvasLayout.AOD
     val selected = model.selected
+    val slot = model.selectedSlot
     val cropping = controller.cropId != null
     val maxSheet = (LocalConfiguration.current.screenHeightDp * 0.38f).dp
 
@@ -218,7 +216,7 @@ internal fun LoxyCanvasEditorScreen(
     }
     BackHandler(
         enabled = ledEditor != null || previewing || cropping || catalog ||
-            model.selectedId != null,
+            model.selectedId != null || model.selectedSlot != null,
     ) {
         when {
             ledEditor != null -> ledEditor = null
@@ -253,7 +251,8 @@ internal fun LoxyCanvasEditorScreen(
                     .fillMaxWidth()
                     .background(SheetColor, SheetShape)
                     .animateContentSize(loxySpring())
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    .imePadding(),
             ) {
                 when {
                     catalog -> Catalog(
@@ -286,6 +285,12 @@ internal fun LoxyCanvasEditorScreen(
                             drag = null
                             controller.cancelIncoming()
                         },
+                    )
+                    slot != null && !aod -> LoxyLockButtonSheet(
+                        model,
+                        slot,
+                        maxSheet,
+                        onClose = { model.selectedSlot = null },
                     )
                     selected != null -> LoxyElementSheet(
                         model,
@@ -325,7 +330,7 @@ internal fun LoxyCanvasEditorScreen(
             }
         }
         val d = drag
-        if (d != null) DraggedSample(d, backdrop)
+        if (d != null) DraggedSample(d, backdrop, model.buttons.icon("flashlight", ""))
         if (previewing) PreviewOverlay(model, wallpaper, backdrop) { previewing = false }
         val led = ledEditor
         if (led != null) LoxyLedEditor(model, led, onClose = { ledEditor = null })
@@ -336,13 +341,13 @@ private val TRASH_WIDTH = 168.dp
 private val TRASH_HEIGHT = 52.dp
 private val TRASH_TOP = 10.dp
 
-/** Default cells of a picked widget from its minimum size (6 x 12 grid of the real screen). */
+/** Default cells of a picked widget from its minimum size. */
 private fun widgetCells(context: Context, info: AppWidgetProviderInfo): IntArray {
     val screen = realScreenSize(context)
     val cellW = screen[0] / LoxyCanvasLayout.COLS.toFloat()
     val cellH = screen[1] / LoxyCanvasLayout.ROWS.toFloat()
     val w = ceil(maxOf(1, info.minWidth) / cellW).toInt().coerceIn(2, LoxyCanvasLayout.COLS)
-    val h = ceil(maxOf(1, info.minHeight) / cellH).toInt().coerceIn(2, LoxyCanvasLayout.ROWS - 1)
+    val h = ceil(maxOf(1, info.minHeight) / cellH).toInt().coerceIn(2, LoxyCanvasLayout.USABLE_ROWS)
     return intArrayOf(w, h)
 }
 
@@ -399,7 +404,7 @@ private fun TrashArea(
 
 /** The sample under the finger while it is dragged from the catalog. */
 @Composable
-private fun DraggedSample(d: CatalogDrag, backdrop: ClockBackdrop) {
+private fun DraggedSample(d: CatalogDrag, backdrop: ClockBackdrop, flash: Drawable?) {
     val half = with(LocalDensity.current) { 40.dp.toPx() }
     Box(
         Modifier
@@ -408,7 +413,7 @@ private fun DraggedSample(d: CatalogDrag, backdrop: ClockBackdrop) {
             .graphicsLayer { alpha = 0.9f }
             .background(Color(0xE62A2A2E), CardShape),
     ) {
-        TypeSample(d.type, backdrop, Modifier.fillMaxSize().padding(8.dp))
+        TypeSample(d.type, backdrop, flash, Modifier.fillMaxSize().padding(8.dp))
     }
 }
 
@@ -555,7 +560,7 @@ private fun Catalog(
                     for (t in row) {
                         val count = model.layout.count(canvasName, t.name)
                         CatalogCard(
-                            t, count, backdrop, Modifier.weight(1f),
+                            t, count, backdrop, model.buttons.icon("flashlight", ""), Modifier.weight(1f),
                             onTap = { onTap(t.name) },
                             onDragStart = { x, y -> onDragStart(t.name, x, y) },
                             onDrag = onDrag,
@@ -575,6 +580,7 @@ private fun CatalogCard(
     t: LoxyCanvasLayout.Type,
     count: Int,
     backdrop: ClockBackdrop,
+    flash: Drawable?,
     modifier: Modifier,
     onTap: () -> Unit,
     onDragStart: (Float, Float) -> Unit,
@@ -626,7 +632,7 @@ private fun CatalogCard(
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TypeSample(t.name, backdrop, Modifier.fillMaxWidth().height(56.dp))
+        TypeSample(t.name, backdrop, flash, Modifier.fillMaxWidth().height(56.dp))
         Spacer(Modifier.height(6.dp))
         Text(typeName(t.name), color = Color.White, fontSize = 13.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
@@ -636,11 +642,10 @@ private fun CatalogCard(
 
 /** A live sample of [type], drawn by the lock screen's renderer (clock: LoxyClockFace). */
 @Composable
-private fun TypeSample(type: String, backdrop: ClockBackdrop, modifier: Modifier) {
+private fun TypeSample(type: String, backdrop: ClockBackdrop, flash: Drawable?, modifier: Modifier) {
     val context = LocalContext.current
     val painter = remember(context) { CanvasPainter(context) }
     val layout = remember(type) { sampleLayout(type) }
-    val flash = rememberVectorPainter(Icons.Filled.FlashlightOn)
     val cells = remember(type) { defaultSampleCells(layout) }
     Canvas(modifier) {
         if (layout == null) return@Canvas
@@ -655,16 +660,9 @@ private fun TypeSample(type: String, backdrop: ClockBackdrop, modifier: Modifier
         painter.blurredWallpaper = backdrop.blurred
         painter.sharpWallpaper = backdrop.sharp
         painter.lightWallpaper = backdrop.light
+        painter.sampleIcon = flash
         drawIntoCanvas { c ->
             painter.drawSample(c.nativeCanvas, layout, "e1", box, System.currentTimeMillis(), 0L)
-        }
-        if (type == LoxyCanvasLayout.SHORTCUT) {
-            val side = min(box.width(), box.height()) * 0.4f
-            translate(left = box.centerX() - side / 2f, top = box.centerY() - side / 2f) {
-                with(flash) {
-                    draw(Size(side, side), colorFilter = ColorFilter.tint(Color.White))
-                }
-            }
         }
     }
 }

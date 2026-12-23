@@ -34,6 +34,9 @@ import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyCanvasStore
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySpringValue
+import com.loxy.common.LoxySprings
+import com.loxy.drawing.LoxyBatteryStyle
+import com.loxy.drawing.LoxyCanvasBattery
 import com.loxy.drawing.charge.ChargePainter
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -47,19 +50,25 @@ import kotlin.math.min
  */
 @Composable
 fun LoxyCanvasLayer(modifier: Modifier = Modifier, covered: () -> Boolean = { false }) {
+    val aside = rememberLoxyChargeEffect()
     AndroidView(
         factory = { ctx -> LoxyCanvasView(ctx) },
         modifier = modifier.fillMaxSize(),
         // Item 121g: read here, not in the caller's composition. The update block runs again
         // by itself when the state it read changes; the lock screen around it does not
         // recompose when the PIN pad comes or goes.
-        update = { it.setCovered(covered()) },
+        update = {
+            it.setCovered(covered())
+            it.setAside(aside.value)
+        },
     )
 }
 
 class LoxyCanvasView(context: Context) : View(context) {
     private val renderer = LoxyCanvasRenderer()
-    private val state = LoxyCanvasRenderer.State()
+    /** The battery element is the battery the user chose for the status bar. */
+    private val batteryArt = LoxyCanvasBattery()
+    private val state = LoxyCanvasRenderer.State().also { it.batteryArt = batteryArt }
     private val main = Handler(Looper.getMainLooper())
     private val area = Rect()
     private var layout: LoxyCanvasLayout? = null
@@ -70,9 +79,13 @@ class LoxyCanvasView(context: Context) : View(context) {
     /**
      * Loxy (item 121g): the PIN pad (bouncer) covers the lock screen. Its LED matrices pause
      * behind it: each LED frame redrew the whole lock screen window and SurfaceFlinger blurred it
-     * again, 10-12 times a second while the PIN was typed.
+     * again, 10-12 times a second while the PIN was typed. Item 301: nothing of it is drawn there either, as
+     * nothing of Android's lock screen is.
      */
     private var covered = false
+    /** 1 = there .. 0 = gone while the charging animation writes its level over the middle of the screen. */
+    private var aside = false
+    private val present = LoxySpringValue(1f, LoxySprings.BASELINE) { _, _, _ -> invalidate() }
     private var ledStart = 0L
     /**
      * AOD: the LED matrices play for [AOD_LED_MS] after the screen goes to AOD, then hold the
@@ -140,6 +153,8 @@ class LoxyCanvasView(context: Context) : View(context) {
         context.contentResolver.registerContentObserver(LoxyCanvasStore.URI, false, observer)
         context.contentResolver.registerContentObserver(
             Settings.Secure.getUriFor(LoxyKeys.AOD_STYLE), false, observer)
+        context.contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(LoxyKeys.SB_BATTERY_STYLE), false, observer)
         val f =
             IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
@@ -163,6 +178,7 @@ class LoxyCanvasView(context: Context) : View(context) {
         Choreographer.getInstance().removeFrameCallback(ledTick)
         chargeBorn.stop()
         turn.stop()
+        present.stop()
     }
 
     private fun reload() {
@@ -170,8 +186,10 @@ class LoxyCanvasView(context: Context) : View(context) {
             val l = LoxyCanvasStore.read(context.contentResolver)
             val stays =
                 LoxyAodLook.onWallpaper(Settings.Secure.getString(context.contentResolver, LoxyKeys.AOD_STYLE))
+            val battery = LoxyKeys.getString(context.contentResolver, LoxyKeys.SB_BATTERY_STYLE, LoxyBatteryStyle.PILL)
             main.post {
                 layout = l
+                batteryArt.style = battery
                 wallpaperStays = stays
                 invalidate()
                 updateLedLoop()
@@ -219,10 +237,22 @@ class LoxyCanvasView(context: Context) : View(context) {
     fun setCovered(c: Boolean) {
         if (c == covered) return
         covered = c
+        invalidate()
         updateLedLoop(keepTime = true)
     }
 
-    /** The LED matrices animate only when one of the shown canvas has more than one frame. */
+    fun setAside(a: Boolean) {
+        if (a == aside) return
+        aside = a
+        present.animateTo(if (a) 0f else 1f)
+    }
+
+    /** Whether [e] changes by itself: it has more than one frame, or an LED of it fails now and then (never on the AOD). */
+    private fun moves(e: LoxyCanvasLayout.Element): Boolean =
+        e.type == LoxyCanvasLayout.LED &&
+            ((e.props.optJSONArray("frames")?.length() ?: 0) > 1 || !aod && LoxyCanvasRenderer.flickers(e))
+
+    /** The LED matrices are redrawn only while one of the shown canvas [moves]. */
     private fun updateLedLoop(keepTime: Boolean = false) {
         val l = layout
         val canvas = if (aod) LoxyCanvasLayout.AOD else LoxyCanvasLayout.LOCK
@@ -231,10 +261,7 @@ class LoxyCanvasView(context: Context) : View(context) {
                 !covered &&
                 l != null &&
                 !(aod && frozenLedTime >= 0) &&
-                l.canvas(canvas).any {
-                    it.type == LoxyCanvasLayout.LED &&
-                        (it.props.optJSONArray("frames")?.length() ?: 0) > 1
-                }
+                l.canvas(canvas).any { moves(it) }
         if (want == ledLoop) return
         ledLoop = want
         if (want) {
@@ -258,7 +285,7 @@ class LoxyCanvasView(context: Context) : View(context) {
         Choreographer.getInstance().postFrameCallbackDelayed(ledTick, delay)
     }
 
-    /** Milliseconds until a LED matrix of the shown canvas changes frame; null if none will. */
+    /** Milliseconds until a LED matrix of the shown canvas looks different; null if none will. */
     private fun nextLedChangeMs(): Long? {
         val l = layout ?: return null
         val which = if (aod) LoxyCanvasLayout.AOD else LoxyCanvasLayout.LOCK
@@ -266,6 +293,9 @@ class LoxyCanvasView(context: Context) : View(context) {
         var next = Long.MAX_VALUE
         for (e in l.canvas(which)) {
             if (e.type != LoxyCanvasLayout.LED) continue
+            if (!aod && LoxyCanvasRenderer.flickers(e)) {
+                next = min(next, LoxyCanvasRenderer.nextFlicker(e, elapsed) - elapsed)
+            }
             val frames = e.props.optJSONArray("frames")?.length() ?: 0
             if (frames <= 1) continue
             // The same clamp and step as LoxyCanvasRenderer.drawLed.
@@ -293,7 +323,12 @@ class LoxyCanvasView(context: Context) : View(context) {
         state.doze = if (aod) 1f else 0f
         state.ledTimeMs =
             if (aod && frozenLedTime >= 0) frozenLedTime else SystemClock.uptimeMillis() - ledStart
-        renderer.draw(canvas, l, area, state, turn.value())
+        val a = present.value().coerceIn(0f, 1f)
+        if (!covered && a > 0.004f) {
+            val save = if (a < 0.996f) canvas.saveLayerAlpha(null, (255 * a).toInt()) else canvas.save()
+            renderer.draw(canvas, l, area, state, turn.value())
+            canvas.restoreToCount(save)
+        }
         if (chargeShown) drawCharging(canvas, l)
     }
 

@@ -149,7 +149,10 @@ class LoxyLiveIconDelegate(
         if (host.isVisible) host.scheduleSelf(this, uptime + delay)
     }
 
-    override fun run() = host.invalidateSelf()
+    override fun run() {
+        // the page is one picture while a window flies over it; the hand moves on when it has landed
+        if (LoxyLiveIcons.isStill()) next(SystemClock.uptimeMillis(), 100L) else host.invalidateSelf()
+    }
 
     override fun onBoundsChange(bounds: Rect) {
         plate?.onBoundsChange(bounds)

@@ -71,6 +71,8 @@ constructor(
     private val keyguardClockViewModel: KeyguardClockViewModel,
     // Loxy: the editor's lock screen widgets open their apps through the keyguard.
     private val activityStarter: com.android.systemui.plugins.ActivityStarter,
+    // Loxy (item 285): the shortcuts the user placed are the bottom buttons' twins.
+    private val shortcuts: ShortcutElementProvider,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(RootElement()) }
 
@@ -113,17 +115,15 @@ constructor(
                         },
                     )
 
-                // Loxy: the lock screen / AOD canvas behind the scene layout (dates, LED
-                // matrices, battery, shortcuts at the user's grid cells); the editor's widgets
-                // above it, each taking touches only inside its own cells.
-                // Loxy (item 121g): the PIN pad shown over the lock screen (no transition
-                // running) covers the canvas: its LED matrices pause behind it.
+                // Loxy: the lock screen / AOD canvas behind the scene layout (dates, texts, LED
+                // matrices, battery at the user's grid cells); the shortcuts and widgets placed
+                // there above it, each taking touches only inside its own cells.
+                // Loxy (items 121g, 301): whatever lies over the lock screen (the PIN pad, the
+                // shade; no transition running) hides Android's elements, and these with them.
                 val loxyCovered =
                     androidx.compose.runtime.remember(contentScope) {
                         androidx.compose.runtime.derivedStateOf {
-                            contentScope.layoutState.isIdle() &&
-                                com.android.systemui.scene.shared.model.Overlays.Bouncer in
-                                    contentScope.layoutState.currentOverlays
+                            contentScope.isIdleWithOverlay()
                         }
                     }
                 Box(Modifier.fillMaxSize()) {
@@ -133,7 +133,11 @@ constructor(
                     with(scopeFactory.create(contentScope, innerContext)) {
                         LockscreenSceneLayout(viewModel.isUdfpsSupported)
                     }
-                    com.android.systemui.loxy.lockscreen.LoxyCanvasWidgetsArea(activityStarter)
+                    shortcuts.LoxyCanvasShortcuts()
+                    com.android.systemui.loxy.lockscreen.LoxyCanvasWidgetsArea(
+                        activityStarter,
+                        covered = { loxyCovered.value },
+                    )
                 }
             }
         }

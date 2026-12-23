@@ -2406,6 +2406,9 @@ public class Launcher extends StatefulActivity<LauncherState>
         return result != null ? result : super.onKeyUp(keyCode, event);
     }
 
+    /** Loxy 299: turns the screen off, where the launcher can. */
+    public void loxySleep() {}
+
     /**
      * Shows the default options popup
      */

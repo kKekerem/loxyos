@@ -5,30 +5,22 @@
 
 package com.android.systemui.loxy.lockscreen
 
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
 import android.view.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import com.loxy.common.LoxyCanvasLayout
-import com.loxy.common.LoxyCanvasStore
-import java.util.concurrent.Executors
 
 /**
  * Puts the lock screen notification stack into the notification area of the user's layout
@@ -38,34 +30,15 @@ import java.util.concurrent.Executors
  */
 @Composable
 fun LoxyNotificationArea(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val context = LocalContext.current
     val view = LocalView.current
     val density = LocalDensity.current
-    var area by remember { mutableStateOf<LoxyCanvasLayout.Element?>(null) }
     var frameTop by remember { mutableFloatStateOf(0f) }
     var frameBottom by remember { mutableFloatStateOf(0f) }
 
-    DisposableEffect(Unit) {
-        val cr = context.contentResolver
-        val main = Handler(Looper.getMainLooper())
-        fun load() =
-            loader.execute {
-                val e =
-                    LoxyCanvasStore.read(cr).canvas(LoxyCanvasLayout.LOCK).firstOrNull {
-                        it.type == LoxyCanvasLayout.NOTIFICATIONS
-                    }
-                main.post { area = e }
-            }
-        val observer =
-            object : ContentObserver(main) {
-                override fun onChange(selfChange: Boolean) = load()
-            }
-        cr.registerContentObserver(LoxyCanvasStore.URI, false, observer)
-        load()
-        onDispose { cr.unregisterContentObserver(observer) }
-    }
-
-    val e = area
+    val e =
+        rememberLoxyCanvas()?.canvas(LoxyCanvasLayout.LOCK)?.firstOrNull {
+            it.type == LoxyCanvasLayout.NOTIFICATIONS
+        }
     var top = 0f
     var bottom = 0f
     if (e != null && frameBottom > frameTop) {
@@ -102,5 +75,3 @@ fun LoxyNotificationArea(modifier: Modifier = Modifier, content: @Composable Box
         )
     }
 }
-
-private val loader = Executors.newSingleThreadExecutor()

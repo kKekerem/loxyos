@@ -716,6 +716,38 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     }
 
+    /** Loxy (item 285): whether SurfaceFlinger softens the backdrop of this card now. */
+    protected final boolean loxyBlurs() {
+        return mBackgroundBlurDrawable != null && getViewRootImpl() != null;
+    }
+
+    /** Loxy: one more piece of this card's glass; {@link #loxyDressPiece} gives it its look. */
+    protected final BackgroundBlurDrawable loxyNewPiece() {
+        final BackgroundBlurDrawable piece = getViewRootImpl().createBackgroundBlurDrawable();
+        piece.setXfermode(null);
+        piece.setCallback(this);
+        return piece;
+    }
+
+    protected final void loxyDressPiece(BackgroundBlurDrawable piece) {
+        piece.setBlurRadius(mLoxyOwnsBlur
+                ? com.android.internal.loxy.LoxyMaterial.Surface.blurPx(getContext(), LOXY_PLACE)
+                : getResources().getDimensionPixelSize(R.dimen.notification_background_blur_radius));
+        piece.setColor(loxyPieceColor());
+    }
+
+    /** Loxy: the colour of this card, glass or not. */
+    protected final int loxyPieceColor() {
+        return loxyCardColor(mTintColor != 0 ? mTintColor : mNormalColor);
+    }
+
+    /** Loxy: the system edge strip along {@code shape}, if this card is glass. */
+    protected final void loxyEdgePiece(Canvas canvas, Path shape, RectF bounds, float radius, int alpha) {
+        if (com.android.internal.loxy.LoxyMaterial.Surface.isGlass(getContext(), LOXY_PLACE)) {
+            mLoxySurface.drawEdge(canvas, getContext(), shape, bounds, radius, alpha);
+        }
+    }
+
     /** Loxy: per-app accent stripe and the 1px glass rim, drawn inside the clip. */
     private void loxyDrawDecorations(Canvas canvas) {
         final boolean accent = mLoxyAccentColor != 0;

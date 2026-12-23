@@ -6,6 +6,8 @@ package com.android.settings.loxy
 
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -18,6 +20,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import android.os.BatteryManager
 import android.text.format.DateFormat
 import android.util.Log
 import android.view.WindowManager
@@ -28,6 +31,8 @@ import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyLedFrames
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
+import com.loxy.drawing.LoxyBatteryStyle
+import com.loxy.drawing.LoxyCanvasBattery
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.TimeZone
@@ -67,6 +72,18 @@ internal class CanvasGeometry(val phone: RectF, val area: Rect, val scale: Float
             )
             return CanvasGeometry(RectF(left, top, left + pw, top + ph), area, s)
         }
+    }
+
+    /**
+     * Android's button of [slot] at the bottom of the lock screen: 48 dp, 16 dp from the side, 32 dp from the bottom of
+     * the screen (SystemUI keyguard_affordance_*). [density] is the phone's.
+     */
+    fun button(slot: String, density: Float, rtl: Boolean, out: RectF): RectF {
+        val u = density * scale
+        val left = (slot == LoxyLockButtons.START) != rtl
+        val x = if (left) phone.left + 16f * u else phone.right - 64f * u
+        out.set(x, phone.bottom - 80f * u, x + 48f * u, phone.bottom - 32f * u)
+        return out
     }
 }
 
@@ -108,8 +125,8 @@ internal class DisplayState {
     }
 }
 
-/** A shortcut whose icon is a vector (flashlight, camera, silent, app without icon). */
-internal class IconSpot(val action: String, val rect: RectF, val alpha: Float)
+/** The two bottom buttons as they are drawn now: their pictures by slot, the selected one, the writing direction. */
+internal class ButtonLook(val icons: Map<String, Drawable>, val selected: String?, val rtl: Boolean)
 
 /** What the editor shows of a widget element: the provider's icon (null = not resolved). */
 internal class WidgetLook(val icon: Drawable?, val label: String)
@@ -158,6 +175,7 @@ internal fun cropFrame(e: LoxyCanvasLayout.Element, r: RectF, crop: IntArray, ou
 /** Cells a new element of [type] takes (as LoxyCanvasLayout.add sizes it). */
 internal fun defaultCells(type: String): IntArray {
     if (type == LoxyCanvasLayout.CLOCK) return intArrayOf(LoxyCanvasLayout.COLS, 2)
+    if (type == LoxyCanvasLayout.TEXT || type == LoxyCanvasLayout.DATE) return intArrayOf(4, 1)
     val t = LoxyCanvasLayout.TYPES[type] ?: return intArrayOf(1, 1)
     return intArrayOf(t.minW, t.minH)
 }
@@ -195,6 +213,11 @@ internal fun sampleLayout(type: String): LoxyCanvasLayout? {
             props.put("action", "flashlight")
         }
         LoxyCanvasLayout.WIDGET -> size = intArrayOf(2, 2)
+        LoxyCanvasLayout.TEXT -> {
+            size = intArrayOf(3, 1)
+            props.put("text", "Yazı").put("weight", 600)
+        }
+        LoxyCanvasLayout.BATTERY -> size = intArrayOf(2, 1)
         else -> return null
     }
     val element = JSONObject()
@@ -298,6 +321,9 @@ internal class CanvasPainter(context: Context) {
     var sharpWallpaper: Bitmap? = null
     /** The wallpaper supports dark text (WallpaperColors): dark veil and ink. */
     var lightWallpaper = false
+    /** The picture on the catalog's sample of a shortcut. */
+    var sampleIcon: Drawable? = null
+    private val buttonRect = RectF()
 
     private class Saved(
         val e: LoxyCanvasLayout.Element,
@@ -312,6 +338,51 @@ internal class CanvasPainter(context: Context) {
 
     init {
         stroke.style = Paint.Style.STROKE
+        state.shortcutDensity = density
+        // the phone's own battery, in the style of its status bar
+        state.batteryArt = LoxyCanvasBattery().also {
+            it.style = LoxyKeys.getString(context.contentResolver, LoxyKeys.SB_BATTERY_STYLE, LoxyBatteryStyle.PILL)
+        }
+        val b = appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        if (b != null) {
+            val level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val whole = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            state.batteryPct = if (level >= 0 && whole > 0) level * 100 / whole else -1
+            state.plugged = b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+            val mv = b.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0)
+            val ua = appContext.getSystemService(BatteryManager::class.java)
+                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: Int.MIN_VALUE
+            state.watts = if (state.plugged && mv > 0 && ua != Int.MIN_VALUE) {
+                kotlin.math.abs(ua) / 1e6f * mv / 1000f
+            } else {
+                -1f
+            }
+        }
+    }
+
+    /** Android's two bottom buttons; one that does nothing yet is a dashed circle, only while editing. */
+    private fun drawButtons(c: Canvas, g: CanvasGeometry, look: ButtonLook, preview: Boolean) {
+        for (slot in LoxyLockButtons.SLOTS) {
+            val r = g.button(slot, density, look.rtl, buttonRect)
+            val icon = look.icons[slot]
+            if (icon != null) {
+                renderer.button(c, r.centerX(), r.centerY(), r.width(), icon, density)
+            } else if (!preview) {
+                stroke.setPathEffect(dash)
+                stroke.strokeWidth = 1.5f * density
+                stroke.color = 0x99FFFFFF.toInt()
+                c.drawCircle(r.centerX(), r.centerY(), r.width() / 2f - stroke.strokeWidth / 2f, stroke)
+                stroke.setPathEffect(null)
+                val arm = r.width() * 0.16f
+                c.drawLine(r.centerX() - arm, r.centerY(), r.centerX() + arm, r.centerY(), stroke)
+                c.drawLine(r.centerX(), r.centerY() - arm, r.centerX(), r.centerY() + arm, stroke)
+            }
+            if (!preview && look.selected == slot) {
+                stroke.strokeWidth = 2f * density
+                stroke.color = accent
+                c.drawCircle(r.centerX(), r.centerY(), r.width() / 2f + 4f * density, stroke)
+            }
+        }
     }
 
     fun draw(
@@ -328,7 +399,7 @@ internal class CanvasPainter(context: Context) {
         ledTimeMs: Long,
         icons: Map<String, Drawable>,
         widgets: Map<String, WidgetLook>,
-        spots: MutableList<IconSpot>,
+        buttons: ButtonLook,
     ) {
         val aod = LoxyCanvasLayout.AOD == canvasName
         val radius = if (preview) 0f else g.phone.width() * 0.11f
@@ -411,16 +482,9 @@ internal class CanvasPainter(context: Context) {
                             icon.alpha = 255
                         }
                     }
-                    LoxyCanvasLayout.SHORTCUT -> {
-                        val action = e.props.optString("action", "flashlight")
-                        if (action != "app" || icons[e.id] == null) {
-                            LoxyCanvasRenderer.cellRect(e, g.area, canvasName, rect)
-                            spots.add(IconSpot(action, RectF(rect),
-                                e.alpha * (if (aod) 0.85f else 1f)))
-                        }
-                    }
                 }
             }
+            if (!aod) drawButtons(c, g, buttons, preview)
             if (!preview) {
                 val cropId = d.cropId
                 if (selectedId != null && selectedId != cropId) {
@@ -458,7 +522,7 @@ internal class CanvasPainter(context: Context) {
         state.editor = true
         state.density = density * max(0.5f, scale)
         state.doze = 0f
-        state.shortcutIcons = null
+        state.shortcutIcons = sampleIcon?.let { mapOf(id to it) } ?: emptyMap()
         renderer.draw(c, layout, LoxyCanvasLayout.LOCK, area, state)
         if (e.type == LoxyCanvasLayout.CLOCK) {
             LoxyCanvasRenderer.cellRect(e, area, LoxyCanvasLayout.LOCK, rect)
@@ -520,7 +584,7 @@ internal class CanvasPainter(context: Context) {
         saved.clear()
     }
 
-    /** Status bar, navigation bar and the AOD's last row: no element goes there (§2). */
+    /** Status bar and the last row (Android's buttons and hints): no element goes there (§2). */
     private fun drawSafeAreas(
         c: Canvas,
         g: CanvasGeometry,
@@ -532,8 +596,7 @@ internal class CanvasPainter(context: Context) {
         var hitTop = false
         var hitBottom = false
         val id = d.dragId
-        val bottomLimit = if (aod) g.area.top + g.cellH * LoxyCanvasLayout.AOD_ROWS
-        else g.area.bottom.toFloat()
+        val bottomLimit = g.area.top + g.cellH * LoxyCanvasLayout.USABLE_ROWS
         if (id != null) {
             layout.find(canvasName, id)?.let { e ->
                 LoxyCanvasRenderer.cellRect(e, g.area, canvasName, rect)
@@ -562,7 +625,7 @@ internal class CanvasPainter(context: Context) {
     private fun drawGrid(c: Canvas, g: CanvasGeometry) {
         fill.color = 0x8CFFFFFF.toInt()
         val r = 1.6f * density
-        for (row in 0..LoxyCanvasLayout.ROWS) {
+        for (row in 0..LoxyCanvasLayout.USABLE_ROWS) {
             for (col in 0..LoxyCanvasLayout.COLS) {
                 c.drawCircle(g.area.left + col * g.cellW, g.area.top + row * g.cellH, r, fill)
             }

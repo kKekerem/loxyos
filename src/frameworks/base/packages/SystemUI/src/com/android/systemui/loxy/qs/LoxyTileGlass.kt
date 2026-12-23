@@ -5,6 +5,7 @@
 package com.android.systemui.loxy.qs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,25 +42,36 @@ fun LoxyTileSystemGlass(circle: Boolean, radius: Dp, modifier: Modifier = Modifi
     )
 }
 
-/** Whether [place] is glass in Loxy UI (read once per composition). */
+/** Whether [place] is glass in Loxy UI; the caller recomposes when that is changed there. */
 @Composable
 fun rememberLoxyPlaceSystemGlass(place: String): Boolean {
     val context = LocalContext.current
-    return remember(place) { com.android.internal.loxy.LoxyMaterial.Surface.isGlass(context, place) }
+    val generation by com.android.systemui.loxy.rememberLoxyMaterialGeneration()
+    return remember(place, generation) { com.android.internal.loxy.LoxyMaterial.Surface.isGlass(context, place) }
 }
 
 /**
  * 215e-6h: THE system glass of [place] behind Compose content (the media card's "medya_kontrol"): a plain View in
- * that place shaped as a rounded rect of [radius]; Compose has no per-node glass flag.
+ * that place shaped as a rounded rect of [radius]; Compose has no per-node glass flag. [tint]: the colour inside the
+ * glass (0 = none). [strength]: how much of it is there; a Compose layer's alpha does not reach the glass.
  */
 @Composable
-fun LoxyPlaceSystemGlass(place: String, radius: Dp, modifier: Modifier = Modifier) {
+fun LoxyPlaceSystemGlass(
+    place: String,
+    radius: Dp,
+    modifier: Modifier = Modifier,
+    tint: Int = 0,
+    strength: () -> Float = { 1f },
+) {
     val radiusPx = with(LocalDensity.current) { radius.toPx() }
     val glass = remember { arrayOfNulls<TileGlassView>(1) }
     AndroidView(
         factory = { ctx -> TileGlassView(ctx).apply { setLoxyGlassPlace(place) }.also { glass[0] = it } },
-        update = { v -> v.shape(false, radiusPx) },
-        modifier = modifier.loxyGlassOfPart { glass[0] },
+        update = { v ->
+            v.shape(false, radiusPx)
+            v.setLoxyGlassTint(tint)
+        },
+        modifier = modifier.loxyGlassOfPart(strength) { glass[0] },
     )
 }
 

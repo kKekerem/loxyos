@@ -20,16 +20,19 @@ import android.content.Context
 import android.util.Log
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.loxy.edgelight.LoxyEdgeLightController
 import com.android.systemui.loxy.fx.LoxyBiometricFx
 import com.android.systemui.loxy.fx.LoxyButtonFx
 import com.android.systemui.loxy.fx.LoxyUnlockFx
+import com.android.systemui.loxy.perf.LoxyPoolWatch
 import com.android.systemui.loxy.power.LoxyBootDoor
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Starts the Loxy SystemUI services: initialises the [LoxyPrefs] cache early (so every hook sees
@@ -45,6 +48,7 @@ constructor(
     private val biometricFx: LoxyBiometricFx,
     private val buttonFx: LoxyButtonFx,
     private val unlockFx: LoxyUnlockFx,
+    @Background private val workers: CoroutineDispatcher,
 ) : CoreStartable {
     override fun start() {
         LoxyPrefs.init(context)
@@ -78,6 +82,7 @@ constructor(
         } catch (e: RuntimeException) {
             Log.e("LoxyCoreStartable", "Unlock effects unavailable", e)
         }
+        LoxyPoolWatch(context, workers).start()
     }
 }
 

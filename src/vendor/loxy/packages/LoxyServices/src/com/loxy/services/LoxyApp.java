@@ -66,7 +66,7 @@ public class LoxyApp extends Application {
                 Log.e(TAG, "Back tap failed to start", e);
             }
             try {
-                // Lift to wake and double tap to wake (loxy_lift_to_wake, loxy_double_tap_wake).
+                // Lift to wake and double tap to wake (the system's own switches).
                 new WakeGestureController(this, main).start();
             } catch (Throwable e) {
                 Log.e(TAG, "Wake gestures failed to start", e);

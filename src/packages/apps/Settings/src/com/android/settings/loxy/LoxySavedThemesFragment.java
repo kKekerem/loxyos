@@ -7,12 +7,10 @@ package com.android.settings.loxy;
 import android.app.settings.SettingsEnums;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.database.Cursor;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -30,47 +28,20 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
+import com.loxy.common.LoxyThemes;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
 
 /**
- * Theme Park "Temalarım": saves the current look (every stored loxy_* look key plus the
- * system theme overlay JSON, i.e. font, icon shape, accent palette) under a name in
- * loxy_saved_themes = [{"name": "...", "keys": {"loxy_x": "value", ...}}], and applies or
- * deletes saved themes. Behaviour and data keys (filters, layout, gestures, log, per-app
- * choices, runtime flags) are not part of a theme.
+ * "Temalarım": saves the current look under a name, applies and deletes saved ones. What a look is:
+ * {@link LoxyThemes}.
  */
 public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
-    private static final String TAG = "LoxySavedThemes";
     private static final int MAX_THEMES = 20;
     private static final int MAX_NAME = 40;
-    /** The overlay JSON is stored inside "keys" under its own Settings name. */
-    static final String OVERLAY = Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES;
-
-    /** loxy_* keys that are data, behaviour or runtime state, not a look. */
-    private static final Set<String> NOT_LOOK = new HashSet<>();
-    static {
-        String[] keys = {
-            LoxyKeys.SAVED_THEMES, LoxyKeys.FIRST_BOOT_DONE, LoxyKeys.SOLAR_LEVEL,
-            LoxyKeys.EXTRA_DARK_ACTIVE, LoxyKeys.SOLAR_MANUAL_LOCATION, LoxyKeys.QUALITY_TIER,
-            LoxyKeys.ISLAND_VISIBLE, LoxyKeys.ROOT_ENABLED, LoxyKeys.ROOT_AUTOGRANT,
-            LoxyKeys.APPLY_MODE, LoxyKeys.HIDDEN_APPS, LoxyKeys.HOME_LOCK, LoxyKeys.LOCK_APP_1,
-            LoxyKeys.LOCK_APP_2, LoxyKeys.NOTIF_FILTERS, LoxyKeys.ACTIVITY_LOG,
-            LoxyKeys.EDGE_GESTURES, LoxyKeys.SETTINGS_LAYOUT, LoxyKeys.ISLAND_APPS,
-            LoxyKeys.POWER_ANIM, LoxyKeys.BOOTANIM_CHOICE, LoxyKeys.RESOLUTION,
-            // Display density / resolution are device setup, not a theme.
-            LoxyKeys.UI_SCALE,
-        };
-        for (String k : keys) NOT_LOOK.add(k);
-    }
 
     private PreferenceCategory mList;
 
@@ -223,41 +194,6 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
                 arr.length() == 0 ? null : arr.toString());
     }
 
-    /** Every stored look key (Settings.Secure, name starts with "loxy_") and its value. */
-    static Map<String, String> currentLook(ContentResolver cr) {
-        Map<String, String> out = new HashMap<>();
-        try (Cursor c = cr.query(Settings.Secure.CONTENT_URI,
-                new String[] {Settings.NameValueTable.NAME, Settings.NameValueTable.VALUE},
-                null, null, null)) {
-            if (c != null) {
-                while (c.moveToNext()) {
-                    String k = c.getString(0);
-                    String v = c.getString(1);
-                    if (k == null || !k.startsWith("loxy_") || v == null) continue;
-                    if (NOT_LOOK.contains(k)) continue;
-                    out.put(k, v);
-                }
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "read secure settings", e);
-        }
-        String overlay = Settings.Secure.getString(cr, OVERLAY);
-        if (!TextUtils.isEmpty(overlay)) out.put(OVERLAY, overlay);
-        return out;
-    }
-
-    private static JSONObject toJson(Map<String, String> look) {
-        JSONObject keys = new JSONObject();
-        for (Map.Entry<String, String> e : look.entrySet()) {
-            try {
-                keys.put(e.getKey(), e.getValue());
-            } catch (JSONException ignored) {
-                // a null key cannot happen here
-            }
-        }
-        return keys;
-    }
-
     static boolean saveCurrent(ContentResolver cr, String name) {
         JSONArray arr = read(cr);
         // Same name: replace it.
@@ -265,7 +201,7 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
             JSONObject t = arr.optJSONObject(i);
             if (t != null && name.equals(t.optString("name"))) {
                 try {
-                    t.put("keys", toJson(currentLook(cr)));
+                    t.put("keys", LoxyThemes.current(cr));
                 } catch (JSONException e) {
                     return false;
                 }
@@ -275,7 +211,7 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
         }
         if (arr.length() >= MAX_THEMES) return false;
         try {
-            arr.put(new JSONObject().put("name", name).put("keys", toJson(currentLook(cr))));
+            arr.put(new JSONObject().put("name", name).put("keys", LoxyThemes.current(cr)));
         } catch (JSONException e) {
             return false;
         }
@@ -288,7 +224,7 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
         JSONObject t = arr.optJSONObject(index);
         if (t == null) return;
         try {
-            t.put("keys", toJson(currentLook(cr)));
+            t.put("keys", LoxyThemes.current(cr));
         } catch (JSONException e) {
             return;
         }
@@ -302,33 +238,9 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
         write(cr, arr);
     }
 
-    /**
-     * Writes the theme's keys and clears look keys the theme did not have (they were at their
-     * defaults when it was saved). The overlay JSON gets a fresh timestamp so SystemUI's
-     * ThemeOverlayController re-applies font, shape and palette.
-     */
     static void apply(ContentResolver cr, int index) {
         JSONObject t = read(cr).optJSONObject(index);
-        if (t == null) return;
-        JSONObject keys = t.optJSONObject("keys");
-        if (keys == null) return;
-        for (String k : currentLook(cr).keySet()) {
-            if (!keys.has(k) && !OVERLAY.equals(k)) Settings.Secure.putString(cr, k, null);
-        }
-        Iterator<String> it = keys.keys();
-        while (it.hasNext()) {
-            String k = it.next();
-            if (OVERLAY.equals(k)) continue;
-            if (!k.startsWith("loxy_") || NOT_LOOK.contains(k)) continue;
-            Settings.Secure.putString(cr, k, keys.optString(k));
-        }
-        String overlay = keys.optString(OVERLAY, "");
-        try {
-            JSONObject o = TextUtils.isEmpty(overlay) ? new JSONObject() : new JSONObject(overlay);
-            o.put("_applied_timestamp", System.currentTimeMillis());
-            Settings.Secure.putString(cr, OVERLAY, o.toString());
-        } catch (JSONException e) {
-            Log.w(TAG, "overlay json", e);
-        }
+        JSONObject keys = t != null ? t.optJSONObject("keys") : null;
+        if (keys != null) LoxyThemes.apply(cr, keys);
     }
 }

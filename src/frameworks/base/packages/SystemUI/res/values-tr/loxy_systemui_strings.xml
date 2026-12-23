@@ -25,4 +25,9 @@
     <string name="loxy_power_again_restart">Yeniden başlatmak için yeniden dokun</string>
     <string name="loxy_lock_app_shortcut_1">Uygulama kısayolu 1</string>
     <string name="loxy_lock_app_shortcut_2">Uygulama kısayolu 2</string>
+    <!-- Loxy lock screen, "only the number" (item 285): stands after the figure, as in "4 notifications". -->
+    <plurals name="loxy_lock_notifications">
+        <item quantity="one">bildirim</item>
+        <item quantity="other">bildirim</item>
+    </plurals>
 </resources>

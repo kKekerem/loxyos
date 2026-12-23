@@ -59,6 +59,7 @@ public final class LoxyHomeBehind {
     public void begin() {
         if (mRuns) return;
         mRuns = true;
+        LoxyLiveIcons.setStill(true);
         mHeld = mLauncher.getWorkspace().getScaleX();
         WORKSPACE_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_WORKSPACE_STATE).set(mLauncher.getWorkspace(), 1f);
         HOTSEAT_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_WORKSPACE_STATE).set(mLauncher.getHotseat(), 1f);
@@ -97,6 +98,7 @@ public final class LoxyHomeBehind {
     public void end() {
         if (!mRuns) return;
         mRuns = false;
+        LoxyLiveIcons.setStill(false);
         for (Part p : mParts) {
             p.view.setScaleX(1f);
             p.view.setScaleY(1f);

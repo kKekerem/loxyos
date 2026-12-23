@@ -37,6 +37,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
+/** Opens the lock screen editor with the first element of this type selected. */
+internal const val EXTRA_TYPE = "loxy_type"
+
 /**
  * The lock screen and AOD layout editor (LOXY_KILIT_AOD_DUZENLEYICI.md §4-§7, phase 1):
  * Ekran > Kilit ekranı > "Kilit ekranını ve AOD'u düzenle". One place for every layout setting
@@ -55,6 +58,8 @@ class LoxyCanvasEditorActivity : ComponentActivity() {
         val startLed = if (savedInstanceState == null) intent.getStringExtra(EXTRA_LED) else null
         if (savedInstanceState == null) {
             intent.getStringExtra(EXTRA_CANVAS)?.let { model.switchCanvas(it) }
+            intent.getStringExtra(EXTRA_BUTTON)?.let { model.selectedSlot = it }
+            intent.getStringExtra(EXTRA_TYPE)?.let { model.selectFirst(it) }
         }
         setContent {
             LoxyEditorTheme {
@@ -86,7 +91,17 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
         private set
     var canvas by mutableStateOf(LoxyCanvasLayout.LOCK)
         private set
-    var selectedId by mutableStateOf<String?>(null)
+    private val chosenId = mutableStateOf<String?>(null)
+    /** The selected element; there is one selection, so it takes the place of [selectedSlot]. */
+    var selectedId: String?
+        get() = chosenId.value
+        set(v) {
+            chosenId.value = v
+            selectedSlot = null
+        }
+    /** The selected bottom button of the lock screen ([LoxyLockButtons.SLOTS]). */
+    var selectedSlot by mutableStateOf<String?>(null)
+    internal val buttons = LoxyLockButtons(app, io, main)
     /** Bumped on every change of [layout]; read it to redraw or recompose. */
     var revision by mutableIntStateOf(0)
         private set
@@ -103,12 +118,14 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
 
     init {
         aodWallpaper = readAodWallpaper()
+        buttons.load()
         io.execute {
             val l = LoxyCanvasStore.read(cr)
             main.post {
                 layout = l
                 loaded = true
                 revision++
+                typeToSelect?.let { selectFirst(it) }
             }
         }
     }
@@ -126,6 +143,14 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
 
     fun element(id: String?): LoxyCanvasLayout.Element? =
         if (id == null) null else layout.find(canvas, id)
+
+    private var typeToSelect: String? = null
+
+    /** Selects the first element of [type] on this canvas, as soon as the document is read. */
+    fun selectFirst(type: String) {
+        typeToSelect = if (loaded) null else type
+        layout.canvas(canvas).firstOrNull { loaded && it.type == type }?.let { selectedId = it.id }
+    }
 
     fun switchCanvas(name: String) {
         if (name == canvas) return
@@ -649,9 +674,15 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
         setProp(id, "frames", arr)
     }
 
+    /** One frame after another; without it a matrix changes only when one of its LEDs fails ([flickering]). */
     fun hasAnimatedLed(): Boolean = layout.canvas(canvas).any {
         it.type == LoxyCanvasLayout.LED && (it.props.optJSONArray("frames")?.length() ?: 0) > 1
     }
+
+    /** The matrices of the lock screen whose LEDs fail now and then. */
+    fun flickering(): List<LoxyCanvasLayout.Element> =
+        if (canvas != LoxyCanvasLayout.LOCK) emptyList()
+        else layout.canvas(canvas).filter { LoxyCanvasRenderer.flickers(it) }
 
     // ------------------------------------------------------------------ system keys
 
