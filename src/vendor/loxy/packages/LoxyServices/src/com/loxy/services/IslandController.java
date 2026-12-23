@@ -395,9 +395,12 @@ final class IslandController implements LiveActivityListener.Callback,
         }
         send.setComponent(new ComponentName(CoveDropProvider.COVE,
                 "com.cove.bridge.ui.ShareToPcActivity"));
+        // a drop on the island means the computer; Cove believes that only when it sees who asks
+        send.putExtra("com.cove.bridge.TO_PC", true);
         send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
-            mContext.startActivityAsUser(send, UserHandle.CURRENT);
+            mContext.startActivityAsUser(send,
+                    android.app.ActivityOptions.makeBasic().setShareIdentityEnabled(true).toBundle(), UserHandle.CURRENT);
             return true;
         } catch (RuntimeException ex) {
             Log.w(TAG, "Cove did not take the drop", ex);

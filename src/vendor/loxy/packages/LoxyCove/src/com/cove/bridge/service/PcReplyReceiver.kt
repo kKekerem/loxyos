@@ -6,7 +6,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.core.app.RemoteInput
 import com.cove.bridge.data.CovePrefs
 import org.json.JSONObject
@@ -15,6 +14,7 @@ class PcReplyReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_REPLY_TO_PC = "com.cove.bridge.ACTION_REPLY_TO_PC"
         const val ACTION_COPY_CLIPBOARD = "com.cove.bridge.ACTION_COPY_CLIPBOARD"
+        const val ACTION_FOUND = "com.cove.bridge.ACTION_FOUND"
         const val KEY_REPLY_TEXT = "cove_pc_reply_text"
         const val EXTRA_NOTIF_ID = "notif_id"
         const val EXTRA_CLIP_TEXT = "clip_text"
@@ -43,12 +43,15 @@ class PcReplyReceiver : BroadcastReceiver() {
                     }
                 }
             }
+            ACTION_FOUND -> {
+                FindRing.stop()
+                context.getSystemService(NotificationManager::class.java).cancel(NotificationPoster.FIND_ID)
+            }
             ACTION_COPY_CLIPBOARD -> {
                 val clip = intent.getStringExtra(EXTRA_CLIP_TEXT)
                 if (!clip.isNullOrBlank()) {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("Cove", clip))
-                    Toast.makeText(context, "Panoya kopyalandı", Toast.LENGTH_SHORT).show()
                 }
             }
         }

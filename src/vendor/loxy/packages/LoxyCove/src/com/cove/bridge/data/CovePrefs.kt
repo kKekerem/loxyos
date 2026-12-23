@@ -2,9 +2,10 @@ package com.cove.bridge.data
 
 import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import java.util.UUID
 
-class CovePrefs(context: Context) {
+class CovePrefs(private val context: Context) {
     private val prefs = context.getSharedPreferences("cove_bridge_prefs", Context.MODE_PRIVATE)
 
     val deviceId: String
@@ -40,9 +41,9 @@ class CovePrefs(context: Context) {
         get() = prefs.getString("auth_token", "") ?: ""
         set(value) = prefs.edit().putString("auth_token", value).apply()
 
-    var mirrorNotifications: Boolean
-        get() = prefs.getBoolean("mirror_notifications", true)
-        set(value) = prefs.edit().putBoolean("mirror_notifications", value).apply()
+    /** Settings > Cove. Until it is touched there, what Cove's own page once said. */
+    val mirrorNotifications: Boolean
+        get() = Settings.Secure.getInt(context.contentResolver, "loxy_cove_yansit", if (prefs.getBoolean("mirror_notifications", true)) 1 else 0) != 0
 
     fun clearPairing() {
         prefs.edit().remove("auth_token").apply()

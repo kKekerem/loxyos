@@ -7,6 +7,26 @@
     android:title="@string/lxs_page_loxy_page_cove">
 
     <PreferenceCategory
+        android:key="lxcat_cove_yakin"
+        android:title="@string/lxs_cat_cove_yakin">
+        <ListPreference
+            android:key="loxy_cove_near"
+            android:title="@string/lxs_loxy_cove_near_t"
+            android:summary="%s"
+            android:entries="@array/loxy_cove_near_entries"
+            android:entryValues="@array/loxy_cove_near_values"
+            android:defaultValue="known" />
+        <Preference
+            android:key="loxy_cove_hatirlanan"
+            android:title="@string/lxs_loxy_cove_hatirlanan_t"
+            android:summary="@string/lxs_loxy_cove_hatirlanan_s"
+            android:persistent="false">
+            <intent android:targetPackage="com.cove.bridge"
+                android:targetClass="com.cove.bridge.ui.KnownActivity" />
+        </Preference>
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:key="lxcat_cove_baglanti"
         android:title="@string/lxs_cat_cove_baglanti">
         <Preference
@@ -31,6 +51,11 @@
             android:key="loxy_cove_ada"
             android:title="@string/lxs_loxy_cove_ada_t"
             android:summary="@string/lxs_loxy_cove_ada_s"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_cove_yansit"
+            android:title="@string/lxs_loxy_cove_yansit_t"
+            android:summary="@string/lxs_loxy_cove_yansit_s"
             android:defaultValue="true" />
         <Preference
             android:key="loxy_cove_bildirim"

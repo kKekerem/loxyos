@@ -458,8 +458,24 @@
     <string name="lxs_loxy_cove_pano_s">Hangi uygulamada olursa olsun kopyaladığın metin bilgisayarın panosuna geçer. Parolalar ve doğrulama kodları gönderilmez.</string>
     <string name="lxs_loxy_cove_ada_t">Adaya bırakınca gönder</string>
     <string name="lxs_loxy_cove_ada_s">Bir fotoğrafı, dosyayı ya da metni sürükleyip adaya bırakınca bilgisayara gider</string>
-    <string name="lxs_loxy_cove_bildirim_t">Bildirimler ve medya</string>
-    <string name="lxs_loxy_cove_bildirim_s">Telefonun bildirimleri ve çalan müzik bilgisayarda görünür, oradan yanıtlanır ve yönetilir</string>
+    <string name="lxs_loxy_cove_yansit_t">Bildirimler bilgisayarda da görünsün</string>
+    <string name="lxs_loxy_cove_yansit_s">Gelen bildirimler bilgisayarda da çıkar ve oradan yanıtlanır</string>
+    <string name="lxs_loxy_cove_bildirim_t">Bildirim ve medya erişimi</string>
+    <string name="lxs_loxy_cove_bildirim_s">Bildirimlerin ve çalan müziğin bilgisayara geçmesi için gereken izin</string>
+    <string name="lxs_cat_cove_yakin">Yakındaki telefonlar</string>
+    <string name="lxs_loxy_cove_near_t">Beni kim bulabilsin</string>
+    <string name="lxs_loxy_cove_hatirlanan_t">Hatırlanan telefonlar</string>
+    <string name="lxs_loxy_cove_hatirlanan_s">Kod sorulmadan gönderebilen telefonlar</string>
+    <string-array name="loxy_cove_near_entries">
+        <item>Kimse</item>
+        <item>Hatırladığım telefonlar</item>
+        <item>10 dakika boyunca herkes</item>
+    </string-array>
+    <string-array name="loxy_cove_near_values" translatable="false">
+        <item>off</item>
+        <item>known</item>
+        <item>everybody</item>
+    </string-array>
     <string name="lxs_cat_cove_kopru">Köprüler</string>
     <string name="lxs_loxy_v_force_resizable_t">Her uygulamada bölünmüş ekran</string>
     <string name="lxs_loxy_v_force_resizable_s">Uygulama izin vermese de bölünmüş ekranda ve pencerede açılır</string>

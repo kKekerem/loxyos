@@ -1,0 +1,112 @@
+package com.cove.bridge.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.cove.bridge.R
+import com.cove.bridge.data.CoveStateStore
+import com.cove.bridge.near.NearOut
+import com.cove.bridge.service.CoveBridgeService
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Computers around, one tap to pair; the computer asks its user at the notch. An address can be written for the rest. */
+@Composable
+internal fun PairingPage(onPaired: () -> Unit) {
+    val ink = rememberInk()
+    val state by CoveStateStore.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    var with by remember { mutableStateOf<NearOut?>(null) }
+    var why by remember { mutableStateOf<String?>(null) }
+    var host by remember { mutableStateOf("") }
+    val busy = with?.over == false
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            CoveBridgeService.activeInstance?.scanForPcsNow()
+            delay(1500)
+        }
+    }
+    fun pair(host: String, port: Int, name: String) {
+        if (busy) return
+        val key = "$host:$port"
+        with = NearOut(key, name, NearOut.Step.ASKING)
+        why = null
+        scope.launch {
+            val r = CoveBridgeService.activeInstance?.pairWithPc(host, port, "")
+            val ok = r?.approved == true
+            why = if (ok) null else r?.error
+            with = with?.copy(step = if (ok) NearOut.Step.DONE else NearOut.Step.FAILED)
+            if (ok) {
+                delay(900)
+                onPaired()
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(156.dp), Alignment.Center) {
+            if (state.discoveredPcs.isEmpty()) {
+                Calling(ink, icon = Icons.Rounded.Computer)
+            } else {
+                LazyRow(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                    items(state.discoveredPcs, { "${it.host}:${it.port}" }) { pc ->
+                        val mine = with?.takeIf { it.key == "${pc.host}:${pc.port}" }
+                        Device(ink, pc.pcName, Icons.Rounded.Computer, mine, busy && mine == null) { pair(pc.host, pc.port, pc.pcName) }
+                    }
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 28.dp), Alignment.Center) {
+            val step = with?.step
+            val what = when {
+                busy -> 1
+                step == NearOut.Step.FAILED -> 2
+                state.discoveredPcs.isEmpty() -> 3
+                else -> 0
+            }
+            Swap(what) {
+                when (it) {
+                    1 -> Say(ink, stringResource(R.string.pair_asking), stringResource(R.string.pair_asking_more))
+                    2 -> Say(ink, stringResource(R.string.pair_failed), why ?: stringResource(R.string.near_why_timeout))
+                    3 -> Say(ink, stringResource(R.string.home_looking), stringResource(R.string.pair_looking_more))
+                    else -> Say(ink, stringResource(R.string.pair_pick))
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        val go = { if (host.isNotBlank()) pair(host.trim(), PORT, host.trim()) }
+        WriteField(
+            ink, host, stringResource(R.string.pair_address), Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), go, ink.plate,
+            end = { RoundIcon(ink, Icons.Rounded.ArrowUpward, stringResource(R.string.home_pair), filled = true, enabled = host.isNotBlank() && !busy, onTap = go) }
+        ) { host = it }
+    }
+}
+
+private const val PORT = 47831
