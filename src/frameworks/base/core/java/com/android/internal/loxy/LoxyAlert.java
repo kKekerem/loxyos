@@ -202,18 +202,15 @@ public final class LoxyAlert {
         int accent = themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0A84FF);
         switch (kind) {
             case LoxyButton.KIND_PRIMARY:
-                b.setLoxyGlassPlace(LoxyButton.PLACE);
-                b.setLoxyGlassTint((accent & 0x00FFFFFF) | 0xB8000000);
+                LoxyButton.body(b, accent | 0xFF000000);
                 b.setTextColor(0xFFFFFFFF);
                 break;
             case LoxyButton.KIND_DESTRUCTIVE:
-                b.setLoxyGlassPlace(LoxyButton.PLACE);
-                b.setLoxyGlassTint((RED & 0x00FFFFFF) | 0xB8000000);
+                LoxyButton.body(b, RED);
                 b.setTextColor(0xFFFFFFFF);
                 break;
             default:
-                b.setLoxyGlassPlace(LoxyButton.PLACE);
-                b.setLoxyGlassTint(0);
+                LoxyButton.body(b, 0);
                 b.setTextColor(themeColor(b.getContext(), android.R.attr.textColorPrimary, 0xFFFFFFFF));
                 break;
         }

@@ -162,7 +162,7 @@ class LoxyPickOptions(context: Context, private val list: ListPreference) : Pref
 
     init {
         key = "loxy_pick"
-        layoutResource = R.layout.settingslib_expressive_untitled_preference_category
+        layoutResource = com.android.settingslib.widget.category.R.layout.settingslib_expressive_untitled_preference_category
         isPersistent = false
     }
 

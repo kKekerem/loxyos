@@ -589,7 +589,7 @@ public final class LoxyMaterial {
         return p;
     }
 
-    private static Params params(Context c) {
+    static Params params(Context c) {
         Params p = sParams;
         if (p != null) return p;
         synchronized (LoxyMaterial.class) {
@@ -1987,6 +1987,7 @@ public final class LoxyMaterial {
                     bg.setAlpha(prev);
                     sPopupAlpha.remove(bg);
                 }
+                if (place != null) line(bgView, bg);
                 return;
             }
             if (prev == null) {
@@ -2070,7 +2071,10 @@ public final class LoxyMaterial {
             if (sheet == null || sheet.getWidth() <= 0 || sheet.getHeight() <= 0) return;
             android.graphics.drawable.Drawable bg = sheet.getBackground();
             if (bg == null || bg.getOpacity() == PixelFormat.TRANSPARENT) return;
-            if (!Surface.isGlass(c, "alt_sayfa") || !overWindows()) return;
+            if (!Surface.isGlass(c, "alt_sayfa") || !overWindows()) {
+                line(sheet, bg);
+                return;
+            }
             if (!polarityMatches(c, bg, null)) return;
             bg.mutate();
             sPopupAlpha.put(bg, bg.getAlpha());
@@ -2079,6 +2083,15 @@ public final class LoxyMaterial {
         } catch (RuntimeException e) {
             Log.w(TAG, "sheet glass", e);
         }
+    }
+
+    /** 352: a solid menu, sheet or dialog has the razor-thin line on its edge too; a box with square corners stays as is. */
+    private static void line(View v, android.graphics.drawable.Drawable bg) {
+        if (v.isLoxyGlass() || v.isLoxyEdge()) return;
+        final Outline o = new Outline();
+        if (bg.getBounds().isEmpty()) bg.setBounds(0, 0, v.getWidth(), v.getHeight());
+        bg.getOutline(o);
+        if (o.mMode == Outline.MODE_ROUND_RECT && o.mRadius > 0f) v.setLoxyEdge(true);
     }
 
     /**
@@ -2100,7 +2113,10 @@ public final class LoxyMaterial {
             android.graphics.drawable.Drawable bg = decor.getBackground();
             if (bg == null || bg.getOpacity() == PixelFormat.TRANSPARENT) return;
             android.content.Context c = decor.getContext();
-            if (!Surface.isGlass(c, "uyari") || !overWindows()) return;
+            if (!Surface.isGlass(c, "uyari") || !overWindows()) {
+                line(decor, bg);
+                return;
+            }
             if (bg.getBounds().isEmpty()) bg.setBounds(0, 0, decor.getWidth(), decor.getHeight());
             Outline o = new Outline();
             bg.getOutline(o);

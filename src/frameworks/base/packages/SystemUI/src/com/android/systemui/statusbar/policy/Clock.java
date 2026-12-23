@@ -95,6 +95,9 @@ public class Clock extends TextView implements
 
     private final int mAmPmStyle;
     private boolean mShowSeconds;
+    /** Loxy 359: the seconds go while the clock with them does not fit beside the island. */
+    private boolean mLoxyNarrow;
+    private int mLoxyRoom = Integer.MAX_VALUE;
     private Handler mSecondsHandler;
 
     // Tracks config changes that will make the clock change dimensions
@@ -277,7 +280,7 @@ public class Clock extends TextView implements
         // wrap_content width and TextView always relayouts for this). Avoid needless
         // relayout if the text didn't actually change.
         if (!TextUtils.equals(smallTime, getText())) {
-            mLoxyRoll.onText(smallTime, mShowSeconds);
+            mLoxyRoll.onText(smallTime, mShowSeconds && !mLoxyNarrow);
             setText(smallTime);
         }
         setContentDescription(mContentDescriptionFormat.format(mCalendar.getTime()));
@@ -288,6 +291,7 @@ public class Clock extends TextView implements
         if (CLOCK_SECONDS.equals(key)) {
             mShowSeconds = TunerService.parseIntegerSwitch(newValue, false);
             updateShowSeconds();
+            setLoxyRoom(mLoxyRoom);
         }
     }
 
@@ -345,6 +349,16 @@ public class Clock extends TextView implements
         }
     }
 
+    /** Loxy 359: how much the bar has for the clock, in pixels. */
+    public void setLoxyRoom(int room) {
+        mLoxyRoom = room;
+        boolean narrow = mShowSeconds && getPaint().measureText("00:00:00")
+                + getPaddingStart() + getPaddingEnd() > room;
+        if (narrow == mLoxyNarrow) return;
+        mLoxyNarrow = narrow;
+        if (mCalendar != null) updateClock();
+    }
+
     private void updateShowSeconds() {
         if (mShowSeconds) {
             // Wait until we have a display to start trying to show seconds.
@@ -385,7 +399,7 @@ public class Clock extends TextView implements
         final char MAGIC1 = '\uEF00';
         final char MAGIC2 = '\uEF01';
 
-        final String formatSkeleton = mShowSeconds
+        final String formatSkeleton = mShowSeconds && !mLoxyNarrow
                 ? is24 ? "Hms" : "hms"
                 : is24 ? "Hm" : "hm";
         String format = mDateTimePatternGenerator.getBestPattern(formatSkeleton);

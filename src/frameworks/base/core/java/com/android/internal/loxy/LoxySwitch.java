@@ -231,6 +231,7 @@ public final class LoxySwitch {
         mPaint.setStyle(Paint.Style.FILL);
         mPaint.setColor(color);
         c.drawRoundRect(mTrack, mTrack.height() / 2f, mTrack.height() / 2f, mPaint);
+        LoxyEdge.draw(c, mHost.getContext(), mTrack, mTrack.height() / 2f, color, 1f);
     }
 
     /**
@@ -288,6 +289,7 @@ public final class LoxySwitch {
             c.drawRoundRect(mKnob, kr, kr, mPaint);
             mPaint.clearShadowLayer();
             mPaint.setAlpha(255);
+            LoxyEdge.draw(c, mHost.getContext(), mKnob, kr, 0xFFFFFFFF, fill);
         }
         if (focused) {
             mPaint.setStyle(Paint.Style.STROKE);

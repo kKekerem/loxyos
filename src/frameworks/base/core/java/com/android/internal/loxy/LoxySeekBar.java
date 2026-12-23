@@ -410,6 +410,7 @@ public final class LoxySeekBar {
             c.drawRoundRect(mThumb, r, r, mPaint);
             mPaint.clearShadowLayer();
             mPaint.setAlpha(255);
+            LoxyEdge.draw(c, mHost.getContext(), mThumb, r, 0xFFFFFFFF, fill);
         }
     }
 
@@ -418,12 +419,14 @@ public final class LoxySeekBar {
         mPaint.setStyle(Paint.Style.FILL);
         mPaint.setColor(inactive);
         c.drawRoundRect(mTrack, r, r, mPaint);
+        LoxyEdge.draw(c, mHost.getContext(), mTrack, r, inactive, 1f);
         if (secX != x) {
             mPaint.setColor(dark ? 0x66EBEBF5 : 0x4D3C3C43);
             part(c, secX, mirror, r);
         }
         mPaint.setColor(active);
         part(c, x, mirror, r);
+        LoxyEdge.draw(c, mHost.getContext(), mTmp, r, active, 1f);
     }
 
     /** The track from its start to [x] (a capsule at least as long as it is high). */

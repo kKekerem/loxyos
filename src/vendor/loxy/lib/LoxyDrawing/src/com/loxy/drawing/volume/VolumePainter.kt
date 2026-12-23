@@ -10,7 +10,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxySquircle
+import com.loxy.common.LoxyEdge
 import com.loxy.drawing.Springs
 import kotlin.math.abs
 import kotlin.math.max
@@ -112,9 +112,10 @@ class VolumePainter(private val picture: Picture) {
     /** The empty part of a level. */
     fun groove(alpha: Float) = if (light) LoxyDesign.withAlpha(Color.BLACK, 0.15f * alpha) else LoxyDesign.withAlpha(Color.WHITE, 0.16f * alpha)
 
-    fun body(c: Canvas, r: RectF, radius: Float, color: Int) {
+    /** An object of the gauge, with the razor-thin line and the light on its edge; [u] is one dp. */
+    fun body(c: Canvas, r: RectF, radius: Float, color: Int, u: Float) {
         fill.color = color
-        LoxySquircle.draw(c, r, radius, fill)
+        LoxyEdge.body(c, r, radius, fill, u)
     }
 
     /**
@@ -128,11 +129,11 @@ class VolumePainter(private val picture: Picture) {
         if (light && alone) {
             // white on a light glass: the level needs a groove to stand in
             bar.set(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset)
-            body(c, bar, wide / 2f, groove(alpha))
+            body(c, bar, wide / 2f, groove(alpha), u)
         }
         val high = max(wide, (r.height() - 2f * inset) * Springs.clamp(level))
         bar.set(r.left + inset, r.bottom - inset - high, r.right - inset, r.bottom - inset)
-        body(c, bar, wide / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.95f * alpha))
+        body(c, bar, wide / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.95f * alpha), u)
         val a = alpha * Springs.smooth(0.4f, 0.8f, full)
         if (a <= 0.01f) return
         val size = 23f * u * min(1f, wide / (40f * u))
@@ -152,10 +153,10 @@ class VolumePainter(private val picture: Picture) {
         val cx = edge - depth * 0.52f
         val cy = r.centerY() - 11f * u
         bar.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-        body(c, bar, w / 2f, if (light) groove(1.2f * a) else LoxyDesign.withAlpha(Color.WHITE, 0.24f * a))
+        body(c, bar, w / 2f, if (light) groove(1.2f * a) else LoxyDesign.withAlpha(Color.WHITE, 0.24f * a), u)
         val foot = bar.bottom
         bar.top = foot - max(w, h * Springs.clamp(level))
-        body(c, bar, w / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.96f * a))
+        body(c, bar, w / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.96f * a), u)
         val s = 19f * u
         at.set(cx - s / 2f, foot + 8f * u, cx + s / 2f, foot + 8f * u + s)
         symbol(c, stream, level, at, ink(a))
@@ -164,7 +165,7 @@ class VolumePainter(private val picture: Picture) {
     /** One stream of the open card. */
     fun stream(c: Canvas, r: RectF, u: Float, level: Float, stream: Int, name: String, face: Typeface, alpha: Float) {
         if (alpha <= 0.01f) return
-        body(c, r, r.width() / 2f, groove(alpha))
+        body(c, r, r.width() / 2f, groove(alpha), u)
         level(c, r, u, level, stream, 1f, alpha, false)
         text.typeface = face
         text.textSize = 12.5f * u

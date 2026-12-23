@@ -21,13 +21,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Insets
-import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -42,6 +40,7 @@ import com.android.systemui.loxy.LoxyMaterials
 import com.android.systemui.loxy.LoxyPrefs
 import com.android.systemui.loxy.LoxyTheme
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyMaterial
 import com.loxy.common.LoxySpringValue
 import com.loxy.common.LoxySprings
@@ -72,7 +71,6 @@ object LoxyDialogs {
             } else if (current != null && current !is ColorDrawable) {
                 val insets = current.opticalInsets
                 val bg = LoxyDialogBackground(context, fill)
-                bg.setSpecular(LoxyMaterials.wantsSpecularEdge(LoxyMaterial.DIALOG))
                 target.background =
                     if (insets == Insets.NONE) bg
                     else InsetDrawable(bg, insets.left, insets.top, insets.right, insets.bottom)
@@ -173,24 +171,18 @@ object LoxyDialogs {
  */
 class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val edge =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1f
-        }
     private val path = Path()
     private val rect = RectF()
-    private var specular = false
+    /** 352: the razor-thin lit line of every solid part. */
+    private val unit = context.resources.displayMetrics.density
+    private val line = Path()
+    private val inner = RectF()
 
     init {
         shape = RECTANGLE
         setColor(fill)
         cornerRadius = LoxyDesign.dp(context, LoxyDesign.RADIUS_L)
-    }
-
-    fun setSpecular(on: Boolean) {
-        specular = on
-        invalidateSelf()
+        LoxyEdge.follow(context)
     }
 
     /** 215e-6e: the view is the system glass; this drawable then only gives the shape (outline). */
@@ -207,9 +199,12 @@ class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() {
         val b = bounds
         if (b.isEmpty) return
         rect.set(b)
+        LoxySquircle.addRect(path, rect, corner(), LoxySquircle.N_CARD)
+    }
+
+    private fun corner(): Float {
         val radii = cornerRadii
-        val r = if (radii != null && radii.isNotEmpty()) radii.max() else cornerRadius
-        LoxySquircle.addRect(path, rect, r, LoxySquircle.N_CARD)
+        return if (radii != null && radii.isNotEmpty()) radii.max() else cornerRadius
     }
 
     override fun draw(canvas: Canvas) {
@@ -219,20 +214,12 @@ class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() {
         paint.color = base
         paint.alpha = Color.alpha(base) * alpha / 255
         canvas.drawPath(path, paint)
-        if (specular) {
-            edge.shader =
-                LinearGradient(
-                    0f,
-                    rect.top,
-                    0f,
-                    rect.bottom,
-                    intArrayOf(0x66FFFFFF, 0x14FFFFFF, 0x26FFFFFF),
-                    floatArrayOf(0f, 0.55f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-            edge.alpha = alpha
-            canvas.drawPath(path, edge)
-        }
+        val half = LoxyEdge.inset(unit)
+        inner.set(rect)
+        inner.inset(half, half)
+        line.reset()
+        LoxySquircle.addRect(line, inner, corner() - half, LoxySquircle.N_CARD)
+        LoxyEdge.draw(canvas, line, rect, corner(), base, alpha / 255f, unit)
     }
 
     override fun getOutline(outline: Outline) {
@@ -242,9 +229,7 @@ class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() {
             return
         }
         // A rounded rect, not the superellipse: see LoxySquircle.addClipRect.
-        val radii = cornerRadii
-        val r = if (radii != null && radii.isNotEmpty()) radii.max() else cornerRadius
-        LoxySquircle.setOutline(outline, rect, r, LoxySquircle.CORNER_ALL)
+        LoxySquircle.setOutline(outline, rect, corner(), LoxySquircle.CORNER_ALL)
     }
 }
 

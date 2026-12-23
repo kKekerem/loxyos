@@ -28,9 +28,7 @@ import android.widget.LinearLayout
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -88,6 +86,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.viewModel
 import com.android.systemui.loxy.statusbar.LoxyClockPositioner
+import com.android.systemui.loxy.statusbar.LoxyEndRow
 import com.android.systemui.loxy.statusbar.LoxyNetSpeed
 import com.android.systemui.loxy.statusbar.LoxyStatusBarBattery
 import com.android.systemui.plugins.DarkIconDispatcher
@@ -633,24 +632,24 @@ private fun addEndSideComposable(
             setContent {
                 val endSideWidth by rememberViewWidthAsState(endSideContainerView)
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                // Loxy (359): the speed text gives way first, then the icons; the battery stays
+                LoxyEndRow(
+                    gap = 6.dp,
                     modifier =
                         Modifier.widthIn(max = with(LocalDensity.current) { endSideWidth.toDp() })
                             .sysUiResTagContainer(),
-                ) {
                     // Loxy: network speed meter (hidden unless enabled and above 1 KB/s).
-                    LoxyNetSpeed(isDarkProvider = { statusBarViewModel.areaDark })
-
-                    SystemStatusIconsContainer(
-                        viewModelFactory = statusBarViewModel.systemStatusIconsViewModelFactory,
-                        isDark = statusBarViewModel.areaDark,
-                        modifier = Modifier.weight(1f, fill = false).sysuiResTag("system_icons"),
-                        systemStatusIconBlockListInteractor =
-                            statusBarViewModel.systemStatusIconBlockListInteractor,
-                    )
-
+                    speed = { LoxyNetSpeed(isDarkProvider = { statusBarViewModel.areaDark }) },
+                    icons = {
+                        SystemStatusIconsContainer(
+                            viewModelFactory = statusBarViewModel.systemStatusIconsViewModelFactory,
+                            isDark = statusBarViewModel.areaDark,
+                            modifier = Modifier.sysuiResTag("system_icons"),
+                            systemStatusIconBlockListInteractor =
+                                statusBarViewModel.systemStatusIconBlockListInteractor,
+                        )
+                    },
+                ) {
                     val height =
                         with(LocalDensity.current) {
                             BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()

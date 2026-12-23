@@ -329,6 +329,7 @@ android_library {
         // Loxy OS shared settings contract (LoxyKeys, LoxyMaterial, LoxySquircle, LoxySprings).
         // Linked once here so it reaches Launcher3, Launcher3QuickStep and Launcher3Go.
         "LoxyCommon",
+        "LoxyParca",
         // How apps open and close; Settings draws its choice page with the same classes.
         "LoxyDrawing",
     ],

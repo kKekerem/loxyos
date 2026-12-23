@@ -32,6 +32,11 @@ public final class LoxyEdge {
     private static final float LIGHT = 0.45f;
     /** Lighter than this the line is a deeper tone of the object, darker than this a lighter one. */
     private static final float LIGHT_GROUND = 0.78f;
+    /**
+     * How many times {@code shift} the line of a light object is deeper: a white card lies on a page hardly darker than
+     * itself, where the glass's own shift would be the page's colour and the line could not be seen.
+     */
+    private static final float LIGHT_DEPTH = 2.2f;
 
     private static float sWidth = 0.5f;
     private static float sGain = 1f;
@@ -56,7 +61,7 @@ public final class LoxyEdge {
             + "  float d = dot(n, float2(-0.70710678));\n"
             + "  float h = clamp(uGain * pow(max(0.0, d), 1.6) + uBack * pow(max(0.0, -d), 1.6), 0.0, 1.0);\n"
             + "  float3 c = uGround.rgb;\n"
-            + "  float3 o = dot(c, float3(0.2126, 0.7152, 0.0722)) > 0.78 ? c * (1.0 - uShift * (1.0 - 0.6 * h))\n"
+            + "  float3 o = dot(c, float3(0.2126, 0.7152, 0.0722)) > 0.78 ? c * (1.0 - 2.2 * uShift * (1.0 - h))\n"
             + "      : c + (1.0 - c) * min(uShift + h, 1.0);\n"
             + "  return half4(half3(o * uGround.a), half(uGround.a));\n"
             + "}\n";
@@ -212,7 +217,7 @@ public final class LoxyEdge {
 
     private static int channel(int value, float ground, float light) {
         float c = value / 255f;
-        float o = ground > LIGHT_GROUND ? c * (1f - sShift * (1f - 0.6f * light))
+        float o = ground > LIGHT_GROUND ? c * (1f - LIGHT_DEPTH * sShift * (1f - light))
                 : c + (1f - c) * Math.min(sShift + light, 1f);
         return Math.round(255f * Math.max(0f, Math.min(1f, o)));
     }

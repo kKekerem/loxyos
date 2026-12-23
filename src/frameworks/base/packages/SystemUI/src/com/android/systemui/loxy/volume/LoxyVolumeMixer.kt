@@ -57,6 +57,7 @@ import com.android.systemui.loxy.LoxyPrefs
 import com.android.systemui.loxy.rememberLoxyBool
 import com.android.systemui.loxy.ui.LoxyLineSlider
 import com.android.systemui.loxy.ui.LoxySquircleShape
+import com.android.systemui.loxy.ui.loxyEdge
 import com.android.systemui.loxy.ui.rememberLoxyColors
 import com.android.systemui.loxy.ui.rememberLoxyFillAlpha
 import com.android.systemui.res.R
@@ -142,6 +143,7 @@ object LoxyVolumeMixer {
                 Modifier.fillMaxHeight()
                     .clip(LoxySquircleShape(LoxyDesign.RADIUS_L.dp))
                     .background(colors.card.copy(alpha = alpha))
+                    .loxyEdge(LoxySquircleShape(LoxyDesign.RADIUS_L.dp), colors.card.copy(alpha = alpha))
                     .padding(horizontal = 6.dp, vertical = 14.dp),
         ) {
             list.forEach { app ->

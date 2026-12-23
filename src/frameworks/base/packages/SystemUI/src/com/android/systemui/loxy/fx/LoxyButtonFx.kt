@@ -252,6 +252,7 @@ constructor(
                     cornerRadius = across / 2f
                     setColor(LoxyDesign.card(context))
                 }
+                v.setLoxyEdge(true)
             }
             root.addView(v, FrameLayout.LayoutParams(if (side) across else along, if (side) along else across))
             lens = v

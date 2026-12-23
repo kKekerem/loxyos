@@ -12,6 +12,7 @@ android_app {
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
+        "LoxyParca",
         // the island's body, shared with its choice page (item 317.17)
         "LoxyDrawing",
         // the app's own colour out of its icon (AppColors: Hct, Score)

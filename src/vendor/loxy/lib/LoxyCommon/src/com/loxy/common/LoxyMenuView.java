@@ -301,10 +301,6 @@ public class LoxyMenuView extends FrameLayout {
                 Item it = mItems.get(i);
                 float top = mTops[i];
                 float hgt = mHeights[i];
-                if (it.groupStart && i > 0) {
-                    mLine.setColor(mStyle.dark ? 0x40000000 : 0x14000000);
-                    c.drawRect(0f, top - 8f * mDensity, w, top, mLine);
-                }
                 if (i == mHot && it.enabled) {
                     mHi.setColor(mStyle.dark ? 0x26FFFFFF : 0x1A000000);
                     mHi.setAlpha(Math.round(mHi.getAlpha() * Math.min(1f, mHotAlpha.value())));

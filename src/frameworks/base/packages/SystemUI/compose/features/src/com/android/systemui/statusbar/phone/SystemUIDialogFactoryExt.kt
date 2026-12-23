@@ -77,6 +77,7 @@ import com.android.compose.theme.PlatformTheme
 import com.android.internal.graphics.ColorUtils
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.keyboard.shortcut.ui.composable.hasCompactWindowSize
+import com.android.systemui.loxy.ui.loxyEdge
 import com.android.systemui.res.R
 import com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled
 import kotlin.math.roundToInt
@@ -289,6 +290,22 @@ fun SystemUIDialogFactory.createBottomSheet(
                         }
                     }
                 } else {
+                val sheetShape = RoundedCornerShape(topStart = radius, topEnd = radius)
+                val sheetColor =
+                    if (isBlurEnabled) {
+                        if (isBlurSupported) {
+                            Color(
+                                ColorUtils.compositeColors(
+                                    LocalAndroidColorScheme.current.surfaceEffect0.toArgb(),
+                                    LocalAndroidColorScheme.current.surfaceEffect2.toArgb(),
+                                )
+                            )
+                        } else {
+                            LocalAndroidColorScheme.current.surfaceEffect0Fallback
+                        }
+                    } else {
+                        containerColorProvider()
+                    }
                 Surface(
                     modifier =
                         Modifier.bottomSheetPaddings()
@@ -299,23 +316,11 @@ fun SystemUIDialogFactory.createBottomSheet(
                                     if (maxWidth.isSpecified) maxWidth
                                     else DraggableBottomSheet.MaxWidth
                             )
-                            .then(backgroundBlurModifier ?: Modifier),
-                    shape = RoundedCornerShape(topStart = radius, topEnd = radius),
-                    color =
-                        if (isBlurEnabled) {
-                            if (isBlurSupported) {
-                                Color(
-                                    ColorUtils.compositeColors(
-                                        LocalAndroidColorScheme.current.surfaceEffect0.toArgb(),
-                                        LocalAndroidColorScheme.current.surfaceEffect2.toArgb(),
-                                    )
-                                )
-                            } else {
-                                LocalAndroidColorScheme.current.surfaceEffect0Fallback
-                            }
-                        } else {
-                            containerColorProvider()
-                        },
+                            .then(backgroundBlurModifier ?: Modifier)
+                            // Loxy (352): a solid sheet has the lit line of every part
+                            .loxyEdge(sheetShape, sheetColor),
+                    shape = sheetShape,
+                    color = sheetColor,
                 ) {
                     loxySheetBody()
                 }

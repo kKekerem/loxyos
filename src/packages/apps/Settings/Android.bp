@@ -79,6 +79,7 @@ android_library {
         "gson",
         "guava",
         "LoxyCommon",
+        "LoxyParca",
         "LoxyDrawing",
 
         // Android internal dependencies

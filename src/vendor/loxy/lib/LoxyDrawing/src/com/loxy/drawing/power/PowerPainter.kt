@@ -17,6 +17,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyEdge
 import com.loxy.drawing.Springs
 import kotlin.math.abs
 import kotlin.math.max
@@ -42,11 +43,13 @@ class PowerPainter(private val face: (Int) -> Typeface) {
     private var light: LinearGradient? = null
     private val names = HashMap<String, StaticLayout>()
 
-    /** A body where buttons are not glass in Loxy UI. */
-    fun matte(c: Canvas, r: RectF, color: Int, alpha: Float) {
+    /** A body where buttons are not glass in Loxy UI, with the line and the light on its edge; [u] is one dp. */
+    fun matte(c: Canvas, r: RectF, color: Int, alpha: Float, u: Float) {
+        val round = min(r.width(), r.height()) / 2f
         fill.shader = null
         fill.color = LoxyDesign.withAlpha(color, alpha)
-        c.drawRoundRect(r, min(r.width(), r.height()) / 2f, min(r.width(), r.height()) / 2f, fill)
+        c.drawRoundRect(r, round, round, fill)
+        LoxyEdge.draw(c, r, round, color or OPAQUE, alpha, u)
     }
 
     /**
@@ -138,6 +141,8 @@ class PowerPainter(private val face: (Int) -> Typeface) {
         fill.shader = null
         fill.color = LoxyDesign.withAlpha(color, alpha)
         c.drawCircle(cx, cy, d / 2f, fill)
+        box.set(cx - d / 2f, cy - d / 2f, cx + d / 2f, cy + d / 2f)
+        LoxyEdge.draw(c, box, d / 2f, color or OPAQUE, alpha, u)
         val s = d * 0.48f * size
         box.set(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f)
         if (item >= 0) picture(c, item, box, LoxyDesign.withAlpha(ink, alpha))
@@ -201,6 +206,7 @@ class PowerPainter(private val face: (Int) -> Typeface) {
 
         /** A circle or a capsule in dark grey, for when buttons are matte. */
         const val MATTE = 0xFF2C2C2E.toInt()
+        private const val OPAQUE = 0xFF000000.toInt()
         private const val ROW_TEXT = 16f
         private const val LIGHT_EVERY = 2.6f
         private const val LIGHT_TIME = 1.7f

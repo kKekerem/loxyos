@@ -7,55 +7,30 @@ package com.loxy.common;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
-import android.graphics.BlendMode;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
-import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
-import android.graphics.RuntimeShader;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.view.View;
 import android.view.ViewOutlineProvider;
-import android.view.Window;
 
-import java.util.Random;
 
 /**
- * Loxy materials, drawn by hand (LOXY_YAPILACAKLAR_1111.md items 149 and 151, 3 Dec 2026: "malzemeleri apple
- * kalitesinde çiz ... şeffaflığa öncelik ver").
+ * The body of Loxy's shared parts (items 149, 151, 318, 352).
  *
- * <p>Two families, like the system this design follows:
- * <ul>
- *   <li><b>Frosted materials</b> for large surfaces that must stay readable over anything: {@link #ULTRA_THIN},
- *       {@link #THIN}, {@link #REGULAR}, {@link #THICK} and {@link #CHROME} (bars). A blur behind the surface
- *       (window blur, or the caller's backdrop copy through {@link #backdropEffect}) plus a tint layer, a
- *       luminosity lift, film grain, a soft top sheen and a hairline edge.</li>
- *   <li><b>Liquid glass</b> for controls and floating pieces: {@link #CLEAR} and {@link #LIQUID}. Very little
- *       frost; the material is described by its edges: a lens rim that catches a light from the device tilt,
- *       an inner top highlight, a darker lower edge, a specular streak and a soft contact shadow.</li>
- * </ul>
+ * <p>A part whose place is glass in Loxy UI is the system's own glass ({@link #systemGlass}); nothing is painted here.
+ * Otherwise it is a solid object in its {@link Style}'s opaque colour with the razor-thin line and the light on its edge
+ * ({@link GlassDrawable}, {@link LoxyEdge}). There is no hand-made glass.
  *
- * <p>The user's "Cam şeffaflığı" slider ({@link LoxyKeys#GLASS_TRANSPARENCY}, 0 = fully tinted .. 100 = ultra
- * clear, default 70: transparency first) moves every material between its tinted and its clear end, the way
- * iOS 27's Liquid Glass slider does. "Şeffaflığı azalt" ({@link LoxyKeys#REDUCE_TRANSPARENCY}) and slow GPUs
- * (quality tier 2) turn every material into an opaque acrylic of the same colour, never into a flat grey box.
+ * <p>A {@link Style} also gives the text and symbol colours that go on the body.
  *
- * <p>This class only paints; motion (press, tilt, appearance) is driven by springs in the callers.
+ * <p>This class only paints; motion (press, appearance) is driven by springs in the callers.
  */
 public final class LoxyGlass {
 
@@ -239,7 +214,7 @@ public final class LoxyGlass {
             grain = 0f;
         }
         return new Style(m, dark, fillTop, fillBottom, blur, sat, lum, rimTop, rimBottom, hairline, sheen,
-                grain, shadow, shadowDp, m == CLEAR && tier == 0 && lensSupported(), false);
+                grain, shadow, shadowDp, false, false);
     }
 
     /** Resolves a material from the system settings and the context's night mode. */
@@ -318,44 +293,6 @@ public final class LoxyGlass {
                 == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    public static boolean lensSupported() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
-    }
-
-    // ------------------------------------------------------------------ backdrop helpers
-
-    /**
-     * Blur + saturation + luminance chain for a view that draws its own copy of the backdrop (a wallpaper
-     * bitmap, a RenderNode of the content behind). Null when the material has no blur.
-     */
-    public static RenderEffect backdropEffect(Style s, float density) {
-        if (s.blurDp <= 0f) return null;
-        float r = s.blurDp * density;
-        RenderEffect blur = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP);
-        return RenderEffect.createChainEffect(RenderEffect.createColorFilterEffect(colorFilter(s)), blur);
-    }
-
-    /** The saturation / luminance part of a material as a colour filter. */
-    public static ColorFilter colorFilter(Style s) {
-        ColorMatrix m = new ColorMatrix();
-        m.setSaturation(s.saturation);
-        float off = s.luminance * 255f;
-        ColorMatrix lift = new ColorMatrix(new float[] {
-                1, 0, 0, 0, off,
-                0, 1, 0, 0, off,
-                0, 0, 1, 0, off,
-                0, 0, 0, 1, 0});
-        m.postConcat(lift);
-        return new ColorMatrixColorFilter(m);
-    }
-
-    /** Applies the material's blur to a whole floating window (dialogs, sheets, the power menu). */
-    public static void applyWindowBlur(Window window, Style s, float density) {
-        if (window == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        int px = Math.round(s.blurDp * density);
-        window.setBackgroundBlurRadius(s.opaque ? 0 : px);
-    }
-
     // ------------------------------------------------------------------ the drawable
 
     /** Corner styles of {@link GlassDrawable}. */
@@ -363,12 +300,6 @@ public final class LoxyGlass {
     public static final int SHAPE_CAPSULE = 1;
     public static final int SHAPE_CIRCLE = 2;
 
-    /**
-     * A material surface. It paints, in order: contact shadow, tint (vertical gradient), film grain, top sheen,
-     * lens rim (liquid glass, AGSL), inner rim light and the outer hairline. The blur of what lies behind is
-     * not drawn here: windows get it from {@link #applyWindowBlur}, SystemUI panels from its blur utils, and
-     * views drawing a backdrop copy from {@link #backdropEffect}.
-     */
     private static java.lang.reflect.Method sSetPlace;
     private static boolean sPlaceLooked;
 
@@ -387,9 +318,9 @@ public final class LoxyGlass {
     /**
      * 215e-6l (16 Dec): THE system glass for a Loxy component (android.view.View#setLoxyGlassPlace — hidden, and
      * LoxyCommon builds against the SDK, hence reflection). When [place] is glass in Loxy UI and the system has the
-     * flag, [host] gets the place and an outline of [glass]'s shape, and [glass] stops painting its hand-drawn
-     * material (binding rule 15 Dec: the real backdrop every frame, never a copy). Otherwise, or with [place] null,
-     * the hand-drawn material as before. Returns whether the system glass is on.
+     * flag, [host] gets the place and an outline of [glass]'s shape, and [glass] paints nothing (binding rule
+     * 15 Dec: the real backdrop every frame, never a copy). Otherwise, or with [place] null, [glass] is a solid object
+     * with the razor-thin lit line (352: there is no hand-made glass). Returns whether the system glass is on.
      */
     public static boolean systemGlass(View host, GlassDrawable glass, String place) {
         boolean on = false;
@@ -422,7 +353,7 @@ public final class LoxyGlass {
         @Override
         public void getOutline(View v, Outline o) {
             if (v.getWidth() <= 0 || v.getHeight() <= 0) {
-                o.setEmpty(); // not laid out yet: nothing to shape (a zero-size rebuild would throw)
+                o.setEmpty(); // not laid out yet: nothing to shape
                 return;
             }
             mGlass.setBounds(0, 0, v.getWidth(), v.getHeight());
@@ -430,6 +361,11 @@ public final class LoxyGlass {
         }
     }
 
+    /**
+     * The body of a part that can be glass. With the system's glass on it ({@link #systemGlass}) it paints nothing;
+     * otherwise it is a solid object in the material's own opaque colour with the razor-thin line and its light
+     * ({@link LoxyEdge}; 352: one line on every part). Nothing here imitates glass: no wide rim, sheen, grain or shadow.
+     */
     public static final class GlassDrawable extends Drawable {
         private boolean mSystem;
         private Style mStyle;
@@ -438,35 +374,22 @@ public final class LoxyGlass {
         private float mRadius;
         private float mN = LoxySquircle.N_CARD;
         private int mCorners = LoxySquircle.CORNER_ALL;
-        private float mTiltX;
-        private float mTiltY = -1f;
         private float mPressed;
         private float mHighlight;
         private int mHighlightColor = Color.WHITE;
         private int mAlpha = 255;
-        private boolean mDrawShadow = true;
 
         private final RectF mRect = new RectF();
         private final RectF mInner = new RectF();
         private final Path mPath = new Path();
-        private final Path mInnerPath = new Path();
-        private final Paint mShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mGrainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mSheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mHairPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mLensPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mPressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private RuntimeShader mLens;
+        private final Path mLine = new Path();
+        private final Paint mBody = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean mDirty = true;
 
         public GlassDrawable(Style style, float density) {
             mStyle = style;
             mDensity = density;
             mRadius = 22f * density;
-            mRimPaint.setStyle(Paint.Style.STROKE);
-            mHairPaint.setStyle(Paint.Style.STROKE);
         }
 
         public void setStyle(Style style) {
@@ -501,28 +424,14 @@ public final class LoxyGlass {
             invalidateSelf();
         }
 
-        public void setShadowEnabled(boolean enabled) {
-            mDrawShadow = enabled;
-            invalidateSelf();
-        }
-
-        /** Light direction from the device tilt, each -1..1 (0, -1 = light from the top). */
-        public void setTilt(float x, float y) {
-            if (x == mTiltX && y == mTiltY) return;
-            mTiltX = x;
-            mTiltY = y;
-            mDirty = true;
-            invalidateSelf();
-        }
-
-        /** Press amount 0..1 (from the owner's spring): the glass brightens and its rim catches more light. */
+        /** Press amount 0..1 (from the owner's spring): the body's tone moves a little towards the light. */
         public void setPressed(float amount) {
             if (amount == mPressed) return;
             mPressed = amount;
             invalidateSelf();
         }
 
-        /** A coloured glow inside the glass (active controls), [amount] 0..1. */
+        /** The body's colour goes towards [color] (active controls), [amount] 0..1. */
         public void setHighlight(int color, float amount) {
             mHighlightColor = color;
             mHighlight = amount;
@@ -539,6 +448,13 @@ public final class LoxyGlass {
             }
         }
 
+        /** The solid body's colour now (what a line drawn over it lies on). */
+        public int bodyColor() {
+            int c = OPAQUE[mStyle.material][mStyle.dark ? 1 : 0];
+            if (mHighlight > 0.001f) c = mix(c, mHighlightColor | 0xFF000000, Math.min(1f, mHighlight));
+            return shade(c, (mStyle.dark ? 0.10f : -0.05f) * Math.max(0f, Math.min(1f, mPressed)));
+        }
+
         @Override
         protected void onBoundsChange(Rect bounds) {
             mDirty = true;
@@ -546,94 +462,33 @@ public final class LoxyGlass {
 
         private void rebuild() {
             Rect b = getBounds();
+            mPath.rewind();
+            mLine.rewind();
             if (b.width() <= 0 || b.height() <= 0) {
-                // Not laid out yet (an outline can be asked for before the first layout): nothing to build, and
-                // gradients with a zero radius would throw. Stay dirty so the first real size builds everything.
+                // not laid out yet (an outline can be asked for before the first layout): stay dirty until it is
                 mRect.set(b.left, b.top, b.left, b.top);
-                mPath.reset();
-                mInnerPath.reset();
                 return;
             }
-            float inset = mDrawShadow && mStyle.shadow != 0 ? 0f : 0f;
-            mRect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
-            float r = getCornerRadius();
-            float n = mShape == SHAPE_ROUNDED ? mN : 2f;
-            mPath.reset();
-            if (mShape == SHAPE_CIRCLE) {
-                mPath.addCircle(mRect.centerX(), mRect.centerY(), r, Path.Direction.CW);
-            } else {
-                LoxySquircle.addRect(mPath, mRect, r, mShape == SHAPE_CAPSULE ? 2f : n,
-                        mShape == SHAPE_CAPSULE ? LoxySquircle.CORNER_ALL : mCorners);
-            }
-            float rimInset = 0.75f * mDensity;
-            mInner.set(mRect.left + rimInset, mRect.top + rimInset, mRect.right - rimInset,
-                    mRect.bottom - rimInset);
-            mInnerPath.reset();
-            if (mShape == SHAPE_CIRCLE) {
-                mInnerPath.addCircle(mInner.centerX(), mInner.centerY(), r - rimInset, Path.Direction.CW);
-            } else {
-                LoxySquircle.addRect(mInnerPath, mInner, Math.max(0f, r - rimInset),
-                        mShape == SHAPE_CAPSULE ? 2f : n,
-                        mShape == SHAPE_CAPSULE ? LoxySquircle.CORNER_ALL : mCorners);
-            }
-
-            Style s = mStyle;
-            mFillPaint.setShader(new LinearGradient(0f, mRect.top, 0f, mRect.bottom,
-                    s.fillTop, s.fillBottom, Shader.TileMode.CLAMP));
-
-            if (s.grain > 0f) {
-                mGrainPaint.setShader(new BitmapShader(grain(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
-                mGrainPaint.setAlpha(Math.round(255f * s.grain));
-                mGrainPaint.setBlendMode(s.dark ? BlendMode.SCREEN : BlendMode.MULTIPLY);
-            } else {
-                mGrainPaint.setShader(null);
-            }
-
-            // Top sheen: the light source follows the tilt; the streak is strongest on the lit side.
-            if (s.sheen != 0) {
-                float lx = mRect.centerX() + mTiltX * mRect.width() * 0.5f;
-                float ly = mRect.top - mRect.height() * (0.15f + 0.35f * Math.max(0f, -mTiltY));
-                float reach = Math.max(mRect.width(), mRect.height()) * (s.isLiquid() ? 0.75f : 1.1f);
-                mSheenPaint.setShader(new RadialGradient(lx, ly, reach,
-                        new int[] {s.sheen, withAlphaScale(s.sheen, 0.35f), 0x00FFFFFF},
-                        new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
-            } else {
-                mSheenPaint.setShader(null);
-            }
-
-            // Inner rim: bright on the side facing the light, faint on the other.
-            float stroke = (s.isLiquid() ? 1.2f : 0.9f) * mDensity;
-            mRimPaint.setStrokeWidth(stroke);
-            float gx = mTiltX * mRect.width() * 0.5f;
-            mRimPaint.setShader(new LinearGradient(mRect.centerX() + gx, mRect.top,
-                    mRect.centerX() - gx, mRect.bottom,
-                    new int[] {s.rimTop, withAlphaScale(s.rimTop, 0.25f), s.rimBottom},
-                    new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-
-            mHairPaint.setStrokeWidth(Math.max(1f, 0.5f * mDensity));
-            mHairPaint.setColor(s.hairline);
-
-            if (s.shadow != 0) {
-                mShadowPaint.setColor(0x01000000);
-                mShadowPaint.setShadowLayer(s.shadowDp * mDensity * 0.5f, 0f, s.shadowDp * mDensity * 0.18f,
-                        s.shadow);
-            }
-
-            if (s.lens && lensSupported()) {
-                if (mLens == null) mLens = new RuntimeShader(LENS_SHADER);
-                mLens.setFloatUniform("uRect", mRect.left, mRect.top, mRect.right, mRect.bottom);
-                mLens.setFloatUniform("uRadius", r);
-                mLens.setFloatUniform("uLight", mTiltX, mTiltY);
-                mLens.setFloatUniform("uDensity", mDensity);
-                mLens.setFloatUniform("uDark", s.dark ? 1f : 0f);
-                mLensPaint.setShader(mLens);
-            } else {
-                mLensPaint.setShader(null);
-            }
+            mRect.set(b);
+            shape(mPath, mRect, getCornerRadius());
+            float in = LoxyEdge.inset(mDensity);
+            mInner.set(mRect);
+            mInner.inset(in, in);
+            shape(mLine, mInner, Math.max(0f, getCornerRadius() - in));
             mDirty = false;
         }
 
-        /** The system glass is this shape now: paint nothing of the hand-drawn material (see systemGlass). */
+        private void shape(Path p, RectF r, float radius) {
+            if (mShape == SHAPE_CIRCLE) {
+                p.addCircle(r.centerX(), r.centerY(), radius, Path.Direction.CW);
+            } else if (mShape == SHAPE_CAPSULE) {
+                LoxySquircle.addRect(p, r, radius, 2f, LoxySquircle.CORNER_ALL);
+            } else {
+                LoxySquircle.addRect(p, r, radius, mN, mCorners);
+            }
+        }
+
+        /** The system glass is this shape now: paint nothing (see systemGlass). */
         public void setSystem(boolean on) {
             if (mSystem == on) return;
             mSystem = on;
@@ -648,33 +503,18 @@ public final class LoxyGlass {
         public void draw(Canvas canvas) {
             if (mSystem || getBounds().isEmpty()) return;
             if (mDirty) rebuild();
-            Style s = mStyle;
-            int save = mAlpha < 255 ? canvas.saveLayerAlpha(null, mAlpha) : canvas.save();
-            if (mDrawShadow && s.shadow != 0) {
-                canvas.drawPath(mPath, mShadowPaint);
-            }
-            canvas.drawPath(mPath, mFillPaint);
-            canvas.save();
-            canvas.clipPath(mPath);
-            if (mGrainPaint.getShader() != null) canvas.drawRect(mRect, mGrainPaint);
-            if (mHighlight > 0.001f) {
-                mPressPaint.setShader(new RadialGradient(mRect.centerX(), mRect.centerY(),
-                        Math.max(mRect.width(), mRect.height()) * 0.7f,
-                        withAlphaScale(mHighlightColor, 0.55f * mHighlight), 0x00000000, Shader.TileMode.CLAMP));
-                canvas.drawRect(mRect, mPressPaint);
-            }
-            if (mSheenPaint.getShader() != null) canvas.drawRect(mRect, mSheenPaint);
-            if (mPressed > 0.001f) {
-                mPressPaint.setShader(null);
-                mPressPaint.setColor(s.dark ? 0xFFFFFFFF : 0xFFFFFFFF);
-                mPressPaint.setAlpha(Math.round(255f * (s.dark ? 0.10f : 0.22f) * mPressed));
-                canvas.drawRect(mRect, mPressPaint);
-            }
-            if (mLensPaint.getShader() != null) canvas.drawRect(mRect, mLensPaint);
-            canvas.restore();
-            canvas.drawPath(mInnerPath, mRimPaint);
-            if (s.hairline != 0) canvas.drawPath(mPath, mHairPaint);
-            canvas.restoreToCount(save);
+            int color = bodyColor();
+            mBody.setColor(color);
+            mBody.setAlpha(mAlpha);
+            canvas.drawPath(mPath, mBody);
+            line(canvas, color);
+        }
+
+        /** The line alone, over what the owner painted on the body in [ground]; nothing on the system's glass. */
+        public void line(Canvas canvas, int ground) {
+            if (mSystem || getBounds().isEmpty()) return;
+            if (mDirty) rebuild();
+            LoxyEdge.draw(canvas, mLine, mRect, getCornerRadius(), ground, mAlpha / 255f, mDensity);
         }
 
         @Override
@@ -706,7 +546,7 @@ public final class LoxyGlass {
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
-            mFillPaint.setColorFilter(colorFilter);
+            mBody.setColorFilter(colorFilter);
             invalidateSelf();
         }
 
@@ -716,68 +556,12 @@ public final class LoxyGlass {
         }
     }
 
-    /**
-     * Lens rim of liquid glass. The surface is a superellipse-ish rounded box (its SDF); near the edge the
-     * glass bends light: the side facing the light (uLight, from the tilt) gets a bright refracted band, the
-     * opposite side a thin darker band and a faint chromatic fringe, and the centre stays untouched so
-     * content seen through the glass keeps its colour. Premultiplied output, drawn over the tint.
-     */
-    private static final String LENS_SHADER =
-            "uniform float4 uRect;\n"
-            + "uniform float uRadius;\n"
-            + "uniform float2 uLight;\n"
-            + "uniform float uDensity;\n"
-            + "uniform float uDark;\n"
-            + "float sdBox(float2 p, float2 b, float r) {\n"
-            + "    float2 q = abs(p) - b + float2(r);\n"
-            + "    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;\n"
-            + "}\n"
-            + "half4 main(float2 xy) {\n"
-            + "    float2 c = float2((uRect.x + uRect.z) * 0.5, (uRect.y + uRect.w) * 0.5);\n"
-            + "    float2 b = float2((uRect.z - uRect.x) * 0.5, (uRect.w - uRect.y) * 0.5);\n"
-            + "    float r = min(uRadius, min(b.x, b.y));\n"
-            + "    float2 p = xy - c;\n"
-            + "    float d = -sdBox(p, b, r);\n"
-            + "    if (d < 0.0) { return half4(0.0); }\n"
-            + "    float band = 7.0 * uDensity;\n"
-            + "    float edge = 1.0 - smoothstep(0.0, band, d);\n"
-            + "    float2 e = float2(1.0, 0.0);\n"
-            + "    float2 grad = float2(sdBox(p + e, b, r) - sdBox(p - e, b, r),\n"
-            + "                         sdBox(p + e.yx, b, r) - sdBox(p - e.yx, b, r));\n"
-            + "    float2 n = normalize(grad + float2(1e-5));\n"
-            + "    float2 l = normalize(float2(uLight.x, uLight.y) + float2(1e-5));\n"
-            + "    float facing = dot(n, l);\n"
-            + "    float lit = smoothstep(-0.1, 0.9, facing);\n"
-            + "    float shade = smoothstep(0.2, -0.9, facing);\n"
-            + "    float glow = edge * edge * (0.55 * lit);\n"
-            + "    float dark = edge * (0.18 + 0.12 * uDark) * shade;\n"
-            + "    float fringe = edge * (1.0 - edge) * 0.35;\n"
-            + "    float3 col = float3(1.0) * glow;\n"
-            + "    col += float3(0.10, 0.25, 0.45) * fringe * lit;\n"
-            + "    float a = clamp(glow + fringe * 0.5, 0.0, 1.0);\n"
-            + "    float3 outc = col * (1.0 - dark);\n"
-            + "    float outa = clamp(a + dark, 0.0, 1.0);\n"
-            + "    return half4(outc, outa);\n"
-            + "}\n";
-
     // ------------------------------------------------------------------ helpers
 
-    private static Bitmap sGrain;
-
-    /** 96 x 96 tile of film grain (fixed seed: the same grain everywhere, no shimmer between redraws). */
-    static synchronized Bitmap grain() {
-        if (sGrain == null) {
-            int size = 96;
-            int[] px = new int[size * size];
-            Random rnd = new Random(0x10C51);
-            for (int i = 0; i < px.length; i++) {
-                int v = 96 + rnd.nextInt(64);
-                int a = 40 + rnd.nextInt(80);
-                px[i] = (a << 24) | (v << 16) | (v << 8) | v;
-            }
-            sGrain = Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888);
-        }
-        return sGrain;
+    private static int mix(int a, int b, float t) {
+        return Color.argb(255, Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t),
+                Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t),
+                Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }
 
     /** Multiplies a colour's alpha by [k]. */
@@ -801,14 +585,5 @@ public final class LoxyGlass {
             b = Math.round(b * (1f + k));
         }
         return Color.argb(Color.alpha(color), r, g, b);
-    }
-
-    /** Matrix for a backdrop bitmap drawn behind a view at [left, top] of a [screenW] wide wallpaper. */
-    public static Matrix backdropMatrix(int bitmapW, int bitmapH, int screenW, int screenH, int left, int top) {
-        Matrix m = new Matrix();
-        float s = Math.max(screenW / (float) bitmapW, screenH / (float) bitmapH);
-        m.setScale(s, s);
-        m.postTranslate(-left - (bitmapW * s - screenW) / 2f, -top - (bitmapH * s - screenH) / 2f);
-        return m;
     }
 }

@@ -12,6 +12,7 @@ android_app {
     product_specific: true,
     static_libs: [
         "LoxyCommon",
+        "LoxyParca",
         "LoxyKit",
         "androidx.core_core-ktx",
         "androidx.activity_activity-compose",

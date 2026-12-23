@@ -12,7 +12,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.Log;
 import android.util.TypedValue;
@@ -27,6 +26,9 @@ import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toolbar;
+
+import com.android.internal.loxy.LoxyButton;
+import com.android.internal.loxy.LoxySizes;
 
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.slider.Slider;
@@ -57,9 +59,7 @@ public final class LoxySettingsGlass {
     /** SettingsLib's expressive floating toolbar (Material): Apple's toolbar, B1 #4. Matched by name (no link). */
     private static final String FLOATING_TOOLBAR =
             "com.google.android.material.floatingtoolbar.FloatingToolbarLayout";
-    /** The glass circle of a navigation button (Apple: 44 pt; the expressive back button's own circle is 40 dp). */
-    private static final float BUTTON_DP = 40f;
-    private static final float TEXT_BUTTON_H_DP = 36f;
+    private static final float TEXT_BUTTON_H_DP = LoxySizes.BUTTON_ROUND;
     /** Knob lens: a bit bouncy, as Apple's knob morph. */
     private static final float[] LENS_SPRING = {700f, 0.72f};
 
@@ -110,8 +110,8 @@ public final class LoxySettingsGlass {
     private static void toolbar(Toolbar toolbar) {
         View nav = toolbar.getNavigationView();
         if (nav instanceof ImageButton && nav.isClickable()) {
-            circle(nav);
-            if (nav.isLoxyGlass()) clearFill(((ImageButton) nav).getDrawable());
+            LoxyButton.round(nav);
+            LoxyButton.bare(((ImageButton) nav).getDrawable());
         }
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             View c = toolbar.getChildAt(i);
@@ -122,42 +122,10 @@ public final class LoxySettingsGlass {
                 if (item instanceof TextView && ((TextView) item).getText().length() > 0) {
                     capsule(item);
                 } else {
-                    circle(item);
+                    LoxyButton.round(item);
                 }
             }
         }
-    }
-
-    /** The expressive back button draws its own solid circle (layer 0): cleared, the glass is the circle now. */
-    private static void clearFill(Drawable d) {
-        if (!(d instanceof LayerDrawable) || sDone.containsKey(d)) return;
-        sDone.put(d, Boolean.TRUE);
-        LayerDrawable ld = (LayerDrawable) d.mutate();
-        if (ld.getNumberOfLayers() > 1 && ld.getDrawable(0) instanceof GradientDrawable) {
-            ((GradientDrawable) ld.getDrawable(0)).setColor(Color.TRANSPARENT);
-        }
-    }
-
-    private static void circle(View v) {
-        if (v == null || sDone.containsKey(v)) return;
-        sDone.put(v, Boolean.TRUE);
-        final float max = BUTTON_DP * v.getResources().getDisplayMetrics().density;
-        v.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline o) {
-                float s = Math.min(max, Math.min(view.getWidth(), view.getHeight()));
-                if (s < 1f) {
-                    o.setRoundRect(0, 0, 1, 1, 0.5f);
-                    o.setAlpha(0f);
-                    return;
-                }
-                int l = Math.round((view.getWidth() - s) / 2f);
-                int t = Math.round((view.getHeight() - s) / 2f);
-                o.setRoundRect(l, t, l + Math.round(s), t + Math.round(s), s / 2f);
-            }
-        });
-        v.setLoxyGlassPlace(BUTTON);
-        if (!v.isLoxyGlass()) v.setLoxyGlassPlace(null);
     }
 
     private static void capsule(View v) {

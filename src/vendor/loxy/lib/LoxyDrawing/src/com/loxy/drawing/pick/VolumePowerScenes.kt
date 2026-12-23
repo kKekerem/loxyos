@@ -300,11 +300,11 @@ class VolumeScene : PhoneScene() {
         k.placed(c, r, k.dp(32f), "ses_paneli")
         val b = k.dp(48f)
         col.set(cx - b / 2f, r.top + k.dp(8f), cx + b / 2f, r.top + k.dp(8f) + b)
-        a.body(c, col, b / 2f, a.groove(1f))
+        a.body(c, col, b / 2f, a.groove(1f), k.unit)
         col.inset(k.dp(13f), k.dp(13f))
         k.system(c, "ic_audio_ring_notif", col, a.ink(1f))
         col.set(cx - b / 2f, r.top + k.dp(64f), cx + b / 2f, r.bottom - k.dp(60f))
-        a.body(c, col, b / 2f, a.groove(1f))
+        a.body(c, col, b / 2f, a.groove(1f), k.unit)
         a.level(c, col, k.unit, level, 0, 1f, 1f, false)
         dots.set(cx - b / 2f, r.bottom - k.dp(54f), cx + b / 2f, r.bottom - k.dp(6f))
         a.more(c, dots, 1f)
@@ -324,9 +324,9 @@ class VolumeScene : PhoneScene() {
             val v = alert.value
             val bar = k.dp(6f)
             col.set(v.left, v.centerY() - bar / 2f, v.right, v.centerY() + bar / 2f)
-            a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.26f * on))
+            a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.26f * on), k.unit)
             col.right = col.left + max(bar, v.width() * level)
-            a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, on))
+            a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, on), k.unit)
         }
         c.restore()
     }

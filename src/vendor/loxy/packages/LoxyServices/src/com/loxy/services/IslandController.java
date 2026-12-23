@@ -865,7 +865,7 @@ final class IslandController implements LiveActivityListener.Callback,
 
     /** loxy_island_visible: 1 while the capsule window is shown, 0 otherwise. */
     private void publishVisible(boolean visible) {
-        if (!visible) publishRoom(0, 0);
+        if (!visible) publishRoom(0, 0, 0);
         else if (mView != null) mView.publishRoom();
         int value = visible ? 1 : 0;
         int user;
@@ -890,10 +890,12 @@ final class IslandController implements LiveActivityListener.Callback,
 
     /**
      * loxy_island_room: how far the island reaches from the middle of the camera and how low, once for each size it
-     * heads for. The status bar and the panel's header leave that much free (items 108, 120).
+     * heads for. The status bar and the panel's header leave that much free (items 108, 120). Each side on its own
+     * (359): the bubble beside the island takes nothing from the other side.
      */
-    private void publishRoom(int half, int bottom) {
-        String value = half <= 0 ? "" : half + "," + bottom;
+    private void publishRoom(int left, int right, int bottom) {
+        int half = Math.max(left, right);
+        String value = half <= 0 ? "" : half + "," + bottom + "," + Math.max(0, left) + "," + Math.max(0, right);
         if (value.equals(mPublishedRoom)) return;
         try {
             Settings.Secure.putStringForUser(mResolver, LoxyKeys.ISLAND_ROOM, value, ActivityManager.getCurrentUser());
@@ -2021,7 +2023,7 @@ final class IslandController implements LiveActivityListener.Callback,
         void publishRoom() {
             if (!isWindowShown()) return;
             if (mTarget.isEmpty() || "nowbar".equals(mMode)) {
-                IslandController.this.publishRoom(0, 0);
+                IslandController.this.publishRoom(0, 0, 0);
                 return;
             }
             float out = "notch".equals(shape()) ? IslandBody.SHOULDERS * d : 0f;
@@ -2032,7 +2034,7 @@ final class IslandController implements LiveActivityListener.Callback,
                 else r += bubbleSpan();
             }
             float mid = mCut.isEmpty() ? screenW() / 2f : mCut.centerX();
-            IslandController.this.publishRoom(Math.round(Math.max(mid - l, r - mid)), Math.round(mTarget.bottom));
+            IslandController.this.publishRoom(Math.round(mid - l), Math.round(r - mid), Math.round(mTarget.bottom));
         }
 
         /** Sizes the panel's header so its middle gap sits exactly over the camera. */

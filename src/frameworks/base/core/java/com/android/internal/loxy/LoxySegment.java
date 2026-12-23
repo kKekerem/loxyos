@@ -82,6 +82,7 @@ public class LoxySegment extends View {
     private final float mTextPx;
     private final Paint mPill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final LoxyMaterial.Lens mGlassPiece = new LoxyMaterial.Lens();
+    private final LoxyMaterial.Surface mLine = new LoxyMaterial.Surface();
     private final LoxyMaterial.Lens.Behind mLabels = this::labels;
     private final android.graphics.Path mPiece = new android.graphics.Path();
     private float mPieceAt;
@@ -276,6 +277,15 @@ public class LoxySegment extends View {
         float swell = canAnimate() ? Math.max(0f, Math.min(1.15f, mSwell.getValue())) : 0f;
         float s1 = Math.min(1f, swell);
 
+        if (!isLoxyGlass()) {
+            // "dugme" made solid in Loxy UI: a solid well with its line
+            float wr = mWell.height() / 2f;
+            int ground = mDark ? 0xFF2C2C2E : 0xFFE9E9EB;
+            mPill.setColor(ground);
+            c.drawRoundRect(mWell, wr, wr, mPill);
+            LoxyEdge.draw(c, getContext(), mWell, wr, ground, 1f);
+        }
+
         // the glass piece: stretched along its speed, swollen while it travels
         float x = segmentLeft(pos);
         mR.set(x, mWell.top + in, x + sw, mWell.bottom - in);
@@ -288,6 +298,9 @@ public class LoxySegment extends View {
         if (fill > 2) {
             mPill.setColor((fill << 24) | 0x00FFFFFF);
             c.drawRoundRect(mR, r, r, mPill);
+            mPiece.rewind();
+            mPiece.addRoundRect(mR, r, r, android.graphics.Path.Direction.CW);
+            mLine.drawEdge(c, getContext(), mPiece, mR, r, Math.round(255 * (1f - s1)));
         }
         mPieceAt = pos;
         mSegW = sw;

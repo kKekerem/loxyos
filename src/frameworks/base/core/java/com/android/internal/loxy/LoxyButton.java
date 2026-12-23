@@ -7,14 +7,20 @@ package com.android.internal.loxy;
 import android.animation.ValueAnimator;
 import android.annotation.ColorInt;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Outline;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.util.AttributeSet;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -22,6 +28,8 @@ import android.widget.Button;
 
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
 import com.android.internal.dynamicanimation.animation.SpringAnimation;
+
+import java.util.WeakHashMap;
 
 /**
  * THE button of Loxy OS (item 263, user 16 Dec: "artık tüm her şey bizim butonlarımızla olacak ... asla kotlinde
@@ -57,6 +65,9 @@ public class LoxyButton extends Button {
     static final float PRESS_STIFFNESS = 700f;
     static final float PRESS_DAMPING = 0.56f;
     private static final int RED = 0xFFFF453A;
+
+    /** The stock buttons [round] already made ours. */
+    private static final WeakHashMap<View, Boolean> sRound = new WeakHashMap<>();
 
     private int mKind = KIND_GLASS;
     private boolean mCircle;
@@ -136,27 +147,90 @@ public class LoxyButton extends Button {
         int accent = themeColor(android.R.attr.colorAccent, 0xFF0A84FF);
         switch (mKind) {
             case KIND_PRIMARY:
-                setLoxyGlassPlace(PLACE);
-                setLoxyGlassTint((accent & 0x00FFFFFF) | 0xB8000000);
+                body(this, accent | 0xFF000000);
                 setTextColor(0xFFFFFFFF);
                 break;
             case KIND_DESTRUCTIVE:
-                setLoxyGlassPlace(PLACE);
-                setLoxyGlassTint((RED & 0x00FFFFFF) | 0xB8000000);
+                body(this, RED);
                 setTextColor(0xFFFFFFFF);
                 break;
             case KIND_PLAIN:
                 setLoxyGlassTint(0);
                 setLoxyGlassPlace(null);
+                setLoxyEdge(false);
+                setBackground(null);
                 setTextColor(accent);
                 break;
             default:
-                setLoxyGlassPlace(PLACE);
-                setLoxyGlassTint(0);
+                body(this, 0);
                 setTextColor(themeColor(android.R.attr.textColorPrimary, 0xFFFFFFFF));
                 break;
         }
         invalidate();
+    }
+
+    /**
+     * The body of a system button on [v], whose outline is the button's shape: the glass of the place "dugme" with
+     * [color] inside it (0: the neutral glass), or, when the user made that place solid in Loxy UI, a solid body of that
+     * colour. Either way the razor-thin lit line runs along its edge (352).
+     */
+    static void body(View v, @ColorInt int color) {
+        if (LoxyMaterial.Surface.isGlass(v.getContext(), PLACE)) {
+            v.setBackground(null);
+            v.setClipToOutline(false);
+            v.setLoxyGlassPlace(PLACE);
+            v.setLoxyGlassTint(color == 0 ? 0 : (color & 0x00FFFFFF) | 0xB8000000);
+            return;
+        }
+        v.setLoxyGlassTint(0);
+        v.setLoxyGlassPlace(null);
+        final boolean dark = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        v.setBackground(new ColorDrawable(color != 0 ? color : dark ? 0xFF2C2C2E : 0xFFE9E9EB));
+        v.setClipToOutline(true);
+        v.setLoxyEdge(true);
+    }
+
+    /**
+     * 357: a stock round header button (back, close, a menu's icon) becomes the system's: a circle of 44 dp in the
+     * middle of [v] with the body and the press of a system button. The circle its icon brought along goes. Asking
+     * again is free.
+     */
+    public static void round(View v) {
+        if (v == null || sRound.put(v, Boolean.TRUE) != null) return;
+        final float side = LoxySizes.BUTTON_ROUND * v.getResources().getDisplayMetrics().density;
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline o) {
+                int s = Math.round(Math.min(side, Math.min(view.getWidth(), view.getHeight())));
+                if (s < 1) return;
+                int l = (view.getWidth() - s) / 2;
+                int t = (view.getHeight() - s) / 2;
+                o.setOval(l, t, l + s, t + s);
+            }
+        });
+        body(v, 0);
+        final SpringAnimation sx = pressSpring(v, DynamicAnimation.SCALE_X);
+        final SpringAnimation sy = pressSpring(v, DynamicAnimation.SCALE_Y);
+        // never consumes: the button's own touch handling runs as before
+        v.setOnTouchListener((view, e) -> {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                swell(view, sx, sy, view.isEnabled());
+            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                swell(view, sx, sy, false);
+            }
+            return false;
+        });
+    }
+
+    /** The icon of a [round] button without the solid circle it was drawn on (SettingsLib's back button). */
+    public static void bare(Drawable icon) {
+        if (!(icon instanceof LayerDrawable)) return;
+        LayerDrawable layers = (LayerDrawable) icon.mutate();
+        if (layers.getNumberOfLayers() > 1 && layers.getDrawable(0) instanceof GradientDrawable) {
+            ((GradientDrawable) layers.getDrawable(0)).setColor(0);
+        }
     }
 
     private @ColorInt int themeColor(int attr, @ColorInt int fallback) {

@@ -167,6 +167,7 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.icons.Undo
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.loxy.ui.LoxySettle
+import com.android.systemui.loxy.ui.loxyEdge
 import com.android.systemui.qs.panels.shared.model.SizedTileImpl
 import com.android.systemui.qs.panels.ui.compose.DragAndDropState
 import com.android.systemui.qs.panels.ui.compose.DragType
@@ -794,6 +795,10 @@ private fun AvailableTileGrid(
                                 brush = SolidColor(MaterialTheme.colorScheme.surface),
                                 shape = shape,
                                 alpha = AVAILABLE_TILES_GRID_ALPHA,
+                            )
+                            .loxyEdge(
+                                shape,
+                                MaterialTheme.colorScheme.surface.copy(alpha = AVAILABLE_TILES_GRID_ALPHA),
                             )
                             .padding(16.dp),
                 ) {

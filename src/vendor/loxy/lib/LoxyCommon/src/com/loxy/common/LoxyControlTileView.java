@@ -220,7 +220,8 @@ public class LoxyControlTileView extends View {
                 float disc = mCell - 16f * mDensity;
                 float cx = 8f * mDensity + disc / 2f;
                 mDisc.setColor(a > 0.5f ? LoxyGlass.withAlphaScale(Color.WHITE, 0.25f) : mStyle.controlWell());
-                c.drawCircle(cx, h / 2f, disc / 2f, mDisc);
+                mRect.set(cx - disc / 2f, h / 2f - disc / 2f, cx + disc / 2f, h / 2f + disc / 2f);
+                LoxyEdge.body(c, mRect, disc / 2f, mDisc, mDensity);
                 drawIcon(c, cx, h / 2f, iconS * 0.9f, glyph);
                 float tx = cx + disc / 2f + 10f * mDensity;
                 drawTexts(c, tx, w - tx - 10f * mDensity, h / 2f, titleColor, stateColor, true);

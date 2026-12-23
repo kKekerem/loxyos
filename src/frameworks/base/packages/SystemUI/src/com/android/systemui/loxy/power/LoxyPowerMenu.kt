@@ -397,7 +397,7 @@ class LoxyPowerMenu(
         override fun dispatchDraw(c: Canvas) {
             super.dispatchDraw(c)
             val t = (SystemClock.uptimeMillis() - born) / 1000f
-            if (!glass) painter.matte(c, body, PowerPainter.MATTE, 1f)
+            if (!glass) painter.matte(c, body, PowerPainter.MATTE, 1f, density)
             val cx = body.centerX()
             when (slot.role) {
                 PowerPlan.TRACK -> {

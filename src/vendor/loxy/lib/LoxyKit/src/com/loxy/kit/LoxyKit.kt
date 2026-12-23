@@ -172,7 +172,7 @@ fun RoundAction(ink: Ink, icon: ImageVector, name: String, enabled: Boolean, mod
 
 /** A bare round button inside a line. */
 @Composable
-fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 40.dp, filled: Boolean = false, enabled: Boolean = true, onTap: () -> Unit) {
+fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 44.dp, filled: Boolean = false, enabled: Boolean = true, onTap: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.86f else 1f, spring(0.55f, 900f), label = "press")
@@ -182,7 +182,7 @@ fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 40.dp, fille
             .size(size)
             .graphicsLayer { scaleX = press; scaleY = press; alpha = on }
             .clip(CircleShape)
-            .background(if (filled) ink.accent else ink.plate)
+            .solid(if (filled) ink.accent else ink.plate)
             .clickable(touch, null, enabled, says, Role.Button, onTap),
         Alignment.Center
     ) { Icon(icon, says, Modifier.size(size * 0.5f), tint = if (filled) ink.onAccent else ink.text) }

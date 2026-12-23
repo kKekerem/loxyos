@@ -168,6 +168,7 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.singleton
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.loxy.ui.loxyEdge
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -1581,6 +1582,7 @@ private fun DeviceChip(
                 modifier =
                     Modifier.clip(RoundedCornerShape(12.dp))
                         .background(style.fillColor)
+                        .loxyEdge(RoundedCornerShape(12.dp), style.fillColor)
                         .thenIf(style.borderColor != null) {
                             Modifier.border(
                                 width = 1.dp,

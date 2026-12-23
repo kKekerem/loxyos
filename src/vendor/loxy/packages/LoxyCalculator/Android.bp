@@ -9,6 +9,7 @@ android_app {
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
+        "LoxyParca",
         "androidx.activity_activity-compose",
         "androidx.compose.material3_material3",
         // Listed directly: Soong turns on the Compose compiler plugin only for modules that

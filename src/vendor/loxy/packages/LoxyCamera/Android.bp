@@ -11,6 +11,7 @@ android_app {
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
+        "LoxyParca",
         "androidx.camera_camera-core",
         "androidx.camera_camera-camera2",
         "androidx.camera_camera-lifecycle",

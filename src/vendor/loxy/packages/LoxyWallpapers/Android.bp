@@ -8,7 +8,10 @@ android_app {
     name: "LoxyWallpapers",
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
-    static_libs: ["LoxyCommon"],
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+    ],
     // Platform APIs: WallpaperService.Engine.shouldZoomOutWallpaper (hidden) and
     // onAmbientModeChanged (system) for the parallax wallpaper.
     platform_apis: true,

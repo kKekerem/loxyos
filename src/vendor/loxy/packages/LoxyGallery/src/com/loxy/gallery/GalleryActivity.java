@@ -386,7 +386,6 @@ public class GalleryActivity extends Activity {
     private LoxyGlassPanel panel(int material) {
         LoxyGlassPanel p = new LoxyGlassPanel(this);
         p.setMaterial(LoxyGlass.style(material, mDark, mTransparency, false, 0));
-        p.setBackdrop(mWall, mRoot);
         mPanels.add(p);
         mPanelMaterials.add(material);
         return p;

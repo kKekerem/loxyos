@@ -40,6 +40,8 @@ public final class LoxySizes {
     /** dp */
     public static final float BUTTON = 52f;
     public static final float BUTTON_SMALL = 40f;
+    /** The round button of a page's header (back, close, more), as large as Apple's (357). */
+    public static final float BUTTON_ROUND = 44f;
     public static final float ROW_ONE = 58f;
     public static final float ROW_TWO = 72f;
     public static final float SYMBOL_ROW = 26f;

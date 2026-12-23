@@ -73,6 +73,7 @@ import com.android.systemui.loxy.rememberLoxyString
 import com.android.systemui.loxy.ui.LoxyColors
 import com.android.systemui.loxy.ui.LoxyColumnSlider
 import com.android.systemui.loxy.ui.LoxySquircleShape
+import com.android.systemui.loxy.ui.loxyEdge
 import com.android.systemui.loxy.ui.loxySpring
 import com.android.systemui.loxy.ui.rememberLoxyColors
 import com.android.systemui.loxy.ui.rememberLoxyFillAlpha
@@ -307,7 +308,8 @@ object LoxyQsPanel {
         // 318: the same system glass as the tiles beside it
         val glass = rememberLoxyTileSystemGlass()
         Box(
-            modifier.fillMaxWidth().loxyPanelPart().clip(shape).then(if (glass) Modifier else Modifier.background(colors.card))
+            modifier.fillMaxWidth().loxyPanelPart().clip(shape)
+                .then(if (glass) Modifier else Modifier.background(colors.card).loxyEdge(shape, colors.card))
         ) {
             if (glass) LoxyTileSystemGlass(false, LoxyDesign.RADIUS_L.dp, Modifier.matchParentSize())
             Column(
@@ -354,7 +356,7 @@ object LoxyQsPanel {
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(circle),
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(circle).loxyEdge(CircleShape, circle),
             ) {
                 SmallTileContent(
                     iconProvider = { loxyTileIcon(state) },

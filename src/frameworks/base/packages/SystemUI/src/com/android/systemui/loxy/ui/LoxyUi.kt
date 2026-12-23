@@ -534,7 +534,7 @@ fun LoxyColumnSlider(
                 scaleY = scale
             }
             .clip(shape)
-            .then(if (glass) Modifier else Modifier.background(colors.card))
+            .then(if (glass) Modifier else Modifier.background(colors.card).loxyEdge(shape, colors.card))
             .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
             .pointerInput(enabled) {
                 awaitEachGesture {

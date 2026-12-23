@@ -25897,6 +25897,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             if (renderNode != null && renderNode.hasDisplayList()) {
                 setBackgroundRenderNodeProperties(renderNode);
                 ((RecordingCanvas) canvas).drawRenderNode(renderNode);
+                loxyLine(canvas, background);
                 return;
             }
         }
@@ -25909,6 +25910,18 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             canvas.translate(scrollX, scrollY);
             background.draw(canvas);
             canvas.translate(-scrollX, -scrollY);
+        }
+        loxyLine(canvas, background);
+    }
+
+    /** Loxy OS (352): the razor-thin lit line on the filled, rounded background of a system app's view. */
+    private void loxyLine(Canvas canvas, Drawable background) {
+        if ((mScrollX | mScrollY) == 0) {
+            com.android.internal.loxy.LoxyEdge.auto(this, background, canvas);
+        } else {
+            canvas.translate(mScrollX, mScrollY);
+            com.android.internal.loxy.LoxyEdge.auto(this, background, canvas);
+            canvas.translate(-mScrollX, -mScrollY);
         }
     }
 

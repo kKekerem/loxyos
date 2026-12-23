@@ -72,6 +72,8 @@ public final class LoxyTip {
             final boolean night = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                     == Configuration.UI_MODE_NIGHT_YES;
             text.setTextColor(night ? Color.WHITE : 0xFF1C1C1E);
+        } else {
+            text.setLoxyEdge(true);
         }
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.SECOND);
         text.setTypeface(Typeface.create(text.getTypeface(), 500, false));

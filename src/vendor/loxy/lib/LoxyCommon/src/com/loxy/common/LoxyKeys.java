@@ -84,7 +84,7 @@ public final class LoxyKeys {
     public static final String SCREEN_ON_ANIM = "loxy_screen_on_anim";
 
     // ---------------------------------------------------------------- live capsule
-    /** Written by the island: "half,bottom", how far it reaches from the camera's middle and down, in pixels. */
+    /** Written by the island: "half,bottom,left,right", how far it reaches from the camera's middle and down, in pixels. */
     public static final String ISLAND_ROOM = "loxy_island_room";
     public static final String ISLAND_MODE = "loxy_island_mode"; // auto|island|notch|pill|nowbar|off
 

@@ -125,7 +125,10 @@ public class PhoneStatusBarView extends FrameLayout {
         updateResources();
         // Loxy (item 108): the island is as much of an obstacle as the camera it stands on.
         com.android.systemui.loxy.statusbar.LoxyIslandRoom.follow(
-                this, requireViewById(R.id.status_bar_contents), this::updateCutoutLocation);
+                this,
+                requireViewById(R.id.status_bar_start_side_container),
+                requireViewById(R.id.status_bar_end_side_container),
+                this::updateCutoutLocation);
     }
 
     @Override
@@ -369,9 +372,17 @@ public class PhoneStatusBarView extends FrameLayout {
 
         bounds.left = bounds.left + mCutoutSideNudge;
         bounds.right = bounds.right - mCutoutSideNudge;
-        lp.width = com.android.systemui.loxy.statusbar.LoxyIslandRoom.gap(bounds.width(), this);
         lp.height = bounds.height();
-        mCutoutSpace.setLayoutParams(lp);
+        // Loxy (359): each side gets what the camera or the island on it leaves there
+        int room = com.android.systemui.loxy.statusbar.LoxyIslandRoom.place(
+                requireViewById(R.id.status_bar_contents),
+                requireViewById(R.id.status_bar_start_side_container),
+                mCutoutSpace,
+                requireViewById(R.id.status_bar_end_side_container),
+                bounds.width());
+        if (findViewById(R.id.clock) instanceof com.android.systemui.statusbar.policy.Clock clock) {
+            clock.setLoxyRoom(room);
+        }
     }
 
     private void updateSafeInsets() {

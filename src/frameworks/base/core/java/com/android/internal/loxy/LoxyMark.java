@@ -67,6 +67,7 @@ public final class LoxyMark extends Drawable {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mLine = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mTick = new Path();
+    private final android.graphics.RectF mDisc = new android.graphics.RectF();
     private final Path mPart = new Path();
     private final PathMeasure mMeasure = new PathMeasure();
     private final FloatValueHolder mValue = new FloatValueHolder(0f);
@@ -278,12 +279,15 @@ public final class LoxyMark extends Drawable {
             return;
         }
         mPaint.setStyle(Paint.Style.FILL);
-        mPaint.setColor(dark ? 0x5C787880 : 0x33787880);
+        int empty = dark ? 0x5C787880 : 0x33787880;
+        mPaint.setColor(empty);
         c.drawCircle(cx, cy, r, mPaint);
+        if (on < 0.99f) line(c, cx, cy, r, empty, 1f - on);
         if (a > 0.01f) {
             if (mKind == RADIO) {
                 mPaint.setColor(accent);
                 c.drawCircle(cx, cy, r * Math.min(1f, a * 1.25f), mPaint);
+                line(c, cx, cy, r * Math.min(1f, a * 1.25f), accent, 1f);
                 float dot = Math.max(0f, Math.min(1f, (a - 0.35f) / 0.65f));
                 mPaint.setColor(0xFFFFFFFF);
                 c.drawCircle(cx, cy, r * 0.38f * dot * Math.max(1f, a), mPaint);
@@ -296,6 +300,7 @@ public final class LoxyMark extends Drawable {
                 mPaint.setAlpha(Math.round(255 * on));
                 c.drawCircle(cx, cy, r, mPaint);
                 mPaint.setAlpha(255);
+                line(c, cx, cy, r, accent, on);
                 mLine.setColor(0xFFFFFFFF);
                 mLine.setStrokeWidth(2.2f * mD);
                 tick(c, cx, cy, r * 0.62f, on);
@@ -303,6 +308,12 @@ public final class LoxyMark extends Drawable {
             }
         }
         if (save >= 0) c.restoreToCount(save);
+    }
+
+    /** The razor-thin lit line of a disc (352). */
+    private void line(Canvas c, float cx, float cy, float r, int ground, float alpha) {
+        mDisc.set(cx - r, cy - r, cx + r, cy + r);
+        LoxyEdge.draw(c, mContext, mDisc, r, ground, alpha);
     }
 
     /** The tick written along its path up to [progress]. */

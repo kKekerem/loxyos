@@ -12,6 +12,7 @@ android_app {
         "androidx.dynamicanimation_dynamicanimation",
         // the Loxy colour tokens
         "LoxyCommon",
+        "LoxyParca",
     ],
     platform_apis: true,
     certificate: "platform",
