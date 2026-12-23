@@ -118,7 +118,9 @@ internal class PickSheets {
         val p = Picture()
         draw(p.beginRecording(w, h))
         p.endRecording()
-        return Bitmap.createBitmap(p, w, h, Bitmap.Config.HARDWARE)
+        // null when the graphics memory has no room for it: the same picture in ordinary memory
+        val b: Bitmap? = Bitmap.createBitmap(p, w, h, Bitmap.Config.HARDWARE)
+        return b ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
     }
 
     private companion object {

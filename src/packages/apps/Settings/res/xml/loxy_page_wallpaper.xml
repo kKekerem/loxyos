@@ -32,6 +32,11 @@
             android:title="@string/lxs_loxy_wall_tilt_t"
             android:summary="@string/lxs_loxy_wall_tilt_s"
             android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_wall_flow"
+            android:title="@string/lxs_loxy_wall_flow_t"
+            android:summary="@string/lxs_loxy_wall_flow_s"
+            android:defaultValue="true" />
         <ListPreference
             android:key="loxy_wall_effect"
             android:title="@string/lxs_loxy_wall_effect_t"

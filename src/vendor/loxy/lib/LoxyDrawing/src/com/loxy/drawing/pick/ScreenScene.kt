@@ -23,22 +23,25 @@ abstract class ScreenScene(private val anchor: Float) : PickScene() {
     override val still = true
     override val cellHeight = 100f
 
+    /** How much closer a card looks than the screen's whole width: at its left side then. */
+    open val cellZoom = 1f
+
     /** Draws the screen [s]; [PickKit.dp] is a dp of that screen here. */
     abstract fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit)
 
     override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
         box.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
-        k.framed(c, box, k.dp(21f)) { window(c, box, value, value, 1f, t, k) }
+        k.framed(c, box, k.dp(21f)) { window(c, box, value, value, 1f, t, k, cellZoom) }
     }
 
     override fun stage(c: Canvas, r: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) =
         window(c, r, from, to, p, t % cycle, k)
 
-    private fun window(c: Canvas, b: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        val u = b.width() / k.screenWidth
+    private fun window(c: Canvas, b: RectF, from: String, to: String, p: Float, t: Float, k: PickKit, zoom: Float = 1f) {
+        val u = b.width() / k.screenWidth * zoom
         val h = k.screenHeight * u
         val top = b.top + (b.height() - h) * anchor
-        screen.set(b.left, top, b.right, top + h)
+        screen.set(b.left, top, b.left + b.width() * zoom, top + h)
         k.windowBottom = b.bottom
         k.at(u) { paint(c, screen, from, to, p, t, k) }
     }
@@ -47,7 +50,14 @@ abstract class ScreenScene(private val anchor: Float) : PickScene() {
 /** A choice that needs the whole screen: a small phone on every card, a larger one on the stage. */
 abstract class PhoneScene : PickScene() {
     private val screen = RectF()
+    private val box = RectF()
     override val columns = 3
+
+    /** Above 0 a card shows the screen's upper left corner, this much closer than its whole width, instead of a phone. */
+    open val cellZoom = 0f
+
+    /** Where on the screen such a card begins, in dp. */
+    open val cellTop = 0f
     override val cellHeight = 178f
     override val stageHeight = 316f
 
@@ -56,8 +66,13 @@ abstract class PhoneScene : PickScene() {
     /** Names the picture of [value] at [t] when nothing in it moves then: it is drawn once and only placed. */
     open fun rest(value: String, t: Float): String? = null
 
-    override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) =
-        phone(c, r.centerX(), r.top + k.dp(3f), r.height() - k.dp(3f), value, value, 1f, t, k)
+    override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
+        if (cellZoom <= 0f) return phone(c, r.centerX(), r.top + k.dp(3f), r.height() - k.dp(3f), value, value, 1f, t, k)
+        box.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
+        val u = box.width() / k.screenWidth * cellZoom
+        screen.set(box.left, box.top - cellTop * u, box.left + k.screenWidth * u, box.top + (k.screenHeight - cellTop) * u)
+        k.framed(c, box, k.dp(21f)) { k.at(u) { paint(c, screen, value, value, 1f, t, k) } }
+    }
 
     override fun stage(c: Canvas, r: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         k.fill.shader = null
@@ -118,8 +133,9 @@ internal object Home {
     fun app(c: Canvas, w: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f) {
         if (w.width() < 1f || alpha <= 0f) return
         val color = if (k.icons.isEmpty()) k.accent else k.icons[i % k.icons.size].color
-        val base = if (k.theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF101114.toInt()
-        k.body(c, w, radius, LoxyDesign.withAlpha(LoxyDesign.tint(base, color, 0.16f), alpha))
+        val light = k.theme == LoxyDesign.THEME_LIGHT
+        val base = if (light) Color.WHITE else 0xFF1E1F24.toInt()
+        k.body(c, w, radius, LoxyDesign.withAlpha(LoxyDesign.tint(base, color, if (light) 0.16f else 0.24f), alpha))
         icon(c, w.centerX(), w.centerY(), w.width() * 0.26f, i, k, alpha)
     }
 
@@ -129,7 +145,7 @@ internal object Home {
     }
 
     /** The home screen as set: rows of apps above the dock; the icon of app [away] is in the air. */
-    fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f, away: Int = -1) {
+    fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f, away: Int = -1, names: Boolean = true) {
         if (k.icons.isEmpty()) return
         val n = c.save()
         if (away >= 0) {
@@ -138,18 +154,18 @@ internal object Home {
             at.inset(-at.width() * 0.05f, -at.height() * 0.05f)
             c.clipOutRect(at)
         }
-        if (c.isHardwareAccelerated) k.sheets.still(c, s, "grid$rows", alpha) { on, r -> apps(on, r, k, rows, 1f) }
-        else apps(c, s, k, rows, alpha)
+        if (c.isHardwareAccelerated) k.sheets.still(c, s, "grid$rows$names", alpha) { on, r -> apps(on, r, k, rows, 1f, names) }
+        else apps(c, s, k, rows, alpha, names)
         c.restoreToCount(n)
     }
 
-    private fun apps(c: Canvas, s: RectF, k: PickKit, rows: Int, alpha: Float) {
+    private fun apps(c: Canvas, s: RectF, k: PickKit, rows: Int, alpha: Float, names: Boolean) {
         val size = iconSize(s, k)
         val cw = s.width() / COLUMNS
         for (i in 0 until (rows + 1) * COLUMNS) {
             place(s, k, i, at, rows)
             icon(c, at.centerX(), at.centerY(), size, i, k, alpha)
-            if (i >= COLUMNS) label(c, at.centerX(), at.bottom + k.dp(4f), cw - k.dp(8f), i, k, alpha)
+            if (names && i >= COLUMNS) label(c, at.centerX(), at.bottom + k.dp(4f), cw - k.dp(8f), i, k, alpha)
         }
     }
 

@@ -153,9 +153,11 @@ public final class LoxyIconStyle {
         public final int clearTint;
         /** Clear modes: share of {@link #clearTint} in the plate, after translucency. */
         public final float clearTintAmount;
+        /** Clear modes: the glyph on the wallpaper; dark on a light one, as the names under the icons are. */
+        public final int clearInk;
 
         Resolved(@NonNull LoxyIconStyle style, boolean night, int bg, int glyph, int detail,
-                int clearTint, float clearTintAmount) {
+                int clearTint, float clearTintAmount, int clearInk) {
             this.style = style;
             this.night = night;
             this.bg = bg;
@@ -163,6 +165,7 @@ public final class LoxyIconStyle {
             this.detail = detail;
             this.clearTint = clearTint;
             this.clearTintAmount = clearTintAmount;
+            this.clearInk = clearInk;
         }
 
         /**
@@ -187,7 +190,7 @@ public final class LoxyIconStyle {
         @NonNull
         Resolved withColors(int plate, int glyphColor) {
             return new Resolved(style, night, plate != 0 ? plate : bg,
-                    glyphColor != 0 ? glyphColor : glyph, detail, clearTint, clearTintAmount);
+                    glyphColor != 0 ? glyphColor : glyph, detail, clearTint, clearTintAmount, clearInk);
         }
     }
 
@@ -244,11 +247,15 @@ public final class LoxyIconStyle {
                 break;
         }
         int clearTint = 0;
+        int clearInk = Color.WHITE;
         float clearAmount = 0f;
         float clarity = 1f - params.translucency;
         if (LoxyGlassShader.MODE_CLEAR_LIGHT.equals(mode)) {
-            // Light glass: a slight darkening so the white glyph reads on any wallpaper.
-            clearTint = Color.BLACK;
+            // Light glass: dyed a little away from the glyph, so that it reads. 336.2: a white glyph was lost on a light
+            // wallpaper; there it is dark on a lighter glass.
+            boolean light = onLightWallpaper(context);
+            clearInk = light ? CLEAR_INK_DARK : Color.WHITE;
+            clearTint = light ? Color.WHITE : Color.BLACK;
             clearAmount = 0.08f + 0.27f * clarity;
         } else if (LoxyGlassShader.MODE_CLEAR_DARK.equals(mode)) {
             // Dark glass: dark tone with a hint of the accent.
@@ -257,7 +264,20 @@ public final class LoxyIconStyle {
             clearTint = LoxyDesign.tint(dark, accent, 0.18f);
             clearAmount = 0.32f + 0.48f * clarity;
         }
-        return new Resolved(this, night, bg, glyph, detail, clearTint, clearAmount);
+        return new Resolved(this, night, bg, glyph, detail, clearTint, clearAmount, clearInk);
+    }
+
+    /** The dark glyph of a clear icon. */
+    static final int CLEAR_INK_DARK = 0xFF1C1C1E;
+
+    /** Whether the names on the home screen are dark: the wallpaper is light. */
+    private static boolean onLightWallpaper(Context context) {
+        try {
+            return (com.android.launcher3.util.WallpaperColorHints.get(context).getHints()
+                    & android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /**

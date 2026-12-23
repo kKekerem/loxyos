@@ -91,11 +91,11 @@ public final class LoxyMaterial {
     public static final String[] PLACES = {
             "kilit_saat", "kilit_dugme", "medya_kontrol", "tutamak",
             "dock", "klasor", "sekme_cubugu", "arama", "dugme", "ses_paneli", "denetim_merkezi", "widget",
-            "bildirim", "menu", "popover", "alt_sayfa", "uyari", "klavye"};
+            "bildirim", "menu", "popover", "alt_sayfa", "uyari", "klavye", "simge"};
     private static final int[] PLACE_DEFAULTS = {
             KIND_HEAVY, KIND_CLEAR, KIND_CLEAR, KIND_CLEAR,
             KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_HEAVY, KIND_LIGHT, KIND_LIGHT,
-            KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY};
+            KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_LIGHT};
 
     /** The kind a place uses when the user has not chosen one. */
     public static int defaultKind(String place) {
@@ -266,24 +266,55 @@ public final class LoxyMaterial {
             + "  return mix(outside, half4(col, 1.0), cov);\n"
             + "}\n";
 
-    /** The SurfaceFlinger handle of GLASS_SF in this process; null where it cannot be registered. */
-    private static IBinder sSfShader;
-    private static boolean sSfTried;
+    /** The SurfaceFlinger handles of GLASS_SF and GLASS_SF_MASK as this process knows them (null: not asked, or none). */
+    private static final IBinder[] sSfShader = new IBinder[2];
+    private static final boolean[] sSfTried = new boolean[2];
 
     private static IBinder sfShader() {
-        synchronized (LoxyMaterial.class) {
-            if (!sSfTried) {
-                sSfTried = true;
+        return sfHandle(false);
+    }
+
+    /**
+     * 335: the lens SurfaceFlinger lays under a window. Registering a shader there needs READ_FRAME_BUFFER, which only
+     * the system holds: the window manager does it once for the whole phone and gives every process the handle. (Each
+     * process used to register its own: in an ordinary app that failed, and its glass menus and alerts had nothing
+     * behind them.)
+     */
+    private static IBinder sfHandle(boolean freeShape) {
+        final int i = freeShape ? 1 : 0;
+        synchronized (sSfShader) {
+            if (!sSfTried[i]) {
                 try {
-                    // needs READ_FRAME_BUFFER (system and platform-signed apps: SystemUI, Loxy Ev, Settings)
-                    sSfShader = SurfaceControl.registerShader("loxy_glass", GLASS_SF);
-                } catch (Throwable t) {
-                    sSfShader = null;
+                    android.view.IWindowManager wm = android.view.WindowManagerGlobal.getWindowManagerService();
+                    if (wm == null) return null;
+                    sSfShader[i] = wm.loxyGlassShader(freeShape);
+                } catch (android.os.RemoteException | RuntimeException e) {
+                    Log.w(TAG, "glass over other windows", e);
                 }
-                if (sSfShader == null) Log.i(TAG, "glass over other windows unavailable in this process");
+                sSfTried[i] = true;
             }
-            return sSfShader;
+            return sSfShader[i];
         }
+    }
+
+    private static final IBinder[] sRegistered = new IBinder[2];
+
+    /** The system process: registers the lens with SurfaceFlinger, once (WindowManagerService.loxyGlassShader). */
+    public static IBinder registerGlass(boolean freeShape) {
+        final int i = freeShape ? 1 : 0;
+        synchronized (sRegistered) {
+            if (sRegistered[i] == null) {
+                sRegistered[i] = freeShape ? SurfaceControl.registerShader("loxy_glass_mask", GLASS_SF_MASK)
+                        : SurfaceControl.registerShader("loxy_glass", GLASS_SF);
+                if (sRegistered[i] == null) Log.w(TAG, "SurfaceFlinger did not take the glass lens");
+            }
+            return sRegistered[i];
+        }
+    }
+
+    /** 335: whether a see-through window can have glass at all; without it a window keeps the box it was drawn with. */
+    static boolean overWindows() {
+        return SystemProperties.getBoolean("persist.loxy.cam.sf", true) && sfShader() != null;
     }
 
     /**
@@ -380,23 +411,8 @@ public final class LoxyMaterial {
             + "  return mix(outside, half4(col, 1.0), a);\n"
             + "}\n";
 
-    private static IBinder sSfMaskShader;
-    private static boolean sSfMaskTried;
-
-    /** The SurfaceFlinger handle of GLASS_SF_MASK in this process; null where it cannot be registered. */
     private static IBinder sfMaskShader() {
-        synchronized (LoxyMaterial.class) {
-            if (!sSfMaskTried) {
-                sSfMaskTried = true;
-                try {
-                    sSfMaskShader = SurfaceControl.registerShader("loxy_glass_mask", GLASS_SF_MASK);
-                } catch (Throwable t) {
-                    sSfMaskShader = null;
-                }
-                if (sSfMaskShader == null) Log.i(TAG, "free-shape glass over other windows unavailable here");
-            }
-            return sSfMaskShader;
-        }
+        return sfHandle(true);
     }
 
     /** 259: the shadow of a free-shaped glass. 0 since item 268 (user, 16 Dec: "gölge efekti felan yok"). */
@@ -634,6 +650,8 @@ public final class LoxyMaterial {
     private int mBuiltMaskGen;
     private HardwareBuffer mMaskBuf;
     private float mMaskBezel = 1f;
+    /** 332: the shape is made of stamps ({@link #setStamps}); the outline says nothing. */
+    private boolean mStamped;
     private boolean mDirty = true;
 
     private final Outline mOutline = new Outline();
@@ -831,6 +849,11 @@ public final class LoxyMaterial {
             mEffectSet = false;
             mBuiltW = -1f;
         }
+        if (!mGlass && mStamped && mPieces != null) {
+            // their pictures are as large as the view
+            mPieces.end();
+            mPieces = null;
+        }
         syncSf();
         mDirty = true;
     }
@@ -842,8 +865,7 @@ public final class LoxyMaterial {
     private void syncSf() {
         // kill switch: setprop persist.loxy.cam.sf false → glass only inside its own window, as before
         mSeeThrough = mView.isAttachedToWindow() && seeThroughWindow();
-        boolean want = mGlass && mSeeThrough
-                && SystemProperties.getBoolean("persist.loxy.cam.sf", true) && sfShader() != null;
+        boolean want = mGlass && mSeeThrough && overWindows();
         if (want) {
             if (mSf == null) mSf = new Sf();
             if (!mSf.attached()) {
@@ -871,7 +893,8 @@ public final class LoxyMaterial {
      * The view's own clip setting comes back when neither holds.
      */
     private void clip() {
-        boolean want = mGlass || mOwnShape;
+        // stamps: nothing is drawn in the view itself, so there is nothing to cut
+        boolean want = (mGlass && !mStamped) || mOwnShape;
         if (want && !mClipOwned) {
             mPrevClip = mView.getClipToOutline();
             mClipOwned = true;
@@ -887,7 +910,7 @@ public final class LoxyMaterial {
      * (a capsule when small). Views not laid out yet are decided at their first size.
      */
     private void checkShape() {
-        if (mOwnShape) return;
+        if (mOwnShape || mStamped) return;
         if (mView.getWidth() <= 0 || mView.getHeight() <= 0) return;
         ViewOutlineProvider prov = mView.getOutlineProvider();
         boolean square = true;
@@ -917,6 +940,14 @@ public final class LoxyMaterial {
         mW = w;
         mH = h;
         mDirty = false;
+        if (mStamped) {
+            mFree = true;
+            mMaskDirty = false;
+            mRadius = 0f;
+            mContinuous = false;
+            mRect.set(0, 0, w, h);
+            return true;
+        }
         mOutline.setEmpty();
         mOutline.setAlpha(1f);
         ViewOutlineProvider prov = mView.getOutlineProvider();
@@ -1047,7 +1078,7 @@ public final class LoxyMaterial {
                             tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
                             Math.max(1f, p.edgeWidthDp * d), 0.45f * p.edgeGain, 0.45f * p.edgeBack, p.edgeShift,
                             FREE_SHADOW, mSfAlpha);
-                    if (mMaskBuf != null) mSf.push();
+                    if (mStamped || mMaskBuf != null) mSf.push();
                 } else {
                 // a circular corner inside the continuous one (the shader draws the exact shape, this only bounds the blur)
                 mSfCorner = mContinuous ? mRadius * 0.5f : mRadius;
@@ -1059,9 +1090,10 @@ public final class LoxyMaterial {
                 mSf.push();
                 }
             }
-            RenderEffect e = RenderEffect.createRuntimeShaderEffect(s, "backdrop");
+            // stamps lie behind the whole content of their window: only SurfaceFlinger's part shows
+            RenderEffect e = mStamped ? null : RenderEffect.createRuntimeShaderEffect(s, "backdrop");
             float blur = p.kindBlurDp[kind] * d;
-            if (blur >= 0.5f) {
+            if (e != null && blur >= 0.5f) {
                 e = RenderEffect.createChainEffect(e,
                         RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
             }
@@ -1276,12 +1308,150 @@ public final class LoxyMaterial {
             mPieces = null;
             return false;
         }
-        if (!mGlass || !mFree || mMaskBuf == null || mSf == null || !mSf.attached()) return false;
+        if (mStamped || !mGlass || !mFree || mMaskBuf == null || mSf == null || !mSf.attached()) return false;
         if (mPieces == null || mPieces.mPaths != paths || mPieces.mPw != mW || mPieces.mPh != mH) {
             if (mPieces != null) mPieces.end();
             mPieces = new Pieces(paths, mW, mH, mMaskBezel);
         }
-        return mPieces.show(state);
+        return mPieces.show(null, state);
+    }
+
+    /** One stamp's distance field, shared by every glass of the process that uses the same path object. */
+    private static final class Stamp {
+        Bitmap mask;
+        int x;
+        int y;
+        float bezel;
+        /** It could not be built: nobody waits for it. */
+        boolean failed;
+    }
+
+    /** By path object (a path has no equality of its own). Guarded by itself. */
+    private static final java.util.WeakHashMap<Path, Stamp> sStamps = new java.util.WeakHashMap<>();
+
+    /**
+     * 332 (the home screen's clear icons and folders): over other windows this glass is made of copies of a few
+     * shapes, as one layer however many there are. Copy i is [stamps][[which][i]], drawn round its origin and put in
+     * place by its {@link #PIECE_FLOATS} numbers in [state] (scale centre, move, scale, opacity). The outline of the
+     * view is not used and the view itself draws nothing. The distance field of a stamp is built once per path
+     * object, off the UI thread; the GPU puts the copies together when a number changes. Null: the outline is the
+     * shape again. When false is returned the view is redrawn once the stamps are ready.
+     *
+     * @return whether the glass shows these copies now
+     */
+    public boolean setStamps(Path[] stamps, int[] which, float[] state) {
+        final boolean on = stamps != null;
+        if (on != mStamped) {
+            mStamped = on;
+            mFree = on;
+            mDirty = true;
+            mBuiltW = -1f;
+            if (mPieces != null) mPieces.end();
+            mPieces = null;
+            if (on && mOwnShape) {
+                mOwnShape = false;
+                mView.setOutlineProvider(mPrevProvider);
+            }
+            if (isEdge()) {
+                checkShape();
+                clip();
+            }
+            if (mGlass) update();
+            mView.invalidate();
+        }
+        if (!on || !mGlass || mW <= 0 || mH <= 0 || mSf == null || !mSf.attached()) return false;
+        if (mPieces == null || mPieces.mPaths != stamps || mPieces.mPw != mW || mPieces.mPh != mH) {
+            final Pieces made = stampPieces(stamps);
+            // one more shape is on its way: the last picture stays until it is there
+            if (made == null) return mPieces != null && mPieces.mShown != null;
+            if (mPieces != null) mPieces.end();
+            mPieces = made;
+        }
+        return mPieces.show(which, state);
+    }
+
+    /** The stamps of [paths] as pieces; null while one of them is still being built (the view is redrawn then). */
+    private Pieces stampPieces(Path[] paths) {
+        final Bitmap[] masks = new Bitmap[paths.length];
+        final int[] x = new int[paths.length];
+        final int[] y = new int[paths.length];
+        float bezel = 0f;
+        final ArrayList<Path> missing = new ArrayList<>();
+        boolean waiting = false;
+        synchronized (sStamps) {
+            for (int i = 0; i < paths.length; i++) {
+                final Stamp s = sStamps.get(paths[i]);
+                if (s == null) {
+                    // asked for from now on
+                    sStamps.put(paths[i], new Stamp());
+                    missing.add(paths[i]);
+                } else if (s.mask != null) {
+                    masks[i] = s.mask;
+                    x[i] = s.x;
+                    y[i] = s.y;
+                    bezel = Math.max(bezel, s.bezel);
+                } else if (!s.failed) {
+                    waiting = true;
+                }
+            }
+        }
+        if (!missing.isEmpty()) {
+            final Params p = params(mView.getContext());
+            final float max = Math.max(1f, p.bezelDp * mView.getResources().getDisplayMetrics().density);
+            maskExec().execute(() -> {
+                for (Path path : missing) buildStamp(path, max);
+                // every glass that waited for them looks again on its next frame
+                final ArrayList<LoxyMaterial> live;
+                synchronized (sLive) {
+                    live = new ArrayList<>(sLive);
+                }
+                for (LoxyMaterial m : live) {
+                    if (m.mStamped) m.mView.postInvalidate();
+                }
+            });
+            return null;
+        }
+        if (waiting || bezel <= 0f) return null;
+        if (bezel != mMaskBezel) {
+            mMaskBezel = bezel;
+            mMaskGen++;
+            update();
+        }
+        return new Pieces(paths, masks, x, y, mW, mH);
+    }
+
+    /** Worker thread. A stamp that cannot be built stays without a mask: its copies are not glass. */
+    private static void buildStamp(Path path, float bezelMax) {
+        final Stamp s;
+        synchronized (sStamps) {
+            s = sStamps.get(path);
+        }
+        if (s == null) return;
+        try {
+            final RectF b = new RectF();
+            path.computeBounds(b, true);
+            if (b.isEmpty()) throw new IllegalArgumentException("empty");
+            final int margin = (int) Math.ceil(bezelMax * 0.6f) + 4;
+            final int x = (int) Math.floor(b.left) - margin;
+            final int y = (int) Math.floor(b.top) - margin;
+            final float[] bezel = new float[1];
+            // every stamp has the same rim depth: they are one glass
+            final float fixed = Math.min(bezelMax, Math.min(b.width(), b.height()) * 0.5f * 0.85f);
+            final Bitmap mask = maskBitmap(path, x, y, (int) Math.ceil(b.right) + margin - x,
+                    (int) Math.ceil(b.bottom) + margin - y, bezelMax, Math.max(1.5f, fixed), bezel);
+            synchronized (sStamps) {
+                s.x = x;
+                s.y = y;
+                s.bezel = bezel[0];
+                s.mask = mask;
+                s.failed = mask == null;
+            }
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Log.w(TAG, "glass stamp unavailable: " + e);
+            synchronized (sStamps) {
+                s.failed = true;
+            }
+        }
     }
 
     private final class Pieces {
@@ -1295,6 +1465,7 @@ public final class LoxyMaterial {
         private volatile boolean mReady;
         private volatile boolean mEnded;
         private float[] mShown;
+        private int[] mShownWhich;
         private final HardwareBuffer[] mBufs = new HardwareBuffer[BUFFERS];
         private final android.graphics.HardwareBufferRenderer[] mRenderers =
                 new android.graphics.HardwareBufferRenderer[BUFFERS];
@@ -1303,6 +1474,25 @@ public final class LoxyMaterial {
         private final RenderNode mPieceNode = new RenderNode("LoxyGlassPieces");
         private final Paint mPiecePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final android.graphics.ColorMatrix mCm = new android.graphics.ColorMatrix();
+
+        /** 332: stamps whose distance fields are there already. */
+        Pieces(Path[] paths, Bitmap[] masks, int[] x, int[] y, int w, int h) {
+            mPaths = paths;
+            mPw = w;
+            mPh = h;
+            mMasks = masks;
+            mX = x;
+            mY = y;
+            mPiecePaint.setBlendMode(android.graphics.BlendMode.LIGHTEN);
+            mReady = true;
+        }
+
+        /** The layer that showed the last picture is gone: the next frame sends it again. */
+        void again() {
+            mShown = null;
+            mShownWhich = null;
+            for (int i = 0; i < BUFFERS; i++) mBusy.set(i, 0);
+        }
 
         Pieces(Path[] paths, int w, int h, float bezel) {
             mPaths = paths;
@@ -1334,15 +1524,19 @@ public final class LoxyMaterial {
             });
         }
 
-        boolean show(float[] state) {
+        /** Piece i is path i, or, with [which], path [which][i]. */
+        boolean show(int[] which, float[] state) {
             if (!mReady) return false;
-            if (java.util.Arrays.equals(mShown, state)) return true;
+            if (java.util.Arrays.equals(mShown, state) && java.util.Arrays.equals(mShownWhich, which)) return true;
             int k = -1;
             for (int i = 0; i < BUFFERS && k < 0; i++) {
                 if (mBusy.get(i) == 0) k = i;
             }
-            // every picture is still on its way to the screen: this frame keeps the last one
-            if (k < 0) return true;
+            // every picture is still on its way to the screen: this frame keeps the last one, the next one tries again
+            if (k < 0) {
+                mView.postInvalidateOnAnimation();
+                return true;
+            }
             try {
                 if (mBufs[k] == null) {
                     mBufs[k] = HardwareBuffer.create(mPw, mPh, HardwareBuffer.RGBA_8888, 1,
@@ -1350,8 +1544,9 @@ public final class LoxyMaterial {
                     mRenderers[k] = new android.graphics.HardwareBufferRenderer(mBufs[k]);
                     mRenderers[k].setContentRoot(mPieceNode);
                 }
-                record(state);
+                record(which, state);
                 mShown = state.clone();
+                mShownWhich = which == null ? null : which.clone();
                 final int slot = k;
                 final HardwareBuffer buf = mBufs[k];
                 mBusy.set(slot, 1);
@@ -1376,16 +1571,18 @@ public final class LoxyMaterial {
         }
 
         /** The union of the pieces: the larger coverage and the larger inside distance of each pixel. */
-        private void record(float[] state) {
+        private void record(int[] which, float[] state) {
             mPieceNode.setPosition(0, 0, mPw, mPh);
             final android.graphics.RecordingCanvas c = mPieceNode.beginRecording(mPw, mPh);
             try {
                 c.drawColor(0xFF000000, android.graphics.BlendMode.SRC);
-                for (int i = 0; i < mMasks.length; i++) {
+                final int count = which == null ? mMasks.length : which.length;
+                for (int i = 0; i < count; i++) {
+                    final int m = which == null ? i : which[i];
                     final int o = i * PIECE_FLOATS;
                     final float scale = state[o + 4];
                     final float alpha = state[o + 5];
-                    if (mMasks[i] == null || alpha <= 0.002f || scale <= 0.01f) continue;
+                    if (mMasks[m] == null || alpha <= 0.002f || scale <= 0.01f) continue;
                     if (scale == 1f && alpha == 1f) {
                         mPiecePaint.setColorFilter(null);
                     } else {
@@ -1400,7 +1597,7 @@ public final class LoxyMaterial {
                     final int save = c.save();
                     c.translate(state[o + 2], state[o + 3]);
                     c.scale(scale, scale, state[o], state[o + 1]);
-                    c.drawBitmap(mMasks[i], mX[i], mY[i], mPiecePaint);
+                    c.drawBitmap(mMasks[m], mX[m], mY[m], mPiecePaint);
                     c.restoreToCount(save);
                 }
             } finally {
@@ -1438,6 +1635,11 @@ public final class LoxyMaterial {
     /** View.draw, last: the edge strip along the outline. */
     public void drawEdge(Canvas canvas) {
         if (!isEdge() || !measure()) return;
+        if (mStamped) {
+            // the strip of every copy is drawn with its glass
+            syncSfAlpha();
+            return;
+        }
         Context c = mView.getContext();
         Params p = params(c);
         if (p.edgeWidthDp <= 0f) return;
@@ -1618,10 +1820,15 @@ public final class LoxyMaterial {
          */
         public void draw(Canvas canvas, Context c, RectF box, float radius, float amount, float magnify,
                 Behind behind) {
+            draw(canvas, c, box, radius, amount, magnify, Math.max(KIND_CLEAR, params(c).kindFor(PLACE)), behind);
+        }
+
+        /** The same of a given kind: a loupe (334) is there to be read through, so it is always the clear one. */
+        public void draw(Canvas canvas, Context c, RectF box, float radius, float amount, float magnify, int kind,
+                Behind behind) {
             float t = Math.max(0f, Math.min(1f, amount));
             if (box.isEmpty() || t <= 0f) return;
             Params p = params(c);
-            int kind = Math.max(KIND_CLEAR, p.kindFor(PLACE));
             float d = c.getResources().getDisplayMetrics().density;
             mPath.rewind();
             mPath.addRoundRect(box, radius, radius, Path.Direction.CW);
@@ -1753,7 +1960,7 @@ public final class LoxyMaterial {
             if (place != null && list == 2 && prev == null && !polarityMatches(bgView.getContext(), bg, null)) {
                 place = null;
             }
-            if (place == null || !Surface.isGlass(bgView.getContext(), place)) {
+            if (place == null || !Surface.isGlass(bgView.getContext(), place) || !overWindows()) {
                 if (prev != null) {
                     bg.setAlpha(prev);
                     sPopupAlpha.remove(bg);
@@ -1841,7 +2048,7 @@ public final class LoxyMaterial {
             if (sheet == null || sheet.getWidth() <= 0 || sheet.getHeight() <= 0) return;
             android.graphics.drawable.Drawable bg = sheet.getBackground();
             if (bg == null || bg.getOpacity() == PixelFormat.TRANSPARENT) return;
-            if (!Surface.isGlass(c, "alt_sayfa")) return;
+            if (!Surface.isGlass(c, "alt_sayfa") || !overWindows()) return;
             if (!polarityMatches(c, bg, null)) return;
             bg.mutate();
             sPopupAlpha.put(bg, bg.getAlpha());
@@ -1871,7 +2078,7 @@ public final class LoxyMaterial {
             android.graphics.drawable.Drawable bg = decor.getBackground();
             if (bg == null || bg.getOpacity() == PixelFormat.TRANSPARENT) return;
             android.content.Context c = decor.getContext();
-            if (!Surface.isGlass(c, "uyari")) return;
+            if (!Surface.isGlass(c, "uyari") || !overWindows()) return;
             if (bg.getBounds().isEmpty()) bg.setBounds(0, 0, decor.getWidth(), decor.getHeight());
             Outline o = new Outline();
             bg.getOutline(o);
@@ -2024,7 +2231,8 @@ public final class LoxyMaterial {
             } else {
                 t.reparent(mSc, parent);
             }
-            t.setLayer(mSc, -2);
+            // under every glass of the window (Sf.level)
+            t.setLayer(mSc, -4);
             View rv = root.getView();
             if (rv != null && rv.getWidth() > 0 && rv.getHeight() > 0) {
                 t.setWindowCrop(mSc, rv.getWidth(), rv.getHeight());
@@ -2164,23 +2372,36 @@ public final class LoxyMaterial {
                     if (mFreeLayer) b.setFormat(PixelFormat.TRANSLUCENT);
                     else b.setEffectLayer();
                     mSc = b.build();
+                    if (mPieces != null) {
+                        mPieces.again();
+                        mView.postInvalidate();
+                    }
                 } else {
                     t.reparent(mSc, parent);
                 }
                 // under the window's own content: the window shows through around the glass view
-                t.setLayer(mSc, -1);
+                t.setLayer(mSc, level());
                 params(t);
             }
+        }
+
+        /**
+         * 332: which glass of a window lies on which: the dock at the bottom, the icons and folders on it, then all
+         * that opens over the home screen (an open folder must not have the icons' glass shine through it).
+         */
+        private int level() {
+            return mStamped ? -2 : "dock".equals(mPlace) ? -3 : -1;
         }
 
         /** Blur, corners, fade and the lens (caller holds mLock). */
         private void params(SurfaceControl.Transaction t) {
             if (mSc == null || mSfUniforms == null) return;
             if (mFreeLayer) {
-                HardwareBuffer buf = mMaskBuf;
+                // stamps: their pictures come through showPieces
+                HardwareBuffer buf = mStamped ? null : mMaskBuf;
                 IBinder sh = sfMaskShader();
-                if (buf == null || sh == null) return;
-                if (mSentBuf != buf) {
+                if (sh == null || (buf == null && !mStamped)) return;
+                if (buf != null && mSentBuf != buf) {
                     t.setBuffer(mSc, buf);
                     mSentBuf = buf;
                 }

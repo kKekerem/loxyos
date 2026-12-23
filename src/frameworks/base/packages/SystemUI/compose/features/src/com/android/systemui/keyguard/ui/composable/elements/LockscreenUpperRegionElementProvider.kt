@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.window.core.layout.WindowSizeClass
-import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.PropertyTransformationBuilder
@@ -59,6 +58,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.log.dagger.KeyguardBlueprintLog
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Clock
@@ -184,17 +184,14 @@ constructor(
         }
 
         protected fun TransitionBuilder.configureClockCenteringTransition() {
-            val duration =
-                if (viewModel.shouldSkipTransition) 1 else CLOCK_CENTERING_DURATION_MILLIS
-            spec = tween(duration, easing = Easings.Emphasized)
+            spec = if (viewModel.shouldSkipTransition) tween(1) else LoxySettle.soft(60f)
         }
 
         protected fun TransitionBuilder.configureClockSwitchTransition(
             enter: PropertyTransformationBuilder.() -> Unit,
             exit: PropertyTransformationBuilder.() -> Unit,
         ) {
-            val duration = if (viewModel.shouldSkipTransition) 1 else 300
-            spec = tween(duration, easing = Easings.Emphasized)
+            spec = if (viewModel.shouldSkipTransition) tween(1) else LoxySettle.soft(260f)
 
             // Since Smartspace cards are guaranteed to be shared between the small and large clock
             // regions, it's convenient to anchor the movement of the small clock elements to it.
@@ -203,8 +200,8 @@ constructor(
             anchoredTranslate(Smartspace.DWA.SmallClock.Column, anchor = Smartspace.Cards)
 
             if (!viewModel.shouldSkipTransition) {
-                timestampRange(endMillis = 133) { exit() }
-                timestampRange(startMillis = 133, endMillis = 300) { enter() }
+                fractionRange(end = 0.44f) { exit() }
+                fractionRange(start = 0.44f) { enter() }
             }
         }
 

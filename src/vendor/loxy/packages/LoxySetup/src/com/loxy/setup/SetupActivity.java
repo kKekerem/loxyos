@@ -13,6 +13,7 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -41,9 +42,6 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 import com.android.internal.app.LocalePicker;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.shape.MaterialShapeDrawable;
-import com.google.android.material.shape.ShapeAppearanceModel;
 import com.loxy.common.LoxyDesign;
 
 import java.util.ArrayList;
@@ -61,8 +59,6 @@ import java.util.WeakHashMap;
  * Finishing marks the device as set up, disables this home activity and opens the launcher.
  */
 public class SetupActivity extends Activity {
-    /** Material 3 shape scale: "large" corners (cards, list rows, icon containers). */
-    private static final float M3_CORNER_LARGE = 16f;
     /** The three-colour system (LoxyDesign): the accent, white text and near-black cards. */
     private int mAccent;
     private int mSecondaryText;
@@ -313,7 +309,7 @@ public class SetupActivity extends Activity {
                 card.setOrientation(LinearLayout.HORIZONTAL);
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setPadding(dp(20), 0, dp(20), 0);
-                card.setBackground(shape(mCard, 0, 0));
+                card.setBackground(capsule(mCard, 0, 0));
                 mWifiDot = new View(this);
                 mWifiDot.setBackground(new Squircle(0x4DFFFFFF, dp(5)));
                 card.addView(mWifiDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
@@ -465,8 +461,8 @@ public class SetupActivity extends Activity {
         TextView row = text(name, 18, selected);
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         row.setPadding(dp(20), 0, dp(20), 0);
-        row.setBackground(selected ? shape(mAccentContainer, mAccent, dp(1.5f))
-                : shape(mCard, 0, 0));
+        row.setBackground(selected ? capsule(mAccentContainer, mAccent, dp(1.5f))
+                : capsule(mCard, 0, 0));
         row.setOnClickListener(v -> {
             if (!selected) LocalePicker.updateLocale(locale);
         });
@@ -561,7 +557,7 @@ public class SetupActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         iv.setScaleType(ImageView.ScaleType.CENTER);
-        iv.setBackground(shape(mAccentContainer, 0, 0));
+        iv.setBackground(capsule(mAccentContainer, 0, 0));
         iv.setImageTintList(ColorStateList.valueOf(mAccent));
         row.addView(iv, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout texts = column();
@@ -577,7 +573,7 @@ public class SetupActivity extends Activity {
         return row;
     }
 
-    /** Material 3 buttons: filled (accent) for the main action, a text button otherwise. */
+    /** The prominent system button for the main action, a plain one otherwise. */
     private TextView button(boolean primary) {
         // item 263 (16 Dec): THE system button. The main one carries the accent inside the glass (Apple's prominent
         // glass button); the secondary is a plain text button, as Apple's "Not Now". Its own spring press.
@@ -592,15 +588,12 @@ public class SetupActivity extends Activity {
         return b;
     }
 
-    /**
-     * A Material 3 shape: the "large" corner family (16 dp), filled, optionally outlined.
-     */
-    private MaterialShapeDrawable shape(int fill, int stroke, float strokeWidth) {
-        MaterialShapeDrawable d = new MaterialShapeDrawable(ShapeAppearanceModel.builder()
-                .setAllCornerSizes(dp(M3_CORNER_LARGE))
-                .build());
-        d.setFillColor(ColorStateList.valueOf(fill));
-        if (strokeWidth > 0) d.setStroke(strokeWidth, stroke);
+    /** A capsule, or a circle when it is as wide as it is high; filled, optionally with a line round it. */
+    private GradientDrawable capsule(int fill, int stroke, float strokeWidth) {
+        final GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(dp(200)); // it takes half of the short side at most
+        d.setColor(fill);
+        if (strokeWidth > 0) d.setStroke(Math.round(strokeWidth), stroke);
         return d;
     }
 

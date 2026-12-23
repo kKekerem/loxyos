@@ -42,6 +42,7 @@ class LoxyChargingEffectView(context: Context) : FrameLayout(context), Choreogra
         with(this.setup) {
             mode = setup.mode
             locked = setup.locked
+            onLight = setup.onLight
             portX = setup.portX
             portY = setup.portY
             reach = setup.reach

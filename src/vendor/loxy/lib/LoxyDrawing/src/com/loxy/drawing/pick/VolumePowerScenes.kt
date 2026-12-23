@@ -63,7 +63,7 @@ class KeyScene : PickScene() {
             k.wall(it, screen)
             it.restore()
             k.wall(it, screen)
-            Home.grid(it, screen, k)
+            Home.grid(it, screen, k, names = false)
         }
         val m = KeyMotion(kind)
         m.press(PRESS)
@@ -240,6 +240,7 @@ class VolumeScene : PhoneScene() {
         val a = art ?: VolumePainter(object : VolumePainter.Picture {
             override fun draw(c: Canvas, stream: Int, step: Int, r: RectF, color: Int) = k.system(c, PICTURES[stream][step], r, color)
         }).also { art = it }
+        a.light = k.theme == LoxyDesign.THEME_LIGHT
         k.behind(c, s) {
             // mirrored past the edges, for the glass that is half outside
             for (x in floatArrayOf(s.left, s.right)) {
@@ -302,12 +303,12 @@ class VolumeScene : PhoneScene() {
         k.placed(c, r, k.dp(32f), "ses_paneli")
         val b = k.dp(48f)
         col.set(cx - b / 2f, r.top + k.dp(8f), cx + b / 2f, r.top + k.dp(8f) + b)
-        a.body(c, col, b / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.16f))
+        a.body(c, col, b / 2f, a.groove(1f))
         col.inset(k.dp(13f), k.dp(13f))
-        k.system(c, "ic_audio_ring_notif", col, Color.WHITE)
+        k.system(c, "ic_audio_ring_notif", col, a.ink(1f))
         col.set(cx - b / 2f, r.top + k.dp(64f), cx + b / 2f, r.bottom - k.dp(60f))
-        a.body(c, col, b / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.16f))
-        a.level(c, col, k.unit, level, 0, 1f, 1f)
+        a.body(c, col, b / 2f, a.groove(1f))
+        a.level(c, col, k.unit, level, 0, 1f, 1f, false)
         dots.set(cx - b / 2f, r.bottom - k.dp(54f), cx + b / 2f, r.bottom - k.dp(6f))
         a.more(c, dots, 1f)
     }
@@ -345,7 +346,7 @@ class VolumeScene : PhoneScene() {
         val PICTURES = arrayOf(
             arrayOf("ic_audio_media_mute", "ic_audio_media", "ic_audio_media"),
             arrayOf("ic_audio_ring_notif_mute", "ic_audio_ring_notif", "ic_audio_ring_notif"),
-            arrayOf("ic_audio_notification_mute", "ic_audio_notification", "ic_audio_notification"),
+            arrayOf("ic_notifications", "ic_notifications", "ic_notifications"),
             arrayOf("ic_audio_alarm_mute", "ic_audio_alarm", "ic_audio_alarm"),
         )
     }

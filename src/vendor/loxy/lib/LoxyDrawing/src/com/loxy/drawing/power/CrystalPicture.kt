@@ -24,10 +24,13 @@ object CrystalPicture {
 
     private const val FILE = "/product/media/bootanimation.zip"
 
+    /** Where the drawing workshop, which has no phone around it, keeps that file. */
+    @JvmField var workshop: String? = null
+
     /** Null when this phone's boot animation is another one. Reads a file: not for the main thread. */
     fun load(): Bitmap? =
         runCatching {
-            ZipFile(File(FILE)).use { zip ->
+            ZipFile(File(workshop ?: FILE)).use { zip ->
                 val desc = zip.getInputStream(zip.getEntry("desc.txt")).bufferedReader().readLines()
                 if (desc[0].trim().split(' ').take(2) != listOf("$FRAME_W", "$FRAME_H")) return null
                 // the part that repeats until the phone is ready

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2014 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<!-- Loxy OS (item 334): a drop that hangs from the line by its rounded tip. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="22dp"
+    android:viewportWidth="44"
+    android:viewportHeight="22"
+    android:tint="?attr/colorControlActivated">
+    <group
+        android:translateX="11"
+        android:rotation="-45">
+        <path
+            android:fillColor="@color/white"
+            android:pathData="M-0.9,0.9A0.9,0.9 0,0 1 0.9,0.9C1.1,4.2 5.4,5.0 7.54,8.58A9,9 0,1 1 -7.54,8.58C-5.4,5.0 -1.1,4.2 -0.9,0.9z" />
+    </group>
+</vector>

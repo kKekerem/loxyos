@@ -37,8 +37,6 @@ import com.android.settings.biometrics.fingerprint.FingerprintSettings;
 import com.android.settings.biometrics.fingerprint.FingerprintStatusUtils;
 import com.android.settings.core.InstrumentedFragment;
 import com.android.settings.security.ScreenLockPreferenceDetailsUtils;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
@@ -478,15 +476,6 @@ public class LoxySecurityFragment extends InstrumentedFragment {
             d.setTint(LoxyDesign.accent(ctx));
         }
         return d;
-    }
-
-    private MaterialButton toggle(CharSequence label) {
-        MaterialButton b = new MaterialButton(mM3, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        b.setId(View.generateViewId());
-        b.setText(label);
-        b.setCheckable(true);
-        return b;
     }
 
     private LinearLayout.LayoutParams cardParams(Context ctx) {

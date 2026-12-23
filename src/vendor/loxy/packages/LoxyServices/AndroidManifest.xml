@@ -206,7 +206,7 @@
             android:name=".guncelleme.GuncellemeEkrani"
             android:exported="true"
             android:label="@string/guncelleme_baslik"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            android:theme="@style/Theme.LoxyPage">
             <intent-filter android:priority="1">
                 <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -103,6 +103,15 @@ class VolumePainter(private val picture: Picture) {
     private val bar = RectF()
     private val at = RectF()
 
+    /** The light theme: what stands on the glass is dark, and the empty part of a level is a shade deeper. */
+    @JvmField var light = false
+
+    /** What stands on the glass itself. */
+    fun ink(alpha: Float) = LoxyDesign.withAlpha(if (light) DARK else Color.WHITE, alpha)
+
+    /** The empty part of a level. */
+    fun groove(alpha: Float) = if (light) LoxyDesign.withAlpha(Color.BLACK, 0.15f * alpha) else LoxyDesign.withAlpha(Color.WHITE, 0.16f * alpha)
+
     fun body(c: Canvas, r: RectF, radius: Float, color: Int) {
         fill.color = color
         LoxySquircle.draw(c, r, radius, fill)
@@ -112,10 +121,15 @@ class VolumePainter(private val picture: Picture) {
      * A level that stands in [r]: white from the bottom; the picture at the foot is white on the glass and dark where the
      * level covers it, cut exactly at the level. [full] 0 = slimmed to a sliver: the level alone.
      */
-    fun level(c: Canvas, r: RectF, u: Float, level: Float, stream: Int, full: Float, alpha: Float) {
+    fun level(c: Canvas, r: RectF, u: Float, level: Float, stream: Int, full: Float, alpha: Float, alone: Boolean = true) {
         val inset = Springs.lerp(3f, 5f, full) * u
         val wide = r.width() - 2f * inset
         if (wide <= 0f || r.height() <= 2f * inset) return
+        if (light && alone) {
+            // white on a light glass: the level needs a groove to stand in
+            bar.set(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset)
+            body(c, bar, wide / 2f, groove(alpha))
+        }
         val high = max(wide, (r.height() - 2f * inset) * Springs.clamp(level))
         bar.set(r.left + inset, r.bottom - inset - high, r.right - inset, r.bottom - inset)
         body(c, bar, wide / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.95f * alpha))
@@ -138,30 +152,30 @@ class VolumePainter(private val picture: Picture) {
         val cx = edge - depth * 0.52f
         val cy = r.centerY() - 11f * u
         bar.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-        body(c, bar, w / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.24f * a))
+        body(c, bar, w / 2f, if (light) groove(1.2f * a) else LoxyDesign.withAlpha(Color.WHITE, 0.24f * a))
         val foot = bar.bottom
         bar.top = foot - max(w, h * Springs.clamp(level))
         body(c, bar, w / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.96f * a))
         val s = 19f * u
         at.set(cx - s / 2f, foot + 8f * u, cx + s / 2f, foot + 8f * u + s)
-        symbol(c, stream, level, at, LoxyDesign.withAlpha(Color.WHITE, a))
+        symbol(c, stream, level, at, ink(a))
     }
 
     /** One stream of the open card. */
     fun stream(c: Canvas, r: RectF, u: Float, level: Float, stream: Int, name: String, face: Typeface, alpha: Float) {
         if (alpha <= 0.01f) return
-        body(c, r, r.width() / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.16f * alpha))
-        level(c, r, u, level, stream, 1f, alpha)
+        body(c, r, r.width() / 2f, groove(alpha))
+        level(c, r, u, level, stream, 1f, alpha, false)
         text.typeface = face
         text.textSize = 12.5f * u
-        text.color = LoxyDesign.withAlpha(Color.WHITE, alpha)
+        text.color = ink(alpha)
         c.drawText(name, r.centerX(), r.bottom + 26f * u, text)
     }
 
     /** The three dots. */
     fun more(c: Canvas, r: RectF, alpha: Float) {
         if (r.isEmpty) return
-        fill.color = LoxyDesign.withAlpha(Color.WHITE, alpha)
+        fill.color = ink(alpha)
         for (i in -1..1) c.drawCircle(r.centerX() + i * r.width() * 0.2f, r.centerY(), r.width() * 0.062f, fill)
     }
 

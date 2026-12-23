@@ -240,7 +240,29 @@ public class PreviewBackground extends DelegatedCellDrawing {
         return mBgColor;
     }
 
+    /** Loxy 332: the glass of the page is this background; it draws no colour of its own then. */
+    private boolean mLoxyOnGlass;
+
+    public void setLoxyOnGlass(boolean on) {
+        if (mLoxyOnGlass == on) return;
+        mLoxyOnGlass = on;
+        invalidate();
+    }
+
+    public boolean isLoxyOnGlass() {
+        return mLoxyOnGlass;
+    }
+
+    /** Loxy 332: centre x, y (in the folder icon or in the cell that draws it), scale, and the side at rest. */
+    public void getLoxyPlace(float[] out) {
+        out[0] = basePreviewOffsetX + previewSize / 2f;
+        out[1] = basePreviewOffsetY + previewSize / 2f;
+        out[2] = mScale;
+        out[3] = previewSize;
+    }
+
     public void drawBackground(Canvas canvas) {
+        if (mLoxyOnGlass && !com.android.launcher3.loxy.LoxyIconGlass.isPlain()) return;
         mPaint.setStyle(Paint.Style.FILL);
         mPaint.setColor(getBgColor());
 

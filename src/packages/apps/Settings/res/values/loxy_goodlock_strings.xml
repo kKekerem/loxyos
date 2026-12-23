@@ -7,8 +7,6 @@
     <string name="loxy_gl_delete">Sil</string>
 
     <!-- Motion tuning preview -->
-    <string name="loxy_gl_curve_move">Konum</string>
-    <string name="loxy_gl_curve_scale">Boyut</string>
 
     <!-- Icon colour roles -->
     <string name="loxy_color_code">Renk kodu</string>

@@ -192,7 +192,7 @@ class LoxyGlassNumerals(private val view: View) {
     /** A wallpaper-space bitmap mapped into view-local coordinates. */
     private fun picture(b: Bitmap, st: LoxyGlassBackdrop.State): BitmapShader {
         val m = Matrix()
-        LoxyGlassBackdrop.pictureToScreen(b.width, b.height, st.screenW, st.screenH, m, st.zoom)
+        LoxyGlassBackdrop.pictureToScreen(b.width, b.height, st, m, view)
         m.postConcat(toLocal)
         return BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
             filterMode = BitmapShader.FILTER_MODE_LINEAR
@@ -203,11 +203,6 @@ class LoxyGlassNumerals(private val view: View) {
     companion object {
         private const val TAG = "LoxyGlassNumerals"
 
-        /** Frosting of the old glass body (kept for the stored setting; the system glass kind decides now). */
-        const val DEFAULT_FROST = 0.18f
-        /** Light from the top left when the phone is held upright. */
-        const val DEFAULT_LIGHT_X = -0.55f
-        const val DEFAULT_LIGHT_Y = -0.835f
 
         private const val AGSL =
             """

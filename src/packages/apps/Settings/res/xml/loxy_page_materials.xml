@@ -173,6 +173,13 @@
             android:defaultValue="2"
             app:useSimpleSummaryProvider="true" />
         <ListPreference
+            android:key="loxy_cam_yer_simge"
+            android:title="Berrak simgeler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
             android:key="loxy_cam_yer_sekme_cubugu"
             android:title="Sekme çubukları"
             android:entries="@array/loxy_cam_tur_adlar"

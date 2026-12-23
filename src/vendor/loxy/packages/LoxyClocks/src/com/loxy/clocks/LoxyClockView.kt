@@ -15,10 +15,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -200,61 +196,9 @@ class LoxyClockView(
     }
     private val digitBounds = Rect()
 
-    // Light on the glass numerals follows the tilt of the phone (Liquid Glass highlights).
-    private val lightX = LoxySpringValue(LoxyGlassNumerals.DEFAULT_LIGHT_X, LIGHT_SPRING) { _, _, _ ->
-        invalidate()
-    }
-    private val lightY = LoxySpringValue(LoxyGlassNumerals.DEFAULT_LIGHT_Y, LIGHT_SPRING) { _, _, _ ->
-        invalidate()
-    }
-    private var tiltOn = false
-    private var lightTargetX = LoxyGlassNumerals.DEFAULT_LIGHT_X
-    private var lightTargetY = LoxyGlassNumerals.DEFAULT_LIGHT_Y
-    private val tiltListener =
-        object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) {
-                val g = SensorManager.GRAVITY_EARTH
-                // Gravity in screen coordinates: rolling the phone moves the light sideways,
-                // tipping it back moves it down.
-                var x = LoxyGlassNumerals.DEFAULT_LIGHT_X - (e.values[0] / g).coerceIn(-1f, 1f) * 0.7f
-                var y = LoxyGlassNumerals.DEFAULT_LIGHT_Y + (e.values[2] / g).coerceIn(-1f, 1f) * 0.5f
-                val len = kotlin.math.sqrt(x * x + y * y)
-                if (len < 0.001f) return
-                x /= len
-                y /= len
-                // Sensor noise of a phone lying still must not keep the springs (and the whole
-                // lock screen) redrawing: small moves of the light are ignored (item 112).
-                if (abs(x - lightTargetX) < LIGHT_DEAD_BAND &&
-                    abs(y - lightTargetY) < LIGHT_DEAD_BAND) return
-                lightTargetX = x
-                lightTargetY = y
-                lightX.animateTo(x)
-                lightY.animateTo(y)
-            }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-        }
-
-    private fun updateTilt() {
-        updateGlassMotion()
-        // Only the classic glass numerals use the light; the document clock face does not
-        // (its tilt listener redrew the lock screen ~25 times a second for nothing, item 112).
-        // 259: the numerals are the system glass now, lit from the top left by the framework: no tilt light here
-        val want = false
-        if (want == tiltOn) return
-        val sm = context.getSystemService(SensorManager::class.java) ?: return
-        if (want) {
-            val acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
-            tiltOn = sm.registerListener(tiltListener, acc, SensorManager.SENSOR_DELAY_UI)
-        } else {
-            sm.unregisterListener(tiltListener)
-            tiltOn = false
-        }
-    }
-
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        updateTilt()
+        updateFollowing()
     }
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -287,7 +231,7 @@ class LoxyClockView(
                 docClock = e
                 docClockAod = a
                 reload()
-                updateTilt()
+                updateFollowing()
             }
         }
     }
@@ -298,45 +242,33 @@ class LoxyClockView(
     private val faceBox = android.graphics.RectF()
     private val screenLoc = IntArray(2)
 
-    // Item 117: the glass body follows what is behind it. The wallpaper's tilt slide
-    // (LoxyWallMotion) and the clock's own place on the screen redraw it, at most every
-    // GLASS_FRAME_MS (each clock frame redraws the whole notification shade window).
-    private var glassMotionOn = false
-    private var glassVto: ViewTreeObserver? = null
-    private val glassLoc = IntArray(2)
-    private val probeLoc = IntArray(2)
-    private var lastGlassDraw = 0L
-    private val glassRedraw = Runnable {
-        lastGlassDraw = android.os.SystemClock.uptimeMillis()
-        invalidate()
-    }
-    private val glassMotion = Runnable { glassInvalidate() }
-    private val glassProbe = ViewTreeObserver.OnPreDrawListener {
-        getLocationOnScreen(probeLoc)
-        if (probeLoc[0] != glassLoc[0] || probeLoc[1] != glassLoc[1]) glassInvalidate()
+    // Bulgu 331: the wallpaper's subject lies over the numerals (or is cut out of matt ones), exactly where the
+    // wallpaper shows it. Only then does the clock follow the wallpaper; the glass itself needs no redraw, the
+    // system bends what is really behind it.
+    private var subjectCut = false
+    private var subjectUsed = false
+    private var following = false
+    private var followVto: ViewTreeObserver? = null
+    private val drawnAt = IntArray(2)
+    private val isAt = IntArray(2)
+    private val wallMoved = Runnable { invalidate() }
+    private val clockMoved = ViewTreeObserver.OnPreDrawListener {
+        getLocationOnScreen(isAt)
+        if (isAt[0] != drawnAt[0] || isAt[1] != drawnAt[1]) invalidate()
         true
     }
 
-    private fun glassInvalidate() {
-        val wait = GLASS_FRAME_MS - (android.os.SystemClock.uptimeMillis() - lastGlassDraw)
-        removeCallbacks(glassRedraw)
-        if (wait <= 0) glassRedraw.run() else postDelayed(glassRedraw, wait)
-    }
-
-    private fun updateGlassMotion() {
-        val e = faceElement()
-        val want = isAttachedToWindow && large && doze == 0f && windowVisibility == VISIBLE &&
-            e != null && com.loxy.common.LoxyClockFace.Style.fromProps(e.props).glass
-        if (want == glassMotionOn) return
-        glassMotionOn = want
+    private fun updateFollowing() {
+        val want = isAttachedToWindow && windowVisibility == VISIBLE && subjectUsed
+        if (want == following) return
+        following = want
         if (want) {
-            com.loxy.common.LoxyWallMotion.addListener(glassMotion)
-            glassVto = viewTreeObserver.also { it.addOnPreDrawListener(glassProbe) }
+            com.loxy.common.LoxyWallMotion.addListener(wallMoved)
+            followVto = viewTreeObserver.also { it.addOnPreDrawListener(clockMoved) }
         } else {
-            com.loxy.common.LoxyWallMotion.removeListener(glassMotion)
-            glassVto?.takeIf { it.isAlive }?.removeOnPreDrawListener(glassProbe)
-            glassVto = null
-            removeCallbacks(glassRedraw)
+            com.loxy.common.LoxyWallMotion.removeListener(wallMoved)
+            followVto?.takeIf { it.isAlive }?.removeOnPreDrawListener(clockMoved)
+            followVto = null
         }
     }
 
@@ -376,8 +308,6 @@ class LoxyClockView(
         faceEnv.screenW = resources.displayMetrics.widthPixels
         faceEnv.system24 = android.text.format.DateFormat.is24HourFormat(context)
         faceEnv.ink = baseColor()
-        glassLoc[0] = screenLoc[0]
-        glassLoc[1] = screenLoc[1]
         val style = com.loxy.common.LoxyClockFace.Style.fromProps(e.props)
         // Item 259: the glass face's numerals are the system glass ("kilit_saat"); off there: plain numerals.
         // 317.13: on the way to the AOD the glass gives way to matt numerals of the same outline.
@@ -402,6 +332,7 @@ class LoxyClockView(
         // matt numerals stand behind the wallpaper's subject as well, as long as the wallpaper is there
         val cut = if (depth && (aodLight > 0f || faceEnv.glassMode == com.loxy.common.LoxyClockFace.GLASS_OFF) &&
             numerals.subject() != null) wallpaperLeft() else 0f
+        subjectCut = cut > 0.004f
         if (cut > 0.004f || alphaPct < 100) {
             val n = canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), 255 * alphaPct / 100)
             clockFace.paint(canvas, style, faceEnv)
@@ -577,7 +508,7 @@ class LoxyClockView(
         }
         cr.registerContentObserver(com.loxy.common.LoxyCanvasStore.URI, false, docObserver)
         loadDoc()
-        if (style == LoxyClockStyle.GLASS) LoxyGlassBackdrop.get(context).addListener(backdropChanged)
+        LoxyGlassBackdrop.get(context).addListener(backdropChanged)
         if (large) {
             context.registerReceiver(
                 batteryReceiver,
@@ -588,7 +519,7 @@ class LoxyClockView(
             startChargeTick()
         }
         reload()
-        updateTilt()
+        updateFollowing()
     }
 
     override fun onDetachedFromWindow() {
@@ -605,12 +536,10 @@ class LoxyClockView(
                 // not registered
             }
         }
-        if (style == LoxyClockStyle.GLASS) {
-            LoxyGlassBackdrop.get(context).removeListener(backdropChanged)
-            numerals.release()
-        }
+        LoxyGlassBackdrop.get(context).removeListener(backdropChanged)
+        numerals.release()
         super.onDetachedFromWindow()
-        updateTilt()
+        updateFollowing()
     }
 
     fun setTime(t: String) {
@@ -691,7 +620,7 @@ class LoxyClockView(
             // Lock screen <-> AOD: the editor gives each its own place (and "orta" its middle).
             if (docClockAod != null || aodStyle == AOD_CENTER) schedulePlacement()
         }
-        updateTilt()
+        updateFollowing()
         invalidate()
     }
 
@@ -1007,8 +936,7 @@ class LoxyClockView(
             val left = loc[0] + textX(tw)
             val top = loc[1] + baseline(textPaint.fontMetrics) + digitBounds.top
             val toPicture = Matrix()
-            LoxyGlassBackdrop.pictureToScreen(depth.width, depth.height, st.screenW, st.screenH,
-                toPicture, st.zoom)
+            LoxyGlassBackdrop.pictureToScreen(depth.width, depth.height, st, toPicture, this, still = true)
             if (!toPicture.invert(toPicture)) return 1f
             val pt = FloatArray(2)
             val cols = 24
@@ -1056,8 +984,15 @@ class LoxyClockView(
     override fun onDraw(canvas: Canvas) {
         glassWanted = false
         subjectOn = false
+        subjectCut = false
         rollGlass = false
+        getLocationOnScreen(drawnAt)
         drawClock(canvas)
+        val uses = subjectOn || subjectCut
+        if (uses != subjectUsed) {
+            subjectUsed = uses
+            updateFollowing()
+        }
         if (rolling.rolling) postInvalidateOnAnimation()
         // the numerals' glass only while they are glass (not the AOD's solid face, the dots, the LED matrix)
         val v = if (glassWanted) View.VISIBLE else View.INVISIBLE
@@ -1409,10 +1344,7 @@ class LoxyClockView(
         const val FULL_AOD_MS = 5000L
         /** Clock size in the AOD and where it grows in from (see [zoom]). */
         private const val AOD_SCALE = 0.9f
-        /** Light moves smaller than this (unit vector) are sensor noise (item 112). */
-        private const val LIGHT_DEAD_BAND = 0.03f
         /** Glass body redraws for the wallpaper slide / own movement: ~30 a second at most. */
-        private const val GLASS_FRAME_MS = 33L
         /** The glass clock on the AOD: a little fainter than on the lock screen. */
         private const val AOD_GLASS_ALPHA = 0.8f
         private const val ENTER_SCALE = 0.86f
@@ -1424,7 +1356,6 @@ class LoxyClockView(
         /** Item 317.13: the numerals grow thin (no overshoot: a weight cannot go past its own). */
         private val THIN_SPRING = floatArrayOf(60f, 1f)
         private val STRETCH_SPRING = floatArrayOf(160f, 0.85f)
-        private val LIGHT_SPRING = floatArrayOf(90f, 1f)
         /** Adaptive time: at most this many times the numerals' height. */
         private const val MAX_STRETCH = 2.1f
 

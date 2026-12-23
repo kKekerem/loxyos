@@ -56,7 +56,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
         val typed = TIMES.count { t > it }
         if (look.glass) {
             k.behind(c, s) { app(it, s, typed, k) }
-            k.glass(c, panel, k.dp(30f), k.number(PLACE, LoxyGlassShape.HEAVY), 1f, if (look.tint != 0) PickGlass.inside(look.tint) else 0, dark = look.night)
+            k.glass(c, panel, k.dp(30f), k.number(PLACE, LoxyGlassShape.HEAVY), 1f, look.tint, dark = look.night)
             if (look.veil != 0) {
                 k.fill.shader = LinearGradient(0f, panel.top, 0f, panel.bottom, look.veil and 0xFFFFFF, look.veil, Shader.TileMode.CLAMP)
                 k.fill.color = Color.BLACK
@@ -114,9 +114,39 @@ abstract class KeyboardScene : ScreenScene(1f) {
 
     private fun sign(c: Canvas, key: Key, look: KeyboardLook, k: PickKit) {
         if (key.label.isEmpty()) return
-        val size = if (key.label.length > 1) 14f else if (key.function) SIGN else LETTER
-        k.label(c, key.label, key.plate.centerX(), key.plate.centerY() + k.dp(size * 0.35f), size, 500,
-            if (key.label == ENTER) look.inkOnAction else look.ink)
+        val ink = if (key.label == ENTER) look.inkOnAction else look.ink
+        if (key.function && key.label.length == 1) return picture(c, key.label, key.plate.centerX(), key.plate.centerY(), ink, k)
+        val size = if (key.label.length > 1) 14f else LETTER
+        k.label(c, key.label, key.plate.centerX(), key.plate.centerY() + k.dp(size * 0.35f), size, 500, ink)
+    }
+
+    private val shape = android.graphics.Path()
+
+    /** Shift, delete and enter as the keyboard has them: one even line in a box of 24. */
+    private fun picture(c: Canvas, name: String, x: Float, y: Float, ink: Int, k: PickKit) {
+        val u = k.dp(1f)
+        shape.rewind()
+        when (name) {
+            SHIFT -> shape.trace(x, y, u, true, 0f, -8f, 8f, 0.6f, 4f, 0.6f, 4f, 7.4f, -4f, 7.4f, -4f, 0.6f, -8f, 0.6f)
+            DELETE -> {
+                shape.trace(x, y, u, true, -10f, 0f, -4.4f, -6.8f, 9.6f, -6.8f, 9.6f, 6.8f, -4.4f, 6.8f)
+                shape.trace(x, y, u, false, -0.4f, -2.6f, 4.8f, 2.6f)
+                shape.trace(x, y, u, false, 4.8f, -2.6f, -0.4f, 2.6f)
+            }
+            else -> {
+                shape.trace(x, y, u, false, 8.2f, -5.4f, 8.2f, 1.4f, -8f, 1.4f)
+                shape.trace(x, y, u, false, -3.4f, -3.2f, -8f, 1.4f, -3.4f, 6f)
+            }
+        }
+        k.line.strokeWidth = k.dp(1.9f)
+        k.line.color = ink
+        c.drawPath(shape, k.line)
+    }
+
+    private fun android.graphics.Path.trace(x: Float, y: Float, u: Float, close: Boolean, vararg p: Float) {
+        moveTo(x + p[0] * u, y + p[1] * u)
+        for (i in 2 until p.size step 2) lineTo(x + p[i] * u, y + p[i + 1] * u)
+        if (close) close()
     }
 
     /** What is behind: a conversation (no words of anybody, only lines) and the field with what was typed. */
@@ -177,7 +207,6 @@ abstract class KeyboardScene : ScreenScene(1f) {
         const val ENTER = "⏎"
         const val PLACE = "loxy_cam_yer_klavye"
         const val LETTER = 21f
-        const val SIGN = 25f
         const val HELD = 0.11f
         val WORD = listOf("l", "o", "x", "y")
         val TIMES = floatArrayOf(0.45f, 0.85f, 1.25f, 1.65f)

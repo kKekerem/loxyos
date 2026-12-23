@@ -196,6 +196,12 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
             k.ground = k.card
             scene.stage(c, stage, a, b, swap.value, clock - chosenAt, k)
         }
+        if (stage.bottom > top && k.theme == LoxyDesign.THEME_LIGHT) {
+            // a light wallpaper ends where the white page begins
+            k.line.strokeWidth = k.dp(0.75f)
+            k.line.color = LoxyDesign.withAlpha(k.ink, 0.12f)
+            c.drawPath(k.outline(stage, k.dp(34f)), k.line)
+        }
         val radius = k.dp(30f)
         for (i in cells.indices) {
             if (!seen(i)) continue

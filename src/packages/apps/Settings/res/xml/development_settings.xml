@@ -146,8 +146,8 @@
         <Preference
             android:key="loxy_root_page"
             android:title="@string/loxy_root_t"
-            android:fragment="com.android.settings.loxy.LoxyRootFragment" />
-
+            android:fragment="com.android.settings.loxy.LoxyRootFragment"
+            settings:controller="com.android.settings.loxy.LoxyRootRowController" />
 
         <com.android.settingslib.RestrictedSwitchPreference
             android:key="enable_adb"

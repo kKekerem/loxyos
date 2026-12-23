@@ -21,7 +21,6 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.util.Size;
 import android.util.TypedValue;
-import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.Surface;
 import android.view.TextureView;
@@ -33,7 +32,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.google.android.material.button.MaterialButton;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxySpringValue;
 
@@ -77,8 +75,6 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
-        Context m3 = new ContextThemeWrapper(this,
-                com.google.android.material.R.style.Theme_Material3_DynamicColors_Dark);
         float d = getResources().getDisplayMetrics().density;
 
         LinearLayout col = new LinearLayout(this);
@@ -121,7 +117,7 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         col.addView(mHint);
 
         // item 263: THE system button (glass capsule over the camera)
-        mButton = new com.android.internal.loxy.LoxyButton(m3);
+        mButton = new com.android.internal.loxy.LoxyButton(this);
         mButton.setTextColor(Color.WHITE);
         mButton.setText("Vazgeç");
         mButton.setOnClickListener(v -> finish());

@@ -967,6 +967,7 @@ public class NotificationStackScrollLayout
         if (styleChanged && mSwipeHelper != null) {
             reinitView();
             updateCornerRadius();
+            requestLayout();
         }
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
@@ -1047,6 +1048,8 @@ public class NotificationStackScrollLayout
                 final int innerWidth = viewWidth - mSidePaddings * 2;
                 mSidePaddings += calculateExtraSidePaddingToAlignToTile(innerWidth);
             }
+            // Loxy (336.1): the card style also says how wide the cards are
+            mSidePaddings = Math.max(0, mSidePaddings + LoxyNotifStyle.sideInset(getResources()));
         } else {
             final int orientation = getResources().getConfiguration().orientation;
             mLastUpdateSidePaddingDumpStringSupplier = () -> "viewWidth=" + viewWidth

@@ -48,7 +48,7 @@ object PickScenes {
         add(PanelPainter.LAYOUT, ::PanelLayoutScene, emptyList(), "dual" to "Bölünmüş", "unified" to "Tek panel")
         add(PanelPlan.KEY, ::PanelOpeningScene, listOf(PanelPainter.LAYOUT), "perde" to "Perde", "yay" to "Yaylı", "cam" to "Köşeden",
             "hizli" to "Hızlı")
-        add("loxy_notif_card", ::NotificationCardScene, emptyList(), "pixel" to "Android", "ios" to "Ayrık", "oneui" to "Blok")
+        add("loxy_notif_card", ::NotificationCardScene, emptyList(), "pixel" to "Standart", "ios" to "Ayrık", "minimal" to "Sıkı")
         add("loxy_notif_anim", ::NotificationArrivalScene, emptyList(), "notch_detach" to "Çentikten", "island" to "Adadan",
             "spring_drop" to "Yaylı", "slide_side" to "Yandan", "pop" to "Büyüyerek", "droplet" to "Damla",
             "fade_rise" to "Yükselerek", "flip" to "Kapak", "aosp" to "Android")
@@ -69,10 +69,10 @@ object PickScenes {
                 "sweep" to "Göz kapağı", "notch" to "Çentiğe", "iris" to "İris", "pulse_ring" to "Halka",
                 "liquid_curtain" to "Sıvı", "dots" to "Noktalar", "blinds" to "Panjur", "squircle" to "Simge", "off" to "Android")
         }
-        add(LoxyKeys.UNLOCK_EFFECT, ::UnlockScene, listOf(LoxyKeys.UNLOCK_ANIM), "akis" to "Tek akış", "none" to "Yok",
+        add(LoxyKeys.UNLOCK_EFFECT, ::UnlockScene, listOf(LoxyKeys.UNLOCK_ANIM, LoxyKeys.WALL_FLOW), "akis" to "Tek akış", "none" to "Yok",
             "fade" to "Solma", "swirl" to "Girdap", "curtain" to "Perde", "ripple" to "Su", "mosaic" to "Taşlar",
             "wave" to "Kumaş", "iris" to "Açıklık", "dissolve" to "Toz", "zoom_blur" to "İçinden")
-        add(LoxyKeys.FP_ANIM, ::FingerScene, listOf(LoxyKeys.UNLOCK_EFFECT, LoxyKeys.UNLOCK_ANIM), "rear" to "Arkadan ışık", "pressure_ripple" to "Basınç",
+        add(LoxyKeys.FP_ANIM, ::FingerScene, listOf(LoxyKeys.UNLOCK_EFFECT, LoxyKeys.UNLOCK_ANIM, LoxyKeys.WALL_FLOW), "rear" to "Arkadan ışık", "pressure_ripple" to "Basınç",
             "print" to "Parmak izi", "ring" to "Halka", "prism" to "Prizma", "dotscan" to "Noktalar", "glass" to "Cam mercek",
             "aosp" to "Android", "off" to "Kapalı")
         add(LoxyKeys.AOD_STYLE, ::AodScene, emptyList(), "lock" to "Kilit saati", "dim_wallpaper" to "Duvar kağıdıyla",

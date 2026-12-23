@@ -3,4 +3,6 @@
 <resources>
     <!-- LoxyWideIcons: the normal look of an icon while it is wide (2x1). -->
     <item type="id" name="loxy_wide_state" />
+    <!-- LoxyIconGlass: the icon stands on the glass of its page, its drawing leaves the body out. -->
+    <item type="id" name="loxy_on_glass" />
 </resources>

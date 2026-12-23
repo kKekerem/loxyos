@@ -31,7 +31,9 @@ internal class PanelPainter {
 
     fun look(k: PickKit, key: String = "", value: String = ""): Look {
         fun v(name: String, def: String) = if (name == key) value else k.choice(name, def)
-        return Look(v(LoxyKeys.QS_TILE_SHAPE, "ios"), v(SLIDERS, "vertical") != "horizontal",
+        // where the sliders stand is only asked when they lie
+        val upright = key != LoxyKeys.QS_SLIDER_POSITION && v(SLIDERS, "vertical") != "horizontal"
+        return Look(v(LoxyKeys.QS_TILE_SHAPE, "ios"), upright,
             v(LoxyKeys.QS_SLIDER_POSITION, "top") == "bottom", v(MEDIA, "large"))
     }
 
@@ -278,8 +280,9 @@ internal class PanelPainter {
 
 /** The panel over the home screen, as the choice makes it. */
 class PanelScene(private val key: String) : ScreenScene(0f) {
-    override val stageHeight = 372f
-    override val cellHeight = 132f
+    // the sliders' place is only seen on the whole panel
+    override val stageHeight = if (key == LoxyKeys.QS_SLIDER_POSITION) 412f else 372f
+    override val cellHeight = if (key == LoxyKeys.QS_SLIDER_POSITION) 184f else 132f
     override val columns = 2
     private val panel = PanelPainter()
     private val card = RectF()
@@ -313,6 +316,11 @@ class PanelScene(private val key: String) : ScreenScene(0f) {
 /** The player's size, on the whole panel. */
 class PanelMediaScene : PhoneScene() {
     override val still = true
+
+    // the player, and enough around it to see how much of the panel it takes
+    override val cellHeight = 124f
+    override val cellZoom = 1f
+    override val cellTop = 300f
     private val panel = PanelPainter()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {

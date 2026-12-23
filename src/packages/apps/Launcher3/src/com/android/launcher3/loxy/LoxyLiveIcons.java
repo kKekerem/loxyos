@@ -102,7 +102,8 @@ public final class LoxyLiveIcons {
 
     /** The colours of the live face in the icon look that is on ({@code plated}: the look draws the plate). */
     @NonNull
-    static LiveIconPainter.Look look(@NonNull Context context, int kind, @Nullable String pkg, boolean plated) {
+    static LiveIconPainter.Look look(@NonNull Context context, int kind, @Nullable String pkg, boolean plated,
+            int clearInk) {
         int accent = LoxyDesign.accent(context);
         LiveIconPainter.Look own = LiveIconPainter.Companion.own(kind == KIND_CLOCK,
                 LoxyIconStyle.isNight(context), accent);
@@ -112,7 +113,7 @@ public final class LoxyLiveIcons {
         LoxyGlassShader.Params p = r.style.params;
         if (p.isClearMode()) {
             // the glass shows through the hands
-            return new LiveIconPainter.Look(0, Color.WHITE, 0, LiveIconPainter.FLAT, 0);
+            return new LiveIconPainter.Look(0, clearInk, 0, LiveIconPainter.FLAT, 0);
         }
         if (p.flat()) {
             int[] c = pkg == null ? null : style.appColors(context).get(pkg);

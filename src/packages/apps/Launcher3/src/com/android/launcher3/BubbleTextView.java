@@ -1459,6 +1459,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         applyCompoundDrawables(icon);
     }
 
+    /** Loxy 332: whether the icon is drawn, or away (it flies as a window, it is being dragged). */
+    public boolean isLoxyIconVisible() {
+        return mIsIconVisible;
+    }
+
     private Drawable getIconOrTransparentColor() {
         return mIsIconVisible ? mIcon : new ColorDrawable(Color.TRANSPARENT);
     }

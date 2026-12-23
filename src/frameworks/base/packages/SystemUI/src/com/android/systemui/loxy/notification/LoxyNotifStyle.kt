@@ -22,10 +22,11 @@ import com.loxy.common.LoxyKeys
 
 /**
  * Notification card geometry for [LoxyKeys.NOTIF_CARD_STYLE]:
- * - "pixel" (default): untouched AOSP values.
- * - "ios": separate, strongly rounded cards with generous gaps.
- * - "oneui": separate rounded cards, medium gaps.
- * - "minimal": flat, tight cards with small corners.
+ * - "pixel" (default): AOSP's corners.
+ * - "ios": far apart, almost capsules, drawn in from the edges.
+ * - "minimal": close together and wide, for as many as possible at once.
+ *
+ * Item 336.1: "oneui" differed from the default by 4 dp of corner and 1 dp of gap; it is the default now.
  *
  * In every style every card is fully rounded (the "small" inner radius used between stacked AOSP
  * cards equals the outer one; item 62).
@@ -33,21 +34,19 @@ import com.loxy.common.LoxyKeys
 object LoxyNotifStyle {
     const val PIXEL = "pixel"
     const val IOS = "ios"
-    const val ONEUI = "oneui"
     const val MINIMAL = "minimal"
 
     @JvmStatic fun style(): String = LoxyPrefs.getString(LoxyKeys.NOTIF_CARD_STYLE, PIXEL)
 
-    @JvmStatic fun isStock(): Boolean = style().let { it != IOS && it != ONEUI && it != MINIMAL }
+    @JvmStatic fun isStock(): Boolean = style().let { it != IOS && it != MINIMAL }
 
     /** Outer card radius in px; [aospPx] is the stock `notification_corner_radius`. */
     @JvmStatic
     fun cornerRadius(res: Resources, aospPx: Float): Float {
         val d = res.displayMetrics.density
         return when (style()) {
-            IOS -> 26f * d
-            ONEUI -> 24f * d
-            MINIMAL -> 20f * d // item 269: 10 dp read as square on a card
+            IOS -> 40f * d
+            MINIMAL -> 22f * d // item 269: 10 dp read as square on a card
             else -> aospPx
         }
     }
@@ -64,11 +63,21 @@ object LoxyNotifStyle {
     fun gap(res: Resources, aospPx: Int): Int {
         val d = res.displayMetrics.density
         return when (style()) {
-            IOS -> (10f * d).toInt()
-            ONEUI -> (7f * d).toInt()
+            IOS -> (16f * d).toInt()
             MINIMAL -> (4f * d).toInt()
             // item 62: fully rounded cards 2 dp apart read as pinched seams; at least 6 dp between them
             else -> maxOf(aospPx, (6f * d).toInt())
+        }
+    }
+
+    /** How much further in than the system places them the cards stand, in px (negative = further out). */
+    @JvmStatic
+    fun sideInset(res: Resources): Int {
+        val d = res.displayMetrics.density
+        return when (style()) {
+            IOS -> (8f * d).toInt()
+            MINIMAL -> (-6f * d).toInt()
+            else -> 0
         }
     }
 

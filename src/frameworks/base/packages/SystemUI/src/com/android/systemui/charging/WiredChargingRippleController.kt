@@ -269,6 +269,8 @@ constructor(
             ChargeSetup().also {
                 it.mode = mode
                 it.locked = locked
+                it.onLight = locked && com.android.systemui.loxy.lockscreen.LoxyCanvasSource.lightWallpaper &&
+                    context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
                 it.portX = normalizedPortPosX
                 it.portY = normalizedPortPosY
                 it.reach = height.coerceIn(0, 100) / 100f

@@ -24128,6 +24128,22 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
+     * Loxy OS: a glass made of many copies of a few shapes (the home screen's clear icons and folders) in one layer;
+     * see com.android.internal.loxy.LoxyMaterial#setStamps. Null stamps: the outline is the shape again.
+     * @return whether the glass shows these copies now
+     * @hide
+     */
+    @UnsupportedAppUsage
+    public boolean setLoxyGlassStamps(@Nullable android.graphics.Path[] stamps, @Nullable int[] which,
+            @Nullable float[] state) {
+        if (mLoxyMaterial == null) {
+            if (stamps == null) return false;
+            mLoxyMaterial = new com.android.internal.loxy.LoxyMaterial(this, mRenderNode);
+        }
+        return mLoxyMaterial.setStamps(stamps, which, state);
+    }
+
+    /**
      * Loxy OS: the edge strip alone — a razor-thin, flat, semi-transparent strip along this view's outline, lit
      * from the top left. Glass views have it anyway; this gives it to an object that is not glass.
      * @hide

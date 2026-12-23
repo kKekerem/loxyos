@@ -12,6 +12,7 @@ import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
 import com.loxy.drawing.pick.PickKit.Companion.clamp
+import com.loxy.drawing.volume.VolumePlan
 import kotlin.math.min
 
 /**
@@ -20,7 +21,7 @@ import kotlin.math.min
  */
 class GlassScene(private val key: String, private val thing: PickScene, private val value: String, private val when_: String = value) : PickScene() {
     override val columns = 2
-    override val cellHeight = if (thing is PhoneScene) 178f else 118f
+    override val cellHeight = if (thing is PhoneScene) 178f else thing.cellHeight.coerceAtLeast(118f)
     override val stageHeight = thing.stageHeight
     override val cycle = thing.cycle
     override val still = thing.still
@@ -60,10 +61,11 @@ class GlassScene(private val key: String, private val thing: PickScene, private 
             "tutamak" to { GlassScene(PREFIX + "tutamak", SliderScene(), "loxy") },
             "dock" to { GlassScene(PREFIX + "dock", HomeBottomScene(LoxyKeys.DOCK_STYLE), "float") },
             "klasor" to { of("klasor") },
+            "simge" to { of("simge") },
             "sekme_cubugu" to { of("sekme_cubugu") },
             "arama" to { of("arama") },
             "dugme" to { of("dugme") },
-            "ses_paneli" to { GlassScene(PREFIX + "ses_paneli", VolumeScene(), "right") },
+            "ses_paneli" to { GlassScene(PREFIX + "ses_paneli", CloseUp(VolumeScene(), 0.22f), VolumePlan.STREAMS) },
             "denetim_merkezi" to { GlassScene(PREFIX + "denetim_merkezi", PanelScene(LoxyKeys.QS_TILE_SHAPE), "ios") },
             "widget" to { of("widget") },
             "bildirim" to { GlassScene(PREFIX + "bildirim", NotificationCardScene(), "pixel") },
@@ -78,15 +80,29 @@ class GlassScene(private val key: String, private val thing: PickScene, private 
     }
 }
 
+/** The part of [whole]'s screen where its thing is, nearly life size. */
+internal class CloseUp(private val whole: PhoneScene, anchor: Float) : ScreenScene(anchor) {
+    override val stageHeight = 316f
+    override val cycle = whole.cycle
+    override val still = whole.still
+    override val lock = whole.lock
+    override val live = whole.live
+
+    override fun pose(value: String) = whole.pose(value)
+
+    override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) = whole.paint(c, s, from, to, p, t, k)
+}
+
 /** The things of glass no other choice shows: at their own size and place on the screen, over what lies under them there. */
 internal class GlassThing(private val place: String) : ScreenScene(
     when (place) {
         "kilit_dugme", "sekme_cubugu", "alt_sayfa", "dugme" -> 1f
-        "klasor" -> 0.5f
+        "klasor", "simge" -> 0.5f
         else -> 0f
     },
 ) {
     override val stageHeight = if (place == "klasor") 392f else 300f
+    override val cellHeight = if (place == "klasor") 172f else 118f
     override val lock = place == "kilit_dugme"
     private val r = RectF()
     private val at = RectF()
@@ -94,7 +110,7 @@ internal class GlassThing(private val place: String) : ScreenScene(
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         k.behind(c, s) {
             when (place) {
-                "kilit_dugme", "klasor", "medya_kontrol", "widget" -> k.wall(it, s)
+                "kilit_dugme", "klasor", "simge", "medya_kontrol", "widget" -> k.wall(it, s)
                 else -> page(it, s, k, false)
             }
         }
@@ -105,6 +121,7 @@ internal class GlassThing(private val place: String) : ScreenScene(
             }
             "medya_kontrol" -> media(c, s, k)
             "klasor" -> folder(c, s, k)
+            "simge" -> clear(c, s, k)
             "sekme_cubugu" -> tabs(c, s, k)
             "arama" -> {
                 r.set(s.left + k.dp(16f), s.top + k.dp(108f), s.right - k.dp(16f), s.top + k.dp(160f))
@@ -200,6 +217,34 @@ internal class GlassThing(private val place: String) : ScreenScene(
         }
     }
 
+    /**
+     * The clear icons of a home page, two rows at their own size, as the launcher makes them: each one's glass is dyed a
+     * little and its glyph is as light or dark as the names under it (LoxyIconStyle).
+     */
+    private fun clear(c: Canvas, s: RectF, k: PickKit) {
+        val size = Home.iconSize(s, k)
+        val half = size / 2f
+        val clarity = 1f - k.number(LoxyKeys.ICON_TRANSLUCENCY, 40).coerceIn(0, 100) / 100f
+        val dark = k.values(LoxyKeys.ICON_MODE) == "clear_dark"
+        val ink = if (dark || k.wallDark) Color.WHITE else ICON_DARK
+        val dye = if (dark) LoxyDesign.withAlpha(0xFF1B1B1F.toInt(), 0.32f + 0.48f * clarity)
+            else LoxyDesign.withAlpha(if (k.wallDark) Color.BLACK else Color.WHITE, 0.08f + 0.27f * clarity)
+        for (i in GLYPHS.indices) {
+            val x = s.left + s.width() * (i % 4 + 0.5f) / 4f
+            val y = s.centerY() + (if (i < 4) -1 else 1) * size * 0.8f
+            r.set(x - half, y - half, x + half, y + half)
+            if (k.kind(place) != 0) {
+                k.placed(c, r, half, place, tint = dye, n = 2.6f)
+            } else {
+                k.body(c, r, half, dye, 2.6f)
+                k.line.strokeWidth = k.dp(0.5f)
+                k.line.color = LoxyDesign.withAlpha(ink, 0.34f)
+                c.drawPath(k.outline(r, half, 2.6f), k.line)
+            }
+            picture(c, GLYPHS[i], x, y, size * 0.5f / k.unit, ink, k)
+        }
+    }
+
     /** A tab bar over an app's page, the first tab chosen. */
     private fun tabs(c: Canvas, s: RectF, k: PickKit) {
         val h = k.dp(66f)
@@ -271,6 +316,9 @@ internal class GlassThing(private val place: String) : ScreenScene(
     }
 
     private companion object {
+        const val ICON_DARK = 0xFF1C1C1E.toInt()
+        val GLYPHS = arrayOf("ic_camera", "ic_audio_media", "ic_signal_location", "ic_audio_alarm",
+            "ic_qs_flashlight", "ic_notifications", "ic_wifi_signal_4", "ic_qs_night_display_on")
         val TABS = arrayOf("ic_audio_media", "ic_signal_location", "ic_qs_night_display_on", "ic_audio_alarm")
     }
 }

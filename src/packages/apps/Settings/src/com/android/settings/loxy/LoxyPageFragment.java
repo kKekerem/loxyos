@@ -91,6 +91,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             "tutamak",
             "dock",
             "klasor",
+            "simge",
             "sekme_cubugu",
             "arama",
             "dugme",
@@ -277,6 +278,8 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         show(LoxyKeys.ICON_COLOR_GLYPH, roles);
         show(LoxyKeys.ICON_COLOR_DETAIL, "trio".equals(mode));
         show(LoxyKeys.KB_BG_COLOR, !"theme".equals(mStore.getString(LoxyKeys.KB_BG, "theme")));
+        // Standing sliders have their own column: only lying ones are above or below the tiles.
+        show(LoxyKeys.QS_SLIDER_POSITION, "horizontal".equals(mStore.getString("loxy_qs_slider_style", "vertical")));
         // The dock material only shows when the dock has a background.
         enable(LoxyKeys.MATERIAL_PREFIX + com.loxy.common.LoxyMaterial.DOCK,
                 !"none".equals(mStore.getString(LoxyKeys.DOCK_STYLE, "none")));
@@ -511,6 +514,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
                         "loxy_cam_yer_tutamak",
                         "loxy_cam_yer_dock",
                         "loxy_cam_yer_klasor",
+                        "loxy_cam_yer_simge",
                         "loxy_cam_yer_sekme_cubugu",
                         "loxy_cam_yer_arama",
                         "loxy_cam_yer_dugme",

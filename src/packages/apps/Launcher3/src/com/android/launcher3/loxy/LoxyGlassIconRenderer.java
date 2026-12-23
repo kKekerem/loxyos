@@ -454,23 +454,17 @@ public final class LoxyGlassIconRenderer {
      * covers the icon bounds around the content square so the outside rim light fits.
      *
      * @param pxSize one output pixel in content units
-     * @param backdrop blurred wallpaper in content space (clear modes), or null
      */
     @TargetApi(Build.VERSION_CODES.TIRAMISU)
     static void drawShader(@NonNull Canvas canvas, @NonNull LoxyGlassShader.Program program,
             @NonNull Paint paint, @NonNull Layers l, @NonNull LayerShaders shaders,
             @NonNull LoxyIconStyle.Resolved r, @NonNull LoxyGlassShader.Params p,
-            @NonNull ShapeSpec shape, float pxSize, @Nullable Shader backdrop,
-            float shimmer, float fgDx, float fgDy) {
+            @NonNull ShapeSpec shape, float pxSize, float shimmer, float fgDx, float fgDy) {
         int size = l.size;
         program.setSize(size, pxSize);
         shape.apply(program, size);
         program.setLayers(shaders.bg, shaders.fg, shaders.shadow);
-        if (p.isClearMode()) {
-            program.setPlate(backdrop, r.clearTint, r.clearTintAmount, 0.95f);
-        } else {
-            program.setPlate(null, 0, 0f, 1f);
-        }
+        program.setPlate(null, 0, 0f, 1f);
         program.setGlass(p, size, l.darkBase, l.fgAverage, shimmer, fgDx, fgDy);
         paint.setShader(program.shader());
         float margin = size * (1f / AREA - 1f) / 2f;
@@ -484,12 +478,12 @@ public final class LoxyGlassIconRenderer {
 
     /**
      * Canvas fallback (no RuntimeShader, quality tier 2+): layers clipped to the shape, the layer
-     * shadow and the edge light; no refraction, dispersion or tilt. The clear modes become an
-     * opaque acrylic plate of {@code acrylic}. The canvas must be in content space.
+     * shadow and the edge light; no refraction, dispersion or tilt. The canvas must be in content
+     * space.
      */
     static void drawFallback(@NonNull Canvas canvas, @NonNull Layers l,
             @NonNull LoxyIconStyle.Resolved r, @NonNull LoxyGlassShader.Params p,
-            @NonNull Path shapePath, int acrylic, float fgDx, float fgDy, int alpha) {
+            @NonNull Path shapePath, float fgDx, float fgDy, int alpha) {
         if (p.flat()) {
             drawFlat(canvas, l, r, shapePath, alpha);
             return;
@@ -502,12 +496,7 @@ public final class LoxyGlassIconRenderer {
             int save = canvas.save();
             canvas.clipPath(shapePath);
             sRect.set(0f, 0f, size, size);
-            if (p.isClearMode()) {
-                int plate = blend(acrylic, r.clearTint, r.clearTintAmount);
-                paint.setColor(plate);
-                paint.setAlpha(alpha);
-                canvas.drawRect(sRect, paint);
-            } else if (l.bg != null) {
+            if (l.bg != null) {
                 canvas.drawBitmap(l.bg, null, sRect, paint);
             }
             if (!p.flat() && !LoxyGlassShader.SHADOW_NONE.equals(p.shadow)
@@ -522,7 +511,7 @@ public final class LoxyGlassIconRenderer {
                         size + off[0] + fgDx, size + off[1] + fgDy), paint);
                 paint.setColorFilter(null);
             }
-            paint.setAlpha(Math.round(alpha * (p.isClearMode() ? 0.95f : 1f)));
+            paint.setAlpha(alpha);
             float s = LoxyGlassShader.foregroundScale(p);
             canvas.save();
             canvas.translate(fgDx, fgDy);
@@ -532,6 +521,50 @@ public final class LoxyGlassIconRenderer {
             canvas.restoreToCount(save);
             paint.setAlpha(255);
             LoxyGlassShader.drawRimFallback(canvas, shapePath, size, p, l.darkBase);
+        }
+    }
+
+    /** The plain plate of a clear icon away from its page's glass: a veil, never a drawing of glass. */
+    private static final int CLEAR_PLATE_LIGHT = 0x33FFFFFF;
+    private static final int CLEAR_PLATE_UNDER_DARK = 0x14000000;
+    private static final float CLEAR_PLATE_DARK = 0.46f;
+
+    /**
+     * A clear icon: its glyph in {@code ink} and, with {@code plate}, a thin plain plate and the edge strip under it (in the
+     * drawer, an open folder, under the finger). On a home page the plate is the system's glass
+     * ({@link LoxyIconGlass}) and only the glyph is drawn. The canvas must be in content space.
+     */
+    static void drawClear(@NonNull Canvas canvas, @NonNull Layers l, @NonNull LoxyIconStyle.Resolved r,
+            @NonNull LoxyGlassShader.Params p, @NonNull Path shapePath, boolean plate, int ink, float fgDx, float fgDy,
+            int alpha, @Nullable android.graphics.ColorFilter filter) {
+        synchronized (sLayerPaint) {
+            int size = l.size;
+            Paint paint = sLayerPaint;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColorFilter(filter);
+            if (plate) {
+                int fill = LoxyGlassShader.MODE_CLEAR_DARK.equals(p.mode)
+                        ? com.loxy.common.LoxyDesign.withAlpha(r.clearTint | 0xFF000000, CLEAR_PLATE_DARK)
+                        : ink == Color.WHITE ? CLEAR_PLATE_LIGHT : CLEAR_PLATE_UNDER_DARK;
+                paint.setColor(fill);
+                paint.setAlpha(Math.round(Color.alpha(fill) * alpha / 255f));
+                canvas.drawPath(shapePath, paint);
+                drawEdgeStrip(canvas, shapePath, size, fill, alpha);
+            }
+            sRect.set(0f, 0f, size, size);
+            float s = LoxyGlassShader.foregroundScale(p);
+            int save = canvas.save();
+            canvas.translate(fgDx, fgDy);
+            canvas.scale(s, s, size / 2f, size / 2f);
+            paint.setAlpha(alpha);
+            // the picture is white; an icon that is out of use keeps its own filter
+            if (filter == null && ink != Color.WHITE) {
+                paint.setColorFilter(new PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN));
+            }
+            canvas.drawBitmap(l.fg, null, sRect, paint);
+            canvas.restoreToCount(save);
+            paint.setAlpha(255);
+            paint.setColorFilter(null);
         }
     }
 
@@ -586,7 +619,8 @@ public final class LoxyGlassIconRenderer {
      * razor-thin flat strip along its edge, lit from the top left, told apart by colour and not by width): the
      * plate's own tone a little lighter (a dark plate) or deeper (a light one), much lighter where the light falls,
      * a little on the far side. The framework strip's light and colour rules, per angle around the icon (the
-     * icon shapes are convex and centred, so the outward normal follows the angle).
+     * icon shapes are convex and centred, so the outward normal follows the angle). On a see-through plate the
+     * strip is light alone.
      */
     static void drawEdgeStrip(@NonNull Canvas canvas, @NonNull Path shapePath, int size, int plate,
             int alpha) {
@@ -610,8 +644,10 @@ public final class LoxyGlassIconRenderer {
             float back = Math.max(0f, d);
             float h = Math.max(0f, Math.min(1f, EDGE_GAIN * (float) Math.pow(facing, 1.6)
                     + EDGE_BACK * (float) Math.pow(back, 1.6)));
-            cols[i] = Color.argb(alpha, edgeTone(cr, light, h), edgeTone(cg, light, h),
-                    edgeTone(cb, light, h));
+            cols[i] = Color.alpha(plate) < 255
+                    ? Color.argb(Math.round(alpha * Math.min(1f, 0.10f + h)), 255, 255, 255)
+                    : Color.argb(alpha, edgeTone(cr, light, h), edgeTone(cg, light, h),
+                            edgeTone(cb, light, h));
             pos[i] = i / (float) n;
         }
         float sw = Math.max(1f, size * EDGE_WIDTH);
@@ -651,7 +687,7 @@ public final class LoxyGlassIconRenderer {
         } else if (LoxyGlassShader.isSupported() && !p.lowTier()) {
             bakeWithShader(c, l, r, p, shape);
         } else {
-            drawFallback(c, l, r, p, shape.pathFor(size), Color.GRAY, 0f, 0f, 255);
+            drawFallback(c, l, r, p, shape.pathFor(size), 0f, 0f, 255);
         }
         picture.endRecording();
         return Bitmap.createBitmap(picture, size, size, Bitmap.Config.HARDWARE);
@@ -662,7 +698,7 @@ public final class LoxyGlassIconRenderer {
             LoxyGlassShader.Params p, ShapeSpec shape) {
         LoxyGlassShader.Program program = new LoxyGlassShader.Program();
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        drawShader(c, program, paint, l, new LayerShaders(l), r, p, shape, 1f / AREA, null,
+        drawShader(c, program, paint, l, new LayerShaders(l), r, p, shape, 1f / AREA,
                 0f, 0f, 0f);
     }
 

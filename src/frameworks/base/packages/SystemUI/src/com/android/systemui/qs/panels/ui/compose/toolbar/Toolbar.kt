@@ -23,7 +23,6 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -69,6 +68,7 @@ import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar.TransitionKeys.SecurityInfoKey
 import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackContentViewModel
@@ -337,8 +337,8 @@ private fun ToolbarTextFeedback(
             visible = hasTextFeedback,
             modifier = Modifier.align(Alignment.Center),
             label = "Toolbar.ToolbarTextFeedback",
-            enter = fadeIn(tween(durationMillis = 200)),
-            exit = fadeOut(tween(durationMillis = 200)),
+            enter = fadeIn(LoxySettle.soft()),
+            exit = fadeOut(LoxySettle.soft()),
         ) {
             TextFeedback(viewModel = viewModel.textFeedback)
         }

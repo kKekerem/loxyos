@@ -21,13 +21,13 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 
-import com.loxy.common.LoxyButtonView;
+import com.android.internal.loxy.LoxyButton;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
-import com.loxy.common.LoxySwitchView;
 import com.loxy.common.OneUICollapsingHeaderHelper;
 import com.loxy.services.R;
 
@@ -41,11 +41,16 @@ import java.util.List;
  */
 public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.Dinleyici {
 
+    /** The system red. */
+    private static final int HATA_RENGI = 0xFFFF453A;
+
     private GuncellemeYoneticisi mY;
     private TextView mDurumYazisi;
     private LinearLayout mListe;
     private TextView mListeBasligi;
-    private LoxyButtonView mHepsi;
+    private LoxyButton mHepsi;
+    /** What the rows show now; the same rows stay while only their bars move. */
+    private String mGorunen = "";
     private TextView mSonDenetim;
 
     @Override
@@ -93,13 +98,13 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         LinearLayout dugmeler = new LinearLayout(c);
         dugmeler.setOrientation(LinearLayout.HORIZONTAL);
         dugmeler.setGravity(Gravity.CENTER_HORIZONTAL);
-        LoxyButtonView denetle = new LoxyButtonView(c);
-        denetle.setKind(LoxyButtonView.TINTED);
-        denetle.setLabel(getString(R.string.guncelleme_denetle));
+        dugmeler.setClipChildren(false); // a pressed button grows past its place
+        sutun.setClipChildren(false);
+        LoxyButton denetle = new LoxyButton(c);
+        denetle.setText(R.string.guncelleme_denetle);
         denetle.setOnClickListener(v -> mY.denetle());
-        mHepsi = new LoxyButtonView(c);
-        mHepsi.setKind(LoxyButtonView.FILLED);
-        mHepsi.setLabel(getString(R.string.guncelleme_hepsini));
+        mHepsi = new LoxyButton(c).setKind(LoxyButton.KIND_PRIMARY);
+        mHepsi.setText(R.string.guncelleme_hepsini);
         mHepsi.setOnClickListener(v -> mY.hepsiniKur());
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, dp(48), 1f);
         dlp.setMargins(dp(4), dp(16), dp(4), dp(8));
@@ -156,12 +161,22 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
     public void degisti() {
         List<GuncellemeBildirimi.Oge> l = mY.sunulan();
         int bekleyen = 0;
-        mListe.removeAllViews();
-        for (int i = 0; i < l.size(); i++) {
-            GuncellemeBildirimi.Oge g = l.get(i);
+        StringBuilder gorunen = new StringBuilder();
+        for (GuncellemeBildirimi.Oge g : l) {
             GuncellemeYoneticisi.Durum d = mY.durum(g);
             if (d.asama != GuncellemeYoneticisi.KURULDU && d.asama != GuncellemeYoneticisi.YENIDEN_BASLAT) bekleyen++;
-            mListe.addView(ogeSatiri(this, i, l.size(), g, d));
+            gorunen.append(g.anahtar()).append('|').append(d.asama).append('|').append(d.hata).append('\n');
+        }
+        if (gorunen.toString().equals(mGorunen)) {
+            // a download moves many times a second: only its bar follows, the rows (and a pressed button) stay
+            for (GuncellemeBildirimi.Oge g : l) {
+                Cubuk cubuk = mCubuklar.get(g.anahtar());
+                if (cubuk != null) cubuk.hedef(mY.durum(g).ilerleme);
+            }
+        } else {
+            mGorunen = gorunen.toString();
+            mListe.removeAllViews();
+            for (int i = 0; i < l.size(); i++) mListe.addView(ogeSatiri(this, i, l.size(), l.get(i), mY.durum(l.get(i))));
         }
         String durum;
         if (mY.denetleniyor()) durum = getString(R.string.guncelleme_denetleniyor);
@@ -201,16 +216,15 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         if (d.asama == GuncellemeYoneticisi.HATA && d.hata != null) alt = d.hata;
         else if (!TextUtils.isEmpty(g.notlar)) alt += "\n" + g.notlar;
         ozet.setText(alt);
-        if (d.asama == GuncellemeYoneticisi.HATA) ozet.setTextColor(LoxyButtonView.DESTRUCTIVE_RED);
+        if (d.asama == GuncellemeYoneticisi.HATA) ozet.setTextColor(HATA_RENGI);
         sol.addView(ad);
         sol.addView(ozet);
         ust.addView(sol, new LinearLayout.LayoutParams(0, -2, 1f));
 
         int asama = d.asama;
         if (asama == GuncellemeYoneticisi.HAZIR || asama == GuncellemeYoneticisi.HATA) {
-            LoxyButtonView kur = new LoxyButtonView(c);
-            kur.setKind(LoxyButtonView.TINTED);
-            kur.setLabel(getString(R.string.guncelleme_kur));
+            LoxyButton kur = new LoxyButton(c);
+            kur.setText(R.string.guncelleme_kur);
             kur.setOnClickListener(v -> mY.kur(g));
             ust.addView(kur, new LinearLayout.LayoutParams(-2, dp(36)));
         } else {
@@ -313,11 +327,11 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
             sol.addView(o);
         }
         satir.addView(sol, new LinearLayout.LayoutParams(0, -2, 1f));
-        LoxySwitchView anahtar = new LoxySwitchView(c);
-        anahtar.setChecked(mY.ayar(ayar, true), false, false);
-        anahtar.setOnCheckedChangeListener((v, acik, kullanici) -> {
-            if (kullanici) mY.ayarla(ayar, acik);
-        });
+        // the system's switch is Loxy's own (LoxySwitch); its state is set before anybody listens
+        Switch anahtar = new Switch(c);
+        anahtar.setChecked(mY.ayar(ayar, true));
+        anahtar.setContentDescription(getString(baslik));
+        anahtar.setOnCheckedChangeListener((v, acik) -> mY.ayarla(ayar, acik));
         satir.setOnClickListener(v -> anahtar.toggle());
         satir.addView(anahtar, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);

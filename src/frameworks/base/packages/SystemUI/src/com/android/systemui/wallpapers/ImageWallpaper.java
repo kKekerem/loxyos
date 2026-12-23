@@ -551,15 +551,17 @@ public class ImageWallpaper extends WallpaperService {
                         canvas.translate(mLoxyTiltPos[0] * rangeX, mLoxyTiltPos[1] * rangeY);
                         canvas.scale(LOXY_TILT_ZOOM, LOXY_TILT_ZOOM, dest.exactCenterX(),
                                 dest.exactCenterY());
-                        // Loxy (item 117): the glass clock bends the picture where it is now.
+                        // The clock lays the picture's subject over its numerals (bulgu 331).
                         if (loxyOnLock()) {
-                            com.loxy.common.LoxyWallMotion.publish(mLoxyTiltPos[0] * rangeX,
-                                    mLoxyTiltPos[1] * rangeY, LOXY_TILT_ZOOM,
-                                    dest.exactCenterX(), dest.exactCenterY(), mLoxyTiltPos[0],
-                                    mLoxyTiltPos[1]);
+                            com.loxy.common.LoxyWallMotion.tilt(
+                                    mLoxyTiltPos[0] * (LOXY_TILT_ZOOM - 1f) / 2f,
+                                    mLoxyTiltPos[1] * (LOXY_TILT_ZOOM - 1f) / 2f, LOXY_TILT_ZOOM);
                         }
                     } else if (loxyOnLock()) {
-                        com.loxy.common.LoxyWallMotion.reset();
+                        com.loxy.common.LoxyWallMotion.tilt(0f, 0f, 1f);
+                    }
+                    if (loxyOnLock()) {
+                        com.loxy.common.LoxyWallMotion.surface(dest.width(), dest.height());
                     }
                     canvas.drawBitmap(frame, null, dest, mLoxyPaint);
                     if (weather) {
@@ -618,7 +620,7 @@ public class ImageWallpaper extends WallpaperService {
         private void loxyStop(boolean destroying) {
             android.view.Choreographer.getInstance().removeFrameCallback(mLoxyTick);
             // The picture is drawn at rest again (item 117).
-            if (loxyOnLock()) com.loxy.common.LoxyWallMotion.reset();
+            if (loxyOnLock()) com.loxy.common.LoxyWallMotion.tilt(0f, 0f, 1f);
             loxyTiltListen(false);
             if (destroying && mLoxyObserver != null) {
                 Context c = getDisplayContext();
@@ -744,6 +746,9 @@ public class ImageWallpaper extends WallpaperService {
                 try {
                     canvas.drawBitmap(bitmap, null, dest, null);
                     mDrawn = true;
+                    if (loxyOnLock()) {
+                        com.loxy.common.LoxyWallMotion.surface(dest.width(), dest.height());
+                    }
                 } finally {
                     surface.unlockCanvasAndPost(canvas);
                 }

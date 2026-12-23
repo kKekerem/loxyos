@@ -57,6 +57,9 @@ class LoxyFolderMotion(private val folder: Folder, private val launcherDelegate:
     private var fromRadius = 0f
     private var toRadius = 0f
     private var closedColour = 0
+
+    /** The folder icon is the same glass as the open folder: no colour has to come or go. */
+    private var glass = false
     private var openColour = 0
     private var behind = 1f
     private var shade = 0f
@@ -136,6 +139,7 @@ class LoxyFolderMotion(private val folder: Folder, private val launcherDelegate:
 
         val context = folder.context
         closedColour = Themes.getAttrColor(context, R.attr.folderPreviewColor)
+        glass = folder.folderIcon.folderBackground.isLoxyOnGlass
         openColour = LoxyLauncherSettings.get(context)
             .applyMaterialAlpha(LoxyMaterial.FOLDER, Themes.getAttrColor(context, R.attr.folderBackgroundColor))
         (folder.background as GradientDrawable).mutate()
@@ -167,7 +171,7 @@ class LoxyFolderMotion(private val folder: Folder, private val launcherDelegate:
 
         window.set(lerp(from.left, to.left, p), lerp(from.top, to.top, p), lerp(from.right, to.right, p), lerp(from.bottom, to.bottom, p))
         folder.setLoxyShape(window, lerp(fromRadius, toRadius, a), mix.evaluate(a, closedColour, openColour) as Int,
-            closedColour, 1f - smooth(0f, 0.4f, p))
+            closedColour, if (glass) 0f else 1f - smooth(0f, 0.4f, p))
 
         for (i in icons.indices) {
             val d = icons[i]

@@ -137,7 +137,6 @@ class PickKit(val density: Float) {
     var iconPainter: ((Canvas, RectF, Int, String?, String?) -> Unit)? = null
     internal val sheets = PickSheets()
     internal val glass = PickGlass()
-    private val src = android.graphics.Rect()
     private val matrix = Matrix()
     private val faces = HashMap<Int, Typeface>()
     private val glyphs = HashMap<String, Bitmap?>()
@@ -267,17 +266,17 @@ class PickKit(val density: Float) {
             c.drawRect(r, fill)
             return
         }
+        // by a matrix, not by a rectangle of whole pixels: a slow zoom must not go in steps
         val s = max(r.width() / b.width, r.height() / b.height) * zoom
-        val w = r.width() / s
-        val h = r.height() / s
-        src.set(
-            ((b.width - w) / 2f).toInt(), ((b.height - h) / 2f).toInt(),
-            ((b.width + w) / 2f).toInt(), ((b.height + h) / 2f).toInt(),
-        )
+        matrix.setScale(s, s)
+        matrix.postTranslate(r.centerX() - b.width * s / 2f, r.centerY() - b.height * s / 2f)
         fill.shader = null
         fill.color = Color.BLACK
         fill.alpha = (255 * clamp(alpha)).toInt()
-        c.drawBitmap(b, src, r, fill)
+        val n = c.save()
+        c.clipRect(r)
+        c.drawBitmap(b, matrix, fill)
+        c.restoreToCount(n)
         fill.alpha = 255
     }
 

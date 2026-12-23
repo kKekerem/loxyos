@@ -64,12 +64,13 @@ class LoxyLiveIconDelegate(
     private val pkg: String?,
     private val plate: FastBitmapDrawableDelegate?,
     private val host: FastBitmapDrawable,
-) : FastBitmapDrawableDelegate, Runnable {
+) : FastBitmapDrawableDelegate, LoxyIconGlass.Body, Runnable {
 
     private val painter = LiveIconPainter().apply {
         typeface = Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY, Typeface.NORMAL), 700, false)
     }
-    private var look = LoxyLiveIcons.look(context, kind, pkg, plate != null)
+    private var ink = LoxyLayeredIconDrawable.clearInk(host)
+    private var look = LoxyLiveIcons.look(context, kind, pkg, plate != null, ink)
     private var generation = LoxyLiveIcons.generation()
     private val now = Calendar.getInstance()
     private val place = RectF()
@@ -85,9 +86,11 @@ class LoxyLiveIconDelegate(
 
     override fun drawContent(info: BitmapInfo, iconShape: IconShape, canvas: Canvas, bounds: Rect, paint: Paint) {
         if (bounds.isEmpty) return
-        if (generation != LoxyLiveIcons.generation()) {
+        val under = LoxyLayeredIconDrawable.clearInk(host)
+        if (generation != LoxyLiveIcons.generation() || under != ink) {
             generation = LoxyLiveIcons.generation()
-            look = LoxyLiveIcons.look(context, kind, pkg, plate != null)
+            ink = under
+            look = LoxyLiveIcons.look(context, kind, pkg, plate != null, ink)
         }
         if (plate != null) {
             plate.drawContent(info, iconShape, canvas, bounds, paint)
@@ -179,6 +182,8 @@ class LoxyLiveIconDelegate(
     }
 
     override fun isThemed() = plate?.isThemed() ?: false
+
+    override fun hasGlassBody() = (plate as? LoxyIconGlass.Body)?.hasGlassBody() ?: false
 
     override fun getIconColor(info: BitmapInfo): Int =
         if (Color.alpha(look.detail) != 0) look.detail else look.ink

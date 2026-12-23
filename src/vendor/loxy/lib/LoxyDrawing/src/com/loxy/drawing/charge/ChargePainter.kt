@@ -39,6 +39,9 @@ class ChargeSetup {
     /** On the lock screen the charge is shown in the middle; over an app only the motion itself. */
     var locked = true
 
+    /** It stands on a light wallpaper: what is written straight on it is dark. */
+    var onLight = false
+
     /** The charging port, as shares of the screen. */
     var portX = 0.5f
     var portY = 1f
@@ -223,7 +226,7 @@ class ChargePainter {
         c.scale(z * (1f + 0.055f * push), z * (1f - 0.055f * push))
         // the contact at its end does not count for the middle
         c.translate(-bh * 0.99f, -bh / 2f)
-        battery.draw(c, LoxyBatteryStyle.PILL, bw, bh, shown, "", true, true, false, true, false, m)
+        battery.draw(c, LoxyBatteryStyle.PILL, bw, bh, shown, "", true, true, false, !s.onLight, false, m)
         c.restore()
         power(c, cx, cy + bh / 2f + dp(30f), t, s, if (s.mode == ENERGY) FIRST + 0.9f + TRAVEL else 1.2f)
         c.restoreToCount(n)
@@ -235,9 +238,11 @@ class ChargePainter {
         val a = Springs.at(t - max(from, s.wattsAt), 90f, 1f)
         text.typeface = soft
         text.textSize = dp(17f)
-        text.color = LoxyDesign.withAlpha(Color.WHITE, 0.86f * a)
+        text.color = LoxyDesign.withAlpha(ink(s), 0.86f * a)
         c.drawText(watts(s), x, baseline + dp(6f) * (1f - a), text)
     }
+
+    private fun ink(s: ChargeSetup) = if (s.onLight) DARK_INK else Color.WHITE
 
     private fun watts(s: ChargeSetup) = "${s.watts.roundToInt()} W"
 
@@ -331,7 +336,7 @@ class ChargePainter {
         shape.rewind()
         shape.addCircle(cx, cy, r, Path.Direction.CW)
         fill.shader = null
-        fill.color = REST
+        fill.color = if (s.onLight) REST_ON_LIGHT else REST
         c.drawPath(shape, fill)
         c.save()
         c.clipPath(shape)
@@ -345,7 +350,7 @@ class ChargePainter {
         c.drawPath(liquid, fill)
         fill.shader = null
         c.restore()
-        number(c, "%" + (s.level * clamp(rise)).roundToInt(), cx, cy, dp(50f))
+        number(c, "%" + (s.level * clamp(rise)).roundToInt(), cx, cy, dp(50f), ink(s))
         power(c, cx, cy + r + dp(34f), t, s)
         c.restoreToCount(n)
     }
@@ -373,10 +378,10 @@ class ChargePainter {
     }
 
     /** One colour, wherever the liquid stands: a number cut in two halves is hard to read. */
-    private fun number(c: Canvas, s: String, x: Float, cy: Float, size: Float) {
+    private fun number(c: Canvas, s: String, x: Float, cy: Float, size: Float, ink: Int = Color.WHITE) {
         text.typeface = face
         text.textSize = size
-        text.color = Color.WHITE
+        text.color = ink
         c.drawText(s, x, cy - (text.ascent() + text.descent()) / 2f, text)
     }
 
@@ -440,7 +445,7 @@ class ChargePainter {
         val n = if (alpha < 0.995f) c.saveLayerAlpha(cx - bw, cy - bh, cx + bw, cy + bh + dp(30f), (255 * alpha).toInt()) else c.save()
         shape.set(LoxyBatteryPainter.bolt(cx - bw / 2f, cy - bh / 2f, bh))
         fill.shader = null
-        fill.color = REST
+        fill.color = if (s.onLight) REST_ON_LIGHT else REST
         c.drawPath(shape, fill)
         c.save()
         c.clipPath(shape)
@@ -452,7 +457,7 @@ class ChargePainter {
         c.restore()
         text.typeface = face
         text.textSize = dp(34f)
-        text.color = Color.WHITE
+        text.color = ink(s)
         val base = cy + bh / 2f + dp(48f)
         c.drawText("%" + (s.level * clamp(rise)).roundToInt(), cx, base, text)
         power(c, cx, base + dp(28f), t, s)
@@ -498,6 +503,8 @@ class ChargePainter {
         private val TOP = Color.rgb(66, 216, 102)
         private val DEEP = Color.rgb(14, 138, 64)
         private const val REST = 0x38FFFFFF
+        private const val REST_ON_LIGHT = 0x29000000
+        private const val DARK_INK = 0xFF1C1C1E.toInt()
 
         /** One body of liquid: the pool and the drops run into each other. y grows downwards. */
         private const val FIELD =

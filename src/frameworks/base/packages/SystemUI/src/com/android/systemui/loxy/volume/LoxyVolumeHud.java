@@ -465,12 +465,15 @@ public final class LoxyVolumeHud {
             }
             super.dispatchDraw(c);
             if (g < 0.01f || mGlassRect.isEmpty()) return;
+            // 336.3: the glass is light with the theme, so what stands on it turns dark
+            mArt.light = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                    != Configuration.UI_MODE_NIGHT_YES;
             float lvl = Math.max(0f, Math.min(1f, mLevelS.value()));
             float open = Math.min(1f, Math.max(0f, mOpen.value()));
             if (DROP.equals(mType)) {
                 mArt.drop(c, mGlassRect, u, getWidth(), lvl, mStream, mShow.value());
             } else if (!STREAMS.equals(mType) || open < 0.02f) {
-                mArt.level(c, mGlassRect, u, lvl, mStream, mFull.value(), 1f);
+                mArt.level(c, mGlassRect, u, lvl, mStream, mFull.value(), 1f, true);
                 if (mMoreShown) mArt.more(c, mMoreRect, mMoreRect.width() / (40f * u));
             } else {
                 for (int k = 0; k < D_STREAMS.length; k++) {

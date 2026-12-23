@@ -28,7 +28,6 @@ import android.provider.Settings;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
@@ -43,7 +42,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.android.settings.core.InstrumentedFragment;
-import com.google.android.material.button.MaterialButton;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyIslandControls;
 import com.loxy.common.LoxySpringValue;
@@ -90,9 +88,6 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle saved) {
         Context ctx = inflater.getContext();
-        // Stock Material 3 buttons (user decision 23 Oct: AOSP / M3 components only).
-        Context m3 = new ContextThemeWrapper(ctx,
-                com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight);
         mResolver = new Resolver(ctx);
         load(ctx);
 
@@ -112,7 +107,7 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         mHalfCount = LoxyEditorUi.text(ctx, "", LoxyDesign.TYPE_ROW_SUMMARY,
                 LoxyDesign.WEIGHT_BODY, LoxyDesign.textSecondary(ctx));
-        mHalfAdd = button(m3, true, "Kontrol ekle", v -> pickNew(ctx, mHalf, -1));
+        mHalfAdd = button(ctx, true, "Kontrol ekle", v -> pickNew(ctx, mHalf, -1));
         col.addView(actionRow(ctx, mHalfCount, mHalfAdd));
 
         col.addView(LoxyEditorUi.header(ctx, "Tam açık ada"));
@@ -121,10 +116,10 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         mFullCount = LoxyEditorUi.text(ctx, "", LoxyDesign.TYPE_ROW_SUMMARY,
                 LoxyDesign.WEIGHT_BODY, LoxyDesign.textSecondary(ctx));
-        mFullAdd = button(m3, true, "Kontrol ekle", v -> pickNew(ctx, mFull, -1));
+        mFullAdd = button(ctx, true, "Kontrol ekle", v -> pickNew(ctx, mFull, -1));
         col.addView(actionRow(ctx, mFullCount, mFullAdd));
 
-        com.android.internal.loxy.LoxyButton reset = button(m3, false, "Varsayılana dön", v -> {
+        com.android.internal.loxy.LoxyButton reset = button(ctx, false, "Varsayılana dön", v -> {
             Settings.Secure.putString(ctx.getContentResolver(), LoxyIslandControls.KEY, null);
             load(ctx);
             changed();
@@ -140,9 +135,9 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
     }
 
     /** Item 263: THE system button (glass capsule; the prominent one carries the accent inside the glass). */
-    private static com.android.internal.loxy.LoxyButton button(Context m3, boolean tonal, CharSequence label,
+    private static com.android.internal.loxy.LoxyButton button(Context ctx, boolean tonal, CharSequence label,
             View.OnClickListener l) {
-        com.android.internal.loxy.LoxyButton b = new com.android.internal.loxy.LoxyButton(m3).setKind(tonal ? com.android.internal.loxy.LoxyButton.KIND_PRIMARY : com.android.internal.loxy.LoxyButton.KIND_GLASS);
+        com.android.internal.loxy.LoxyButton b = new com.android.internal.loxy.LoxyButton(ctx).setKind(tonal ? com.android.internal.loxy.LoxyButton.KIND_PRIMARY : com.android.internal.loxy.LoxyButton.KIND_GLASS);
         b.setText(label);
         b.setOnClickListener(l);
         return b;

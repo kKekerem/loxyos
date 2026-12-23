@@ -44,7 +44,7 @@ public final class LoxyWidgetInk {
     @Nullable
     public static int[] of(@NonNull Context context, @Nullable String mode) {
         if (LoxyGlassShader.MODE_CLEAR_LIGHT.equals(mode) || LoxyGlassShader.MODE_CLEAR_DARK.equals(mode)) {
-            return new int[] {Color.WHITE, 0};
+            return new int[] {LoxyIconStyle.read(context.getContentResolver()).resolve(context).clearInk, 0};
         }
         if (!LoxyGlassShader.MODE_TINTED.equals(mode)) return null;
         final LoxyIconStyle.Resolved r = LoxyIconStyle.read(context.getContentResolver()).resolve(context);

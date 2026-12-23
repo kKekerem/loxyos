@@ -19,6 +19,13 @@ public final class LoxyUnlockMotion {
     /** Stiffness, damping ratio. */
     public static final float[] MOVE = {240f, 0.86f};
     public static final float[] APPEAR = {150f, 1f};
+    /**
+     * Item 281: how much larger than on the home screen the wallpaper is on the lock screen and on the AOD. It settles
+     * the way the icons do, from near to its place, in one movement; critically damped, its edges must not show.
+     */
+    public static final float WALL_LOCK = 1.06f;
+    public static final float WALL_AOD = 1.12f;
+    public static final float[] WALL = {150f, 1f};
 
     private LoxyUnlockMotion() {}
 }

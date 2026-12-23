@@ -6,15 +6,12 @@ package com.android.launcher3.loxy;
 
 import android.annotation.TargetApi;
 import android.content.Context;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -24,7 +21,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
-import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -34,6 +30,7 @@ import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.icons.FastBitmapDrawableDelegate;
 import com.android.launcher3.icons.FastBitmapDrawableDelegate.DelegateFactory;
 import com.android.launcher3.icons.IconShape;
+import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyGlassShader;
 import com.loxy.common.LoxySpringValue;
 
@@ -47,16 +44,16 @@ import java.util.WeakHashMap;
  * (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1.4). The layers of the icon stay apart and are drawn
  * with the shared AGSL glass program every time the icon is recorded:
  * <ul>
- *   <li>clear modes sample the one shared blurred wallpaper texture
- *       ({@link LoxyWallpaperBackdrop}) at the icon's screen position, re-sampled when the
- *       home screen scrolls;</li>
+ *   <li>the body of a clear icon is the system's glass, one object for all clear icons of a page
+ *       ({@link LoxyIconGlass}): the icon draws its glyph alone. Away from a page's glass it stands
+ *       on a thin plain plate;</li>
  *   <li>the tilt moves the foreground over the background (parallax) and turns the edge light
  *       (shimmer) with two springs driven by the accelerometer;</li>
  *   <li>the live glass values (light, refraction, frost...) apply without rebuilding the icon
  *       cache: a style change only redraws these icons.</li>
  * </ul>
  * Weak GPUs (quality tier 2+) and devices without RuntimeShader draw the Canvas fallback: no
- * refraction, dispersion or tilt, the clear modes become an opaque acrylic plate.
+ * refraction, dispersion or tilt.
  */
 public final class LoxyLayeredIconDrawable {
 
@@ -83,6 +80,37 @@ public final class LoxyLayeredIconDrawable {
     /** Starts the shared live state (style observer, backdrop listener). Idempotent. */
     public static void ensureLiveUpdates(@NonNull Context context) {
         LiveState.get(context);
+    }
+
+    /** What the glass of the clear icons is dyed with in the look in use; 0 = no clear look. */
+    static int clearTint() {
+        LiveState s = LiveState.peek();
+        LoxyIconStyle.Resolved r = s == null ? null : s.resolved();
+        return r == null || !r.style.params.isClearMode() ? 0
+                : LoxyDesign.withAlpha(r.clearTint | 0xFF000000, r.clearTintAmount);
+    }
+
+    /**
+     * The glyph of the clear icon {@code host} shows: on the wallpaper as the wallpaper needs it, on a sheet of the
+     * launcher's own (the app list, an open folder) as the theme does.
+     */
+    static int clearInk(@NonNull FastBitmapDrawable host, @NonNull LoxyIconStyle.Resolved r) {
+        if (LoxyGlassShader.MODE_CLEAR_LIGHT.equals(r.style.params.mode)
+                && host.getCallback() instanceof com.android.launcher3.BubbleTextView v) {
+            int where = v.getIconDisplay();
+            if (where != com.android.launcher3.BubbleTextView.DISPLAY_WORKSPACE
+                    && where != com.android.launcher3.BubbleTextView.DISPLAY_TASKBAR) {
+                return r.night ? Color.WHITE : LoxyIconStyle.CLEAR_INK_DARK;
+            }
+        }
+        return r.clearInk;
+    }
+
+    /** What a live face is drawn in on a clear plate, see {@link #clearInk(FastBitmapDrawable, LoxyIconStyle.Resolved)}. */
+    static int clearInk(@NonNull FastBitmapDrawable host) {
+        LiveState s = LiveState.peek();
+        LoxyIconStyle.Resolved r = s == null ? null : s.resolved();
+        return r == null ? Color.WHITE : clearInk(host, r);
     }
 
     // ------------------------------------------------------------------ factory
@@ -115,20 +143,17 @@ public final class LoxyLayeredIconDrawable {
     // ------------------------------------------------------------------ delegate
 
     /** Draws one live glass icon. */
-    static final class Delegate implements FastBitmapDrawableDelegate {
+    static final class Delegate implements FastBitmapDrawableDelegate, LoxyIconGlass.Body {
         private final LiveState mState;
         private final LoxyGlassIconRenderer.Layers mLayers;
         private final LoxyGlassIconRenderer.ShapeSpec mShape;
         private final FastBitmapDrawable mHost;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final LoxyWallpaperBackdrop.Sampler mSampler = new LoxyWallpaperBackdrop.Sampler();
-        private final Matrix mCanvasMatrix = new Matrix();
-        private final RectF mMapped = new RectF();
-        private final int[] mLoc = new int[2];
         @Nullable private LoxyGlassIconRenderer.LayerShaders mShaders;
         @Nullable private Path mShapePath;
         private int mAlpha = 255;
         private boolean mVisible;
+        @Nullable private ColorFilter mFilter;
 
         Delegate(LiveState state, LoxyGlassIconRenderer.Layers layers,
                 LoxyGlassIconRenderer.ShapeSpec shape, FastBitmapDrawable host) {
@@ -158,7 +183,8 @@ public final class LoxyLayeredIconDrawable {
             int size = mLayers.size;
             float area = LoxyGlassIconRenderer.AREA;
 
-            canvas.drawBitmap(iconShape.shadowLayer, null, bounds, paint);
+            boolean clear = p.isClearMode();
+            if (!clear) canvas.drawBitmap(iconShape.shadowLayer, null, bounds, paint);
 
             float tilt = p.tiltEffective();
             float fgDx = 0f;
@@ -170,36 +196,31 @@ public final class LoxyLayeredIconDrawable {
                 shimmer = mState.tiltX() * tilt * TILT_SHIMMER;
             }
 
-            BitmapShader backdrop = null;
-            if (p.isClearMode()) {
-                mState.backdrop().ensure(p.frost);
-                hookScroll();
-                backdrop = sampleBackdrop(canvas, bounds, size, area);
-            }
-
             int save = canvas.save();
             canvas.translate(bounds.left, bounds.top);
             canvas.scale(bounds.width() / (float) size, bounds.height() / (float) size);
             canvas.scale(area, area, size / 2f, size / 2f);
-            boolean shaderPath = !p.flat() && LoxyGlassShader.isSupported() && !p.lowTier()
-                    && (!p.isClearMode() || backdrop != null);
-            if (shaderPath) {
-                drawWithShader(canvas, r, p, size, bounds.width() * area, backdrop, shimmer,
-                        fgDx, fgDy);
+            if (!clear && !p.flat() && LoxyGlassShader.isSupported() && !p.lowTier()) {
+                drawWithShader(canvas, r, p, size, bounds.width() * area, shimmer, fgDx, fgDy);
             } else {
                 if (mShapePath == null) {
                     mShapePath = mShape.pathFor(size);
                 }
-                LoxyGlassIconRenderer.drawFallback(canvas, mLayers, r, p, mShapePath,
-                        mState.backdrop().averageColor(), fgDx, fgDy, mAlpha);
+                if (clear) {
+                    LoxyGlassIconRenderer.drawClear(canvas, mLayers, r, p, mShapePath,
+                            !LoxyIconGlass.holds(hostView()), clearInk(mHost, r), fgDx, fgDy, mAlpha, mFilter);
+                } else {
+                    LoxyGlassIconRenderer.drawFallback(canvas, mLayers, r, p, mShapePath, fgDx, fgDy,
+                            mAlpha);
+                }
             }
             canvas.restoreToCount(save);
         }
 
         @TargetApi(Build.VERSION_CODES.TIRAMISU)
         private void drawWithShader(Canvas canvas, LoxyIconStyle.Resolved r,
-                LoxyGlassShader.Params p, int size, float drawnPx, @Nullable BitmapShader backdrop,
-                float shimmer, float fgDx, float fgDy) {
+                LoxyGlassShader.Params p, int size, float drawnPx, float shimmer, float fgDx,
+                float fgDy) {
             if (mShaders == null) {
                 mShaders = new LoxyGlassIconRenderer.LayerShaders(mLayers);
             }
@@ -207,30 +228,7 @@ public final class LoxyLayeredIconDrawable {
             LoxyGlassShader.Program program = mState.program();
             float pxSize = size / Math.max(1f, drawnPx);
             LoxyGlassIconRenderer.drawShader(canvas, program, mPaint, mLayers, mShaders, r, p,
-                    mShape, pxSize, backdrop, shimmer, fgDx, fgDy);
-        }
-
-        /** Places the shared backdrop at the screen position of the content square. */
-        @Nullable
-        private BitmapShader sampleBackdrop(Canvas canvas, Rect bounds, int size, float area) {
-            float originX = 0f;
-            float originY = 0f;
-            float scale = bounds.width() * area / size;
-            View view = hostView();
-            if (view != null) {
-                view.getLocationOnScreen(mLoc);
-                originX = mLoc[0];
-                originY = mLoc[1];
-            }
-            // Position of the bounds inside the view (compound drawable offset, scroll).
-            mMapped.set(bounds);
-            canvas.getMatrix(mCanvasMatrix);
-            mCanvasMatrix.mapRect(mMapped);
-            float scaleX = bounds.width() == 0 ? 1f : mMapped.width() / bounds.width();
-            float inset = mMapped.width() * (1f - area) / 2f;
-            originX += mMapped.left + inset;
-            originY += mMapped.top + inset;
-            return mState.backdrop().sample(mSampler, originX, originY, scale * scaleX);
+                    mShape, pxSize, shimmer, fgDx, fgDy);
         }
 
         @Nullable
@@ -239,12 +237,9 @@ public final class LoxyLayeredIconDrawable {
             return cb instanceof View ? (View) cb : null;
         }
 
-        /** Re-samples the backdrop while the home screen scrolls. */
-        private void hookScroll() {
-            View view = hostView();
-            if (view != null && view.isAttachedToWindow()) {
-                mState.hookScroll(view.getViewTreeObserver());
-            }
+        @Override
+        public boolean hasGlassBody() {
+            return mState.resolved().style.params.isClearMode();
         }
 
         @Override
@@ -254,6 +249,7 @@ public final class LoxyLayeredIconDrawable {
 
         @Override
         public void updateFilter(@Nullable ColorFilter filter) {
+            mFilter = filter;
             mPaint.setColorFilter(filter);
         }
 
@@ -274,7 +270,7 @@ public final class LoxyLayeredIconDrawable {
         public int getIconColor(@NonNull BitmapInfo info) {
             LoxyGlassShader.Params p = mState.resolved().style.params;
             if (p.isClearMode()) {
-                return Color.WHITE;
+                return clearInk(mHost, mState.resolved());
             }
             return Color.alpha(mLayers.fgAverage) != 0 && p.usesGlyph() ? mLayers.fgAverage
                     : FastBitmapDrawableDelegate.super.getIconColor(info);
@@ -285,7 +281,7 @@ public final class LoxyLayeredIconDrawable {
 
     /**
      * Process wide state of the live icons: the current style (live values), the shared
-     * program, the backdrop, the tilt springs and the registry used for redraws.
+     * program, the tilt springs and the registry used for redraws.
      */
     static final class LiveState implements SensorEventListener {
         private static volatile LiveState sInstance;
@@ -312,11 +308,8 @@ public final class LoxyLayeredIconDrawable {
 
         private final Context mContext;
         private final Handler mMain = new Handler(Looper.getMainLooper());
-        private final LoxyWallpaperBackdrop mBackdrop;
         /** Every live delegate, weakly held. Main thread only. */
         private final Set<Delegate> mDelegates =
-                Collections.newSetFromMap(new WeakHashMap<>());
-        private final Set<ViewTreeObserver> mHooked =
                 Collections.newSetFromMap(new WeakHashMap<>());
         private volatile LoxyIconStyle.Resolved mResolved;
         @Nullable private LoxyGlassShader.Program mProgram;
@@ -327,17 +320,12 @@ public final class LoxyLayeredIconDrawable {
         private float mBaseX = Float.NaN;
         private float mBaseY = Float.NaN;
 
-        private final ViewTreeObserver.OnScrollChangedListener mScrollListener =
-                this::invalidateVisibleClear;
-
         private LiveState(Context context) {
             mContext = context;
-            mBackdrop = LoxyWallpaperBackdrop.get(context);
             mResolved = LoxyIconStyle.read(context.getContentResolver()).resolve(context);
             LoxySpringValue.Listener redraw = (value, velocity, settled) -> invalidateVisible();
             mTiltX = new LoxySpringValue(0f, TILT_SPRING, redraw);
             mTiltY = new LoxySpringValue(0f, TILT_SPRING, redraw);
-            mBackdrop.addListener(this::invalidateAll);
             LoxyLauncherSettings.get(context).addListener(key -> {
                 if (LoxyIconStyle.isStyleKey(key)
                         || com.loxy.common.LoxyKeys.ACCENT_COLOR.equals(key)
@@ -345,10 +333,18 @@ public final class LoxyLayeredIconDrawable {
                     refreshStyle();
                 }
             });
-        }
-
-        LoxyWallpaperBackdrop backdrop() {
-            return mBackdrop;
+            // the clear icons are light or dark with the wallpaper
+            mMain.post(() -> {
+                try {
+                    com.android.launcher3.util.WallpaperColorHints.get(context).registerOnColorHintsChangedListener(
+                            hints -> {
+                                refreshStyle();
+                                LoxyLiveIcons.invalidateColors();
+                            });
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "The wallpaper's colours are not followed", e);
+                }
+            });
         }
 
         LoxyIconStyle.Resolved resolved() {
@@ -390,12 +386,6 @@ public final class LoxyLayeredIconDrawable {
             }
         }
 
-        void hookScroll(ViewTreeObserver observer) {
-            if (observer.isAlive() && mHooked.add(observer)) {
-                observer.addOnScrollChangedListener(mScrollListener);
-            }
-        }
-
         void onVisibilityChanged() {
             updateSensor();
         }
@@ -411,12 +401,6 @@ public final class LoxyLayeredIconDrawable {
                 if (d.isVisible()) {
                     d.invalidate();
                 }
-            }
-        }
-
-        private void invalidateVisibleClear() {
-            if (mResolved.style.params.isClearMode()) {
-                invalidateVisible();
             }
         }
 

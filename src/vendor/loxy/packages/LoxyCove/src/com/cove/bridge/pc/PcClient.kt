@@ -273,14 +273,7 @@ class PcClient(private val context: Context, private val prefs: CovePrefs) {
 
     /** The link that carries the screen; throws when the computer does not want it any more. */
     internal fun screen(host: String, port: Int): PcCall =
-        call(host, port, PcWords.FOR_SCREEN, prefs.pcKey, SCREEN_MS).also { c ->
-            try {
-                c.welcome()
-            } catch (e: NearException) {
-                c.close()
-                throw e
-            }
-        }
+        call(host, port, PcWords.FOR_SCREEN, prefs.pcKey, SCREEN_MS)
 
     /** What goes wrong in [block] goes wrong on this phone, and the computer hears of it. */
     private inline fun <T> here(c: PcCall, block: () -> T): T =

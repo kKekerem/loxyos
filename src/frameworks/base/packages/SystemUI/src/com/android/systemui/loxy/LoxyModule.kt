@@ -25,9 +25,11 @@ import com.android.systemui.loxy.edgelight.LoxyEdgeLightController
 import com.android.systemui.loxy.fx.LoxyBiometricFx
 import com.android.systemui.loxy.fx.LoxyButtonFx
 import com.android.systemui.loxy.fx.LoxyUnlockFx
+import com.android.systemui.loxy.lockscreen.LoxyWallFlow
 import com.android.systemui.loxy.perf.LoxyPoolWatch
 import com.android.systemui.loxy.power.LoxyBootDoor
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -49,7 +51,9 @@ constructor(
     private val biometricFx: LoxyBiometricFx,
     private val buttonFx: LoxyButtonFx,
     private val unlockFx: LoxyUnlockFx,
+    private val wallFlow: LoxyWallFlow,
     private val activityStarter: ActivityStarter,
+    private val headsUp: HeadsUpManager,
     @Background private val workers: CoroutineDispatcher,
 ) : CoreStartable {
     override fun start() {
@@ -62,6 +66,7 @@ constructor(
         }
         try {
             LoxyIslandBridge.start(context)
+            LoxyIslandBridge.watchHeadsUp(headsUp)
         } catch (e: RuntimeException) {
             Log.e("LoxyCoreStartable", "Capsule bridge unavailable", e)
         }
@@ -84,6 +89,11 @@ constructor(
             unlockFx.start()
         } catch (e: RuntimeException) {
             Log.e("LoxyCoreStartable", "Unlock effects unavailable", e)
+        }
+        try {
+            wallFlow.start()
+        } catch (e: RuntimeException) {
+            Log.e("LoxyCoreStartable", "The wallpaper stays where it is", e)
         }
         LoxyPoolWatch(context, workers).start()
     }

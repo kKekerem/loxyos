@@ -137,7 +137,7 @@ class ThemeScene(private val key: String) : ScreenScene(0f) {
         const val MODE = "loxy_theme_mode"
         const val ACCENT = "loxy_v_accent"
         const val ICONS = "loxy_settings_icon_tint"
-        private val ROWS = arrayOf("ic_wifi_signal_4", "ic_qs_bluetooth", "ic_audio_notification", "ic_audio_vol", "ic_qs_ui_mode_night", "ic_qs_battery_saver", "ic_signal_location", "ic_lock_lockdown_round")
+        private val ROWS = arrayOf("ic_wifi_signal_4", "ic_qs_bluetooth", "ic_notifications", "ic_audio_vol", "ic_qs_ui_mode_night", "ic_qs_battery_saver", "ic_signal_location", "ic_lock_lockdown_round")
 
         /** As the settings colour these entries by category. */
         private val CATEGORY = intArrayOf(0xFF387AFF.toInt(), 0xFF387AFF.toInt(), 0xFFEC4899.toInt(), 0xFFEC4899.toInt(), 0xFFF59E0B.toInt(), 0xFF10B981.toInt(), 0xFF10B981.toInt(), 0xFF8B5CF6.toInt())

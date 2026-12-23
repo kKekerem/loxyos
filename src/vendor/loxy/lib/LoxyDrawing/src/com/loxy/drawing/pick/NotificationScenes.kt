@@ -25,23 +25,29 @@ internal object NotificationScenes {
     private val r = RectF()
 
     fun radius(style: String) = when (style) {
-        "ios" -> 26f
-        "oneui" -> 24f
-        "minimal" -> 20f
+        "ios" -> 40f
+        "minimal" -> 22f
         else -> 28f
     }
 
     fun gap(style: String) = when (style) {
-        "ios" -> 10f
-        "oneui" -> 7f
+        "ios" -> 16f
         "minimal" -> 4f
         else -> 6f
+    }
+
+    /** How far a card stands from the edges of the screen, beyond the system's own margin. */
+    fun inset(style: String) = when (style) {
+        "ios" -> 8f
+        "minimal" -> -6f
+        else -> 0f
     }
 
     fun stack(c: Canvas, s: RectF, top: Float, n: Int, style: String, alpha: Float, k: PickKit) {
         var y = top
         for (i in 0 until n) {
-            r.set(s.left + k.dp(16f), y, s.right - k.dp(16f), y + k.dp(HEIGHT))
+            val m = k.dp(16f + inset(style))
+            r.set(s.left + m, y, s.right - m, y + k.dp(HEIGHT))
             card(c, r, k.dp(radius(style)), i, k, alpha)
             y = r.bottom + k.dp(gap(style))
         }
@@ -80,8 +86,9 @@ class NotificationCardScene : ScreenScene(0f) {
         var y = s.top + k.dp(40f)
         val radius = lerp(NotificationScenes.radius(from), NotificationScenes.radius(to), p)
         val gap = lerp(NotificationScenes.gap(from), NotificationScenes.gap(to), p)
+        val m = k.dp(16f + lerp(NotificationScenes.inset(from), NotificationScenes.inset(to), p))
         for (i in 0..5) {
-            r.set(s.left + k.dp(16f), y, s.right - k.dp(16f), y + k.dp(NotificationScenes.HEIGHT))
+            r.set(s.left + m, y, s.right - m, y + k.dp(NotificationScenes.HEIGHT))
             NotificationScenes.card(c, r, k.dp(radius), i, k)
             y = r.bottom + k.dp(gap)
         }
@@ -187,6 +194,8 @@ class NotificationArrivalScene : ScreenScene(0f) {
 
 /** The light along the edge of the screen in the colour of the app that calls ([EdgeLightPainter]). */
 class EdgeLightScene : PhoneScene() {
+    override val cellHeight = 124f
+    override val cellZoom = 1.5f
     override val cycle = 4.2f
     override fun pose(value: String) = 2f
     override val still = false

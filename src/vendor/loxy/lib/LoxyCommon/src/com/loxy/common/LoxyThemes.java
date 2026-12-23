@@ -47,7 +47,7 @@ public final class LoxyThemes {
             "loxy_reduce_transparency", "loxy_screen_off_anim", "loxy_screen_on_anim", "loxy_settings_icon_tint",
             "loxy_shade_anim", "loxy_slider_style", "loxy_sound_theme", "loxy_switch_color", "loxy_switch_style",
             "loxy_theme_mode", "loxy_theme_style", "loxy_translucent", "loxy_unlock_anim", "loxy_unlock_effect",
-            "loxy_wall_dim", "loxy_wall_effect", "loxy_wall_pair", "loxy_wall_parallax", "loxy_wall_tilt");
+            "loxy_wall_dim", "loxy_wall_effect", "loxy_wall_flow", "loxy_wall_pair", "loxy_wall_parallax", "loxy_wall_tilt");
     /** Behaviour, data and state whose names begin like a group's. */
     private static final Set<String> OTHER = Set.of(
             "loxy_edge_gestures", "loxy_island_apps", "loxy_island_visible", "loxy_kb_keymap", "loxy_notif_filters",

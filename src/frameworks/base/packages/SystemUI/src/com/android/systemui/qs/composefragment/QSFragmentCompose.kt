@@ -32,7 +32,6 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.VisibleForTesting
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -124,6 +123,7 @@ import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.setSnapshotBinding
 import com.android.systemui.loxy.qs.LoxyQsPanel
 import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.media.controls.ui.view.MediaHost
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.media.remedia.ui.compose.Media
@@ -330,7 +330,7 @@ constructor(
                             quickQuickSettingsToQuickSettings(viewModel::animateTilesExpansion::get)
                         }
                         to(SceneKeys.EditMode) {
-                            spec = tween(durationMillis = EDIT_MODE_TIME_MILLIS)
+                            spec = LoxySettle.soft(210f)
                             toEditMode()
                         }
                     },

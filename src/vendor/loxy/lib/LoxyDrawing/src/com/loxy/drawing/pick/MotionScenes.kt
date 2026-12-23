@@ -39,6 +39,7 @@ class ChargeScene : PhoneScene() {
         with(setup) {
             mode = to
             locked = to != ChargePainter.CAPSULE && to != ChargePainter.NOTCH
+            onLight = locked && !k.wallDark
             reach = k.number("loxy_charge_height", 35) / 100f
             level = k.level
             barHeight = 12.5f * StatusBarDrawing.size(k)

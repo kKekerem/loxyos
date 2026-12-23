@@ -21,6 +21,9 @@ import kotlin.math.min
 class HomeBottomScene(private val key: String) : ScreenScene(1f) {
     override val columns = 3
     override val stageHeight = 262f
+
+    // a dock's shape is its ends
+    override val cellZoom = if (key == LoxyKeys.DOCK_STYLE) 1.9f else 1f
     private val dock = RectF()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {

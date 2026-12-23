@@ -1649,13 +1649,15 @@ private fun ContentScope.PlayPauseAction(
                 viewModel.onClick?.let {
                     it()
                     scope.launch {
-                        scaleAnimatable.animateTo(
-                            targetValue = 1.125f,
-                            animationSpec = tween(durationMillis = 250),
-                        )
+                        // Pushed out by the tap, back on its own
                         scaleAnimatable.animateTo(
                             targetValue = 1.0f,
-                            animationSpec = tween(durationMillis = 250),
+                            animationSpec =
+                                androidx.compose.animation.core.spring(
+                                    dampingRatio = 0.6f,
+                                    stiffness = 400f,
+                                ),
+                            initialVelocity = 5f,
                         )
                     }
                 }

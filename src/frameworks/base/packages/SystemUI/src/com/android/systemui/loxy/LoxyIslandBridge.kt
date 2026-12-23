@@ -28,6 +28,9 @@ import android.os.SystemClock
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import com.android.systemui.statusbar.notification.collection.NotificationEntry
+import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
+import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 
 /**
  * Mirrors volume and brightness changes into the live capsule (LoxyServices' IslandController)
@@ -49,6 +52,8 @@ object LoxyIslandBridge {
     private const val TAG = "LoxyIslandBridge"
     const val ISLAND_PACKAGE = "com.loxy.services"
     const val ACTION_LEVEL = "com.loxy.services.action.ISLAND_LEVEL"
+    /** A notification came down from the top: an open island makes itself small again. */
+    const val ACTION_YIELD = "com.loxy.services.action.ISLAND_YIELD"
     const val EXTRA_KIND = "kind"
     const val EXTRA_LEVEL = "level"
     const val EXTRA_STREAM = "stream"
@@ -96,6 +101,18 @@ object LoxyIslandBridge {
         } catch (e: RuntimeException) {
             Log.w(TAG, "Island bridge unavailable", e)
         }
+    }
+
+    /** Tells the island whenever a notification is pinned to the top. */
+    fun watchHeadsUp(headsUp: HeadsUpManager) {
+        headsUp.addListener(
+            object : OnHeadsUpChangedListener {
+                override fun onHeadsUpPinned(entry: NotificationEntry) {
+                    val ctx = appContext ?: return
+                    if (islandVisible()) deliver(ctx, Intent(ACTION_YIELD).setPackage(ISLAND_PACKAGE))
+                }
+            }
+        )
     }
 
     private fun islandVisible(): Boolean = LoxyPrefs.getBool(LoxySysuiKeys.ISLAND_VISIBLE, false)

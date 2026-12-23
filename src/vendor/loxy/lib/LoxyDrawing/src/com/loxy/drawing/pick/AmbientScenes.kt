@@ -46,7 +46,7 @@ class CurtainScene(private val on: Boolean) : PhoneScene() {
 
 /**
  * Item 317.12: the lock screen gives way to the home screen, bent by the lock screen's own [UnlockEffect]. The wallpaper
- * stays where it is, as on the phone (it is a window of its own); the clock and the notifications are what goes.
+ * is a window of its own, as on the phone: it only settles to its place (item 281), the clock and the notifications go.
  */
 open class UnlockScene : PhoneScene() {
     /** The kind of [UnlockEffect] the lock screen goes with while the option [to] is shown. */
@@ -64,7 +64,8 @@ open class UnlockScene : PhoneScene() {
     private val effects = HashMap<String, UnlockEffect?>()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        if (bare) k.wall(c, s) else k.behind(c, s) { k.wall(it, s) }
+        val near = wall(t, k)
+        if (bare) k.wall(c, s, near) else k.behind(c, s) { k.wall(it, s, near) }
         val gone = CurtainPainter.settle((t - OPEN) / TIME)
         val back = Springs.smooth(0f, 1f, clamp((t - LOCK) / 0.35f))
         val since = t - OPEN - LoxyUnlockMotion.WAIT_S
@@ -87,8 +88,16 @@ open class UnlockScene : PhoneScene() {
         if (effect == null || !k.layer(c, s, effect) { faded(it, s, 1f, k) }) faded(c, s, 1f - gone, k)
     }
 
+    /** How near the wallpaper is, on the spring the phone moves it with. */
+    protected fun wall(t: Float, k: PickKit): Float {
+        if (k.choice(LoxyKeys.WALL_FLOW, "1") == "0") return 1f
+        val spring = LoxyUnlockMotion.WALL
+        val far = Springs.at(t - OPEN, spring[0], spring[1]) - Springs.at(t - LOCK, spring[0], spring[1])
+        return LoxyUnlockMotion.WALL_LOCK + (1f - LoxyUnlockMotion.WALL_LOCK) * far
+    }
+
     private fun faded(c: Canvas, s: RectF, alpha: Float, k: PickKit) {
-        if (k.still(c, s, "locked", alpha, { on, at -> k.wall(on, at) }, { on, at -> locked(on, at, k) })) return
+        if (k.still(c, s, "locked", alpha, { on, at -> k.wall(on, at, wall(0f, k)) }, { on, at -> locked(on, at, k) })) return
         val n = if (alpha < 0.999f) c.saveLayerAlpha(s, (255 * clamp(alpha)).toInt()) else c.save()
         locked(c, s, k)
         c.restoreToCount(n)

@@ -67,8 +67,6 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
-import com.google.android.material.imageview.ShapeableImageView;
-import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxySpringValue;
@@ -115,6 +113,7 @@ final class IslandController implements LiveActivityListener.Callback,
 
     // Contract with SystemUI's LoxyIslandBridge (keep in sync).
     static final String ACTION_LEVEL = "com.loxy.services.action.ISLAND_LEVEL";
+    static final String ACTION_YIELD = "com.loxy.services.action.ISLAND_YIELD";
     static final String EXTRA_KIND = "kind";
     static final String EXTRA_LEVEL = "level";
     static final String EXTRA_STREAM = "stream";
@@ -278,6 +277,7 @@ final class IslandController implements LiveActivityListener.Callback,
     private float mLevel;
     private boolean mLevelMuted;
     private int mPublishedVisible = -1;
+    private String mPublishedRoom;
     private int mPublishedUser = UserHandle.USER_NULL;
 
     private final Runnable mClearLevel = () -> {
@@ -501,6 +501,15 @@ final class IslandController implements LiveActivityListener.Callback,
                 onLevel(i);
             }
         }, new IntentFilter(ACTION_LEVEL), LEVEL_SENDER_PERMISSION, mHandler,
+                Context.RECEIVER_EXPORTED);
+        // A notification comes down from the top: what is open gives way, unless a finger is on it.
+        mContext.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                IslandView v = mView;
+                if (v != null && !v.isHeld()) v.setStage(STAGE_IDLE);
+            }
+        }, new IntentFilter(ACTION_YIELD), LEVEL_SENDER_PERMISSION, mHandler,
                 Context.RECEIVER_EXPORTED);
         // The expanded capsule closes with the screen, Home / Recents and system dialogs.
         IntentFilter close = new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -856,6 +865,8 @@ final class IslandController implements LiveActivityListener.Callback,
 
     /** loxy_island_visible: 1 while the capsule window is shown, 0 otherwise. */
     private void publishVisible(boolean visible) {
+        if (!visible) publishRoom(0, 0);
+        else if (mView != null) mView.publishRoom();
         int value = visible ? 1 : 0;
         int user;
         try {
@@ -874,6 +885,21 @@ final class IslandController implements LiveActivityListener.Callback,
             mPublishedUser = user;
         } catch (RuntimeException e) {
             Log.w(TAG, "Unable to publish the capsule visibility", e);
+        }
+    }
+
+    /**
+     * loxy_island_room: how far the island reaches from the middle of the camera and how low, once for each size it
+     * heads for. The status bar and the panel's header leave that much free (items 108, 120).
+     */
+    private void publishRoom(int half, int bottom) {
+        String value = half <= 0 ? "" : half + "," + bottom;
+        if (value.equals(mPublishedRoom)) return;
+        try {
+            Settings.Secure.putStringForUser(mResolver, LoxyKeys.ISLAND_ROOM, value, ActivityManager.getCurrentUser());
+            mPublishedRoom = value;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to publish the capsule's room", e);
         }
     }
 
@@ -1335,7 +1361,7 @@ final class IslandController implements LiveActivityListener.Callback,
 
     /**
      * The capsule window: draws the capsule silhouette (geometry from the display cutout,
-     * spring morphing), the split bubble of a second activity, and hosts the Material panel of
+     * spring morphing), the split bubble of a second activity, and hosts the panel of
      * the current stage, clipped to the capsule.
      */
     private final class IslandView extends FrameLayout {
@@ -1377,10 +1403,11 @@ final class IslandController implements LiveActivityListener.Callback,
         Content mC = new Content();
         private int mStage = STAGE_IDLE;
         private IslandPanel mPanel;
+        private boolean mHeld;
         private int mPanelKind = -1;
         private int mPanelStage = -1;
-        private ShapeableImageView mBubbleIcon;
-        private CircularProgressIndicator mBubbleRing;
+        private ImageView mBubbleIcon;
+        private IslandRing mBubbleRing;
         private Content mBubbleContent;
         private float mDownX;
         private float mDownY;
@@ -1596,13 +1623,9 @@ final class IslandController implements LiveActivityListener.Callback,
             if (s == null) return; // keep the last content while it shrinks away
             if (mBubbleIcon == null) {
                 Context ui = ui();
-                mBubbleIcon = new ShapeableImageView(ui);
+                mBubbleIcon = new ImageView(ui);
                 mBubbleIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                mBubbleRing = new CircularProgressIndicator(ui);
-                mBubbleRing.setIndicatorInset(0);
-                mBubbleRing.setIndicatorTrackGapSize(0);
-                mBubbleRing.setTrackThickness(Math.round(2 * d));
-                mBubbleRing.setMax(1000);
+                mBubbleRing = new IslandRing(ui);
                 mBubbleRing.setVisibility(GONE);
                 addView(mBubbleIcon, new FrameLayout.LayoutParams(0, 0));
                 addView(mBubbleRing, new FrameLayout.LayoutParams(0, 0));
@@ -1612,7 +1635,7 @@ final class IslandController implements LiveActivityListener.Callback,
         }
 
         private void bindBubble(Content s) {
-            ShapeableImageView v = mBubbleIcon;
+            ImageView v = mBubbleIcon;
             int pad = Math.round(6 * d);
             v.setImageTintList(null);
             v.setPadding(pad, pad, pad, pad);
@@ -1663,10 +1686,8 @@ final class IslandController implements LiveActivityListener.Callback,
                     : mContext.getString(R.string.island_bubble, label));
             float f = s.live != null ? s.live.progressFraction() : -1f;
             if (f >= 0f) {
-                mBubbleRing.setIndicatorColor(s.color != 0 ? s.color : LoxyDesign.accent(ui()));
-                mBubbleRing.setTrackColor(mContext.getColor(R.color.island_control));
-                mBubbleRing.setProgressCompat(Math.round(f * 1000f), true);
-                mBubbleRing.setVisibility(VISIBLE);
+                mBubbleRing.show(f, s.color != 0 ? s.color : LoxyDesign.accent(ui()),
+                        mContext.getColor(R.color.island_control));
             } else {
                 mBubbleRing.setVisibility(GONE);
             }
@@ -1703,10 +1724,11 @@ final class IslandController implements LiveActivityListener.Callback,
                 mBubbleIcon.layout(l, t, l + s, t + s);
                 mBubbleIcon.setAlpha(p);
                 if (mBubbleRing.getVisibility() == VISIBLE) {
-                    mBubbleRing.setIndicatorSize(Math.max(1, s - Math.round(2 * d)));
-                    mBubbleRing.measure(MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY),
-                            MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY));
-                    mBubbleRing.layout(l, t, l + s, t + s);
+                    int in = Math.round(d);
+                    int side = Math.max(1, s - 2 * in);
+                    mBubbleRing.measure(MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY));
+                    mBubbleRing.layout(l + in, t + in, l + in + side, t + in + side);
                     mBubbleRing.setAlpha(p);
                 }
             }
@@ -1990,8 +2012,27 @@ final class IslandController implements LiveActivityListener.Callback,
                 mHeight.animateTo(h);
                 mCenterX.animateTo(left + w / 2f);
             }
+            publishRoom();
             requestLayout();
             invalidate();
+        }
+
+        /** Tells the bars beside the island where it is going to be. */
+        void publishRoom() {
+            if (!isWindowShown()) return;
+            if (mTarget.isEmpty() || "nowbar".equals(mMode)) {
+                IslandController.this.publishRoom(0, 0);
+                return;
+            }
+            float out = "notch".equals(shape()) ? IslandBody.SHOULDERS * d : 0f;
+            float l = mTarget.left - out;
+            float r = mTarget.right + out;
+            if (mStage == STAGE_IDLE && bubbleContent() != null) {
+                if (mTarget.right + bubbleSpan() > screenW() - EDGE * d) l -= bubbleSpan();
+                else r += bubbleSpan();
+            }
+            float mid = mCut.isEmpty() ? screenW() / 2f : mCut.centerX();
+            IslandController.this.publishRoom(Math.round(Math.max(mid - l, r - mid)), Math.round(mTarget.bottom));
         }
 
         /** Sizes the panel's header so its middle gap sits exactly over the camera. */
@@ -2170,6 +2211,19 @@ final class IslandController implements LiveActivityListener.Callback,
         }
 
         // ---------------------------------------------------------------- input
+
+        /** A finger is on the island: nothing takes it away from under it. */
+        boolean isHeld() {
+            return mHeld;
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) mHeld = true;
+            else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) mHeld = false;
+            return super.dispatchTouchEvent(e);
+        }
 
         @Override
         public boolean dispatchKeyEvent(KeyEvent e) {

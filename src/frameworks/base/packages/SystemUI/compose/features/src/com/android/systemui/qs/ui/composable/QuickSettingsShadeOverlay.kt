@@ -18,7 +18,6 @@ package com.android.systemui.qs.ui.composable
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -96,6 +95,7 @@ import com.android.systemui.loxy.loxyPanelList
 import com.android.systemui.loxy.loxyPanelPart
 import com.android.systemui.loxy.qs.LoxyQsPanel
 import com.android.systemui.loxy.rememberLoxyString
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpNotificationPlaceholder
@@ -325,7 +325,7 @@ private fun ContentScope.QuickSettingsContainer(
                 tileDetails != null -> ShadeBodyState.TileDetails
                 else -> ShadeBodyState.Default
             },
-        transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
+        transitionSpec = { fadeIn(LoxySettle.soft()) togetherWith fadeOut(LoxySettle.quick()) },
     ) { state ->
         when (state) {
             ShadeBodyState.Editing -> {

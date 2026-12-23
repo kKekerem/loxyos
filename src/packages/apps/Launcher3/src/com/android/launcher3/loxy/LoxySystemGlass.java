@@ -55,6 +55,33 @@ public final class LoxySystemGlass {
         }
     }
 
+    @Nullable private static java.lang.reflect.Method sStamps;
+    private static boolean sStampsAsked;
+
+    /**
+     * 332: the glass of [v] is made of copies of a few shapes (View.setLoxyGlassStamps of the Loxy framework): copy i is
+     * [stamps][[which][i]] put in place by six numbers in [state] (scale centre x, y; move x, y; scale; opacity).
+     * Whether the glass shows them now; false also where the system does not know them.
+     */
+    public static boolean setStamps(View v, @Nullable android.graphics.Path[] stamps, @Nullable int[] which,
+            @Nullable float[] state) {
+        if (!sStampsAsked) {
+            sStampsAsked = true;
+            try {
+                sStamps = View.class.getMethod("setLoxyGlassStamps", android.graphics.Path[].class, int[].class,
+                        float[].class);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // a system without them: the icons keep the plate they draw themselves
+            }
+        }
+        if (sStamps == null) return false;
+        try {
+            return Boolean.TRUE.equals(sStamps.invoke(v, stamps, which, state));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
     /** The colour the glass of [v] is dyed with (its alpha is how strongly), 0 for none. */
     public static void setTint(View v, int color) {
         try {

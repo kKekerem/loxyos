@@ -154,7 +154,7 @@ public final class LoxyMaterial {
 
     /** Every system-material key a piece's look depends on (observers listen to these too). */
     public static final String[] CAM_KEYS = {
-            "loxy_cam_yer_bildirim", "loxy_cam_yer_dock", "loxy_cam_yer_klasor", "loxy_cam_yer_widget",
+            "loxy_cam_yer_bildirim", "loxy_cam_yer_dock", "loxy_cam_yer_klasor", "loxy_cam_yer_simge", "loxy_cam_yer_widget",
             "loxy_cam_yer_ses_paneli", "loxy_cam_yer_menu", "loxy_cam_yer_dugme", "loxy_cam_yer_tutamak",
             "loxy_cam_yer_klavye", "loxy_cam_yer_arama", "loxy_cam_yer_uyari", "loxy_cam_yer_alt_sayfa",
             "loxy_cam_bulaniklik_seffaf", "loxy_cam_bulaniklik_hafif", "loxy_cam_bulaniklik_yogun",
