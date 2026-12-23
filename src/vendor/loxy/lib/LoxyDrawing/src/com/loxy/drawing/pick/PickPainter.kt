@@ -56,8 +56,11 @@ abstract class PickScene {
  * was while the old one lets go, and only the stage tells the change.
  */
 class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOption>, chosen: String) {
-    var selected = max(0, options.indexOfFirst { it.value == chosen })
+    /** The chosen option; -1 = a colour of the user's own that has no card ([own]). */
+    var selected = place(chosen)
         private set
+
+    private var own = chosen
 
     private var from = selected
     private val swap = PickSpring(1f, 260f, 0.9f)
@@ -105,6 +108,23 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
 
     fun press(i: Int) {
         for (j in press.indices) press[j].target = if (j == i) 0.965f else 1f
+    }
+
+    /** A colour can be any; every other unknown value is the first option. */
+    private fun place(value: String): Int {
+        val i = options.indexOfFirst { it.value.equals(value, ignoreCase = true) }
+        return if (i < 0 && !value.startsWith("#")) 0 else i
+    }
+
+    /** The value was changed somewhere else. */
+    fun follow(value: String) {
+        val i = place(value)
+        own = value
+        if (i == selected) return
+        if (i >= 0) return select(i)
+        selected = i
+        from = i
+        for (e in marks) e.target = 0f
     }
 
     fun select(i: Int) {
@@ -171,8 +191,8 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
         top = seen?.top?.toFloat() ?: 0f
         bottom = seen?.bottom?.toFloat() ?: height
         if (stage.bottom > top) k.clipped(c, stage, k.dp(34f)) {
-            val a = options.getOrNull(from)?.value ?: ""
-            val b = options.getOrNull(selected)?.value ?: ""
+            val a = options.getOrNull(from)?.value ?: own
+            val b = options.getOrNull(selected)?.value ?: own
             k.ground = k.card
             scene.stage(c, stage, a, b, swap.value, clock - chosenAt, k)
         }

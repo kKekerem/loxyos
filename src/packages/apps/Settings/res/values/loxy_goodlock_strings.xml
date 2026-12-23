@@ -11,18 +11,8 @@
     <string name="loxy_gl_curve_scale">Boyut</string>
 
     <!-- Icon colour roles -->
-    <string name="loxy_gl_color_auto">Otomatik</string>
-    <string name="loxy_gl_color_hex_hint">Özel renk (#RRGGBB)</string>
-    <string name="loxy_gl_color_wallpaper">Duvar kağıdından</string>
-    <string name="loxy_gl_color_wallpaper_n">Duvar kağıdı rengi %1$d</string>
+    <string name="loxy_color_code">Renk kodu</string>
     <string name="loxy_gl_color_hex_error">Örnek: #38BDF8</string>
-    <string-array name="loxy_gl_palette_names" translatable="false">
-        <item>Vurgu 1</item>
-        <item>Vurgu 2</item>
-        <item>Vurgu 3</item>
-        <item>Nötr 1</item>
-        <item>Nötr 2</item>
-    </string-array>
 
     <!-- Icon packs -->
     <string name="loxy_gl_pack_bundled">Sistemle gelir</string>

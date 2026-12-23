@@ -89,6 +89,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.kairos.internal.util.fastForEach
+import com.android.systemui.loxy.LoxySecure
 import com.android.systemui.res.R
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
@@ -123,6 +124,8 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
     val view = LocalView.current
     val context = LocalContext.current
     val accessibilityManager = remember(context) { AccessibilityManager.getInstance(context) }
+    // Loxy Secure: the digits can change places each time the pad comes up
+    val digits = remember { LoxySecure.pinOrder(context) }
 
     VerticalGrid(
         columns = columns,
@@ -138,7 +141,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
     ) {
         repeat(9) { index ->
             DigitButton(
-                digit = index + 1,
+                digit = digits[index],
                 isInputEnabled = isInputEnabled,
                 onClicked = { digit ->
                     sendAccessibilityEvent(
@@ -198,16 +201,16 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
         )
 
         DigitButton(
-            digit = 0,
+            digit = digits[9],
             isInputEnabled = isInputEnabled,
             onClicked = {
                 sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
                     PinAccessibilityEvent.DigitAdded(
                         pinLengthBeforeChange = viewModel.enteredPinLength,
-                        digitAdded = 0,
+                        digitAdded = digits[9],
                     )
                 }
-                viewModel.onPinButtonClicked(0)
+                viewModel.onPinButtonClicked(digits[9])
             },
             scaling = buttonScaleAnimatables[10]::value,
             isAnimationEnabled = isDigitButtonAnimationEnabled,

@@ -34,8 +34,8 @@ object PickScenes {
             "duz" to "Düz", "egri" to "Eğri", "yigin" to "Yığın", "kucuk" to "Küçük", "dikey" to "Deste", "izgara" to "Izgara")
         add("loxy_back_anim", ::BackScene, emptyList(),
             "kart" to "Kart", "sayfa" to "Sayfa", "orta" to "Ortada", "parmak" to "Parmakla")
-        add("loxy_icon_mode", { IconScene("loxy_icon_mode", false) }, emptyList(),
-            "default" to "Kendi rengi", "auto" to "Otomatik")
+        add("loxy_icon_mode", { IconScene("loxy_icon_mode", false) }, listOf(LoxyKeys.ICON_COLOR_BG, LoxyKeys.ICON_COLOR_GLYPH, LoxyKeys.ICON_COLOR_DETAIL),
+            "duo" to "İki renk", "default" to "Kendi rengi", "auto" to "Otomatik")
         add("loxy_v_shape", { IconScene("loxy_v_shape", true) })
         add("loxy_icon_specular", { IconScene("loxy_icon_specular", true) })
         add("loxy_icon_shadow", { IconScene("loxy_icon_shadow", false) })
@@ -54,9 +54,9 @@ object PickScenes {
             "fade_rise" to "Yükselerek", "flip" to "Kapak", "aosp" to "Android")
         add("loxy_kb_anim", ::TypingScene, emptyList(), "particles" to "Kıvılcım", "pop" to "Yükselen tuş", "ripple" to "Işık dalgası",
             "none" to "Kapalı")
-        add("loxy_kb_theme", ::KeyboardThemeScene, emptyList(), "auto" to "Sistem", "dark" to "Koyu",
+        add("loxy_kb_theme", ::KeyboardThemeScene, listOf(LoxyKeys.KB_KEY_COLOR, LoxyKeys.KB_TEXT_COLOR), "auto" to "Sistem", "dark" to "Koyu",
             "light" to "Açık", "amoled" to "Siyah", "accent" to "Vurgu", "aosp" to "Android")
-        add("loxy_kb_bg", ::KeyboardGroundScene, emptyList(), "theme" to "Tema", "solid" to "Düz renk", "gradient" to "Geçişli")
+        add("loxy_kb_bg", ::KeyboardGroundScene, listOf(LoxyKeys.KB_BG_COLOR), "theme" to "Tema", "solid" to "Düz renk", "gradient" to "Geçişli")
         add("loxy_island_mode", ::IslandScene, emptyList(), "auto" to "Otomatik", "island" to "Dinamik ada", "notch" to "Çentik",
             "pill" to "Hap", "nowbar" to "Alt şerit", "off" to "Kapalı")
         add("loxy_edge_style", ::EdgeLightScene, listOf("loxy_edge_width"), "line" to "Çizgi", "wave" to "Dalga",

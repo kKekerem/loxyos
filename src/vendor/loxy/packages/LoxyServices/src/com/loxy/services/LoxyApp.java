@@ -90,6 +90,10 @@ public class LoxyApp extends Application {
         } catch (Throwable e) {
             Log.e(TAG, "Activity log failed to start", e);
         }
+        // Loxy Secure: root is taken back from an app that is removed (item 291).
+        mWorker.post(() -> new RootGrants(this, mWorker).start());
+        // ... and a phone that stays locked for long restarts (item 290).
+        mWorker.post(() -> new LockRestart(this, mWorker).start());
         mWorker.post(() -> {
             // Live capsule activities (timers, navigation, screen recording).
             LiveActivityListener.ensureGranted(this);

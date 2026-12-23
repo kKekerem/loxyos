@@ -134,6 +134,7 @@ import com.android.systemui.globalactions.shared.model.GlobalActionType;
 import com.android.systemui.globalactions.shared.model.GlobalActionsEvent;
 import com.android.systemui.loxy.LoxyMaterials;
 import com.android.systemui.loxy.LoxyPrefs;
+import com.android.systemui.loxy.LoxySecure;
 import com.android.systemui.loxy.power.LoxyPowerMenu;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
@@ -1063,7 +1064,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onPress() {
-            mRunnable.run();
+            LoxySecure.afterUnlock(mContext, LoxyKeys.SECURE_POWER, mRunnable);
         }
 
         @Override
@@ -1118,7 +1119,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_LONG_PRESS);
             if (!mUserManager.hasUserRestrictionForUser(UserManager.DISALLOW_SAFE_BOOT,
                     mUserTracker.getUserHandle())) {
-                mWindowManagerFuncs.reboot(true);
+                LoxySecure.afterUnlock(mContext, LoxyKeys.SECURE_POWER,
+                        () -> mWindowManagerFuncs.reboot(true));
                 return true;
             }
             return false;
@@ -1144,9 +1146,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_PRESS);
             // shutdown by making sure radio and power are handled accordingly.
             // Loxy 317.22: the picture on the screen goes into the crystal first.
-            com.android.systemui.loxy.power.LoxyPowerBridge.run(mContext,
-                    com.android.systemui.loxy.power.LoxyPowerBridge.KIND_OFF,
-                    () -> mWindowManagerFuncs.shutdown());
+            LoxySecure.afterUnlock(mContext, LoxyKeys.SECURE_POWER,
+                    () -> com.android.systemui.loxy.power.LoxyPowerBridge.run(mContext,
+                            com.android.systemui.loxy.power.LoxyPowerBridge.KIND_OFF,
+                            () -> mWindowManagerFuncs.shutdown()));
         }
     }
 
@@ -1255,7 +1258,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mUiEventLogger.log(GlobalActionsEvent.GA_REBOOT_LONG_PRESS);
             if (!mUserManager.hasUserRestrictionForUser(UserManager.DISALLOW_SAFE_BOOT,
                     mUserTracker.getUserHandle())) {
-                mWindowManagerFuncs.reboot(true);
+                LoxySecure.afterUnlock(mContext, LoxyKeys.SECURE_POWER,
+                        () -> mWindowManagerFuncs.reboot(true));
                 return true;
             }
             return false;
@@ -1280,9 +1284,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             }
             mUiEventLogger.log(GlobalActionsEvent.GA_REBOOT_PRESS);
             // Loxy 317.22: the same, with a light running round the crystal.
-            com.android.systemui.loxy.power.LoxyPowerBridge.run(mContext,
-                    com.android.systemui.loxy.power.LoxyPowerBridge.KIND_RESTART,
-                    () -> mWindowManagerFuncs.reboot(false));
+            LoxySecure.afterUnlock(mContext, LoxyKeys.SECURE_POWER,
+                    () -> com.android.systemui.loxy.power.LoxyPowerBridge.run(mContext,
+                            com.android.systemui.loxy.power.LoxyPowerBridge.KIND_RESTART,
+                            () -> mWindowManagerFuncs.reboot(false)));
         }
     }
 

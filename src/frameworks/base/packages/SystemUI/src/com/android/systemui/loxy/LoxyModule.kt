@@ -27,6 +27,7 @@ import com.android.systemui.loxy.fx.LoxyButtonFx
 import com.android.systemui.loxy.fx.LoxyUnlockFx
 import com.android.systemui.loxy.perf.LoxyPoolWatch
 import com.android.systemui.loxy.power.LoxyBootDoor
+import com.android.systemui.plugins.ActivityStarter
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -48,10 +49,12 @@ constructor(
     private val biometricFx: LoxyBiometricFx,
     private val buttonFx: LoxyButtonFx,
     private val unlockFx: LoxyUnlockFx,
+    private val activityStarter: ActivityStarter,
     @Background private val workers: CoroutineDispatcher,
 ) : CoreStartable {
     override fun start() {
         LoxyPrefs.init(context)
+        LoxySecure.start(context, activityStarter)
         try {
             LoxyBootDoor.start(context)
         } catch (e: RuntimeException) {

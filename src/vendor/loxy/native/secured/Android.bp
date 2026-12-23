@@ -1,0 +1,26 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_binary {
+    name: "loxy_secured",
+    srcs: [
+        "secured.cpp",
+        "su.cpp",
+        "wire.cpp",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    // Copied into the view of an app that has root as its "su": nothing the app sets (LD_*) may change it.
+    static_executable: true,
+    static_libs: [
+        "libselinux",
+        "libpcre2",
+        "liblog",
+    ],
+    init_rc: ["loxy_secured.rc"],
+    system_ext_specific: true,
+}

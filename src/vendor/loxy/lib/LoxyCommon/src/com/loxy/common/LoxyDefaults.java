@@ -25,8 +25,6 @@ public final class LoxyDefaults {
         {LoxyKeys.THEME_MODE, LoxyKeys.THEME_MODE_DEFAULT},
         {LoxyKeys.UI_SCALE, String.valueOf(LoxyKeys.UI_SCALE_DEFAULT)},
         {LoxyKeys.ACCENT_COLOR, String.valueOf(ACCENT)},
-        {LoxyKeys.ROOT_ENABLED, "0"},
-        {LoxyKeys.ROOT_AUTOGRANT, "0"},
         {LoxyKeys.CHARGE_ANIM, "energy"},
         {LoxyKeys.PBA_MS, "500"},
         {LoxyKeys.QUALITY_MODE, "auto"},

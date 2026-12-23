@@ -31,7 +31,8 @@ import java.util.Set;
 public final class LoxyThemes {
     private static final String TAG = "LoxyThemes";
     /** The overlays are stored among the theme's keys, under the name of their own setting. */
-    public static final String OVERLAY = Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES;
+    /** Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, which this library's SDK does not show. */
+    public static final String OVERLAY = "theme_customization_overlay_packages";
 
     private static final String[] GROUPS = {
         "loxy_cam_", "loxy_edge_", "loxy_glass_", "loxy_headsup_", "loxy_icon_", "loxy_island_", "loxy_kb_",

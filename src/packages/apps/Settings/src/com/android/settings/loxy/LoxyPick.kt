@@ -35,6 +35,7 @@ import com.android.settings.R
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyIconColors
 import com.loxy.common.LoxyKeys
+import com.loxy.drawing.pick.ColorPainter
 import com.loxy.drawing.pick.PickIcon
 import com.loxy.drawing.pick.PickKit
 import com.loxy.drawing.pick.PickOption
@@ -53,9 +54,14 @@ import kotlin.math.max
 object LoxyPicks {
     @JvmStatic fun has(key: String?): Boolean = key != null && PickScenes.has(key)
 
+    /** Whether the row [p] is chosen on a page of its own. */
+    @JvmStatic
+    fun opens(p: Preference): Boolean = if (p is ListPreference) has(p.key) else p is LoxyColorRolePreference && ColorPainter.has(p.key)
+
     /** Turns the inflated page into the page of the choice [key]; false when the page has no such choice. */
     @JvmStatic
     fun apply(screen: PreferenceScreen, key: String): Boolean {
+        screen.findPreference<Preference>(key)?.let { if (it is LoxyColorRolePreference) return color(screen, it) }
         val list = screen.findPreference<ListPreference>(key) ?: return false
         keepOnly(screen, setOf(key) + PickScenes.related(key))
         list.isVisible = false
@@ -63,6 +69,16 @@ object LoxyPicks {
         pick.order = -1
         screen.addPreference(pick)
         screen.title = list.title
+        return true
+    }
+
+    private fun color(screen: PreferenceScreen, role: LoxyColorRolePreference): Boolean {
+        keepOnly(screen, setOf(role.key))
+        role.isVisible = false
+        val pick = LoxyColorPickPreference(screen.context, role)
+        pick.order = -1
+        screen.addPreference(pick)
+        screen.title = role.title
         return true
     }
 
@@ -107,8 +123,9 @@ class LoxyPickPreference(context: Context, private val list: ListPreference) : P
         }
     }
 
-    /** Another setting of the page changed: the drawings follow. */
+    /** Another setting of the page, or the choice itself, was changed elsewhere: the drawings follow. */
     fun refresh() {
+        view?.follow(list.value ?: "")
         view?.refresh()
     }
 }
@@ -134,12 +151,17 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
     fun show(key: String, names: Array<CharSequence>, values: Array<CharSequence>, chosen: String, onChosen: (String) -> Unit) {
         this.onChosen = onChosen
         refresh()
-        if (painter != null && this.key == key) return
+        if (painter != null && this.key == key) return follow(chosen)
         this.key = key
         val scene = PickScenes.of(key) ?: return
         source.lock = scene.lock
         painter = PickPainter(source.kit, scene, values.indices.map { PickOption(values[it].toString(), PickScenes.name(key, values[it].toString(), names[it].toString())) }, chosen)
         requestLayout()
+    }
+
+    fun follow(value: String) {
+        painter?.follow(value)
+        invalidate()
     }
 
     fun refresh() = source.refresh()
@@ -251,6 +273,15 @@ internal class LoxyPickSource(private val view: View) {
     /** Values that were chosen but are not stored yet. */
     var staged: Map<String, Any?> = emptyMap()
 
+    /** A value that changes under the finger: only what shows it is drawn again. */
+    fun stage(values: Map<String, Any?>) {
+        staged = values
+        iconLooks.clear()
+        kit.forget()
+        readLock()
+        view.invalidate()
+    }
+
     /** True for a scene of the lock screen: over that one's wallpaper. */
     var lock = false
         set(on) {
@@ -353,7 +384,7 @@ internal class LoxyPickSource(private val view: View) {
     private fun drawIcon(c: Canvas, r: android.graphics.RectF, i: Int, key: String?, value: String?) {
         val icon = iconList.getOrNull(i) ?: return
         val look = iconLooks.getOrPut("$key=$value") {
-            LoxyIconRenderer.read(context, if (key == null) null else mapOf<String, Any?>(key to value))
+            LoxyIconRenderer.read(context, if (key == null) staged else staged + (key to value))
         }
         // the piece of the wallpaper behind a small picture is not the screen's: the glass modes take the middle of it
         iconScreen.set(r.centerX() - 4f * r.width(), r.centerY() - 8f * r.width(), r.centerX() + 4f * r.width(), r.centerY() + 8f * r.width())

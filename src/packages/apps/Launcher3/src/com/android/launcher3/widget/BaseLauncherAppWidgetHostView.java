@@ -74,6 +74,11 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     @androidx.annotation.Nullable private android.graphics.drawable.Drawable mLoxyClearedBg;
     private boolean mLoxyGlass;
     private boolean mLoxyEdge;
+    /** Loxy (item 287): the content shown in the icons' one colour, that colour, and the colour it was made for. */
+    @androidx.annotation.Nullable private View mLoxyInked;
+    private int mLoxyInk;
+    private int mLoxyGround;
+    private int mLoxyTint;
 
     public BaseLauncherAppWidgetHostView(Context context) {
         super(context);
@@ -109,6 +114,22 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         enforceRoundedCorners();
     }
 
+    /** Loxy (item 287): the look of the icons changed, the widget goes along with it. */
+    private final com.android.launcher3.graphics.ThemeManager.ThemeChangeListener mLoxyLook =
+            () -> post(this::requestLayout);
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        com.android.launcher3.graphics.ThemeManager.INSTANCE.get(getContext()).addChangeListener(mLoxyLook);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        com.android.launcher3.graphics.ThemeManager.INSTANCE.get(getContext()).removeChangeListener(mLoxyLook);
+    }
+
     /** Loxy (item 109): applies the widget's shape after the user picked one. */
     @UiThread
     public void loxyRefreshShape() {
@@ -123,48 +144,100 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
      */
     @UiThread
     private void loxyMaterial(@androidx.annotation.Nullable View background) {
+        final boolean picture = background instanceof android.widget.ImageView
+                && background.getId() != android.R.id.background;
+        // Loxy (item 287): text that stands on the wallpaper has no body to be glass or to have an edge.
+        final boolean body = background != null && (picture || background == mLoxyClearedView
+                || background.getBackground() != null || background instanceof android.widget.ImageView);
+        int[] look = null;
         boolean glass = false;
         try {
-            String mode = com.loxy.common.LoxyKeys.getString(getContext().getContentResolver(),
-                    com.loxy.common.LoxyKeys.ICON_MODE, "");
-            glass = background != null
-                    && (com.loxy.common.LoxyGlassShader.MODE_CLEAR_LIGHT.equals(mode)
-                    || com.loxy.common.LoxyGlassShader.MODE_CLEAR_DARK.equals(mode)
-                    || com.loxy.common.LoxyGlassShader.MODE_TINTED.equals(mode))
+            look = com.android.launcher3.loxy.LoxyWidgetInk.of(getContext(),
+                    com.loxy.common.LoxyKeys.getString(getContext().getContentResolver(),
+                            com.loxy.common.LoxyKeys.ICON_MODE, ""));
+            // a widget that is one photo stays that photo
+            glass = body && !picture && look != null
                     && com.android.launcher3.loxy.LoxySystemGlass.supported()
                     && com.android.launcher3.loxy.LoxySystemGlass.placeOn(this, "widget");
         } catch (RuntimeException e) {
             glass = false;
         }
-        if (mLoxyClearedView != null && (!glass || mLoxyClearedView != background)) {
-            // the background we took off: back (also when the widget re-inflated, harmless on a dead view)
-            if (mLoxyClearedView.getBackground() == null) mLoxyClearedView.setBackground(mLoxyClearedBg);
-            mLoxyClearedView = null;
-            mLoxyClearedBg = null;
-        }
-        if (glass && mLoxyClearedView == null && background.getBackground() != null) {
+        if (mLoxyClearedView != null && (!glass || mLoxyClearedView != background)) loxyGiveBack();
+        if (glass && mLoxyClearedView == null) {
             mLoxyClearedView = background;
             mLoxyClearedBg = background.getBackground();
-            background.setBackground(null);
+            if (mLoxyClearedBg != null) {
+                mLoxyGround = com.android.launcher3.loxy.LoxyWidgetInk.groundOf(mLoxyClearedBg,
+                        background.getWidth(), background.getHeight());
+                background.setBackground(null);
+            } else {
+                final android.widget.ImageView image = (android.widget.ImageView) background;
+                mLoxyGround = com.android.launcher3.loxy.LoxyWidgetInk.groundOf(image.getDrawable(),
+                        background.getWidth(), background.getHeight());
+                image.setImageAlpha(0);
+            }
         }
         if (glass != mLoxyGlass) {
             mLoxyGlass = glass;
             com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, glass ? "widget" : null);
         }
-        if (!mLoxyEdge) {
-            mLoxyEdge = com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, true);
+        final int tint = glass ? look[1] : 0;
+        if (tint != mLoxyTint) {
+            mLoxyTint = tint;
+            com.android.launcher3.loxy.LoxySystemGlass.setTint(this, tint);
         }
+        loxyInk(glass ? look[0] : 0);
+        if (mLoxyEdge != body && com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, body)) {
+            mLoxyEdge = body;
+        }
+    }
+
+    /** The background we took off, back (also when the widget re-inflated: harmless on a view that is gone). */
+    private void loxyGiveBack() {
+        if (mLoxyClearedBg == null) {
+            if (mLoxyClearedView instanceof android.widget.ImageView) {
+                ((android.widget.ImageView) mLoxyClearedView).setImageAlpha(255);
+            }
+        } else if (mLoxyClearedView.getBackground() == null) {
+            mLoxyClearedView.setBackground(mLoxyClearedBg);
+        }
+        mLoxyClearedView = null;
+        mLoxyClearedBg = null;
+    }
+
+    /** Shows the content in [ink]; 0 gives it its own colours back. */
+    private void loxyInk(int ink) {
+        final View content = ink != 0 && getChildCount() > 0 ? getChildAt(0) : null;
+        // the ground's own alpha is always 0 or full, so together they say which filter is on
+        final int key = 31 * ink + mLoxyGround;
+        if (content == mLoxyInked && (content == null || key == mLoxyInk)) return;
+        if (mLoxyInked != null && mLoxyInked != content) mLoxyInked.setLayerType(LAYER_TYPE_NONE, null);
+        mLoxyInked = content;
+        mLoxyInk = key;
+        if (content != null) com.android.launcher3.loxy.LoxyWidgetInk.set(content, ink, mLoxyGround);
+    }
+
+    /** The view that holds the widget's ground: the one we took it from as long as that view is still shown here. */
+    @androidx.annotation.Nullable
+    private View loxyBackground() {
+        // Without its background the view no longer counts as one, and the search would strip a part of the content.
+        for (View v = mLoxyClearedView; v != null; ) {
+            if (v.getVisibility() != VISIBLE) break;
+            final android.view.ViewParent parent = v.getParent();
+            if (parent == this) return mLoxyClearedView;
+            v = parent instanceof View ? (View) parent : null;
+        }
+        return RoundedCornerEnforcement.findBackground(this);
     }
 
     @UiThread
     private void resetRoundedCorners() {
         if (mLoxyGlass || mLoxyEdge || mLoxyClearedView != null) {
             // no shape to hold the material (no background / opted out): plain widget
-            if (mLoxyClearedView != null && mLoxyClearedView.getBackground() == null) {
-                mLoxyClearedView.setBackground(mLoxyClearedBg);
-            }
-            mLoxyClearedView = null;
-            mLoxyClearedBg = null;
+            loxyGiveBack();
+            loxyInk(0);
+            if (mLoxyTint != 0) com.android.launcher3.loxy.LoxySystemGlass.setTint(this, 0);
+            mLoxyTint = 0;
             if (mLoxyGlass) com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, null);
             if (mLoxyEdge) com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, false);
             mLoxyGlass = false;
@@ -181,7 +254,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             resetRoundedCorners();
             return;
         }
-        View background = RoundedCornerEnforcement.findBackground(this);
+        View background = loxyBackground();
         if (background == null
                 || RoundedCornerEnforcement.hasAppWidgetOptedOut(background)) {
             resetRoundedCorners();

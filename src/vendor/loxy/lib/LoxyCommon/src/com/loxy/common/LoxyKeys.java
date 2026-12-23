@@ -289,8 +289,12 @@ public final class LoxyKeys {
     public static final String HAPTIC_AUDIO = "loxy_haptic_audio";        // 0/1 audio-coupled
     public static final String QUALITY_MODE = "loxy_quality_mode";        // auto|ultra|high|balanced|performance
     public static final String QUALITY_TIER = "loxy_quality_tier";        // 0 ultra .. 3 performance
-    public static final String ROOT_ENABLED = "loxy_root_enabled";        // default 0
-    public static final String ROOT_AUTOGRANT = "loxy_root_autogrant";    // default 0
+
+    // ---------------------------------------------------------------- Loxy Secure (item 290)
+    public static final String SECURE_POWER = "loxy_secure_power";        // 0/1 power off asks for the lock
+    public static final String SECURE_NETWORK = "loxy_secure_network";    // 0/1 network tiles ask for the lock
+    public static final String SECURE_PIN = "loxy_secure_pin";            // 0/1 PIN digits in another order each time
+    public static final String SECURE_RESTART = "loxy_secure_restart";    // hours locked before a restart, 0 = never
 
     // ---------------------------------------------------------------- helpers
     public static String getString(ContentResolver cr, String key, String def) {

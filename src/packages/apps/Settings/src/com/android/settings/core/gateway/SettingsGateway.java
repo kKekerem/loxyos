@@ -146,6 +146,7 @@ import com.android.settings.localepicker.LocaleListEditor;
 import com.android.settings.localepicker.SystemLocalePickerFragment;
 import com.android.settings.location.LocationServices;
 import com.android.settings.location.LocationSettings;
+import com.android.settings.loxy.LoxyAppLockFragment;
 import com.android.settings.loxy.LoxyDashboardFragment;
 import com.android.settings.loxy.LoxyKeyboardEditorFragment;
 import com.android.settings.loxy.LoxyIconPackFragment;
@@ -162,6 +163,8 @@ import com.android.settings.loxy.LoxyIslandControlsFragment;
 import com.android.settings.loxy.LoxyNotifFiltersFragment;
 import com.android.settings.loxy.LoxyActivityLogFragment;
 import com.android.settings.loxy.LoxySettingsLayoutFragment;
+import com.android.settings.loxy.LoxyRootFragment;
+import com.android.settings.loxy.LoxySecureFragment;
 import com.android.settings.loxy.LoxySavedThemesFragment;
 import com.android.settings.loxy.LoxySecurityFragment;
 import com.android.settings.location.WifiScanningFragment;
@@ -264,6 +267,9 @@ public class SettingsGateway {
             LoxyActivityLogFragment.class.getName(),
             LoxySettingsLayoutFragment.class.getName(),
             LoxySavedThemesFragment.class.getName(),
+            LoxyAppLockFragment.class.getName(),
+            LoxyRootFragment.class.getName(),
+            LoxySecureFragment.class.getName(),
             LoxySecurityFragment.class.getName(),
             AdvancedConnectedDeviceDashboardFragment.class.getName(),
             CreateShortcut.class.getName(),

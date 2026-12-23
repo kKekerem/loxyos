@@ -127,6 +127,71 @@
     <string name="lxs_cat_system">Sistem</string>
     <string name="lxs_loxy_action_reset_all_t">Loxy varsayılanlarına dön</string>
     <string name="lxs_loxy_action_reset_all_s">Tüm Loxy UI ayarlarını varsayılana döndürür</string>
+    <string name="loxy_secure_t" translatable="false">Loxy Secure</string>
+    <string name="loxy_secure_s">Güvenlik durumu ve ek korumalar</string>
+    <string name="loxy_state_t">Durum</string>
+    <string name="loxy_state_lock">Ekran kilidi</string>
+    <string name="loxy_state_lock_on">Açık</string>
+    <string name="loxy_state_lock_off">Yok. Telefonu eline alan herkes açabilir</string>
+    <string name="loxy_state_data">Veri şifreleme</string>
+    <string name="loxy_state_data_on">Dosyalar ekran kilidinle şifreli</string>
+    <string name="loxy_state_data_open">Dosyalar şifreli, ama ekran kilidi olmadığı için telefonu açan herkes görür</string>
+    <string name="loxy_state_data_off">Dosyalar şifreli değil</string>
+    <string name="loxy_state_boot">Önyükleyici</string>
+    <string name="loxy_state_boot_on">Kilitli</string>
+    <string name="loxy_state_boot_off">Kilidi açık. Telefona başka bir sistem yazılabilir</string>
+    <string name="loxy_state_boot_unknown">Telefon durumunu bildirmiyor</string>
+    <string name="loxy_state_rules" translatable="false">SELinux</string>
+    <string name="loxy_state_rules_on">Zorunlu</string>
+    <string name="loxy_state_rules_off">Gevşek. Kurala uymayan erişim engellenmiyor, yalnız kaydediliyor</string>
+    <string name="loxy_state_patch">Güvenlik yaması</string>
+    <string name="loxy_state_adb">USB ile hata ayıklama</string>
+    <string name="loxy_state_adb_on">Açık. İzin verdiğin bilgisayarlar telefona erişebilir</string>
+    <string name="loxy_state_adb_off">Kapalı</string>
+    <string name="loxy_protect_t">Korumalar</string>
+    <string name="loxy_app_lock_t">Uygulama kilidi</string>
+    <string name="loxy_app_lock_s">Seçtiğin uygulamalar açılırken ekran kilidi sorulur, bildirimlerinin içeriği gizlenir</string>
+    <string name="loxy_lock_locked">Kilitli</string>
+    <string name="loxy_lock_others">Uygulamalar</string>
+    <string name="loxy_secure_power_t">Kapatmadan önce kilidi sor</string>
+    <string name="loxy_secure_power_s">Telefon kilitliyken kapatma ve yeniden başlatma kilit ister. Güç tuşunu uzun süre basılı tutarak zorla kapatma donanımda, engellenemez</string>
+    <string name="loxy_secure_network_t">Ağ düğmelerini kilitle</string>
+    <string name="loxy_secure_network_s">Telefon kilitliyken panelden Wi-Fi, mobil veri, Bluetooth, uçak modu, hotspot ve konum değiştirilemez</string>
+    <string name="loxy_secure_pin_t">PIN tuşlarını karıştır</string>
+    <string name="loxy_secure_pin_s">Rakamlar her seferinde başka yerde çıkar; ekrandaki parmak izlerinden PIN anlaşılmaz</string>
+    <string name="loxy_secure_restart_t">Uzun süre kilitli kalınca yeniden başlat</string>
+    <string name="loxy_secure_restart_s">Yeniden başlayan telefon ilk açılışa kadar dosyalarını şifreli tutar. O zamana kadar uygulamaların çoğu bildirim gönderemez</string>
+    <plurals name="loxy_state_root_on">
+        <item quantity="one">Açık, %1$d uygulamada izinli</item>
+        <item quantity="other">Açık, %1$d uygulamada izinli</item>
+    </plurals>
+    <plurals name="loxy_app_lock_n">
+        <item quantity="one">%1$d uygulama kilitli</item>
+        <item quantity="other">%1$d uygulama kilitli</item>
+    </plurals>
+    <string-array name="loxy_secure_restart_names">
+        <item>Kapalı</item>
+        <item>12 saat sonra</item>
+        <item>1 gün sonra</item>
+        <item>3 gün sonra</item>
+    </string-array>
+    <string-array name="loxy_secure_restart_hours" translatable="false">
+        <item>0</item>
+        <item>12</item>
+        <item>24</item>
+        <item>72</item>
+    </string-array>
+    <string name="loxy_root_t">Root</string>
+    <string name="loxy_root_use">Root</string>
+    <string name="loxy_root_off_s">Kapalı</string>
+    <string name="loxy_root_on_s">Yalnız izin verdiğin uygulamalar kullanır; diğerleri root\'un varlığını göremez</string>
+    <string name="loxy_root_granted">İzinli</string>
+    <string name="loxy_root_others">Uygulamalar</string>
+    <string name="loxy_root_never">Henüz kullanmadı</string>
+    <string name="loxy_root_last">Son kullanım: %1$s</string>
+    <string name="loxy_root_give">%1$s uygulamasına root verilsin mi?</string>
+    <string name="loxy_root_give_s">Bu uygulama telefondaki her şeyi okuyabilir, değiştirebilir ve silebilir. Uygulama şimdi yeniden başlatılır.</string>
+    <string name="loxy_root_give_yes">Ver</string>
     <string name="loxy_reset_all_ask">Loxy varsayılanlarına dönülsün mü?</string>
     <string name="loxy_reset_all_ask_s">Loxy UI\'deki bütün seçimlerin ilk günkü hâline döner. Kaydettiğin temalar, kilit ekranların ve duvar kağıdın kalır.</string>
     <string name="loxy_reset_all_yes">Dön</string>
@@ -134,8 +199,7 @@
     <string name="lxs_loxy_theme_mode_t">Tema modu</string>
     <string name="lxs_cat_theme">Tema</string>
     <string name="lxs_loxy_v_accent_t">Vurgu rengi</string>
-    <string name="lxs_accent_hex_t">Özel renk (HEX)</string>
-    <string name="lxs_accent_hex_d">Örn. #38BDF8</string>
+    <string name="lxs_accent_hex_t">Kendi rengin</string>
     <string name="lxs_cat_accent">Vurgu rengi</string>
     <string name="lxs_loxy_switch_style_t">Anahtar görünümü</string>
     <string name="lxs_loxy_switch_color_t">Açık anahtar rengi</string>
@@ -225,7 +289,7 @@
     <string name="lxs_cat_mode">Görünüm modu</string>
     <string name="lxs_loxy_icon_color_bg_t">Zemin</string>
     <string name="lxs_loxy_icon_color_bg_s">Özel renk ya da duvar kağıdından</string>
-    <string name="lxs_loxy_icon_color_glyph_t">Glif</string>
+    <string name="lxs_loxy_icon_color_glyph_t">Çizim</string>
     <string name="lxs_loxy_icon_color_glyph_s">Simgedeki çizimin rengi</string>
     <string name="lxs_loxy_icon_color_detail_t">Üçüncü renk</string>
     <string name="lxs_loxy_icon_color_detail_s">Üç renkte simgenin ikinci tonu</string>

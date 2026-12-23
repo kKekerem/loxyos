@@ -166,30 +166,40 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     /** A visual choice opens its own page instead of a list of names (item 307). */
     @Override
     public void onDisplayPreferenceDialog(Preference preference) {
-        String key = preference.getKey();
-        if (preference instanceof androidx.preference.ListPreference && LoxyPicks.has(key)) {
-            Bundle args = new Bundle();
-            args.putString(ARG_PAGE, currentPage());
-            args.putString(ARG_PICK, key);
-            new com.android.settings.core.SubSettingLauncher(getContext())
-                    .setDestination(getClass().getName())
-                    .setArguments(args)
-                    .setTitleText(preference.getTitle())
-                    .setSourceMetricsCategory(getMetricsCategory())
-                    .launch();
+        if (LoxyPicks.opens(preference)) {
+            openPick(preference);
             return;
         }
         super.onDisplayPreferenceDialog(preference);
+    }
+
+    private void openPick(Preference preference) {
+        Bundle args = new Bundle();
+        args.putString(ARG_PAGE, currentPage());
+        args.putString(ARG_PICK, preference.getKey());
+        new com.android.settings.core.SubSettingLauncher(getContext())
+                .setDestination(getClass().getName())
+                .setArguments(args)
+                .setTitleText(preference.getTitle())
+                .setSourceMetricsCategory(getMetricsCategory())
+                .launch();
     }
 
     @Override
     public void onResume() {
         super.onResume();
         // A choice page above this one may have changed values: the rows re-read their stores.
-        if (pick() == null && getPreferenceScreen() != null) {
+        if (getPreferenceScreen() != null) {
             LoxyLockClockPick.forget();
             rereadLists(getPreferenceScreen());
+            refreshPick();
         }
+    }
+
+    private void refreshPick() {
+        Preference picker = findPreference("loxy_pick");
+        if (picker instanceof LoxyPickPreference) ((LoxyPickPreference) picker).refresh();
+        if (picker instanceof LoxyColorPickPreference) ((LoxyColorPickPreference) picker).refresh();
     }
 
     private void rereadLists(androidx.preference.PreferenceGroup group) {
@@ -201,6 +211,8 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
                 androidx.preference.ListPreference list = (androidx.preference.ListPreference) p;
                 String now = mStore.getString(p.getKey(), list.getValue());
                 if (now != null && !now.equals(list.getValue())) list.setValue(now);
+            } else if (p instanceof LoxyColorRolePreference) {
+                ((LoxyColorRolePreference) p).reread();
             }
         }
     }
@@ -243,8 +255,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         if (preview instanceof LoxyPreviewPreference) {
             ((LoxyPreviewPreference) preview).refresh();
         }
-        Preference picker = findPreference("loxy_pick");
-        if (picker instanceof LoxyPickPreference) ((LoxyPickPreference) picker).refresh();
+        refreshPick();
         updateApplyRow();
         updateRelevance();
         applyComponentVariant(key);
@@ -262,9 +273,10 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         boolean roles = "pixel".equals(mode) || "tinted".equals(mode) || "duo".equals(mode)
                 || "trio".equals(mode);
         if (LoxyLockClockPick.owns(pick())) rereadLockClock();
-        enable(LoxyKeys.ICON_COLOR_BG, roles);
-        enable(LoxyKeys.ICON_COLOR_GLYPH, roles);
-        enable(LoxyKeys.ICON_COLOR_DETAIL, "trio".equals(mode));
+        show(LoxyKeys.ICON_COLOR_BG, roles);
+        show(LoxyKeys.ICON_COLOR_GLYPH, roles);
+        show(LoxyKeys.ICON_COLOR_DETAIL, "trio".equals(mode));
+        show(LoxyKeys.KB_BG_COLOR, !"theme".equals(mStore.getString(LoxyKeys.KB_BG, "theme")));
         // The dock material only shows when the dock has a background.
         enable(LoxyKeys.MATERIAL_PREFIX + com.loxy.common.LoxyMaterial.DOCK,
                 !"none".equals(mStore.getString(LoxyKeys.DOCK_STYLE, "none")));
@@ -307,6 +319,12 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             case "hd": return 720;
             default: return 0; // native
         }
+    }
+
+    /** Not on the page of the setting itself: that row is hidden there for good. */
+    private void show(String key, boolean visible) {
+        Preference p = findPreference(key);
+        if (p != null && !key.equals(pick())) p.setVisible(visible);
     }
 
     private void enable(String key, boolean enabled) {
@@ -380,6 +398,10 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         String key = preference.getKey();
         if (key != null && key.startsWith("loxy_action_")) {
             runAction(key);
+            return true;
+        }
+        if (preference instanceof LoxyColorRolePreference && LoxyPicks.opens(preference)) {
+            openPick(preference);
             return true;
         }
         try {

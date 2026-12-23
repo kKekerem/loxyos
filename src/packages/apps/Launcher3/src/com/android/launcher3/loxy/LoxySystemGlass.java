@@ -55,6 +55,15 @@ public final class LoxySystemGlass {
         }
     }
 
+    /** The colour the glass of [v] is dyed with (its alpha is how strongly), 0 for none. */
+    public static void setTint(View v, int color) {
+        try {
+            View.class.getMethod("setLoxyGlassTint", int.class).invoke(v, color);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // a system without the Loxy glass
+        }
+    }
+
     /**
      * Item 318: a stock button becomes a capsule of the system glass of [place]: its fill goes, its ink and its press
      * stay. False, and nothing changed, when the place is off or the system has no glass.
