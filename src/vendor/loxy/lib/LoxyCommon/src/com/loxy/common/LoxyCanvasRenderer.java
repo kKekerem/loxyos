@@ -62,6 +62,7 @@ public final class LoxyCanvasRenderer {
     private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
+    private final RectF mOther = new RectF();
     private final Path mPath = new Path();
 
     public LoxyCanvasRenderer() {
@@ -116,35 +117,101 @@ public final class LoxyCanvasRenderer {
 
     /** Draws every element of {@code canvas} that this class draws, in z order. */
     public void draw(Canvas c, LoxyCanvasLayout layout, String canvas, Rect area, State s) {
-        boolean aod = LoxyCanvasLayout.AOD.equals(canvas);
+        final boolean aod = LoxyCanvasLayout.AOD.equals(canvas);
         for (LoxyCanvasLayout.Element e : layout.canvas(canvas)) {
             cellRect(e, area, canvas, mRect);
-            int save = c.saveLayerAlpha(mRect.left - 1, mRect.top - 1, mRect.right + 1,
-                    mRect.bottom + 1, Math.round(255 * e.alpha * (aod ? 0.85f : 1f)));
-            switch (e.type) {
-                case LoxyCanvasLayout.DATE:
-                    drawDate(c, e, s, aod);
-                    break;
-                case LoxyCanvasLayout.LED:
-                    drawLed(c, e, s, aod);
-                    break;
-                case LoxyCanvasLayout.TEXT:
-                    drawText(c, e, s, aod);
-                    break;
-                case LoxyCanvasLayout.SHORTCUT:
-                    drawShortcut(c, e, s);
-                    break;
-                case LoxyCanvasLayout.BATTERY:
-                    drawBattery(c, e, s, aod);
-                    break;
-                default:
-                    // clock, notifications, widget, media, weather: hosted views; the editor
-                    // marks their place.
-                    if (s.editor) drawPlaceholder(c, e, s);
-                    break;
-            }
-            c.restoreToCount(save);
+            element(c, e, s, aod, 1f);
         }
+    }
+
+    /**
+     * Item 317.13: the lock canvas on its way to the AOD's ({@code turn} 0..1). What both have goes from its one place
+     * and size to the other; what only one has fades before or after the half.
+     */
+    public void draw(Canvas c, LoxyCanvasLayout layout, Rect area, State s, float turn) {
+        if (turn <= 0.001f || turn >= 0.999f) {
+            draw(c, layout, turn < 0.5f ? LoxyCanvasLayout.LOCK : LoxyCanvasLayout.AOD, area, s);
+            return;
+        }
+        final java.util.List<LoxyCanvasLayout.Element> to = layout.canvas(LoxyCanvasLayout.AOD);
+        final boolean[] met = new boolean[to.size()];
+        for (LoxyCanvasLayout.Element e : layout.canvas(LoxyCanvasLayout.LOCK)) {
+            final int i = twin(e, to, met);
+            cellRect(e, area, LoxyCanvasLayout.LOCK, mRect);
+            if (i < 0) {
+                element(c, e, s, false, 1f - 2f * turn);
+                continue;
+            }
+            met[i] = true;
+            final LoxyCanvasLayout.Element o = to.get(i);
+            cellRect(o, area, LoxyCanvasLayout.AOD, mOther);
+            mRect.set(mRect.left + (mOther.left - mRect.left) * turn, mRect.top + (mOther.top - mRect.top) * turn,
+                    mRect.right + (mOther.right - mRect.right) * turn,
+                    mRect.bottom + (mOther.bottom - mRect.bottom) * turn);
+            mOther.set(mRect);
+            element(c, e, s, false, 1f - turn);
+            mRect.set(mOther);
+            element(c, o, s, true, turn);
+        }
+        for (int i = 0; i < met.length; i++) {
+            if (met[i]) continue;
+            cellRect(to.get(i), area, LoxyCanvasLayout.AOD, mRect);
+            element(c, to.get(i), s, true, 2f * turn - 1f);
+        }
+    }
+
+    /** The element of {@code to} that is {@code e} on the other canvas; -1 = none. */
+    private static int twin(LoxyCanvasLayout.Element e, java.util.List<LoxyCanvasLayout.Element> to, boolean[] met) {
+        for (int i = 0; i < to.size(); i++) {
+            final LoxyCanvasLayout.Element o = to.get(i);
+            if (met[i] || !o.type.equals(e.type)) continue;
+            if (LoxyCanvasLayout.TEXT.equals(e.type)
+                    && !e.props.optString("text", "").equals(o.props.optString("text", ""))) {
+                continue;
+            }
+            return i;
+        }
+        return -1;
+    }
+
+    /** {@code e} in {@link #mRect}. */
+    private void element(Canvas c, LoxyCanvasLayout.Element e, State s, boolean aod, float alpha) {
+        if (alpha <= 0.004f) return;
+        switch (e.type) {
+            case LoxyCanvasLayout.DATE:
+            case LoxyCanvasLayout.LED:
+            case LoxyCanvasLayout.TEXT:
+            case LoxyCanvasLayout.SHORTCUT:
+            case LoxyCanvasLayout.BATTERY:
+                break;
+            default:
+                // clock, notifications, widget, media, weather: hosted views; the editor marks their place
+                if (!s.editor) return;
+                break;
+        }
+        final int save = c.saveLayerAlpha(mRect.left - 1, mRect.top - 1, mRect.right + 1, mRect.bottom + 1,
+                Math.round(255 * e.alpha * (aod ? 0.85f : 1f) * alpha));
+        switch (e.type) {
+            case LoxyCanvasLayout.DATE:
+                drawDate(c, e, s, aod);
+                break;
+            case LoxyCanvasLayout.LED:
+                drawLed(c, e, s, aod);
+                break;
+            case LoxyCanvasLayout.TEXT:
+                drawText(c, e, s, aod);
+                break;
+            case LoxyCanvasLayout.SHORTCUT:
+                drawShortcut(c, e, s);
+                break;
+            case LoxyCanvasLayout.BATTERY:
+                drawBattery(c, e, s, aod);
+                break;
+            default:
+                drawPlaceholder(c, e, s);
+                break;
+        }
+        c.restoreToCount(save);
     }
 
     // ------------------------------------------------------------------ elements

@@ -324,13 +324,13 @@
         <item>yedek</item>
     </string-array>
     <string-array name="loxy_aod_style_entries" translatable="false">
-        <item>Kilit ekranı saati, siyah zemin</item>
-        <item>Kilit ekranı saati, karartılmış duvar kağıdı</item>
-        <item>Tam ekran: duvar kağıdı 5 sn, sonra siyah</item>
-        <item>Saf siyah + ince saat</item>
+        <item>Kilit ekranının saati, siyah zeminde</item>
+        <item>Kilit ekranının saati, karartılmış duvar kağıdında</item>
+        <item>Önce duvar kağıdı, 5 saniye sonra siyah ve ince</item>
+        <item>İnce rakamlar</item>
         <item>Yalnız saat, ortada</item>
-        <item>Nokta matris saat</item>
-        <item>LED matris çizimi</item>
+        <item>Noktalardan rakamlar</item>
+        <item>LED saat</item>
     </string-array>
     <string-array name="loxy_aod_style_values" translatable="false">
         <item>lock</item>
@@ -375,14 +375,6 @@
         <item>medium</item>
         <item>small</item>
     </string-array>
-    <string-array name="loxy_led_size_entries" translatable="false">
-        <item>5 × 5</item>
-        <item>10 × 10</item>
-    </string-array>
-    <string-array name="loxy_led_size_values" translatable="false">
-        <item>5</item>
-        <item>10</item>
-    </string-array>
     <string-array name="loxy_charge_anim_entries" translatable="false">
         <item>Enerji (girişten yükselir, pile dolar)</item>
         <item>Çentikten (ada)</item>
@@ -406,33 +398,25 @@
         <item>off</item>
     </string-array>
     <string-array name="loxy_fp_anim_entries" translatable="false">
-        <item>Basınç dalgası (ana ekran dalgalanır)</item>
-        <item>Prizma dalgası</item>
-        <item>Siber parıltı</item>
-        <item>Kuantum parlaması</item>
-        <item>Halka dolumu</item>
-        <item>Nokta matris tarama</item>
-        <item>Aurora</item>
+        <item>Arkadan ışık</item>
+        <item>Basınç</item>
+        <item>Parmak izi</item>
+        <item>Halka</item>
+        <item>Prizma</item>
+        <item>Noktalar</item>
         <item>Cam mercek</item>
-        <item>Çiçeklenme</item>
-        <item>Nabız</item>
-        <item>Arkadan geçen ışık (arka sensör)</item>
-        <item>Minimal</item>
+        <item>Android dalgası</item>
         <item>Kapalı</item>
     </string-array>
     <string-array name="loxy_fp_anim_values" translatable="false">
-        <item>pressure_ripple</item>
-        <item>prism</item>
-        <item>cyber</item>
-        <item>quantum</item>
-        <item>ring</item>
-        <item>dotscan</item>
-        <item>aurora</item>
-        <item>glass</item>
-        <item>bloom</item>
-        <item>pulse</item>
         <item>rear</item>
-        <item>minimal</item>
+        <item>pressure_ripple</item>
+        <item>print</item>
+        <item>ring</item>
+        <item>prism</item>
+        <item>dotscan</item>
+        <item>glass</item>
+        <item>aosp</item>
         <item>off</item>
     </string-array>
     <string-array name="loxy_face_anim_entries" translatable="false">

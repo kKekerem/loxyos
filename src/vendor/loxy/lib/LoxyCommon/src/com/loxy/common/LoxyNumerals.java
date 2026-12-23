@@ -90,6 +90,12 @@ public final class LoxyNumerals implements LoxyRollingText.Glyphs {
             "01110100011000101110100011000101110", "01110100011000101111000010000101110",
     };
 
+    /** Whether the 5 x 7 numeral {@code c} has a dot at column {@code x}, row {@code y}. */
+    static boolean dot(char c, int x, int y) {
+        final int digit = Character.digit(c, 10);
+        return digit >= 0 && DOT[digit].charAt(y * 5 + x) == '1';
+    }
+
     private Design mDesign = DESIGNS[0];
     private int mWeight;
     private int mWidth;

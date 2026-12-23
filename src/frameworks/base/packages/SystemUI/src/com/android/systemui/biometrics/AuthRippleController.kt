@@ -140,7 +140,6 @@ constructor(
         // Loxy OS: the other unlock styles are drawn by LoxyBiometricFx.
         val loxyFace = biometricSourceType == BiometricSourceType.FACE
         if (!LoxyBioStyles.stockRipple(loxyFace)) return
-        mView.loxyRippleAlpha = LoxyBioStyles.stockRippleAlpha(loxyFace, 62)
 
         updateSensorLocation()
         if (biometricSourceType == BiometricSourceType.FINGERPRINT) {

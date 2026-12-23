@@ -70,6 +70,11 @@ object PickScenes {
         add(LoxyKeys.UNLOCK_EFFECT, ::UnlockScene, listOf(LoxyKeys.UNLOCK_ANIM), "akis" to "Tek akış", "none" to "Yok",
             "fade" to "Solma", "swirl" to "Girdap", "curtain" to "Perde", "ripple" to "Su", "mosaic" to "Taşlar",
             "wave" to "Kumaş", "iris" to "Açıklık", "dissolve" to "Toz", "zoom_blur" to "İçinden")
+        add(LoxyKeys.FP_ANIM, ::FingerScene, listOf(LoxyKeys.UNLOCK_EFFECT, LoxyKeys.UNLOCK_ANIM), "rear" to "Arkadan ışık", "pressure_ripple" to "Basınç",
+            "print" to "Parmak izi", "ring" to "Halka", "prism" to "Prizma", "dotscan" to "Noktalar", "glass" to "Cam mercek",
+            "aosp" to "Android", "off" to "Kapalı")
+        add(LoxyKeys.AOD_STYLE, ::AodScene, emptyList(), "lock" to "Kilit saati", "dim_wallpaper" to "Duvar kağıdıyla",
+            "tam_ekran" to "Önce duvar kağıdı", "black" to "İnce", "orta" to "Ortada", "dots" to "Noktalar", "led" to "LED saat")
         add(LoxyKeys.BUTTON_ANIM, ::KeyScene, emptyList(), "liquid_drop" to "Kenar şişer", "edge_glow" to "Işık", "ripple" to "Halkalar",
             "line_sweep" to "Işık çizgisi", "pulse" to "Çubuk", "spark" to "Kıvılcım", "glass" to "Cam mercek", "off" to "Kapalı")
         add(LoxyKeys.VOLUME_POSITION, ::VolumeScene, emptyList(), "notch" to "Çentikte", "right" to "Sağ panel", "left" to "Sol panel",

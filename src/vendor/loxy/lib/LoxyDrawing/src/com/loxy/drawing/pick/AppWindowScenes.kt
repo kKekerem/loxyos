@@ -126,10 +126,17 @@ class AppWindowPainter {
         if (f.alpha > 0.01f && RectF.intersects(w, s)) {
             val color = if (k.icons.isEmpty()) k.accent else k.icons[app % k.icons.size].color
             val base = if (k.theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF101114.toInt()
-            k.body(c, w, f.radius, LoxyDesign.withAlpha(LoxyDesign.tint(base, color, 0.16f), f.alpha))
+            // round corners like the ones the system gives a moving window, and nothing for the processor to work out
+            k.fill.shader = null
+            k.fill.color = LoxyDesign.withAlpha(LoxyDesign.tint(base, color, 0.16f), f.alpha)
+            val round = minOf(f.radius, w.width() / 2f, w.height() / 2f)
+            c.drawRoundRect(w, round, round, k.fill)
             if (!f.rides) {
                 val side = MARK * s.width() * f.scale(s.width(), s.height())
-                k.clipped(c, w, f.radius) { Home.icon(c, w.centerX(), w.centerY(), side, app, k, f.alpha) }
+                c.save()
+                c.clipRect(w)
+                Home.icon(c, w.centerX(), w.centerY(), side, app, k, f.alpha)
+                c.restore()
             }
         }
         if (f.rides) {

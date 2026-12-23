@@ -26,6 +26,7 @@ import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyClockFace
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyLedFrames
+import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
 import org.json.JSONArray
 import org.json.JSONObject
@@ -354,7 +355,7 @@ internal class CanvasPainter(context: Context) {
             c.drawPath(path, wallPaint)
             if (aod) {
                 // AOD: the dimmed wallpaper.
-                fill.color = 0xB3000000.toInt()
+                fill.color = Color.argb((255 * com.loxy.common.LoxyAodLook.WALLPAPER_DIM).toInt(), 0, 0, 0)
                 c.drawPath(path, fill)
             }
         }
@@ -673,6 +674,9 @@ internal class CanvasPainter(context: Context) {
         val style = LoxyClockFace.Style.fromProps(e.props)
         clockEnv.density = density
         clockEnv.doze = if (aod) 1f else 0f
+        // the AOD look chosen for it (317.13): what is arranged here is what the phone shows asleep
+        clockEnv.aodLook = com.loxy.common.LoxyAodLook.of(
+            android.provider.Settings.Secure.getString(appContext.contentResolver, LoxyKeys.AOD_STYLE), false)
         clockEnv.system24 = DateFormat.is24HourFormat(appContext)
         clockEnv.sharpWallpaper = sharpWallpaper
         clockEnv.lightWallpaper = lightWallpaper

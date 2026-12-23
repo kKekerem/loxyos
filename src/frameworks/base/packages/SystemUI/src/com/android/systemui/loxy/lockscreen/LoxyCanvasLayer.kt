@@ -11,8 +11,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.RectF
+import android.hardware.display.AmbientDisplayConfiguration
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
@@ -26,9 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.loxy.common.LoxyAodLook
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyCanvasStore
+import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySpringValue
 import com.loxy.drawing.charge.ChargePainter
 import java.util.concurrent.Executors
@@ -60,6 +64,8 @@ class LoxyCanvasView(context: Context) : View(context) {
     private val area = Rect()
     private var layout: LoxyCanvasLayout? = null
     private var aod = false
+    /** Item 317.13: 0 = the lock canvas .. 1 = the AOD's; their elements travel between the two on a spring. */
+    private val turn = LoxySpringValue(0f, floatArrayOf(260f, 1f)) { _, _, _ -> invalidate() }
     private var ledLoop = false
     /**
      * Loxy (item 121g): the PIN pad (bouncer) covers the lock screen. Its LED matrices pause
@@ -88,6 +94,11 @@ class LoxyCanvasView(context: Context) : View(context) {
     private val chargeBorn =
         LoxySpringValue(0f, floatArrayOf(200f, 0.75f)) { _, _, _ -> invalidate() }
 
+    /**
+     * Finding 327: this phone has no doze brightness sensor, so Android never dimmed the wallpaper that stays on the AOD.
+     * Whether it stays there, and is dimmed by this layer below everything else of the lock screen.
+     */
+    private var wallpaperStays = false
     private val observer =
         object : ContentObserver(main) {
             override fun onChange(selfChange: Boolean) = reload()
@@ -127,6 +138,8 @@ class LoxyCanvasView(context: Context) : View(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         context.contentResolver.registerContentObserver(LoxyCanvasStore.URI, false, observer)
+        context.contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(LoxyKeys.AOD_STYLE), false, observer)
         val f =
             IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
@@ -137,6 +150,7 @@ class LoxyCanvasView(context: Context) : View(context) {
             }
         context.registerReceiver(receiver, f, Context.RECEIVER_EXPORTED)?.let { battery(it) }
         updateAod()
+        turn.snapTo(if (aod) 1f else 0f)
         reload()
         updateChargeLoop()
     }
@@ -148,13 +162,17 @@ class LoxyCanvasView(context: Context) : View(context) {
         ledLoop = false
         Choreographer.getInstance().removeFrameCallback(ledTick)
         chargeBorn.stop()
+        turn.stop()
     }
 
     private fun reload() {
         loader.execute {
             val l = LoxyCanvasStore.read(context.contentResolver)
+            val stays =
+                LoxyAodLook.onWallpaper(Settings.Secure.getString(context.contentResolver, LoxyKeys.AOD_STYLE))
             main.post {
                 layout = l
+                wallpaperStays = stays
                 invalidate()
                 updateLedLoop()
                 updateChargeLoop()
@@ -169,6 +187,11 @@ class LoxyCanvasView(context: Context) : View(context) {
             // Entering AOD starts a new AOD play time; waking up plays freely again.
             frozenLedTime = -1L
             aodLedUntil = SystemClock.uptimeMillis() + AOD_LED_MS
+        }
+        if (now != aod) {
+            // nobody watches a screen that was simply dark: the lock canvas is there at once then
+            val watched = isShown && AmbientDisplayConfiguration(context).alwaysOnEnabled(context.userId)
+            if (watched) turn.animateTo(if (now) 1f else 0f) else turn.snapTo(if (now) 1f else 0f)
         }
         aod = now
     }
@@ -260,6 +283,8 @@ class LoxyCanvasView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
+        val dim = if (wallpaperStays) LoxyAodLook.WALLPAPER_DIM * turn.value() else 0f
+        if (dim > 0.004f) canvas.drawColor(Color.argb((255 * min(1f, dim)).toInt(), 0, 0, 0))
         val l = layout ?: return
         val insets = rootWindowInsets?.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
         // Item 120: the canvas starts below the notch, never in it.
@@ -268,8 +293,7 @@ class LoxyCanvasView(context: Context) : View(context) {
         state.doze = if (aod) 1f else 0f
         state.ledTimeMs =
             if (aod && frozenLedTime >= 0) frozenLedTime else SystemClock.uptimeMillis() - ledStart
-        renderer.draw(canvas, l, if (aod) LoxyCanvasLayout.AOD else LoxyCanvasLayout.LOCK, area,
-            state)
+        renderer.draw(canvas, l, area, state, turn.value())
         if (chargeShown) drawCharging(canvas, l)
     }
 

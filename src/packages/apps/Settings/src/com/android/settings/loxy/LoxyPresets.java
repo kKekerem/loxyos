@@ -30,7 +30,7 @@ final class LoxyPresets {
         {LoxyKeys.ISLAND_MODE, "auto"}, {LoxyKeys.VOLUME_POSITION, "right"},
         {LoxyKeys.POWER_MENU_STYLE, "pills"}, {LoxyKeys.ICON_RECOLOR, "off"},
         {LoxyKeys.MOTION_APP_OPEN, "0"}, {LoxyKeys.MOTION_APP_CLOSE, "0"},
-        {LoxyKeys.CHARGE_ANIM, "energy"}, {LoxyKeys.FP_ANIM, "pressure_ripple"},
+        {LoxyKeys.CHARGE_ANIM, "energy"},
         {LoxySecureDataStore.V_SHAPE, "com.loxy.overlay.shape.squircle"},
         {LoxySecureDataStore.V_CLOCK_FACE, "LOXY_GLASS"},
     };

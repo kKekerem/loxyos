@@ -74,6 +74,18 @@ final class FirstBoot {
             }
             Settings.Secure.putInt(cr, MIGRATION_KEY, 5);
         }
+        // 23 Dec: the fingerprint effects were drawn again (item 317.13b). Those that are gone, and the one the first
+        // boot itself wrote, make way for the one that suits where the phone's sensor is.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 6) {
+            String finger = Settings.Secure.getString(cr, LoxyKeys.FP_ANIM);
+            if ("minimal".equals(finger)) {
+                Settings.Secure.putString(cr, LoxyKeys.FP_ANIM, "aosp");
+            } else if (finger != null && java.util.Set.of("pressure_ripple", "cyber", "quantum", "aurora", "bloom",
+                    "pulse").contains(finger)) {
+                Settings.Secure.putString(cr, LoxyKeys.FP_ANIM, null);
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 6);
+        }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;
         Log.i(LoxyApp.TAG, "Applying Loxy first boot defaults (v" + BOOT_VERSION + ")");
@@ -81,7 +93,6 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.UI_SCALE, String.valueOf(LoxyKeys.UI_SCALE_DEFAULT));
         putIfMissing(cr, LoxyKeys.ROOT_ENABLED, "0");
         putIfMissing(cr, LoxyKeys.ROOT_AUTOGRANT, "0");
-        putIfMissing(cr, LoxyKeys.FP_ANIM, "pressure_ripple");
         putIfMissing(cr, LoxyKeys.CHARGE_ANIM, "energy");
         putIfMissing(cr, LoxyKeys.PBA_MS, "500");
         putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");

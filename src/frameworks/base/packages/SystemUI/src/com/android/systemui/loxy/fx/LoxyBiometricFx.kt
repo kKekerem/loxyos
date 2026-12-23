@@ -5,8 +5,13 @@
 package com.android.systemui.loxy.fx
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.RectF
 import android.hardware.biometrics.BiometricSourceType
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.android.internal.loxy.LoxyMaterial
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
 import com.android.systemui.biometrics.AuthController
@@ -17,30 +22,19 @@ import com.android.systemui.loxy.LoxyTheme
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.loxy.common.LoxyKeys
+import com.loxy.common.LoxySprings
+import com.loxy.drawing.finger.FingerMotion
+import com.loxy.drawing.finger.FingerPainter
 import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Fingerprint ([LoxyKeys.FP_ANIM]) and face ([LoxyKeys.FACE_ANIM]) unlock styles and which of them
  * keep the stock AOSP unlock ripple (AuthRippleView / AuthRippleScrim).
  */
 object LoxyBioStyles {
-    // -------- fingerprint ids (values of loxy_fp_anim)
-    const val FP_PRESSURE_RIPPLE = "pressure_ripple" // default: AOSP ripple + pressure ring + home ripple
-    const val FP_MINIMAL = "minimal" // faint AOSP ripple only
-    const val FP_PRISM = "prism"
-    const val FP_CYBER = "cyber"
-    const val FP_QUANTUM = "quantum"
-    const val FP_RING = "ring"
-    const val FP_DOTSCAN = "dotscan"
-    const val FP_AURORA = "aurora"
-    const val FP_GLASS = "glass"
-    const val FP_BLOOM = "bloom"
-    const val FP_PULSE = "pulse"
-    /** Rear sensors (Redmi Note 8 Pro): light through the back; the default there. */
-    const val FP_REAR = "rear"
-
     // -------- face ids (values of loxy_face_anim)
     const val FACE_RING_SWEEP = "ring_sweep" // default
     const val FACE_SCAN_LINE = "scan_line"
@@ -53,30 +47,24 @@ object LoxyBioStyles {
 
     const val OFF = "off"
 
-    @JvmStatic fun fingerprint(): String = LoxyPrefs.getString(LoxyKeys.FP_ANIM, FP_PRESSURE_RIPPLE)
+    /** The setting's kind of [FingerPainter]; unset, the one that suits where the sensor is ([behind] the screen's back). */
+    @JvmStatic
+    fun fingerprint(behind: Boolean): String = FingerPainter.kind(LoxyPrefs.getString(LoxyKeys.FP_ANIM, ""), behind)
 
     @JvmStatic fun face(): String = LoxyPrefs.getString(LoxyKeys.FACE_ANIM, FACE_RING_SWEEP)
 
     /** Whether the stock AOSP unlock ripple plays for this biometric. */
     @JvmStatic
     fun stockRipple(isFace: Boolean): Boolean =
-        if (isFace) {
-            face() == FACE_AOSP
-        } else {
-            fingerprint().let { it == FP_PRESSURE_RIPPLE || it == FP_MINIMAL }
-        }
-
-    /** Alpha (0..255) of the stock ripple colour: faint for "minimal". */
-    @JvmStatic
-    fun stockRippleAlpha(isFace: Boolean, aospAlpha: Int): Int =
-        if (!isFace && fingerprint() == FP_MINIMAL) 24 else aospAlpha
+        if (isFace) face() == FACE_AOSP else fingerprint(false) == FingerPainter.ANDROID
 }
 
 /**
  * Plays the Loxy fingerprint and face unlock effects in the [LoxyFxOverlay], independent of the
  * keyguard implementation (legacy views or the scene container), from [KeyguardUpdateMonitor]:
- * - fingerprint: on a successful keyguard authentication, at the sensor (UDFPS centre, the side
- *   sensor's configured position, or the screen centre for a rear sensor as on the emulator);
+ * - fingerprint (item 317.13b, [FingerPainter]): on a successful keyguard authentication, at the
+ *   sensor (UDFPS centre, the side sensor's configured position, or the point of the screen in
+ *   front of a sensor on the back);
  * - face: a scanning loop while face authentication runs, then the success phase, at the front
  *   camera (FacePropertyRepository, else the top cutout).
  */
@@ -128,79 +116,77 @@ constructor(
             keyguardUpdateMonitor.isUnlockingWithBiometricAllowed(type)
 
     // ---------------------------------------------------------------- fingerprint
+    private val fingers = FingerPainter()
+
     private fun onFingerprintSuccess() {
-        val variant = LoxyBioStyles.fingerprint()
-        if (variant == LoxyBioStyles.OFF || variant == LoxyBioStyles.FP_MINIMAL) return
+        val at = authController.fingerprintSensorLocation?.takeIf { authController.isUdfpsSupported || authController.isSfpsSupported }
+        val kind = LoxyBioStyles.fingerprint(behind = at == null)
+        if (kind == FingerPainter.OFF || kind == FingerPainter.ANDROID) return
         if (!allowed(BiometricSourceType.FINGERPRINT)) return
-        val dp = overlay.density
         val (w, h) = overlay.screenSize()
-        val loc = authController.fingerprintSensorLocation
-        val udfps = authController.isUdfpsSupported
-        val ox: Float
-        val oy: Float
-        val size: Float
-        if (loc != null && (udfps || authController.isSfpsSupported)) {
-            ox = loc.x.toFloat().coerceIn(0f, w.toFloat())
-            oy = loc.y.toFloat().coerceIn(0f, h.toFloat())
-            val r = authController.udfpsRadius
-            size = if (udfps && r > 0f) r else 30f * dp
+        val x: Float
+        val y: Float
+        if (at != null) {
+            x = at.x.toFloat().coerceIn(0f, w.toFloat())
+            y = at.y.toFloat().coerceIn(0f, h.toFloat())
         } else {
-            // Rear sensor: nothing on the glass. The light starts at the point in front of the
-            // sensor on the back (device overlay, loxy_rear_fingerprint_location_normalized_*).
-            val res = context.resources
-            ox = w * res.getFloat(R.dimen.loxy_rear_fingerprint_location_normalized_x)
-            oy = h * res.getFloat(R.dimen.loxy_rear_fingerprint_location_normalized_y)
-            size = 36f * dp
+            // a sensor on the back: the point of the screen in front of it (the device's own overlay says where)
+            x = w * context.resources.getFloat(R.dimen.loxy_rear_fingerprint_location_normalized_x)
+            y = h * context.resources.getFloat(R.dimen.loxy_rear_fingerprint_location_normalized_y)
         }
-        val rear = !(loc != null && (udfps || authController.isSfpsSupported))
-        // The default (pressure ring at the sensor) is made for a sensor under the glass; a rear
-        // sensor gets its own effect unless another variant was picked.
-        val shown =
-            if (rear && variant == LoxyBioStyles.FP_PRESSURE_RIPPLE) LoxyBioStyles.FP_REAR
-            else variant
-        val accent = LoxyTheme.accent(context)
-        val spec =
-            when (shown) {
-                LoxyBioStyles.FP_REAR -> Spec(LoxyFxShaders.FP_REAR, 0f, accent, k = 90f, z = 1f)
-                LoxyBioStyles.FP_PRISM -> Spec(LoxyFxShaders.FP_PRISM, 0f, accent, k = 150f, z = 0.95f)
-                LoxyBioStyles.FP_CYBER -> Spec(LoxyFxShaders.FP_CYBER, 9f, CYAN, k = 220f, z = 0.8f)
-                LoxyBioStyles.FP_QUANTUM -> Spec(LoxyFxShaders.FP_QUANTUM, 0f, VIOLET, k = 140f, z = 0.9f)
-                LoxyBioStyles.FP_RING -> Spec(LoxyFxShaders.FP_RING, 4.5f, GREEN, k = 170f, z = 1f)
-                LoxyBioStyles.FP_DOTSCAN -> Spec(LoxyFxShaders.FP_DOTSCAN, 6.5f, accent, k = 110f, z = 1f)
-                LoxyBioStyles.FP_AURORA -> Spec(LoxyFxShaders.FP_AURORA, 0f, TEAL, k = 90f, z = 1f)
-                LoxyBioStyles.FP_GLASS -> Spec(LoxyFxShaders.FP_GLASS, 6f, accent, k = 260f, z = 0.62f)
-                LoxyBioStyles.FP_BLOOM -> Spec(LoxyFxShaders.FP_BLOOM, 5f, PINK, k = 200f, z = 0.7f)
-                LoxyBioStyles.FP_PULSE -> Spec(LoxyFxShaders.FP_PULSE, 7.5f, accent, k = 120f, z = 1f)
-                else -> Spec(LoxyFxShaders.FP_PRESSURE, 3f, accent, k = 380f, z = 0.62f) // pressure
-            }
-        val script: (FxRun) -> Boolean =
-            when (shown) {
-                LoxyBioStyles.FP_REAR -> withDrift(FxRun.BURST)
-                LoxyBioStyles.FP_RING -> FxRun.chained(0.97f)
-                LoxyBioStyles.FP_DOTSCAN -> FxRun.chained(0.96f)
-                LoxyBioStyles.FP_GLASS -> FxRun.chained(0.9f)
-                LoxyBioStyles.FP_PULSE -> FxRun.chained(0.3f)
-                else -> withDrift(FxRun.BURST)
-            }
-        val run =
-            build(LoxyFxOverlay.KEY_FINGERPRINT, shown, spec, ox, oy, size, w, h, accent, script)
-                ?: return
-        when (shown) {
-            LoxyBioStyles.FP_REAR -> run.aux.apply { stiffness = 25f; damping = 1f }
-            LoxyBioStyles.FP_PULSE -> run.aux.apply { stiffness = 120f; damping = 1f }
-            LoxyBioStyles.FP_RING -> run.aux.apply { stiffness = 160f; damping = 0.95f }
-            LoxyBioStyles.FP_GLASS -> run.aux.apply { stiffness = 220f; damping = 1f }
-            LoxyBioStyles.FP_AURORA -> run.aux.apply { stiffness = 18f; damping = 1f }
-            LoxyBioStyles.FP_BLOOM -> run.aux.apply { stiffness = 30f; damping = 1f }
-            else -> run.aux.apply { stiffness = 40f; damping = 1f }
-        }
-        overlay.play(run)
+        val speed = LoxyPrefs.getInt(context, LoxyKeys.MOTION_SPEED, LoxySprings.MOTION_SPEED_DEFAULT) / 100f
+        val bounce = (LoxyPrefs.getInt(context, LoxyKeys.MOTION_BOUNCE, 50) - 50) / 250f
+        overlay.play(FingerRun(FingerMotion(kind, speed, bounce), x, y, LoxyTheme.accent(context)))
     }
 
-    /** Runs [base] and lets `aux` drift towards 1 meanwhile (packets, twinkle, rotation). */
-    private fun withDrift(base: (FxRun) -> Boolean): (FxRun) -> Boolean = { r ->
-        r.aux.target = 1f
-        base(r)
+    /** One known finger in the overlay: the drawing is [FingerPainter]'s, the lens is the system's glass. */
+    private inner class FingerRun(
+        private val motion: FingerMotion,
+        private val x: Float,
+        private val y: Float,
+        private val tint: Int,
+    ) : FxPiece {
+        override val key = LoxyFxOverlay.KEY_FINGERPRINT
+        private val box = RectF()
+        private var now = 0f
+        private var lens: View? = null
+
+        override fun step(dt: Float): Boolean {
+            now += dt
+            place()
+            return motion.over(now)
+        }
+
+        override fun draw(canvas: Canvas, view: LoxyFxView) =
+            fingers.draw(canvas, motion, now, x, y, view.width.toFloat(), view.height.toFloat(), overlay.density, tint)
+
+        override fun attach(root: ViewGroup) {
+            if (motion.kind != FingerPainter.GLASS) return
+            val half = FingerPainter.LENS * overlay.density
+            val side = (2f * half).roundToInt()
+            val v = View(root.context)
+            // buttons are not glass in Loxy UI: then only the rings play
+            if (!LoxyMaterial.dress(v, "dugme", half, null, 0)) return
+            root.addView(v, FrameLayout.LayoutParams(side, side))
+            lens = v
+            place()
+        }
+
+        override fun detach(root: ViewGroup) {
+            lens?.let { root.removeView(it) }
+            lens = null
+        }
+
+        private fun place() {
+            val v = lens ?: return
+            FingerPainter.lens(motion, now, x, y, overlay.density, box)
+            val size = box.width() / v.layoutParams.width
+            v.visibility = if (size > 0.02f) View.VISIBLE else View.INVISIBLE
+            v.scaleX = size
+            v.scaleY = size
+            v.translationX = x - v.layoutParams.width / 2f
+            v.translationY = y - v.layoutParams.height / 2f
+        }
     }
 
     // ---------------------------------------------------------------- face
@@ -315,10 +301,6 @@ constructor(
 
     companion object {
         private const val GREEN = 0xFF34C759.toInt()
-        private const val CYAN = 0xFF38BDF8.toInt()
-        private const val VIOLET = 0xFF8B5CF6.toInt()
-        private const val TEAL = 0xFF2DD4BF.toInt()
-        private const val PINK = 0xFFC084FC.toInt()
 
         /**
          * Face: while [FxRun.scanning] the scan level rises and `aux` chases an ever increasing

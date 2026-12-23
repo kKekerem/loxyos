@@ -147,7 +147,6 @@ import com.android.settings.localepicker.SystemLocalePickerFragment;
 import com.android.settings.location.LocationServices;
 import com.android.settings.location.LocationSettings;
 import com.android.settings.loxy.LoxyDashboardFragment;
-import com.android.settings.loxy.LoxyLedMatrixFragment;
 import com.android.settings.loxy.LoxyKeyboardEditorFragment;
 import com.android.settings.loxy.LoxyIconPackFragment;
 import com.android.settings.loxy.LoxyHiddenAppsFragment;
@@ -251,7 +250,6 @@ public class SettingsGateway {
      */
     public static final String[] ENTRY_FRAGMENTS = {
             LoxyDashboardFragment.class.getName(),
-            LoxyLedMatrixFragment.class.getName(),
             LoxyKeyboardEditorFragment.class.getName(),
             LoxyIconPackFragment.class.getName(),
             LoxyHiddenAppsFragment.class.getName(),

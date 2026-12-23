@@ -18,6 +18,7 @@ import com.loxy.drawing.window.RecentsPlan
 import com.loxy.drawing.window.WindowPlan
 import com.loxy.drawing.window.WindowTuning
 import kotlin.math.floor
+import kotlin.math.round
 
 /** Recents: the launcher's own places of the cards ([RecentsPlan]), two swipes and the way back. */
 class RecentsScene : PhoneScene() {
@@ -43,11 +44,17 @@ class RecentsScene : PhoneScene() {
             val cy = s.centerY() - k.dp(6f) + lerp(a.y, b.y, p)
             r.set(cx - w * size / 2f, cy - h * size / 2f, cx + w * size / 2f, cy + h * size / 2f)
             if (!RectF.intersects(r, s)) continue
-            val corner = r.width() * 0.10f
+            // the card stays where it is and the canvas moves: its outline is worked out once, not in every frame
+            c.save()
+            c.translate(round(cx), round(cy))
+            c.scale(size, size)
+            r.set(-w / 2f, -h / 2f, w / 2f, h / 2f)
+            val corner = w * 0.10f
             Home.app(c, r, corner, i, k)
-            k.line.strokeWidth = k.dp(0.7f)
+            k.line.strokeWidth = k.dp(0.7f) / size
             k.line.color = LoxyDesign.withAlpha(k.ink, 0.16f)
             c.drawPath(k.outline(r, corner), k.line)
+            c.restore()
         }
     }
 

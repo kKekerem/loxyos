@@ -48,7 +48,13 @@ class CurtainScene(private val on: Boolean) : PhoneScene() {
  * Item 317.12: the lock screen gives way to the home screen, bent by the lock screen's own [UnlockEffect]. The wallpaper
  * stays where it is, as on the phone (it is a window of its own); the clock and the notifications are what goes.
  */
-class UnlockScene : PhoneScene() {
+open class UnlockScene : PhoneScene() {
+    /** The kind of [UnlockEffect] the lock screen goes with while the option [to] is shown. */
+    protected open fun effect(to: String, k: PickKit) = to
+
+    /** True while somebody else keeps the picture for a glass above all of it. */
+    protected var bare = false
+
     override val cycle = 4.4f
     override val lock = true
     private val content = LockClockScene()
@@ -58,7 +64,7 @@ class UnlockScene : PhoneScene() {
     private val effects = HashMap<String, UnlockEffect?>()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        k.behind(c, s) { k.wall(it, s) }
+        if (bare) k.wall(c, s) else k.behind(c, s) { k.wall(it, s) }
         val gone = CurtainPainter.settle((t - OPEN) / TIME)
         val back = Springs.smooth(0f, 1f, clamp((t - LOCK) / 0.35f))
         val since = t - OPEN - LoxyUnlockMotion.WAIT_S
@@ -77,7 +83,7 @@ class UnlockScene : PhoneScene() {
         }
         if (gone >= 0.999f && back <= 0f) return
         if (back > 0f) return faded(c, s, back, k)
-        val effect = if (gone <= 0.0005f) null else effects.getOrPut(to) { UnlockEffect.of(to) }?.at(gone, s.width(), s.height(), k.unit)
+        val effect = if (gone <= 0.0005f) null else effect(to, k).let { kind -> effects.getOrPut(kind) { UnlockEffect.of(kind) } }?.at(gone, s.width(), s.height(), k.unit)
         if (effect == null || !k.layer(c, s, effect) { faded(it, s, 1f, k) }) faded(c, s, 1f - gone, k)
     }
 
@@ -93,7 +99,7 @@ class UnlockScene : PhoneScene() {
         NotificationScenes.stack(c, s, s.top + s.height() * 0.60f, 2, "ios", 1f, k)
     }
 
-    private companion object {
+    protected companion object {
         const val OPEN = 0.9f
         const val LOCK = 3.7f
         const val TIME = 0.85f

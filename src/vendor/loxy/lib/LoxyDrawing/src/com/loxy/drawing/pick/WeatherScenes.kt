@@ -24,8 +24,18 @@ class WeatherScene : PhoneScene() {
         k.wallpaper?.let {
             weather.setPicture(it)
             weather.fill(s, it, at)
-            weather.draw(c, s, at, if (p < 0.5f) from else to, t, k.unit)
+            // on a small card everything that falls is larger, or it could not be told apart
+            val near = (NEAR * k.density / s.width()).coerceIn(1f, 2.4f)
+            weather.draw(c, s, at, if (p < 0.5f) from else to, t, k.unit * near)
         }
-        Home.grid(c, s, k)
+        if (s.width() >= BIG * k.density) Home.grid(c, s, k)
+    }
+
+    private companion object {
+        /** A phone narrower than this, in dp, shows larger drops. */
+        const val NEAR = 200f
+
+        /** Narrower than this it is a card: the weather alone. */
+        const val BIG = 110f
     }
 }

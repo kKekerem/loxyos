@@ -79,17 +79,6 @@ final class LoxyLockPage {
     static void update(PreferenceFragmentCompat f, String page) {
         PreferenceDataStore store = f.getPreferenceManager().getPreferenceDataStore();
         if (store == null || f.getContext() == null) return;
-        // Biometric effects only where the hardware exists (user decision 23 Oct).
-        android.content.pm.PackageManager pm = f.getContext().getPackageManager();
-        Preference faceAnim = f.findPreference(LoxyKeys.FACE_ANIM);
-        if (faceAnim != null) {
-            faceAnim.setVisible(pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_FACE));
-        }
-        Preference fp = f.findPreference(LoxyKeys.FP_ANIM);
-        if (fp != null) {
-            fp.setVisible(pm.hasSystemFeature(
-                    android.content.pm.PackageManager.FEATURE_FINGERPRINT));
-        }
         // Notifications: the edge light options belong to the edge light.
         boolean edge = store.getBoolean(LoxyKeys.EDGE_LIGHT, false);
         set(f, LoxyKeys.EDGE_LIGHT_STYLE, edge, 0);
@@ -120,13 +109,8 @@ final class LoxyLockPage {
         set(f, LoxyKeys.CLOCK_POSITION, loxy, 0);
         weight(f, store, face, loxy);
 
-        // ---- AOD page: the Loxy faces draw the AOD styles; the LED settings belong to "led".
+        // ---- AOD page: the Loxy faces draw the AOD styles
         set(f, LoxyKeys.AOD_STYLE, loxy, 0);
-        boolean led = loxy && "led".equals(store.getString(LoxyKeys.AOD_STYLE, "lock"));
-        set(f, LoxyKeys.LED_MATRIX_SIZE, led, 0);
-        set(f, LoxyKeys.LED_MATRIX_FLICKER, led, R.string.loxy_aod_only_led);
-        set(f, LoxyKeys.LED_MATRIX_FPS, led, R.string.loxy_aod_only_led);
-        set(f, "lx_led_editor", led, R.string.loxy_aod_only_led);
     }
 
     /** Weights the face's font really has (see LoxyClockView.weightRange). */

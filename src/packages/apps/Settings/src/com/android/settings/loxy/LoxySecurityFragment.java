@@ -14,6 +14,8 @@ import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.hardware.face.FaceManager;
 import android.hardware.fingerprint.FingerprintManager;
+import android.hardware.fingerprint.FingerprintManager;
+import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -40,6 +42,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
+import com.loxy.drawing.finger.FingerPainter;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -53,9 +56,9 @@ import java.util.List;
  *   <li>Face: with a face HAL the AOSP face settings; without one the Loxy 2D camera face unlock
  *       (LoxyServices trust agent), behind a clear risk warning.</li>
  *   <li>Unlock animations: exactly the options SystemUI (LoxyUnlockFx, LoxyBiometricFx) and
- *       Launcher3 (LoxyUnlockEffects) render, with a live preview using their own shaders and
- *       springs ({@link LoxyUnlockPreview}). Face animations only with a face HAL: SystemUI plays
- *       them for biometric face unlocks, not for the 2D trust agent.</li>
+ *       Launcher3 (LoxyUnlockEffects) render, on pictures that move ({@link LoxyPickView}). Face
+ *       animations ({@link LoxyUnlockPreview}) only with a face HAL: SystemUI plays them for
+ *       biometric face unlocks, not for the 2D trust agent.</li>
  * </ul>
  */
 public class LoxySecurityFragment extends InstrumentedFragment {
@@ -83,6 +86,7 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     private int mUserId;
     private LockPatternUtils mLockUtils;
     private LoxyUnlockPreview mPreview;
+    private LoxyPickView mFingers;
     private LinearLayout mMethods;
     private LinearLayout mAnims;
     private LinearLayout mSensors;
@@ -133,8 +137,15 @@ public class LoxySecurityFragment extends InstrumentedFragment {
         mAnims.setOrientation(LinearLayout.VERTICAL);
         col.addView(mAnims);
 
-        if (hasFingerprint(ctx) || hasFaceHal(ctx)) {
-            col.addView(LoxyEditorUi.header(ctx, "Parmak izi ve yüz"));
+        // Item 317.13b: so is what plays over the finger.
+        if (hasFingerprint(ctx)) {
+            col.addView(LoxyEditorUi.header(ctx, "Parmak izi tanınınca"));
+            mFingers = new LoxyPickView(ctx, null);
+            col.addView(mFingers, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (hasFaceHal(ctx)) {
+            col.addView(LoxyEditorUi.header(ctx, "Yüz tanınınca"));
             mPreview = new LoxyUnlockPreview(ctx);
             int maxH = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.34f);
             int w = Math.round(maxH / mPreview.aspect());
@@ -143,8 +154,6 @@ public class LoxySecurityFragment extends InstrumentedFragment {
             plp.topMargin = LoxyEditorUi.dp(ctx, 8);
             plp.bottomMargin = LoxyEditorUi.dp(ctx, 12);
             col.addView(mPreview, plp);
-            View modes = previewModes(ctx);
-            if (modes != null) col.addView(modes);
             mSensors = new LinearLayout(ctx);
             mSensors.setOrientation(LinearLayout.VERTICAL);
             col.addView(mSensors);
@@ -199,30 +208,6 @@ public class LoxySecurityFragment extends InstrumentedFragment {
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
-    }
-
-    // ------------------------------------------------------------------ preview modes
-    private View previewModes(Context ctx) {
-        // item 263: THE system segmented control (glass capsule, the choice slides on a spring)
-        List<int[]> modes = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        if (hasFingerprint(ctx)) {
-            modes.add(new int[] {LoxyUnlockPreview.MODE_FINGERPRINT});
-            labels.add("Parmak izi");
-        }
-        if (hasFaceHal(ctx)) {
-            modes.add(new int[] {LoxyUnlockPreview.MODE_FACE});
-            labels.add("Yüz");
-        }
-        mPreview.show(modes.get(0)[0]);
-        if (modes.size() < 2) return null;
-        com.android.internal.loxy.LoxySegment g = new com.android.internal.loxy.LoxySegment(mM3).setItems(labels.toArray(new CharSequence[0]));
-        g.setSelectedIndex(0, false);
-        g.setOnSelectedListener((s, i) -> mPreview.play(modes.get(i)[0]));
-        LinearLayout row = new LinearLayout(ctx);
-        row.setGravity(Gravity.CENTER);
-        row.addView(g);
-        return row;
     }
 
     // ------------------------------------------------------------------ methods
@@ -409,25 +394,43 @@ public class LoxySecurityFragment extends InstrumentedFragment {
                 ctx.getResources().getTextArray(R.array.loxy_unlock_effect_values),
                 LoxyKeys.getString(mCr, LoxyKeys.UNLOCK_EFFECT, "akis"), value -> {
                     Settings.Secure.putString(mCr, LoxyKeys.UNLOCK_EFFECT, value);
+                    refreshPicks();
                     return kotlin.Unit.INSTANCE;
                 });
+        if (mFingers != null) {
+            mFingers.show(LoxyKeys.FP_ANIM,
+                    ctx.getResources().getTextArray(R.array.loxy_fp_anim_entries),
+                    ctx.getResources().getTextArray(R.array.loxy_fp_anim_values),
+                    FingerPainter.Companion.kind(LoxyKeys.getString(mCr, LoxyKeys.FP_ANIM, ""), sensorBehind(ctx)), value -> {
+                        Settings.Secure.putString(mCr, LoxyKeys.FP_ANIM, value);
+                        return kotlin.Unit.INSTANCE;
+                    });
+        }
         List<View> rows = new ArrayList<>();
         rows.add(choice(ctx, LoxyKeys.UNLOCK_ANIM, "Ana ekranın gelişi", "zoom",
-                R.array.loxy_unlock_anim_entries, R.array.loxy_unlock_anim_values, mPick::refresh));
+                R.array.loxy_unlock_anim_entries, R.array.loxy_unlock_anim_values, this::refreshPicks));
         fill(ctx, mAnims, rows);
         if (mSensors == null) return;
         rows = new ArrayList<>();
-        if (hasFingerprint(ctx)) {
-            rows.add(choice(ctx, LoxyKeys.FP_ANIM, "Parmak izi animasyonu", "pressure_ripple",
-                    R.array.loxy_fp_anim_entries, R.array.loxy_fp_anim_values,
-                    () -> mPreview.play(LoxyUnlockPreview.MODE_FINGERPRINT)));
-        }
         if (hasFaceHal(ctx)) {
             rows.add(choice(ctx, LoxyKeys.FACE_ANIM, "Yüz tanıma animasyonu", "ring_sweep",
                     R.array.loxy_face_anim_entries, R.array.loxy_face_anim_values,
-                    () -> mPreview.play(LoxyUnlockPreview.MODE_FACE)));
+                    mPreview::play));
         }
         fill(ctx, mSensors, rows);
+    }
+
+    private void refreshPicks() {
+        mPick.refresh();
+        if (mFingers != null) mFingers.refresh();
+    }
+
+    /** True when the finger goes on the back of the phone (or its place is not known). */
+    private static boolean sensorBehind(Context ctx) {
+        FingerprintManager fpm = ctx.getSystemService(FingerprintManager.class);
+        List<FingerprintSensorPropertiesInternal> all = fpm != null ? fpm.getSensorPropertiesInternal() : null;
+        if (all == null || all.isEmpty()) return true;
+        return !all.get(0).isAnyUdfpsType() && !all.get(0).isAnySidefpsType();
     }
 
     private void fill(Context ctx, LinearLayout into, List<View> rows) {

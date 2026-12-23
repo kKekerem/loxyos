@@ -264,16 +264,9 @@ class AuthRippleView(context: Context?, attrs: AttributeSet?) : View(context, at
             }
     }
 
-    // ------------------------------------------------------------------ Loxy OS
-    // The Loxy fingerprint / face styles are drawn by com.android.systemui.loxy.fx.LoxyBiometricFx
-    // in its own overlay (legacy keyguard and scene container alike). AuthRippleController only
-    // starts this stock ripple when the style keeps it, and sets its strength here.
-    /** Alpha (0..255) of the unlock ripple colour; "minimal" makes it faint. */
-    var loxyRippleAlpha = 62
-
     /** Ripple that bursts outwards from the position of the sensor to the edges of the screen */
     fun startUnlockedRipple(onAnimationEnd: Runnable?) {
-        rippleShader.color = ColorUtils.setAlphaComponent(lockScreenColorVal, loxyRippleAlpha)
+        rippleShader.color = ColorUtils.setAlphaComponent(lockScreenColorVal, 62)
         unlockedRippleAnimator?.cancel()
 
         val rippleAnimator =

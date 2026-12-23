@@ -62,27 +62,12 @@ class LoxyGlassNumerals(private val view: View) {
         moving: android.graphics.Path? = null,
     ): Boolean {
         val s = shader ?: return false
-        if (!canvas.isHardwareAccelerated) return false
-        val st = LoxyGlassBackdrop.get(view.context).state ?: return false
+        val st = subject() ?: return false
         val depth = st.depth ?: return false
-        if (st.sharp.isRecycled || depth.isRecycled) return false
         val w = view.width
         val h = view.height
-        if (w <= 0 || h <= 0) return false
         if (moving == null && !ensureMasks(path, key, w, h, stretch, stretchTop)) return false
-        // Screen -> view-local coordinates (includes translation, scale and every parent). The
-        // screen is the root of the window without its own transform: in SystemUI's remote
-        // preview the root is scaled down into the preview surface, the wallpaper is not.
-        toGlobal.reset()
-        view.transformMatrixToGlobal(toGlobal)
-        var root: View = view
-        while (root.parent is View) root = root.parent as View
-        if (root !== view) {
-            rootM.set(root.matrix)
-            rootM.postTranslate(root.left.toFloat(), root.top.toFloat())
-            if (rootM.invert(rootInv)) toGlobal.postConcat(rootInv)
-        }
-        if (!toGlobal.invert(toLocal)) return false
+        if (!toLocal(canvas)) return false
         s.setInputShader("uSharp", picture(st.sharp, st))
         s.setInputShader("uCover", if (moving == null) local(cover!!) else full)
         s.setInputShader("uHeight", if (moving == null) local(height!!) else full)
@@ -102,6 +87,53 @@ class LoxyGlassNumerals(private val view: View) {
         }
         paint.shader = null
         return true
+    }
+
+    /**
+     * Item 317.13: takes the wallpaper's subject out of matt numerals that were just drawn into a layer of [canvas], so
+     * that they stand behind it like glass ones. [amount] 0..1: on the way to a black AOD the numerals become whole.
+     */
+    fun cutSubject(canvas: Canvas, amount: Float) {
+        val s = shader ?: return
+        val st = subject() ?: return
+        if (!toLocal(canvas)) return
+        s.setInputShader("uSharp", full)
+        s.setInputShader("uCover", full)
+        s.setInputShader("uHeight", full)
+        s.setInputShader("uDepth", picture(st.depth!!, st))
+        s.setFloatUniform("uAlpha", amount.coerceIn(0f, 1f))
+        s.setFloatUniform("uDim", 0f)
+        paint.shader = s
+        paint.blendMode = android.graphics.BlendMode.DST_OUT
+        canvas.drawRect(0f, 0f, view.width.toFloat(), view.height.toFloat(), paint)
+        paint.blendMode = null
+        paint.shader = null
+    }
+
+    /** The wallpaper with its subject layer, null when there is none to draw. */
+    fun subject(): LoxyGlassBackdrop.State? {
+        val st = LoxyGlassBackdrop.get(view.context).state ?: return null
+        val depth = st.depth ?: return null
+        return if (st.sharp.isRecycled || depth.isRecycled || view.width <= 0 || view.height <= 0) null else st
+    }
+
+    /**
+     * Screen -> view-local coordinates (includes translation, scale and every parent). The screen is the root of the
+     * window without its own transform: in SystemUI's remote preview the root is scaled down into the preview surface,
+     * the wallpaper is not.
+     */
+    private fun toLocal(canvas: Canvas): Boolean {
+        if (!canvas.isHardwareAccelerated) return false
+        toGlobal.reset()
+        view.transformMatrixToGlobal(toGlobal)
+        var root: View = view
+        while (root.parent is View) root = root.parent as View
+        if (root !== view) {
+            rootM.set(root.matrix)
+            rootM.postTranslate(root.left.toFloat(), root.top.toFloat())
+            if (rootM.invert(rootInv)) toGlobal.postConcat(rootInv)
+        }
+        return toGlobal.invert(toLocal)
     }
 
     fun release() {

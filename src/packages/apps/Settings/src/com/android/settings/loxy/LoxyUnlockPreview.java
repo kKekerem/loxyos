@@ -7,7 +7,6 @@ package com.android.settings.loxy;
 import android.app.WallpaperManager;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -17,9 +16,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.RuntimeShader;
 import android.graphics.drawable.Drawable;
-import android.hardware.biometrics.SensorLocationInternal;
-import android.hardware.fingerprint.FingerprintManager;
-import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -38,27 +34,18 @@ import com.loxy.common.LoxySquircle;
 import com.loxy.common.LoxyUnlockMotion;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Live preview of the lock screen's unlock animations (Loxy UI > Güvenlik): the user's real lock
- * and home wallpapers, scaled from the real screen, with the SAME AGSL shaders, springs and
- * scripts SystemUI plays ({@link LoxyFxSources}, LoxyBiometricFx) and the home
- * screen's zoom / slide of Launcher3 (LoxyUnlockEffects). Nothing is imitated by hand: a fingerprint
- * run is placed at the real sensor, a face run at the real front camera.
+ * Live preview of the face unlock animations (phones with a face sensor): the user's real lock and home wallpapers,
+ * scaled from the real screen, with the SAME AGSL shaders, springs and scripts SystemUI plays ({@link LoxyFxSources},
+ * LoxyBiometricFx) and the home screen's zoom / slide of Launcher3, at the real front camera. The fingerprint has a
+ * page of moving pictures of its own (LoxyPickView, FingerScene).
  */
 final class LoxyUnlockPreview extends FrameLayout implements Choreographer.FrameCallback {
     private static final String TAG = "LoxyUnlockPreview";
-    static final int MODE_FINGERPRINT = 1;
-    static final int MODE_FACE = 2;
 
-    // SystemUI LoxyBiometricFx variant colours.
     private static final int GREEN = 0xFF34C759;
-    private static final int CYAN = 0xFF38BDF8;
-    private static final int VIOLET = 0xFF8B5CF6;
-    private static final int TEAL = 0xFF2DD4BF;
-    private static final int PINK = 0xFFC084FC;
 
     private final ImageView mHome;
     private final ImageView mLock;
@@ -69,7 +56,6 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
     private final int[] mReal;
     private final float mDensity;
 
-    private int mMode = MODE_FINGERPRINT;
     private Run mRun;
     private final Spring mUnlock = new Spring(0f, 160f, 1f);
     private final Spring mHomeMotion = new Spring(0f, LoxySprings.BASELINE);
@@ -103,7 +89,7 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
         });
         setClipToOutline(true);
         setContentDescription("Kilit açma önizlemesi");
-        setOnClickListener(v -> play(mMode));
+        setOnClickListener(v -> play());
         loadWallpapers();
     }
 
@@ -140,21 +126,11 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
     }
 
     // ------------------------------------------------------------------ public
-    /** What a touch plays from now on. */
-    void show(int mode) {
-        mMode = mode;
-    }
-
     /** Plays the unlock as the lock screen would with the current settings. */
-    void play(int mode) {
-        mMode = mode;
+    void play() {
         stopRun();
         resetUnlock();
-        if (mode == MODE_FINGERPRINT) {
-            mRun = fingerprintRun();
-        } else if (mode == MODE_FACE) {
-            mRun = faceRun();
-        }
+        mRun = faceRun();
         if (mRun == null) beginUnlock();
         tick();
     }
@@ -274,102 +250,6 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
             mShaders.put(src, s);
         }
         return s;
-    }
-
-    /** Where SystemUI plays the fingerprint effect, in real px; [2] = reference size. */
-    private float[] sensor() {
-        FingerprintManager fpm = getContext().getSystemService(FingerprintManager.class);
-        try {
-            List<FingerprintSensorPropertiesInternal> props =
-                    fpm != null ? fpm.getSensorPropertiesInternal() : null;
-            if (props != null && !props.isEmpty()) {
-                FingerprintSensorPropertiesInternal p = props.get(0);
-                if (p.isAnyUdfpsType() || p.isAnySidefpsType()) {
-                    SensorLocationInternal l = p.getLocation();
-                    float r = p.isAnyUdfpsType() && l.sensorRadius > 0 ? l.sensorRadius
-                            : 30f * mDensity;
-                    return new float[] {l.sensorLocationX, l.sensorLocationY, r, 0f};
-                }
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "No sensor properties", e);
-        }
-        // Rear sensor: SystemUI's own normalised point in front of it.
-        float nx = 0.5f;
-        float ny = 0.5f;
-        try {
-            Resources r = getContext().createPackageContext("com.android.systemui", 0)
-                    .getResources();
-            int ix = r.getIdentifier("loxy_rear_fingerprint_location_normalized_x", "dimen",
-                    "com.android.systemui");
-            int iy = r.getIdentifier("loxy_rear_fingerprint_location_normalized_y", "dimen",
-                    "com.android.systemui");
-            if (ix != 0) nx = r.getFloat(ix);
-            if (iy != 0) ny = r.getFloat(iy);
-        } catch (Exception ignored) {
-            // SystemUI default (centre)
-        }
-        return new float[] {mReal[0] * nx, mReal[1] * ny, 36f * mDensity, 1f};
-    }
-
-    private Run fingerprintRun() {
-        String variant = LoxyKeys.getString(mCr, LoxyKeys.FP_ANIM, "pressure_ripple");
-        if ("off".equals(variant) || "minimal".equals(variant)) return null;
-        float[] at = sensor();
-        boolean rear = at[3] > 0f;
-        String shown = rear && "pressure_ripple".equals(variant) ? "rear" : variant;
-        int accent = LoxyDesign.accent(getContext());
-        String src;
-        float extent;
-        int color2;
-        float k;
-        float z;
-        Script script;
-        float auxK = 40f;
-        float auxZ = 1f;
-        switch (shown) {
-            case "rear": src = LoxyFxSources.FP_REAR; extent = 0f; color2 = accent; k = 90f;
-                z = 1f; script = drift(BURST); auxK = 25f; break;
-            case "prism": src = LoxyFxSources.FP_PRISM; extent = 0f; color2 = accent; k = 150f;
-                z = 0.95f; script = drift(BURST); break;
-            case "cyber": src = LoxyFxSources.FP_CYBER; extent = 9f; color2 = CYAN; k = 220f;
-                z = 0.8f; script = drift(BURST); break;
-            case "quantum": src = LoxyFxSources.FP_QUANTUM; extent = 0f; color2 = VIOLET;
-                k = 140f; z = 0.9f; script = drift(BURST); break;
-            case "ring": src = LoxyFxSources.FP_RING; extent = 4.5f; color2 = GREEN; k = 170f;
-                z = 1f; script = chained(0.97f); auxK = 160f; auxZ = 0.95f; break;
-            case "dotscan": src = LoxyFxSources.FP_DOTSCAN; extent = 6.5f; color2 = accent;
-                k = 110f; z = 1f; script = chained(0.96f); break;
-            case "aurora": src = LoxyFxSources.FP_AURORA; extent = 0f; color2 = TEAL; k = 90f;
-                z = 1f; script = drift(BURST); auxK = 18f; break;
-            case "glass": src = LoxyFxSources.FP_GLASS; extent = 6f; color2 = accent; k = 260f;
-                z = 0.62f; script = chained(0.9f); auxK = 220f; break;
-            case "bloom": src = LoxyFxSources.FP_BLOOM; extent = 5f; color2 = PINK; k = 200f;
-                z = 0.7f; script = drift(BURST); auxK = 30f; break;
-            case "pulse": src = LoxyFxSources.FP_PULSE; extent = 7.5f; color2 = accent; k = 120f;
-                z = 1f; script = chained(0.3f); auxK = 120f; break;
-            default: src = LoxyFxSources.FP_PRESSURE; extent = 3f; color2 = accent; k = 380f;
-                z = 0.62f; script = drift(BURST); break;
-        }
-        RuntimeShader s = shader(src);
-        if (s == null) return null;
-        float sc = scale();
-        float ox = at[0] * sc;
-        float oy = at[1] * sc;
-        float size = at[2] * sc;
-        RectF bounds = new RectF(0, 0, getWidth(), getHeight());
-        if (extent > 0f) {
-            float e = extent * size;
-            bounds.set(Math.max(0, ox - e), Math.max(0, oy - e), Math.min(getWidth(), ox + e),
-                    Math.min(getHeight(), oy + e));
-        }
-        Run r = new Run(s, bounds, ox, oy, size, accent, color2, script, false);
-        r.p.stiffness = k;
-        r.p.damping = z;
-        r.tune(mCr);
-        r.aux.stiffness = auxK;
-        r.aux.damping = auxZ;
-        return r;
     }
 
     private Run faceRun() {
@@ -574,49 +454,6 @@ final class LoxyUnlockPreview extends FrameLayout implements Choreographer.Frame
                 mMissing.add(name); // optimised away by the compiler
             }
         }
-    }
-
-    /** FxRun.BURST: p 0 -> 1, then fade out. */
-    private static final Script BURST = r -> {
-        if (r.phase == 0) {
-            r.fade.target = 1f;
-            r.p.target = 1f;
-            r.phase = 1;
-        } else if (r.phase == 1 && r.p.value > 0.92f) {
-            r.fade.stiffness = Math.min(r.fade.stiffness, 160f);
-            r.fade.damping = 1f;
-            r.fade.target = 0f;
-            r.phase = 2;
-        }
-        return r.phase == 2 && r.fade.value < 0.01f;
-    };
-
-    /** FxRun.chained: like BURST, aux follows once p passed {@code auxAt}. */
-    private static Script chained(float auxAt) {
-        return r -> {
-            if (r.phase == 0) {
-                r.fade.target = 1f;
-                r.p.target = 1f;
-                r.phase = 1;
-            } else if (r.phase == 1 && r.p.value > auxAt) {
-                r.aux.target = 1f;
-                r.phase = 2;
-            } else if (r.phase == 2 && r.aux.value > 0.9f) {
-                r.fade.stiffness = Math.min(r.fade.stiffness, 160f);
-                r.fade.damping = 1f;
-                r.fade.target = 0f;
-                r.phase = 3;
-            }
-            return r.phase == 3 && r.fade.value < 0.01f;
-        };
-    }
-
-    /** LoxyBiometricFx.withDrift: aux drifts towards 1 meanwhile. */
-    private static Script drift(Script base) {
-        return r -> {
-            r.aux.target = 1f;
-            return base.step(r);
-        };
     }
 
     /** LoxyBiometricFx.FACE_SCRIPT. */

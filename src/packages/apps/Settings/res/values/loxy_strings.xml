@@ -60,17 +60,12 @@
     <string name="loxy_hidden_apps_title">Gizli uygulamalar</string>
     <string name="loxy_icon_pack_none">Yok (sistem ikonları)</string>
     <string name="loxy_icon_pack_loxy">Loxy sistem simgeleri</string>
-    <string name="loxy_led_clear">Temizle</string>
-    <string name="loxy_led_add_frame">Kare ekle</string>
-    <string name="loxy_led_delete_frame">Kareyi sil</string>
-    <string name="loxy_led_frame">Kare %1$d / %2$d</string>
     <string name="loxy_lock_preview_unavailable">Kilit ekranı önizlemesi SystemUI\'dan alınamadı</string>
     <string name="loxy_lock_preview_desc">Gerçek kilit ekranının önizlemesi</string>
     <string name="loxy_lock_only_glass">Yalnızca Loxy Cam saat stilinde</string>
     <string name="loxy_lock_depth_needs_glass">Sıvı cam rakamlar açıkken çalışır</string>
     <string name="loxy_lock_only_loxy">Loxy saat stillerinde çalışır; Android saatini sistem çizer</string>
     <string name="loxy_lock_weight_fixed">Bu saat stilinin yazı tipinde tek kalınlık var</string>
-    <string name="loxy_aod_only_led">AOD stili LED matris çizimi iken kullanılır</string>
     <string name="loxy_edge_needs_on">Kenar ışığı açıkken kullanılır</string>
     <string name="loxy_charge_only_energy">Yalnızca Loxy Enerji animasyonunda</string>
     <string name="loxy_battery_pct_text">Sadece metin stili her zaman yüzdeyi gösterir</string>

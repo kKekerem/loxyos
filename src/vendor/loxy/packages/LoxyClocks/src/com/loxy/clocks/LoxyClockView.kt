@@ -144,6 +144,8 @@ class LoxyClockView(
     private var themeColor = Color.WHITE
     private var darkTheme = true
     private var doze = 0f
+    /** Item 317.13: the phone is on its way to the AOD or on it: the clock already stands and looks as it will there. */
+    private var asleep = false
 
     // Editor values
     private var glass = true
@@ -174,8 +176,15 @@ class LoxyClockView(
      */
     private val zoom = LoxySpringValue(1f, ZOOM_SPRING) { _, _, _ -> applyScale() }
 
+    /** Item 317.13: from the size of the lock screen's element to the AOD's (and back) without a jump. */
+    private val fit = LoxySpringValue(1f, PLACE_SPRING) { _, _, _ -> applyScale() }
+    /** The element, or what it says, was exchanged: the next frame starts from what the last one showed. */
+    private var exchanged = false
+    private var shownFigure = 0f
+    private var shownCentre = 0f
+
     private fun applyScale() {
-        val v = pulse.value() * zoom.value()
+        val v = pulse.value() * zoom.value() * fit.value()
         scaleX = v
         scaleY = v
     }
@@ -332,7 +341,7 @@ class LoxyClockView(
     }
 
     /** The editor's clock element for the current state (AOD canvas while dozing). */
-    private fun faceElement() = if (doze > 0.5f) (docClockAod ?: docClock) else docClock
+    private fun faceElement() = if (asleep) (docClockAod ?: docClock) else docClock
 
     /** Item 120: top of the lock canvas: below the status bar and the notch (+ gap). */
     private fun loxyCanvasTop(): Float =
@@ -360,16 +369,23 @@ class LoxyClockView(
         getLocationOnScreen(screenLoc)
         faceEnv.density = density
         faceEnv.doze = doze
+        faceEnv.sleeping = asleep
+        faceEnv.aodPending = redrawSoon
+        faceEnv.aodLook = com.loxy.common.LoxyAodLook.of(aodStyle, false)
+        faceEnv.aodForm = if (aodStyle == AOD_FULL) thinning.value() else -1f
+        faceEnv.screenW = resources.displayMetrics.widthPixels
         faceEnv.system24 = android.text.format.DateFormat.is24HourFormat(context)
         faceEnv.ink = baseColor()
         glassLoc[0] = screenLoc[0]
         glassLoc[1] = screenLoc[1]
         val style = com.loxy.common.LoxyClockFace.Style.fromProps(e.props)
-        // Item 259: the glass face's numerals are the system glass ("kilit_saat"); off there: plain numerals
-        val glassFace = style.glass && doze < 0.5f
+        // Item 259: the glass face's numerals are the system glass ("kilit_saat"); off there: plain numerals.
+        // 317.13: on the way to the AOD the glass gives way to matt numerals of the same outline.
+        val aodLight = com.loxy.common.LoxyClockFace.aodLight(doze)
+        val glassFace = style.glass && aodLight < 1f
         faceEnv.glassMode =
             when {
-                !glassFace -> com.loxy.common.LoxyClockFace.GLASS_OFF
+                !style.glass -> com.loxy.common.LoxyClockFace.GLASS_OFF
                 // first frame: the outline is laid out now, the glass takes it right after
                 !glassPlaced || glassView.isLoxyGlass -> com.loxy.common.LoxyClockFace.GLASS_SYSTEM
                 else -> com.loxy.common.LoxyClockFace.GLASS_OFF
@@ -380,17 +396,29 @@ class LoxyClockView(
         faceEnv.rolls = rolling.rolls
         // item 308: a new time starts its roll before this frame is drawn
         clockFace.layout(faceBox, now, style, faceEnv, e.align)
+        followExchange()
         rollFace(frame)
-        clockFace.paint(canvas, style, faceEnv)
+        val depth = e.props.optBoolean("depth", true)
+        // matt numerals stand behind the wallpaper's subject as well, as long as the wallpaper is there
+        val cut = if (depth && (aodLight > 0f || faceEnv.glassMode == com.loxy.common.LoxyClockFace.GLASS_OFF) &&
+            numerals.subject() != null) wallpaperLeft() else 0f
+        if (cut > 0.004f || alphaPct < 100) {
+            val n = canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), 255 * alphaPct / 100)
+            clockFace.paint(canvas, style, faceEnv)
+            if (cut > 0.004f) numerals.cutSubject(canvas, cut)
+            canvas.restoreToCount(n)
+        } else {
+            clockFace.paint(canvas, style, faceEnv)
+        }
         rollGlass = glassFace && glassPlaced && glassView.isLoxyGlass &&
             rolling.drawGlass(clockFace.numerals(), frame)
+        val glassAlpha = alphaPct / 100f * (1f - aodLight)
         if (glassFace &&
-            (if (rollGlass) keepGlass(1f, 0f, alphaPct / 100f, style.kind)
-            else showGlass(clockFace.numeralPath(), clockFace.numeralKey(), 1f, 0f, alphaPct / 100f,
-                style.kind))) {
+            (if (rollGlass) keepGlass(1f, 0f, glassAlpha, style.kind)
+            else showGlass(clockFace.numeralPath(), clockFace.numeralKey(), 1f, 0f, glassAlpha, style.kind))) {
             // depth: the subject in front of the glass, unless the clock is set to stay in front
-            subjectOn = e.props.optBoolean("depth", true)
-            subjectAlpha = alphaPct / 100f
+            subjectOn = depth
+            subjectAlpha = glassAlpha
             subjectStretch = 1f
             subjectTop = 0f
         } else if (glassFace && faceEnv.glassMode == com.loxy.common.LoxyClockFace.GLASS_SYSTEM) {
@@ -398,9 +426,45 @@ class LoxyClockView(
             postInvalidateOnAnimation()
         }
         // Seconds tick on the lock screen only; otherwise the host's minute tick redraws.
-        if (style.seconds && doze < 0.5f) {
+        if (style.seconds && !asleep) {
             postInvalidateDelayed(1000L - System.currentTimeMillis() % 1000L)
         }
+    }
+
+    private val redrawSoon = Runnable { postInvalidateDelayed(60L) }
+
+    /** How much of the wallpaper is still behind the clock: a black AOD takes it away. */
+    private fun wallpaperLeft(): Float =
+        when (aodStyle) {
+            AOD_DIM_WALLPAPER -> 1f
+            AOD_FULL -> 1f - thinning.value()
+            else -> 1f - doze
+        }
+
+    /**
+     * Item 317.13: the lock screen's clock and the AOD's may differ in size and place, and the seconds go: the new
+     * numerals start where and as large as the old ones were and spring from there.
+     */
+    private fun followExchange() {
+        val figure = clockFace.numerals().figure()
+        if (exchanged && shownFigure > 0f && figure > 0f && isShown) {
+            val by = shownFigure / (figure * scaleY)
+            if (abs(by - 1f) > 0.005f) {
+                fit.snapTo(fit.value() * by)
+                fit.animateTo(1f)
+                getLocationOnScreen(screenLoc)
+            }
+            val dy = shownCentre - (screenLoc[1] + height * scaleY / 2f)
+            if (abs(dy) > 1f) {
+                posY.snapTo(translationY + dy)
+                posY.animateTo(glideY)
+            }
+            place()
+            getLocationOnScreen(screenLoc)
+        }
+        exchanged = false
+        shownFigure = figure * scaleY
+        shownCentre = screenLoc[1] + height * scaleY / 2f
     }
 
     private val rollX = FloatArray(2)
@@ -570,7 +634,13 @@ class LoxyClockView(
 
     /** Until when (uptime) the full-screen AOD keeps its wallpaper look (item 267b). */
     private var fullAodUntil = 0L
-    private val fullAodEnd = Runnable { requestLayout(); invalidate() }
+    /** Item 317.13: its numerals grow thin as the wallpaper goes. */
+    private val thinning = LoxySpringValue(0f, THIN_SPRING) { _, _, _ -> invalidate() }
+    private val fullAodEnd = Runnable {
+        if (asleep) thinning.animateTo(1f)
+        requestLayout()
+        invalidate()
+    }
 
     /**
      * The AOD look in force now: "tam_ekran" is the wallpaper look for its first seconds and the black one after,
@@ -592,6 +662,18 @@ class LoxyClockView(
             removeCallbacks(fullAodEnd)
             postDelayed(fullAodEnd, FULL_AOD_MS + 16)
         }
+        // the direction says where the phone is going; the clock sets off at once, not halfway
+        val sleeps = if (f >= 1f) true else if (f <= 0f) false else if (f == doze) asleep else f > doze
+        val turned = sleeps != asleep
+        asleep = sleeps
+        if (turned) {
+            exchanged = true
+            requestLayout()
+            if (!sleeps) {
+                removeCallbacks(fullAodEnd)
+                thinning.animateTo(0f)
+            }
+        }
         doze = f
         // The AOD face may use another weight (thin clock): measure again.
         if (wasAod != (f > 0.5f)) requestLayout()
@@ -604,8 +686,8 @@ class LoxyClockView(
         // that the burn-in shift of the AOD is never cancelled).
         if (!wasAwake && f == 0f) schedulePlacement()
         // Into the AOD the clock shrinks a little; waking up it grows back past its size.
-        if (large && wasAod != (f > 0.5f)) {
-            zoom.animateTo(if (f > 0.5f) AOD_SCALE else 1f)
+        if (large && turned) {
+            zoom.animateTo(if (sleeps) AOD_SCALE else 1f)
             // Lock screen <-> AOD: the editor gives each its own place (and "orta" its middle).
             if (docClockAod != null || aodStyle == AOD_CENTER) schedulePlacement()
         }
@@ -616,7 +698,7 @@ class LoxyClockView(
     /** The lock screen appears (home -> lock, wake up): the clock grows in on its spring. */
     fun enter() {
         zoom.snapTo(ENTER_SCALE)
-        zoom.animateTo(if (doze > 0.5f) AOD_SCALE else 1f)
+        zoom.animateTo(if (asleep) AOD_SCALE else 1f)
     }
 
     fun chargePulse() {
@@ -625,7 +707,7 @@ class LoxyClockView(
     }
 
     /** LED matrix AOD: also with no drawing yet (then every LED is off, as drawn). */
-    private fun isLedActive() = large && aodStyle == AOD_LED && doze > 0.9f
+    private fun isLedActive() = large && aodStyle == AOD_LED && doze > 0.9f && docClock == null
 
     private fun reload() {
         val cr = context.contentResolver
@@ -813,7 +895,7 @@ class LoxyClockView(
      * of a running transition or of the preview's scaling do not count.
      */
     private fun place() {
-        val centred = doze > 0.5f && aodStyle == AOD_CENTER
+        val centred = asleep && aodStyle == AOD_CENTER
         if (!large || height <= 0 || (doze > 0f && docClockAod == null && !centred)) return
         var natural = 0f
         var v: View = this
@@ -832,7 +914,7 @@ class LoxyClockView(
             updateStretch()
             return
         }
-        val doc = if (doze > 0.5f) docClockAod else docClock
+        val doc = if (asleep) docClockAod else docClock
         if (doc != null) {
             // The editor's cells: the canvas is the screen between the status bar and the
             // navigation bar, 6 x 12 cells (§2).
@@ -1339,6 +1421,8 @@ class LoxyClockView(
         private val ZOOM_SPRING = floatArrayOf(380f, 0.58f)
         /** Item 260: the glide between the lock screen and AOD places (a soft settle, a touch of overshoot). */
         private val PLACE_SPRING = floatArrayOf(420f, 0.82f)
+        /** Item 317.13: the numerals grow thin (no overshoot: a weight cannot go past its own). */
+        private val THIN_SPRING = floatArrayOf(60f, 1f)
         private val STRETCH_SPRING = floatArrayOf(160f, 0.85f)
         private val LIGHT_SPRING = floatArrayOf(90f, 1f)
         /** Adaptive time: at most this many times the numerals' height. */

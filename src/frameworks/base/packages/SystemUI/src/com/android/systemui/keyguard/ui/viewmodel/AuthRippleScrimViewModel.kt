@@ -62,10 +62,7 @@ constructor(
                 } else {
                     Utils.getColorAttrDefaultColor(sysuiContext, R.attr.wallpaperTextColorAccent)
                 }
-            ColorUtils.setAlphaComponent(
-                color,
-                LoxyBioStyles.stockRippleAlpha(isFace = false, LOCKSCREEN_COLOR_ALPHA),
-            )
+            ColorUtils.setAlphaComponent(color, LOCKSCREEN_COLOR_ALPHA)
         }
 
     private val unlockRippleOrigin = authRippleInteractor.sensorOrigin

@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.RectF
+import com.loxy.common.LoxyAodLook
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyClockFace
@@ -88,6 +89,61 @@ class LockClockScene : PickScene() {
         c.restoreToCount(n)
     }
 
+    /** Item 317.13: the lock screen on its way to the AOD, or on it. */
+    class Night {
+        /** loxy_aod_style. */
+        var style = LoxyAodLook.LOCK
+        /** SystemUI's doze fraction: 0 awake .. 1 asleep. */
+        var doze = 0f
+        /** How far the elements are on their way to their AOD places, and the clock on its way to its AOD size. */
+        var turn = 0f
+        /** [LoxyAodLook.FULL]: how far the numerals have grown thin after the wallpaper has gone. */
+        var thin = 0f
+        var asleep = false
+    }
+
+    /** [content] on its way to the AOD: every element goes to its place there, the clock takes the AOD's look. */
+    fun content(c: Canvas, s: RectF, k: PickKit, night: Night) {
+        val w = k.screenWidth * k.density
+        val h = k.screenHeight * k.density
+        screen.set(0f, 0f, w, h)
+        area.set(0, (k.barsTop * k.density).toInt(), w.toInt(), h.toInt())
+        val clock = k.lock?.canvas(LoxyCanvasLayout.LOCK)?.firstOrNull { it.type == LoxyCanvasLayout.CLOCK } ?: standard
+        val there = k.lock?.canvas(LoxyCanvasLayout.AOD)?.firstOrNull { it.type == LoxyCanvasLayout.CLOCK } ?: clock
+        LoxyCanvasRenderer.cellRect(there, area, LoxyCanvasLayout.AOD, away)
+        if (night.style == LoxyAodLook.CENTER) away.offset(0f, h / 2f - away.centerY())
+        LoxyCanvasRenderer.cellRect(clock, area, LoxyCanvasLayout.LOCK, box)
+        val m = night.turn
+        val n = c.save()
+        c.translate(s.left, s.top)
+        c.scale(s.width() / w, s.width() / w)
+        k.lock?.let {
+            state.density = k.density
+            state.now = System.currentTimeMillis()
+            state.batteryPct = k.level
+            // "orta" is the clock alone
+            if (night.style != LoxyAodLook.CENTER) rest.draw(c, it, area, state, clamp(m))
+            else if (m < 0.5f) {
+                val l = c.saveLayerAlpha(null, (255 * (1f - 2f * clamp(m))).toInt())
+                rest.draw(c, it, LoxyCanvasLayout.LOCK, area, state)
+                c.restoreToCount(l)
+            }
+        }
+        val style = LoxyClockFace.Style.fromProps((if (night.asleep) there else clock).props)
+        // The canvas travels, not the clock's box: the outline, the glass's mask and the dots are worked out once for
+        // their place, and working them out takes the phone several frames.
+        val size = lerp(1f, min(away.width() / box.width(), away.height() / box.height()), m)
+        way.setScale(size, size, box.centerX(), box.centerY())
+        way.postTranslate((away.centerX() - box.centerX()) * m, (away.centerY() - box.centerY()) * m)
+        c.concat(way)
+        numerals(c, clock, style, "night", false, 1f, lerp(1f, 0.9f, m), k, night)
+        c.restoreToCount(n)
+    }
+
+    private val away = RectF()
+    private val way = Matrix()
+    private val back = Matrix()
+
     /** Puts the screen's own pixels under [draw], with the clock in the middle of [b] when there is room for it. */
     private inline fun screen(c: Canvas, b: RectF, k: PickKit, draw: (LoxyCanvasLayout.Element) -> Unit) {
         val w = k.screenWidth * k.density
@@ -131,7 +187,7 @@ class LockClockScene : PickScene() {
     }
 
     private fun numerals(c: Canvas, clock: LoxyCanvasLayout.Element, style: LoxyClockFace.Style, slot: String,
-            card: Boolean, alpha: Float, scale: Float, k: PickKit) {
+            card: Boolean, alpha: Float, scale: Float, k: PickKit, night: Night? = null) {
         if (alpha <= 0.01f) return
         val f = faces.getOrPut(slot) { Face() }
         val e = f.env
@@ -139,6 +195,10 @@ class LockClockScene : PickScene() {
         e.system24 = k.hours24
         e.lightWallpaper = !k.wallDark
         e.ink = if (k.wallDark) k.wallInkDark else k.wallInkLight
+        e.doze = night?.doze ?: 0f
+        e.sleeping = night?.asleep
+        e.aodLook = LoxyAodLook.of(night?.style, false)
+        e.aodForm = if (night?.style == LoxyAodLook.FULL) night.thin else -1f
         e.screenW = screen.width().toInt()
         e.screenH = screen.height().toInt()
         val w = k.wallpaper
@@ -147,6 +207,8 @@ class LockClockScene : PickScene() {
             val z = max(screen.width() / w.width, screen.height() / w.height)
             toScreen.setScale(z, z)
             toScreen.postTranslate((screen.width() - w.width * z) / 2f, (screen.height() - w.height * z) / 2f)
+            // what is behind the clock stays where it is while the clock travels over it
+            if (night != null && way.invert(back)) toScreen.postConcat(back)
             e.sharpToScreen = toScreen
         }
         place.set(box)
