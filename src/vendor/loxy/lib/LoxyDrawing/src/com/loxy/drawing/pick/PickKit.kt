@@ -137,7 +137,8 @@ class PickKit(val density: Float) {
     private val src = android.graphics.Rect()
     private val matrix = Matrix()
     private val faces = HashMap<Int, Typeface>()
-    private val drawables = HashMap<String, Drawable?>()
+    private val glyphs = HashMap<String, Bitmap?>()
+    private val stamp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     /** Before the first scene of a frame, and after the last one ([hold]): what is drawn once stays drawn. */
     fun frame() {
@@ -371,17 +372,29 @@ class PickKit(val density: Float) {
         return text.measureText(s)
     }
 
-    /** One of the system's own pictures (framework-res), tinted. */
+    /**
+     * One of the system's own pictures (framework-res), tinted. Drawn from a picture of it: a drawable is one object, and
+     * changing its size for the stage made every kept card that shows it out of date, so all cards were drawn anew in
+     * every frame.
+     */
     fun system(c: Canvas, name: String, r: RectF, color: Int) {
-        val d =
-            drawables.getOrPut(name) {
+        val b =
+            glyphs.getOrPut(name) {
                 val res = Resources.getSystem()
                 val id = res.getIdentifier(name, "drawable", "android")
-                if (id == 0) null else runCatching { res.getDrawable(id, null).mutate() }.getOrNull()
+                if (id == 0) null
+                else runCatching {
+                    val d = res.getDrawable(id, null).mutate()
+                    d.setTint(Color.WHITE)
+                    Bitmap.createBitmap(GLYPH, GLYPH, Bitmap.Config.ALPHA_8).also {
+                        d.setBounds(0, 0, GLYPH, GLYPH)
+                        d.draw(Canvas(it))
+                        it.setHasMipMap(true)
+                    }
+                }.getOrNull()
             } ?: return
-        d.setTint(color)
-        d.setBounds(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
-        d.draw(c)
+        stamp.color = color
+        c.drawBitmap(b, null, r, stamp)
     }
 
     private fun topLuminance(b: Bitmap): Float {
@@ -394,6 +407,9 @@ class PickKit(val density: Float) {
     }
 
     companion object {
+        /** Pixels of a kept system picture: larger than any it is shown at. */
+        private const val GLYPH = 96
+
         fun clamp(v: Float) = Springs.clamp(v)
 
         fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t

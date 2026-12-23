@@ -80,6 +80,9 @@ object PickScenes {
             add(key, { AppWindowScene(on) }, emptyList(), "0" to "Simgeden", "1" to "Kavisli", "2" to "Esnek", "3" to "Derinlik",
                 "4" to "Ortadan", "5" to "Alttan", "6" to "Yandan", "7" to "Damla", "8" to "Yalın", "9" to "İçine dal")
         }
+        add(CrossingScene.KEY, ::CrossingScene, emptyList(), "crystal" to "Kristal", "crt" to "Eski TV", "iris" to "İris", "notch" to "Çentiğe",
+            "fade" to "Sönme", "off" to "Kapalı")
+        add(LoxyKeys.WALL_EFFECT, ::WeatherScene, emptyList(), "none" to "Yok", "rain" to "Yağmur", "window" to "Camda yağmur", "snow" to "Kar", "fog" to "Sis")
         add(SwitchScene.STYLE, { SwitchScene(SwitchScene.STYLE) }, listOf(SwitchScene.COLOR), "standart" to "Sade", "etiketli" to "İşaretli",
             "cerceveli" to "Çerçeveli", "aosp" to "Android")
         add(SwitchScene.COLOR, { SwitchScene(SwitchScene.COLOR) }, emptyList(), "yesil" to "Yeşil", "vurgu" to "Vurgu")

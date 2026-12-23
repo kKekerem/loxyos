@@ -447,6 +447,8 @@ class LoxyPickHero(private val view: View) {
             "loxy_page_keyboard" to listOf(LoxyKeys.KB_ANIM),
             "loxy_page_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),
             "loxy_cat_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),
+            "loxy_page_wallpaper" to listOf(LoxyKeys.WALL_EFFECT),
+            "loxy_page_boot" to listOf("loxy_power_anim"),
             "loxy_page_home" to listOf(LoxyKeys.HOME_GRID, LoxyKeys.DRAWER_LAYOUT),
             "loxy_page_notifications" to listOf("loxy_notif_anim", "loxy_edge_style"),
             "loxy_cat_panels" to listOf("loxy_notif_anim", LoxyKeys.ISLAND_MODE),

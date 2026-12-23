@@ -132,6 +132,7 @@ import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.graphics.ThemeManager;
+import com.android.launcher3.loxy.LoxyBack;
 import com.android.launcher3.loxy.LoxyHomeBehind;
 import com.android.launcher3.loxy.LoxyLaunchHandoff;
 import com.android.launcher3.loxy.LoxyReturn;
@@ -2190,6 +2191,20 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             RectF startRect,
             float startWindowCornerRadius,
             boolean fromPredictiveBack) {
+        return createWallpaperOpenAnimations(appTargets, wallpapers, nonAppTargets, startRect,
+                startWindowCornerRadius, fromPredictiveBack, null);
+    }
+
+    /** @param loxyBack Loxy 317.3: the back gesture this goes on from, null = the app was not under a finger. */
+    @NonNull
+    public BackAnimState createWallpaperOpenAnimations(
+            RemoteAnimationTarget[] appTargets,
+            RemoteAnimationTarget[] wallpapers,
+            RemoteAnimationTarget[] nonAppTargets,
+            RectF startRect,
+            float startWindowCornerRadius,
+            boolean fromPredictiveBack,
+            @Nullable LoxyBack loxyBack) {
         View launcherView = findLauncherView(appTargets);
         if (launcherView != null
                 && launcherView.getTag() instanceof ItemInfo info
@@ -2244,8 +2259,12 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             playWorkspaceReveal = false;
         } else if (!playFallBackAnimation) {
             rectFSpringAnim = getClosingWindowAnimators(
-                    anim, appTargets, launcherView, new PointF(), startRect,
-                    startWindowCornerRadius, wallpapers);
+                    anim, appTargets, launcherView,
+                    loxyBack != null ? new PointF(loxyBack.velocity.x, loxyBack.velocity.y) : new PointF(),
+                    startRect, startWindowCornerRadius, wallpapers);
+            if (loxyBack != null && rectFSpringAnim.loxy != null) {
+                rectFSpringAnim.loxy.plan.carry(loxyBack.frame);
+            }
             if (mLauncher.isInState(LauncherState.ALL_APPS)) {
                 // Skip scaling all apps, otherwise FloatingIconView will get wrong
                 // layout bounds.

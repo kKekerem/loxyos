@@ -248,10 +248,12 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
     fun land(p: Float, fromRadius: Float, icon: RectF, iconRadius: Float, screen: RectF, out: WindowFrame) {
         out.reset()
         behind(1f - p, out)
-        if (!apart && style != DIVE) {
+        if (!apart) goOn(p, out)
+        if (!apart && (style != DIVE || kept != null)) {
             // the home screen is still coming forward, and the icon with it: the window aims at where the icon is now
-            val near = (out.home - 1f) * clamp(p)
-            out.window.offset((icon.centerX() - screen.centerX()) * near, (icon.centerY() - screen.centerY()) * near)
+            val q = clamp(p)
+            val near = (out.home - 1f) * q
+            out.window.offset((icon.centerX() - screen.centerX()) * near + out.homeX * q, (icon.centerY() - screen.centerY()) * near + out.homeY * q)
         }
         when (style) {
             CENTRE -> {
@@ -274,12 +276,34 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
                 out.radius = lerp(fromRadius, iconRadius, clamp(p))
                 out.icon = smooth(if (style == DROP) 0.45f else 0.55f, 0.92f, p)
                 out.alpha = 1f - smooth(0.80f, 0.99f, p)
-                if (style == DIVE) into(icon, screen, out.window, out)
+                if (style == DIVE && kept == null) into(icon, screen, out.window, out)
             }
         }
         // under the finger only the wallpaper is seen; the home screen comes back once the window is let go
-        if (style != DIVE) out.homeAlpha = smooth(0f, 0.30f, p)
+        if (kept != null) out.homeAlpha = 1f else if (style != DIVE) out.homeAlpha = smooth(0f, 0.30f, p)
+        if (apart) goOn(p, out)
         round(out)
+    }
+
+    private var kept: WindowFrame? = null
+
+    /** The home screen was seen already when the app was let go (the back gesture): it goes on from where [last] shows it. */
+    fun carry(last: WindowFrame) {
+        kept = WindowFrame().apply {
+            home = last.home
+            homeX = last.homeX
+            homeY = last.homeY
+            dim = last.dim
+        }
+    }
+
+    private fun goOn(p: Float, out: WindowFrame) {
+        val from = kept ?: return
+        val a = 1f - smooth(0f, 0.75f, p)
+        out.home = lerp(out.home, from.home, a)
+        out.homeX = lerp(out.homeX, from.homeX, a)
+        out.homeY = lerp(out.homeY, from.homeY, a)
+        out.dim = lerp(out.dim, from.dim, a)
     }
 
     /** The home screen, the shade over it and the wallpaper, with the app [q] of the way in front. */

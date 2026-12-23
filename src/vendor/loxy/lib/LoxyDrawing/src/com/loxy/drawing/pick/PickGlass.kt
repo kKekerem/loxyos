@@ -6,7 +6,10 @@ package com.loxy.drawing.pick
 
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
@@ -32,6 +35,15 @@ internal class PickGlass {
 
     /** [scene] as each kind of glass blurs it, made at the first glass that asks and shared by the others. */
     private var soft = arrayOfNulls<RenderNode>(LoxyGlassShape.KIND_BLUR.size)
+
+    /** [scene] as the inside of each kind of glass shows it: blurred, saturated, tinted; what is too small to bend is cut out of it. */
+    private var flat = arrayOfNulls<RenderNode>(2 * LoxyGlassShape.KIND_BLUR.size)
+    private val cut = Path()
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f }
+    private val body = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val light = LinearGradient(0f, 0f, 1f, 1f, intArrayOf(rim(LoxyGlassShape.EDGE_GAIN), rim(0f), rim(0f), rim(LoxyGlassShape.EDGE_BACK)), floatArrayOf(0f, 0.35f, 0.65f, 1f), Shader.TileMode.CLAMP)
+    private val place = Matrix()
+    private val inner = RectF()
     private var pieces = 0
     private var many = false
     private val shader by lazy { RuntimeShader(LoxyGlassShape.GLASS_BOX) }
@@ -48,6 +60,7 @@ internal class PickGlass {
     private fun ground(n: RenderNode?) {
         scene = n
         soft.fill(null)
+        flat.fill(null)
     }
 
     private fun softened(what: RenderNode, kind: Int, blur: Float): RenderNode = soft[kind] ?: node().also {
@@ -60,6 +73,77 @@ internal class PickGlass {
         it.endRecording()
         soft[kind] = it
     }
+
+    private fun inside(what: RenderNode, kind: Int, unit: Float, dark: Boolean): RenderNode {
+        val at = 2 * kind + if (dark) 1 else 0
+        return flat[at] ?: node().also {
+            it.setPosition(what.left, what.top, what.right, what.bottom)
+            // the system's own shader, its edges far outside the picture
+            val far = 80f + 60f * unit
+            val s = shader
+            s.setFloatUniform("uOx", -far)
+            s.setFloatUniform("uOy", -far)
+            s.setFloatUniform("uW", what.width + 2f * far)
+            s.setFloatUniform("uH", what.height + 2f * far)
+            s.setFloatUniform("uRadius", 1f)
+            s.setFloatUniform("uN", 2f)
+            LoxyGlassShape.numbers(s, unit, 30f * unit, kind, dark, 0)
+            val glass = RenderEffect.createRuntimeShaderEffect(s, "backdrop")
+            val blur = LoxyGlassShape.KIND_BLUR[kind] * unit
+            it.setRenderEffect(if (blur < 0.3f) glass else RenderEffect.createChainEffect(glass, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)))
+            it.alpha = 1f
+            val rc = it.beginRecording()
+            rc.translate(-what.left.toFloat(), -what.top.toFloat())
+            rc.drawRenderNode(what)
+            it.endRecording()
+            flat[at] = it
+        }
+    }
+
+    /**
+     * A piece so small that the glass would bend by less than a pixel (a panel on a card): cut out of the shared inside,
+     * with the thin line around it. One layer for all of them instead of one each.
+     */
+    private fun small(
+        c: Canvas, r: RectF, radius: Float, kind: Int, unit: Float, dark: Boolean, tint: Int, alpha: Float,
+        toScene: Matrix?, what: RenderNode,
+    ) {
+        val ground = inside(what, kind, unit, dark)
+        val g = node()
+        g.setRenderEffect(null)
+        g.setPosition(what.left, what.top, what.right, what.bottom)
+        g.setHasOverlappingRendering(false)
+        g.alpha = alpha
+        val rc = g.beginRecording()
+        rc.translate(-what.left.toFloat(), -what.top.toFloat())
+        rc.drawRenderNode(ground)
+        g.endRecording()
+        cut.rewind()
+        cut.addRoundRect(r, radius, radius, Path.Direction.CW)
+        val n = c.save()
+        c.clipPath(cut)
+        if (toScene != null && toScene.invert(back)) c.concat(back)
+        c.drawRenderNode(g)
+        c.restoreToCount(n)
+        if (tint != 0) {
+            body.color = (tint and 0xFFFFFF) or ((0.72f * Color.alpha(tint) * alpha).toInt() shl 24)
+            c.drawRoundRect(r, radius, radius, body)
+        }
+        inner.set(r)
+        inner.inset(0.5f, 0.5f)
+        if (dark) {
+            place.setRectToRect(UNIT, inner, Matrix.ScaleToFit.FILL)
+            light.setLocalMatrix(place)
+            line.shader = light
+        } else {
+            line.shader = null
+            line.color = Color.BLACK
+        }
+        line.alpha = ((if (dark) 1f else LoxyGlassShape.EDGE_SHIFT) * 255 * alpha).toInt()
+        c.drawRoundRect(inner, max(0f, radius - 0.5f), max(0f, radius - 0.5f), line)
+    }
+
+    private fun rim(gain: Float) = ((LoxyGlassShape.EDGE_SHIFT + gain) * 255).toInt() shl 24 or 0xFFFFFF
 
     private fun node(): RenderNode {
         if (used == pool.size) pool += RenderNode("LoxyPickGlass")
@@ -86,6 +170,7 @@ internal class PickGlass {
             val count = used
             val before = scene
             val softBefore = soft
+            val flatBefore = flat
             val manyBefore = many
             // the nodes of the glass inside belong to this picture, the next frame must not record them again
             pool = ArrayList()
@@ -95,6 +180,7 @@ internal class PickGlass {
             under(ground.beginRecording(), at)
             ground.endRecording()
             soft = arrayOfNulls(softBefore.size)
+            flat = arrayOfNulls(flatBefore.size)
             scene = ground
             many = true
             RenderNode("LoxyPickStill").also {
@@ -106,6 +192,7 @@ internal class PickGlass {
                 used = count
                 scene = before
                 soft = softBefore
+                flat = flatBefore
                 many = manyBefore
             }
         }
@@ -172,6 +259,10 @@ internal class PickGlass {
     ): Boolean {
         val what = scene ?: return false
         if (!c.isHardwareAccelerated || r.width() < 2f || r.height() < 2f) return false
+        if (min(r.width(), r.height()) < SMALL) {
+            small(c, r, min(radius, min(r.width(), r.height()) / 2f), kind, unit, dark, tint, max(0f, min(1f, alpha)), toScene, what)
+            return true
+        }
         pieces++
         val blur = LoxyGlassShape.KIND_BLUR[kind] * unit
         val shared = many && blur >= 0.5f
@@ -214,6 +305,10 @@ internal class PickGlass {
 
         /** From this many pieces of glass a frame on, one blurred picture for all costs less than one each. */
         private const val MANY = 3
+
+        /** Pixels: lower than this a piece shows no bending. */
+        private const val SMALL = 30f
+        private val UNIT = RectF(0f, 0f, 1f, 1f)
 
         /** A colour inside the glass, as strong as the system's coloured glass (LoxyButton). */
         fun inside(color: Int) = (color and 0xFFFFFF) or (0xB8 shl 24)

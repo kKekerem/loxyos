@@ -5,192 +5,197 @@
 package com.android.systemui.loxy.power
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.Shader
+import android.graphics.RenderNode
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.View
 import android.view.WindowManager
-import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxySpringValue
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.min
+import android.view.WindowManagerGlobal
+import android.window.ScreenCaptureInternal
+import com.android.systemui.loxy.LoxyPrefs
+import com.loxy.common.LoxyKeys
+import com.loxy.drawing.power.CrossingPainter
+import com.loxy.drawing.power.CrystalPicture
+import java.util.concurrent.Executors
 
 /**
- * Bridge between the power menu and the boot / shutdown animation
- * (LOXY_ANIMASYON_PLANI.md §5):
- * - Power off: the screen collapses into the Loxy crystal, which lights up; then the
- *   real shutdown starts and the crystal shutdown animation takes over.
- * - Restart: the same collapse, then the crystal makes one turn round its long axis;
- *   the boot animation starts from the same crystal.
+ * Item 317.22: switching off and restarting. The picture on the screen goes into the crystal of the boot animation
+ * ([CrossingPainter], the same one the choice page draws), the phone does its work behind it, and the shutdown animation
+ * takes the crystal over where it stands. "loxy_power_anim" = crystal | a way of going dark | off.
  *
- * Everything moves on springs (Madde 24). A safety timer still runs the action if the
- * frame loop never settles, so power off can never get stuck behind an animation.
- * "loxy_power_anim" = crystal (default) | off.
+ * Used for every way of switching off: the power menu calls [run], everything else reaches [cover] through ShutdownUi.
  */
 object LoxyPowerBridge {
     private const val TAG = "LoxyPowerBridge"
-    const val KEY = "loxy_power_anim"
     const val KIND_OFF = 0
     const val KIND_RESTART = 1
-    private const val SAFETY_MS = 3000L
-    private const val LEFTOVER_MS = 10000L
 
-    private val COLLAPSE = floatArrayOf(70f, 1.0f) // slow, no overshoot
-    private val SPIN = floatArrayOf(30f, 0.85f) // one turn with a soft settle
+    /** The action runs after this in any case. */
+    private const val LATEST_MS = 1500L
 
-    /** Plays the bridge, then runs [action]; runs it at once when disabled or on failure. */
+    /** An action that led to nothing gives the screen back after this. */
+    private const val NOTHING_MS = 10000L
+
+    internal const val TYPE = WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY
+
+    private val main = Handler(Looper.getMainLooper())
+    private var cover: Cover? = null
+
+    internal fun style(context: Context) = LoxyPrefs.getString(context, LoxyKeys.POWER_ANIM, CrossingPainter.CRYSTAL)
+
+    /** Covers the screen, then runs [action]; runs it at once when switched off or on failure. */
     @JvmStatic
     fun run(context: Context, kind: Int, action: Runnable) {
-        val style = Settings.Secure.getString(context.contentResolver, KEY) ?: "crystal"
-        if (style == "off") {
-            action.run()
-            return
+        if (!start(context, kind == KIND_RESTART, action)) action.run()
+    }
+
+    /** The phone is being switched off already: true when the screen is covered, false = show the system's own page. */
+    @JvmStatic
+    fun cover(context: Context, restart: Boolean): Boolean {
+        cover?.let {
+            it.keep()
+            return true
         }
-        try {
-            Bridge(context, kind, action).start()
+        return start(context, restart, null).also { if (it) cover?.keep() }
+    }
+
+    private fun start(context: Context, restart: Boolean, action: Runnable?): Boolean {
+        val style = style(context)
+        if (style == CrossingPainter.OFF || cover != null) return false
+        return try {
+            cover = Cover(context, style, restart, action).also { it.start() }
+            true
         } catch (e: RuntimeException) {
-            Log.w(TAG, "power bridge unavailable", e)
-            action.run()
+            Log.w(TAG, "no crossing", e)
+            cover = null
+            false
         }
     }
 
-    private class Bridge(context: Context, private val kind: Int, private val action: Runnable) {
-        // A window context on the default display (system windows need a visual context).
-        private val windowContext: Context =
-            context.createDisplayContext(
-                    context.getSystemService(DisplayManager::class.java)
-                        .getDisplay(Display.DEFAULT_DISPLAY)
-                )
-                .createWindowContext(TYPE, null)
-        private val wm = windowContext.getSystemService(WindowManager::class.java)
-        private val handler = Handler(Looper.getMainLooper())
-        private val done = AtomicBoolean(false)
-        private val view = CrystalView(windowContext, LoxyDesign.accent(context))
-        private val safety = Runnable { finish() }
+    /** A context for a window over everything on the phone's own display. */
+    internal fun overlay(context: Context): Context =
+        context.createDisplayContext(context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY))
+            .createWindowContext(TYPE, null)
 
-        private val collapse =
-            LoxySpringValue(0f, COLLAPSE) { v, _, settled ->
-                view.collapse = v
-                view.invalidate()
-                if (settled && v >= 0.999f) onCollapsed()
-            }
-        private val spin =
-            LoxySpringValue(0f, SPIN) { v, _, settled ->
-                view.turn = v
-                view.invalidate()
-                if (settled && abs(v - TWO_PI) < 0.01f) finish()
-            }
+    internal fun params(title: String) =
+        WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            TYPE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            this.title = title
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            fitInsetsTypes = 0
+        }
+
+    private class Cover(context: Context, private val style: String, private val restart: Boolean, private var action: Runnable?) {
+        private val overlay = overlay(context)
+        private val wm = overlay.getSystemService(WindowManager::class.java)
+        private var view: View? = null
+        private var kept = false
+        private val latest = Runnable { act() }
+        private val nothing = Runnable { if (!kept) remove() }
 
         fun start() {
-            val lp =
-                WindowManager.LayoutParams(
-                    WindowManager.LayoutParams.MATCH_PARENT,
-                    WindowManager.LayoutParams.MATCH_PARENT,
-                    TYPE,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                        WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-                    PixelFormat.TRANSLUCENT,
-                )
-            lp.title = "LoxyPowerBridge"
-            lp.layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            lp.fitInsetsTypes = 0
-            wm.addView(view, lp)
-            handler.postDelayed(safety, SAFETY_MS)
-            collapse.animateTo(1f)
+            main.postDelayed(latest, LATEST_MS)
+            // the picture and the crystal take a moment; not on the main thread
+            val worker = Executors.newSingleThreadExecutor()
+            worker.execute {
+                val picture = if (style == CrossingPainter.CRYSTAL) capture() else null
+                val crystal = CrystalPicture.load()
+                main.post { show(picture, crystal) }
+            }
+            worker.shutdown()
         }
 
-        private fun onCollapsed() {
-            if (kind == KIND_RESTART) spin.animateTo(TWO_PI) else finish()
+        private fun show(picture: Bitmap?, crystal: Bitmap?) {
+            if (cover !== this) return
+            try {
+                val kind = if (style == CrossingPainter.CRYSTAL && (picture == null || crystal == null)) "fade" else style
+                val v = CrossingView(overlay, CrossingPainter(crystal), kind, picture, restart) { act() }
+                wm.addView(v, params("LoxyPowerCrossing"))
+                view = v
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "no crossing", e)
+                act()
+            }
         }
 
-        /** Runs the real power action once. The overlay stays until the screen goes dark. */
-        private fun finish() {
-            if (!done.compareAndSet(false, true)) return
-            handler.removeCallbacks(safety)
-            action.run()
-            // Never leave a black overlay behind if the power action did not happen.
-            handler.postDelayed({ if (view.isAttachedToWindow) wm.removeView(view) }, LEFTOVER_MS)
+        /** What was asked for, once. */
+        private fun act() {
+            main.removeCallbacks(latest)
+            val todo = action ?: return
+            action = null
+            main.postDelayed(nothing, NOTHING_MS)
+            todo.run()
+        }
+
+        /** The phone really goes off: nothing gives the screen back any more. */
+        fun keep() {
+            kept = true
+            main.removeCallbacks(nothing)
+        }
+
+        private fun remove() {
+            view?.let { if (it.isAttachedToWindow) wm.removeView(it) }
+            view = null
+            if (cover === this) cover = null
         }
     }
 
-    /** Black closes in around a crystal-shaped window that shrinks to the centre and glows. */
-    private class CrystalView(context: Context, private val accent: Int) : View(context) {
-        var collapse = 0f
-        var turn = 0f
-        private val black = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
-        private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val edge =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                color = Color.WHITE
-            }
-        private val outside = Path().apply { fillType = Path.FillType.INVERSE_WINDING }
-        private val crystal = Path()
+    private fun capture(): Bitmap? =
+        try {
+            val listener = ScreenCaptureInternal.createSyncCaptureListener()
+            WindowManagerGlobal.getWindowManagerService()
+                ?.captureDisplay(Display.DEFAULT_DISPLAY, ScreenCaptureInternal.CaptureArgs.Builder().build(), listener)
+            listener.buffer?.asBitmap()
+        } catch (e: Exception) {
+            Log.w(TAG, "no picture of the screen", e)
+            null
+        }
 
-        override fun onDraw(canvas: Canvas) {
+    private class CrossingView(
+        context: Context, private val painter: CrossingPainter, private val style: String, private val picture: Bitmap?,
+        private val restart: Boolean, private val onDark: () -> Unit,
+    ) : View(context) {
+        private val began = SystemClock.uptimeMillis()
+        private val unit = resources.displayMetrics.density
+        private val node = RenderNode("picture")
+        private var told = false
+
+        override fun onDraw(c: Canvas) {
+            val t = (SystemClock.uptimeMillis() - began) / 1000f
             val w = width.toFloat()
             val h = height.toFloat()
-            if (w <= 0f || h <= 0f) return
-            val cx = w / 2f
-            val cy = h / 2f
-            // Crystal half height: from beyond the screen corners down to 7% of the width.
-            val full = (w * w + h * h).let { Math.sqrt(it.toDouble()).toFloat() }
-            val small = w * 0.07f
-            val p = collapse.coerceIn(0f, 1.2f)
-            val halfH = small + (full - small) * (1f - min(1f, p))
-            // Restart: one turn round the long axis shows as the width breathing (cos).
-            val widthScale = abs(cos(turn.toDouble())).toFloat().coerceAtLeast(0.08f)
-            crystalPath(crystal, cx, cy, halfH, widthScale)
-            outside.set(crystal)
-            outside.fillType = Path.FillType.INVERSE_WINDING
-            black.alpha = (255 * min(1f, 0.35f + p)).toInt().coerceIn(0, 255)
-            canvas.drawPath(outside, black)
-            // Late in the collapse the crystal itself lights up in the accent colour.
-            val lit = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f)
-            if (lit > 0f) {
-                glow.shader =
-                    LinearGradient(
-                        cx - halfH * 0.5f, cy - halfH, cx + halfH * 0.5f, cy + halfH,
-                        Color.WHITE, accent, Shader.TileMode.CLAMP,
-                    )
-                glow.alpha = (255 * lit).toInt()
-                canvas.drawPath(crystal, glow)
-                edge.strokeWidth = halfH * 0.04f
-                edge.alpha = (200 * lit).toInt()
-                canvas.drawPath(crystal, edge)
+            // the boot animation shows its pixels one to one
+            val effect = if (picture != null) painter.closing(t, w, h, unit, 1f, restart) else null
+            if (effect != null && picture != null && c.isHardwareAccelerated) {
+                node.setPosition(0, 0, width, height)
+                val rc = node.beginRecording()
+                rc.drawBitmap(picture, null, android.graphics.RectF(0f, 0f, w, h), null)
+                node.endRecording()
+                node.setRenderEffect(effect)
+                c.drawRenderNode(node)
+            } else {
+                painter.dark(c, if (style == CrossingPainter.CRYSTAL) "fade" else style, t, w, h, unit, 1f, restart)
             }
-        }
-
-        /** Leaning hexagonal gem like the logo: long top point, short bottom point. */
-        private fun crystalPath(path: Path, cx: Float, cy: Float, halfH: Float, ws: Float) {
-            val hw = halfH * 0.42f * ws
-            path.reset()
-            path.moveTo(cx, cy - halfH)
-            path.lineTo(cx + hw, cy - halfH * 0.30f)
-            path.lineTo(cx + hw, cy + halfH * 0.35f)
-            path.lineTo(cx, cy + halfH * 0.72f)
-            path.lineTo(cx - hw, cy + halfH * 0.35f)
-            path.lineTo(cx - hw, cy - halfH * 0.30f)
-            path.close()
+            if (!told && t >= CrossingPainter.CLOSED_AT) {
+                told = true
+                post { onDark() }
+            }
+            postInvalidateOnAnimation()
         }
     }
-
-    private const val TWO_PI = 6.2831855f
-    private const val TYPE = WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY
 }

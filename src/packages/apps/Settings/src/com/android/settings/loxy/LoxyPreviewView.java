@@ -79,7 +79,6 @@ public class LoxyPreviewView extends View {
     private static volatile Bitmap sWall;
     private static volatile Bitmap sLockWall;
     private static volatile int[] sWallColors;
-    private static volatile Bitmap sBootFrame;
     private static boolean sLoading;
     private static final List<LoxyPreviewView> sWaiting = new ArrayList<>();
 
@@ -154,9 +153,6 @@ public class LoxyPreviewView extends View {
     private String mQsMedia = "large";
     private int mQsColumns = 4;
     private String mPowerStyle = "pills";
-    private int mPbaMs = 500;
-    private String mPowerAnim = "crystal";
-    private String mWallEffect = "rain";
     private String mSoundTheme = "kristal";
     private String mHaptic = "soft";
     private String mQuality = "auto";
@@ -327,9 +323,6 @@ public class LoxyPreviewView extends View {
         mQsColumns = Math.max(2, Math.min(6, num(cr, LoxyKeys.QS_COLUMNS, 4)));
         mPowerStyle = str(cr, LoxyKeys.POWER_MENU_STYLE, "pills");
 
-        mPbaMs = num(cr, LoxyKeys.PBA_MS, 500);
-        mPowerAnim = str(cr, "loxy_power_anim", "crystal");
-        mWallEffect = str(cr, LoxyKeys.WALL_EFFECT, "rain");
         mSoundTheme = str(cr, LoxyKeys.SOUND_THEME, "kristal");
         mHaptic = str(cr, LoxyKeys.HAPTIC_PROFILE, "soft");
         mQuality = str(cr, LoxyKeys.QUALITY_MODE, "auto");
@@ -371,7 +364,6 @@ public class LoxyPreviewView extends View {
     /** Pages whose scene moves all the time (otherwise the 1 s tick is enough). */
     private boolean animatedPage() {
         switch (mPage) {
-            case "loxy_page_wallpaper":
             case "loxy_cat_sound":
             case "loxy_page_sound":
                 return true;
@@ -431,14 +423,6 @@ public class LoxyPreviewView extends View {
                 break;
             case "loxy_page_statusbar":
                 drawStatusbarPage(c, w, h);
-                break;
-            case "loxy_page_boot":
-                drawBootPhone(c, w * 0.30f, h);
-                drawBootTimeline(c, w * 0.70f, h);
-                break;
-            case "loxy_page_wallpaper":
-                drawWeatherPhone(c, w * 0.30f, h, true);
-                drawWeatherPhone(c, w * 0.70f, h, false);
                 break;
             case "loxy_page_sound":
             case "loxy_cat_sound":
@@ -1565,107 +1549,6 @@ public class LoxyPreviewView extends View {
     }
 
     // ------------------------------------------------------------------ motion
-    /** Boot: the real boot animation frame; test = power-menu transition (crystal collapse). */
-    private void drawBootPhone(Canvas c, float cx, float h) {
-        RectF s = phone(c, cx, h);
-        int save = clip(c, s);
-        mPaint.setColor(Color.BLACK);
-        c.drawRect(s, mPaint);
-        Bitmap f = sBootFrame;
-        if (f != null) {
-            float sc = Math.min(s.width() / f.getWidth(), s.height() / f.getHeight());
-            float bw = f.getWidth() * sc, bh = f.getHeight() * sc;
-            c.drawBitmap(f, null, new RectF(s.centerX() - bw / 2f, s.centerY() - bh / 2f,
-                    s.centerX() + bw / 2f, s.centerY() + bh / 2f), mPaint);
-        }
-        if (mTest > 0.001f && "crystal".equals(mPowerAnim)
-                && ("loxy_page_boot".equals(mPage))) {
-            // The UI collapses into the crystal: everything outside a shrinking circle goes dark.
-            wallpaper(c, s, false);
-            float r = (float) Math.hypot(s.width(), s.height()) * (1f - mTest) * 0.6f;
-            Path hole = new Path();
-            hole.addCircle(s.centerX(), s.centerY(), Math.max(0f, r), Path.Direction.CW);
-            hole.setFillType(Path.FillType.INVERSE_WINDING);
-            mPaint.setColor(Color.BLACK);
-            c.drawPath(hole, mPaint);
-        }
-        c.restoreToCount(save);
-    }
-
-    /** "powered by android" length on a 0..1500 ms scale (the real setting). */
-    private void drawBootTimeline(Canvas c, float cx, float h) {
-        float w = getWidth() * 0.38f;
-        RectF track = new RectF(cx - w / 2f, h * 0.5f - 6 * mD, cx + w / 2f, h * 0.5f + 6 * mD);
-        mPaint.setColor(LoxyDesign.sliderInactive(getContext()));
-        squircle(c, track, track.height() / 2f, mPaint);
-        RectF fill = new RectF(track);
-        fill.right = track.left + track.width() * Math.max(0.05f, mPbaMs / 1500f);
-        mPaint.setColor(mAccent);
-        squircle(c, fill, track.height() / 2f, mPaint);
-        mText.setTypeface(typeface(600));
-        mText.setTextSize(h * 0.08f);
-        mText.setColor(LoxyDesign.textPrimary(getContext()));
-        c.drawText(mPbaMs + " ms", cx, track.top - h * 0.06f, mText);
-    }
-
-    /** Weather effect over the real wallpaper (left: home, right: lock). */
-    private void drawWeatherPhone(Canvas c, float cx, float h, boolean home) {
-        RectF s = phone(c, cx, h);
-        int save = clip(c, s);
-        wallpaper(c, s, !home);
-        long now = SystemClock.uptimeMillis() - mStart;
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        switch (mWallEffect) {
-            case "rain": {
-                p.setStrokeCap(Paint.Cap.ROUND);
-                p.setStrokeWidth(Math.max(1f, mD * 0.8f));
-                for (int i = 0; i < 40; i++) {
-                    float seed = (float) (Math.sin(i * 91.7) * 0.5 + 0.5);
-                    float speed = 0.35f + (i % 5) * 0.08f;
-                    float x = s.left + seed * s.width();
-                    float y = s.top + ((now * speed * mD / 3f + i * 53 * mD) % s.height());
-                    p.setColor(LoxyDesign.withAlpha(Color.WHITE, 0.35f + 0.1f * (i % 3)));
-                    c.drawLine(x, y, x - 1.5f * mD, y + 7 * mD, p);
-                }
-                break;
-            }
-            case "snow": {
-                for (int i = 0; i < 46; i++) {
-                    float seed = (float) (Math.sin(i * 57.3) * 0.5 + 0.5);
-                    float speed = 0.05f + (i % 4) * 0.02f;
-                    float y = s.top + ((now * speed * mD / 3f + i * 41 * mD) % s.height());
-                    float x = s.left + seed * s.width()
-                            + (float) Math.sin(now / 900.0 + i) * 4 * mD;
-                    p.setColor(LoxyDesign.withAlpha(Color.WHITE, 0.85f));
-                    c.drawCircle(x, y, (1f + (i % 3) * 0.6f) * mD, p);
-                }
-                break;
-            }
-            case "fog": {
-                for (int i = 0; i < 3; i++) {
-                    float x = s.left + ((now / (40f + i * 15f)) * mD % (s.width() * 2))
-                            - s.width() * 0.5f;
-                    float y = s.top + s.height() * (0.35f + 0.22f * i);
-                    p.setShader(new RadialGradient(x, y, s.width() * 0.8f,
-                            LoxyDesign.withAlpha(Color.WHITE, 0.35f), Color.TRANSPARENT,
-                            Shader.TileMode.CLAMP));
-                    c.drawRect(s, p);
-                }
-                break;
-            }
-            default:
-                break;
-        }
-        if (home) {
-            statusBar(c, s, Color.WHITE);
-            drawHomeIconsOnly(c, s);
-        } else {
-            statusBar(c, s, Color.WHITE);
-            drawLockClock(c, s, Color.WHITE, false);
-        }
-        c.restoreToCount(save);
-    }
-
     /** Sound theme waveform and haptic profile. */
     private void drawSound(Canvas c, float w, float h) {
         Context ctx = getContext();
@@ -1884,7 +1767,6 @@ public class LoxyPreviewView extends View {
         new Thread(() -> {
             List<AppIcon> icons = loadIcons(app, iconPx);
             loadWallpapers(app);
-            loadBootFrame();
             synchronized (LOCK) {
                 sIcons = icons;
                 sLoading = false;
@@ -1975,30 +1857,6 @@ public class LoxyPreviewView extends View {
             return b;
         } catch (RuntimeException e) {
             return null;
-        }
-    }
-
-    private static void loadBootFrame() {
-        java.io.File custom = new java.io.File("/data/misc/bootanim/loxy/bootanimation.zip");
-        java.io.File zf = custom.canRead() ? custom
-                : new java.io.File("/product/media/bootanimation.zip");
-        if (!zf.canRead()) return;
-        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(zf)) {
-            List<String> names = new ArrayList<>();
-            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zip.entries();
-            while (en.hasMoreElements()) {
-                String n = en.nextElement().getName();
-                if (n.endsWith(".png") || n.endsWith(".jpg")) names.add(n);
-            }
-            if (names.isEmpty()) return;
-            Collections.sort(names);
-            String pick = names.get(Math.min(names.size() - 1, names.size() * 2 / 3));
-            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-            o.inSampleSize = 2;
-            sBootFrame = android.graphics.BitmapFactory.decodeStream(
-                    zip.getInputStream(zip.getEntry(pick)), null, o);
-        } catch (java.io.IOException | RuntimeException ignored) {
-            // no frame: black screen
         }
     }
 

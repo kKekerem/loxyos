@@ -47,7 +47,7 @@ import java.util.concurrent.Executors;
 /**
  * Loxy wallpaper gallery: the Loxy pairs (dark/light follow the theme
  * automatically through LoxyServices), single extras, procedural classics, and
- * the animated / video / weather live wallpapers.
+ * the animated / video live wallpapers.
  */
 public class GalleryActivity extends Activity {
     static final String DIR = "/product/media/wallpaper/loxy/";
@@ -65,7 +65,7 @@ public class GalleryActivity extends Activity {
         {0xFF0F172A, 0xFF1E3A8A}, {0xFF111111, 0xFF3A3A3C}, {0xFFE7D9C4, 0xFFB89F7E},
         {0xFF003B46, 0xFF07575B}, {0xFF2E1065, 0xFF7C3AED}, {0xFFF2F2F7, 0xFFD1D1D6},
     };
-    private static final int REQ_VIDEO = 1, REQ_PHOTO = 2, REQ_PARALLAX_PHOTO = 3;
+    private static final int REQ_VIDEO = 1, REQ_PARALLAX_PHOTO = 3;
     /** Activity alias used as the parallax wallpaper's settings: only the parallax section. */
     private static final String PARALLAX_PICK = "com.loxy.wallpapers.ParallaxPickActivity";
     static final String EXTRA_PREVIEW_AFTER_PICK = "preview_after_pick";
@@ -129,7 +129,6 @@ public class GalleryActivity extends Activity {
             preview(ShaderWallpaperService.class);
         }));
         col.addView(action(R.string.live_video, v -> pick("video/*", REQ_VIDEO)));
-        col.addView(action(R.string.live_weather, v -> pick("image/*", REQ_PHOTO)));
 
         col.addView(header(R.string.section_parallax));
         addParallaxSection(col, false);
@@ -345,9 +344,6 @@ public class GalleryActivity extends Activity {
             preview(VideoWallpaperService.class);
         } else if (req == REQ_PARALLAX_PHOTO) {
             chooseParallax(ParallaxLayers.URI + uri, isParallaxPick());
-        } else {
-            Prefs.get(this).edit().putString(Prefs.PHOTO, uri.toString()).apply();
-            preview(WeatherWallpaperService.class);
         }
     }
 
@@ -492,7 +488,6 @@ public class GalleryActivity extends Activity {
     /** Shared preferences used by the live wallpapers. */
     static final class Prefs {
         static final String VIDEO = "video_uri";
-        static final String PHOTO = "photo_uri";
         static final String SHADER = "shader";
 
         static android.content.SharedPreferences get(Context c) {

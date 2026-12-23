@@ -1523,6 +1523,9 @@ bool BootAnimation::playAnimation(const Animation& animation) {
         const Animation::Part& part(animation.parts[partIdx]);
         const size_t numFramesInPart = part.frames.size();
         glBindTexture(GL_TEXTURE_2D, 0);
+        // Loxy 317.22: a part that is always played after one that was faded out. Without this the
+        // finished fade of the earlier part keeps it repeating for ever.
+        if (part.playUntilComplete) fadedFramesCount = 0;
 
         // Handle animation package
         if (part.animation != nullptr) {

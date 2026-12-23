@@ -83,16 +83,9 @@ public class LoxyWallpaperFragment extends InstrumentedFragment {
         {0xFF0F172A, 0xFF1E3A8A}, {0xFF111111, 0xFF3A3A3C}, {0xFFE7D9C4, 0xFFB89F7E},
         {0xFF003B46, 0xFF07575B}, {0xFF2E1065, 0xFF7C3AED}, {0xFFF2F2F7, 0xFFD1D1D6},
     };
-    private static final String[][] EFFECTS = {
-        {"rain", "Yağmur"},
-        {"snow", "Kar"},
-        {"fog", "Sis"},
-        {"none", "Kapalı"}
-    };
     private static final int REQ_PHOTO_WALL = 201;
 
     private float mDensity;
-    private LinearLayout mEffectContainer;
 
     @Override
     public int getMetricsCategory() {
@@ -110,29 +103,6 @@ public class LoxyWallpaperFragment extends InstrumentedFragment {
         int pad = dp(16);
         col.setPadding(pad, dp(12), pad, dp(32));
         scroll.addView(col);
-
-        // 1. One UI Header Card: Active Theme Pair + Weather Effect Chips
-        LinearLayout heroCard = new LinearLayout(ctx);
-        heroCard.setOrientation(LinearLayout.VERTICAL);
-        heroCard.setPadding(dp(18), dp(18), dp(18), dp(18));
-        heroCard.setBackground(new LoxySquircleDrawable(LoxyDesign.card(ctx), dp(24))
-                .setExponent(LoxySquircle.N_CARD));
-
-        TextView heroTitle = text(ctx, "Kilit ve ana ekranda hava efekti", 17, true);
-        heroCard.addView(heroTitle);
-        TextView heroSub = text(ctx, "Yağmur ve kar resimdeki nesnelerin üstüne düşer, sis üstte süzülür. "
-                + "Sabit duvar kağıtlarında çalışır.", 13, false);
-        heroSub.setAlpha(0.7f);
-        heroCard.addView(heroSub);
-
-        mEffectContainer = new LinearLayout(ctx);
-        mEffectContainer.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams eLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        eLp.topMargin = dp(12);
-        heroCard.addView(mEffectContainer, eLp);
-        refreshEffectChips(ctx);
-        col.addView(heroCard);
 
         // 2. Loxy Auto Dark/Light Pairs
         col.addView(sectionHeader(ctx, "Loxy Temaya Duyarlı Çiftler (Açık / Koyu Otomatik)"));
@@ -174,9 +144,6 @@ public class LoxyWallpaperFragment extends InstrumentedFragment {
         actionsCard.addView(actionRow(ctx, "Canlı Loxy Kristal Duvar Kağıdı",
                 "Gerçek zamanlı kırılma ve renk döngüsü",
                 v -> launchLiveService(ctx, "com.loxy.wallpapers.ShaderWallpaperService")));
-        actionsCard.addView(actionRow(ctx, "Canlı Hava Efektli Duvar Kağıdı",
-                "Seçili yağmur/kar efektini canlı sahne olarak uygula",
-                v -> launchLiveService(ctx, "com.loxy.wallpapers.WeatherWallpaperService")));
         // Parallax: the picture is chosen in Loxy Duvar Kağıtları (ParallaxWallpaperService reads
         // it from there); picking one opens the live preview with the real effect.
         actionsCard.addView(actionRow(ctx, "Paralaks Duvar Kağıdı",
@@ -215,30 +182,6 @@ public class LoxyWallpaperFragment extends InstrumentedFragment {
         col.addView(actionsCard);
 
         return scroll;
-    }
-
-    private void refreshEffectChips(Context ctx) {
-        if (mEffectContainer == null) return;
-        mEffectContainer.removeAllViews();
-        String current = LoxyKeys.getString(ctx.getContentResolver(), LoxyKeys.WALL_EFFECT, "none");
-        // Stock Material 3 segmented buttons (user decision 23 Oct: AOSP / M3 components only).
-        // Material views need a Material theme: the Settings theme is not one and the page
-        // crashed on open ("specify a valid TextAppearance attribute", 11 Nov).
-        Context m3 = new android.view.ContextThemeWrapper(ctx,
-                com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight);
-        // item 263 (16 Dec): THE system segmented control replaces the Material toggle group
-        CharSequence[] names = new CharSequence[EFFECTS.length];
-        int chosen = 0;
-        for (int i = 0; i < EFFECTS.length; i++) {
-            names[i] = EFFECTS[i][1].split(" ")[0];
-            if (EFFECTS[i][0].equals(current)) chosen = i;
-        }
-        com.android.internal.loxy.LoxySegment group = new com.android.internal.loxy.LoxySegment(m3).setItems(names);
-        group.setSelectedIndex(chosen, false);
-        group.setOnSelectedListener((g, i) -> Settings.Secure.putString(ctx.getContentResolver(),
-                LoxyKeys.WALL_EFFECT, EFFECTS[i][0]));
-        mEffectContainer.addView(group, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private boolean isDark(Context ctx) {

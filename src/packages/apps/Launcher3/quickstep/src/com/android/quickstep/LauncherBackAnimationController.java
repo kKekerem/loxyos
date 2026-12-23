@@ -16,7 +16,6 @@
 
 package com.android.quickstep;
 
-import static android.util.MathUtils.lerp;
 import static android.view.RemoteAnimationTarget.MODE_CLOSING;
 import static android.view.RemoteAnimationTarget.MODE_OPENING;
 import static android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
@@ -26,18 +25,13 @@ import static com.android.launcher3.BaseActivity.INVISIBLE_ALL;
 import static com.android.launcher3.BaseActivity.INVISIBLE_BY_PENDING_FLAGS;
 import static com.android.launcher3.BaseActivity.PENDING_INVISIBLE_BY_WALLPAPER_ANIMATION;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.content.ComponentCallbacks;
 import android.content.res.Configuration;
 import android.graphics.Matrix;
-import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Handler;
 import android.os.RemoteException;
-import android.provider.Settings;
 import android.util.Log;
 import android.view.Choreographer;
 import android.view.IRemoteAnimationFinishedCallback;
@@ -45,7 +39,6 @@ import android.view.IRemoteAnimationRunner;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 import android.view.animation.Interpolator;
 import android.window.BackEvent;
 import android.window.BackMotionEvent;
@@ -61,9 +54,8 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherState;
+import com.android.launcher3.loxy.LoxyBack;
 import com.android.launcher3.QuickstepTransitionManager;
-import com.android.launcher3.R;
-import com.android.launcher3.Utilities;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.remoteanimations.RemoteAnimationCoordinateTransfer;
 import com.android.launcher3.taskbar.TaskbarInteractor;
@@ -71,7 +63,6 @@ import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.NavigationMode;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.quickstep.util.BackAnimState;
-import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
 import com.android.systemui.shared.system.QuickStepContract;
 
 import java.lang.ref.WeakReference;
@@ -93,12 +84,6 @@ import java.lang.ref.WeakReference;
  *
  */
 public class LauncherBackAnimationController {
-    private static final int SCRIM_FADE_DURATION = 233;
-    private static final float MIN_WINDOW_SCALE = 0.75f;
-    private static final float MAX_SCRIM_ALPHA_DARK = 0.8f;
-    private static final float MAX_SCRIM_ALPHA_LIGHT = 0.2f;
-    private static final int MIN_BLUR_RADIUS_PRE_COMMIT = 10;
-
     private final QuickstepTransitionManager mQuickstepTransitionManager;
     private final Matrix mTransformMatrix = new Matrix();
     /** The window position at the beginning of the back animation. */
@@ -106,13 +91,9 @@ public class LauncherBackAnimationController {
     /** The current window position. */
     private final RectF mCurrentRect = new RectF();
     private final QuickstepLauncher mLauncher;
-    private final int mWindowScaleMarginX;
-    private float mWindowScaleEndCornerRadius;
     private float mWindowScaleStartCornerRadius;
     private int mStatusBarHeight;
     private final Interpolator mProgressInterpolator = Interpolators.BACK_GESTURE;
-    private final Interpolator mVerticalMoveInterpolator = new DecelerateInterpolator();
-    private final PointF mInitialTouchPos = new PointF();
 
     private RemoteAnimationTarget mBackTarget;
     private RemoteAnimationTarget mLauncherTarget;
@@ -127,16 +108,10 @@ public class LauncherBackAnimationController {
     private SurfaceControl mScrimLayer;
     /** Loxy 227a: the scrim fades on the system's spring (Madde 24), not a 233 ms animator. */
     private com.loxy.common.LoxySpringValue mScrimAlphaAnimator;
-    /** Loxy 227a: back gesture style read when the gesture starts (Loxy UI > Animasyonlar > Geri hareketi). */
-    private String mLoxyBackStyle = LOXY_BACK_CARD;
-    private static final String LOXY_BACK_CARD = "kart";
-    private static final String LOXY_BACK_PAGE = "sayfa";
-    private static final String LOXY_BACK_CENTRE = "orta";
-    private static final String LOXY_BACK_FINGER = "parmak";
+    /** Loxy 317.3: where the window, the home screen and the shade over it are while the finger moves. */
+    private final LoxyBack mLoxyBack;
     private float mScrimAlpha;
     private boolean mOverridingStatusBarFlags;
-    private int mMaxBlurRadius;
-    private int mLastBlurRadius = 0;
 
     private final ComponentCallbacks mComponentCallbacks = new ComponentCallbacks() {
         @Override
@@ -153,9 +128,8 @@ public class LauncherBackAnimationController {
             QuickstepTransitionManager quickstepTransitionManager) {
         mLauncher = launcher;
         mQuickstepTransitionManager = quickstepTransitionManager;
+        mLoxyBack = new LoxyBack(launcher);
         loadResources();
-        mWindowScaleMarginX = mLauncher.getResources().getDimensionPixelSize(
-                R.dimen.swipe_back_window_scale_x_margin);
     }
 
     /**
@@ -304,10 +278,7 @@ public class LauncherBackAnimationController {
 
     private void onCancelFinished() {
         customizeStatusBarAppearance(false);
-        if (!mLauncher.getWorkspace().isOverlayShown()
-                && !mLauncher.isInState(LauncherState.ALL_APPS)) {
-            setLauncherScale(ScalingWorkspaceRevealAnim.MAX_SIZE);
-        }
+        mLoxyBack.end();
         finishAnimation();
     }
 
@@ -321,12 +292,6 @@ public class LauncherBackAnimationController {
     }
 
     private void initBackMotion(BackMotionEvent backEvent) {
-        try {
-            mLoxyBackStyle = com.loxy.common.LoxyKeys.getString(mLauncher.getContentResolver(),
-                    "loxy_back_anim", LOXY_BACK_CARD);
-        } catch (RuntimeException e) {
-            mLoxyBackStyle = LOXY_BACK_CARD;
-        }
         // in case we're still animating an onBackCancelled event, let's remove the finish-
         // callback from the progress animator to prevent calling finishAnimation() before
         // restarting a new animation
@@ -335,7 +300,7 @@ public class LauncherBackAnimationController {
         // we don't have to handle that case.
         mProgressAnimator.removeOnBackCancelledFinishCallback();
         mBackInProgress = true;
-        mInitialTouchPos.set(backEvent.getTouchX(), backEvent.getTouchY());
+        mLoxyBack.touch(backEvent.getTouchX(), backEvent.getTouchY());
     }
 
     private void tryStartBackAnimation() {
@@ -359,16 +324,17 @@ public class LauncherBackAnimationController {
         mLauncherTargetView = mQuickstepTransitionManager.findLauncherView(
                 new RemoteAnimationTarget[]{ mBackTarget });
         setLauncherTargetViewVisible(false);
-        mCurrentRect.set(mStartRect);
-        if (!mLauncher.getWorkspace().isOverlayShown()
-                && !mLauncher.isInState(LauncherState.ALL_APPS)) {
+        final boolean loxyHome = !mLauncher.getWorkspace().isOverlayShown()
+                && !mLauncher.isInState(LauncherState.ALL_APPS);
+        if (loxyHome) {
             Animations.cancelOngoingAnimation(mLauncher.getWorkspace());
             Animations.cancelOngoingAnimation(mLauncher.getHotseat());
             mLauncher.getDepthController().pauseBlursOnWindows(true);
             mLauncher.getDepthController().stateDepth.setValue(
                     LauncherState.BACKGROUND_APP.getDepth(mLauncher));
-            setLauncherScale(ScalingWorkspaceRevealAnim.MIN_SIZE);
         }
+        mLoxyBack.begin(mStartRect, mWindowScaleStartCornerRadius, loxyHome);
+        mCurrentRect.set(mLoxyBack.frame.window);
         if (mScrimLayer == null) {
             addScrimLayer();
         }
@@ -383,20 +349,12 @@ public class LauncherBackAnimationController {
         }
     }
 
-    private void setLauncherScale(float scale) {
-        mLauncher.getWorkspace().setScaleX(scale);
-        mLauncher.getWorkspace().setScaleY(scale);
-        mLauncher.getHotseat().setScaleX(scale);
-        mLauncher.getHotseat().setScaleY(scale);
-    }
-
     void addScrimLayer() {
         SurfaceControl parent = mLauncherTarget != null ? mLauncherTarget.leash : null;
         if (parent == null || !parent.isValid()) {
             // Parent surface is not ready at the moment. Retry later.
             return;
         }
-        boolean isDarkTheme = Utilities.isDarkTheme(mLauncher);
         mScrimLayer = new SurfaceControl.Builder()
                 .setName("Back to launcher background scrim")
                 .setCallsite("LauncherBackAnimationController")
@@ -406,9 +364,7 @@ public class LauncherBackAnimationController {
                 .setHidden(false)
                 .build();
         final float[] colorComponents = new float[] { 0f, 0f, 0f };
-        mScrimAlpha = (isDarkTheme)
-                ? MAX_SCRIM_ALPHA_DARK : MAX_SCRIM_ALPHA_LIGHT;
-        setBlur(mMaxBlurRadius);
+        mScrimAlpha = mLoxyBack.frame.dim; // no blur in animations
         mTransaction
                 .setColor(mScrimLayer, colorComponents)
                 .setAlpha(mScrimLayer, mScrimAlpha)
@@ -432,110 +388,17 @@ public class LauncherBackAnimationController {
         if (!mBackInProgress || mBackTarget == null) {
             return;
         }
+        mLoxyBack.move(progress, event);
+        mCurrentRect.set(mLoxyBack.frame.window);
+        mScrimAlpha = mLoxyBack.frame.dim;
         if (mScrimLayer == null) {
             // Scrim hasn't been attached yet. Let's attach it.
             addScrimLayer();
-        } else {
-            mLastBlurRadius = (int) lerp(mMaxBlurRadius, MIN_BLUR_RADIUS_PRE_COMMIT, progress);
-            setBlur(mLastBlurRadius);
+        } else if (mScrimLayer.isValid()) {
+            mTransaction.setAlpha(mScrimLayer, mScrimAlpha);
         }
-        float screenWidth = mStartRect.width();
-        float screenHeight = mStartRect.height();
-        if (!LOXY_BACK_CARD.equals(mLoxyBackStyle) && loxyBackRect(progress, event)) {
-            float r = Utilities.mapRange(
-                    progress, mWindowScaleStartCornerRadius, mWindowScaleEndCornerRadius);
-            applyTransform(mCurrentRect, r);
-            customizeStatusBarAppearance(mCurrentRect.top > mStatusBarHeight / 2);
-            return;
-        }
-        float width = Utilities.mapRange(progress, 1, MIN_WINDOW_SCALE) * screenWidth;
-        float height = screenHeight / screenWidth * width;
-
-        // Base the window movement in the Y axis on the touch movement in the Y axis.
-        float rawYDelta = event.getTouchY() - mInitialTouchPos.y;
-        float yDirection = rawYDelta < 0 ? -1 : 1;
-        // limit yDelta interpretation to 1/2 of screen height in either direction
-        float deltaYRatio = Math.min(screenHeight / 2f, Math.abs(rawYDelta)) / (screenHeight / 2f);
-        float interpolatedYRatio = mVerticalMoveInterpolator.getInterpolation(deltaYRatio);
-        // limit y-shift so surface never passes 8dp screen margin
-        float deltaY = yDirection * interpolatedYRatio * Math.max(0f, (screenHeight - height)
-                / 2f - mWindowScaleMarginX);
-        // Move the window along the Y axis.
-        float top = (screenHeight - height) * 0.5f + deltaY;
-        // Move the window along the X axis.
-        float left = switch (event.getSwipeEdge()) {
-            case BackEvent.EDGE_RIGHT -> progress * mWindowScaleMarginX;
-            case BackEvent.EDGE_LEFT -> screenWidth - progress * mWindowScaleMarginX - width;
-            default -> (screenWidth - width) / 2;
-        };
-        mCurrentRect.set(left, top, left + width, top + height);
-        float cornerRadius = Utilities.mapRange(
-                progress, mWindowScaleStartCornerRadius, mWindowScaleEndCornerRadius);
-        applyTransform(mCurrentRect, cornerRadius);
-
-        customizeStatusBarAppearance(top > mStatusBarHeight / 2);
-    }
-
-    /**
-     * Loxy 227a: the window's place for the other back styles, into {@link #mCurrentRect}. The progress is the system's
-     * (its own spring on release and cancel); on commit the window flies into its icon with the selected close
-     * variant, as with the AOSP card. False for an unknown style (the AOSP card is used).
-     * <ul>
-     * <li>sayfa: like iOS, the app moves aside with the finger as a page, slightly smaller, home shows behind it.
-     * <li>orta: like One UI, the app shrinks in the middle of the screen, the finger moves it only a little.
-     * <li>parmak: like ColorOS, a small card whose centre follows the finger in both directions.
-     * </ul>
-     */
-    private boolean loxyBackRect(float progress, BackEvent event) {
-        float w0 = mStartRect.width();
-        float h0 = mStartRect.height();
-        float dx = event.getTouchX() - mInitialTouchPos.x;
-        float dy = event.getTouchY() - mInitialTouchPos.y;
-        // the direction the page goes: away from the edge the gesture started at
-        float dir = event.getSwipeEdge() == BackEvent.EDGE_RIGHT ? -1f : 1f;
-        float scale;
-        float cx;
-        float cy;
-        switch (mLoxyBackStyle) {
-            case LOXY_BACK_PAGE:
-                scale = Utilities.mapRange(progress, 1f, 0.94f);
-                cx = w0 / 2f + dir * progress * w0 * 0.55f;
-                cy = h0 / 2f;
-                break;
-            case LOXY_BACK_CENTRE:
-                scale = Utilities.mapRange(progress, 1f, 0.82f);
-                cx = w0 / 2f + Utilities.boundToRange(dx, -w0, w0) * 0.08f;
-                cy = h0 / 2f + Utilities.boundToRange(dy, -h0, h0) * 0.08f;
-                break;
-            case LOXY_BACK_FINGER: {
-                scale = Utilities.mapRange(progress, 1f, 0.6f);
-                // the card's centre goes from the screen centre to the finger, it never leaves the screen
-                // 3-button back has no finger (no edge, touch 0,0): the card shrinks in the middle
-                boolean finger = event.getSwipeEdge() != BackEvent.EDGE_NONE;
-                float tx = finger ? Utilities.mapRange(progress, w0 / 2f, event.getTouchX()) : w0 / 2f;
-                float ty = finger ? Utilities.mapRange(progress, h0 / 2f, h0 / 2f + dy * 0.6f) : h0 / 2f;
-                float hw = w0 * scale / 2f + mWindowScaleMarginX;
-                float hh = h0 * scale / 2f + mWindowScaleMarginX;
-                cx = Utilities.boundToRange(tx, hw, Math.max(hw, w0 - hw));
-                cy = Utilities.boundToRange(ty, hh, Math.max(hh, h0 - hh));
-                break;
-            }
-            default:
-                return false;
-        }
-        float w = w0 * scale;
-        float h = h0 * scale;
-        mCurrentRect.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
-        return true;
-    }
-
-    private void setBlur(int blurRadius) {
-        if (Settings.Global.getInt(mLauncher.getContentResolver(),
-                Settings.Global.DISABLE_WINDOW_BLURS, 0) == 1) {
-            mTransaction.setBackgroundBlurRadius(mScrimLayer, 0);
-        } else {
-            mTransaction.setBackgroundBlurRadius(mScrimLayer, blurRadius);
-        }
+        applyTransform(mCurrentRect, mLoxyBack.frame.radius);
+        customizeStatusBarAppearance(mCurrentRect.top > mStatusBarHeight / 2);
     }
 
     /** Transform the target window to match the target rect. */
@@ -548,7 +411,8 @@ public class LauncherBackAnimationController {
         if (mBackTarget.leash.isValid()) {
             mTransaction.setMatrix(mBackTarget.leash, mTransformMatrix, new float[9]);
             mTransaction.setWindowCrop(mBackTarget.leash, mStartRect);
-            mTransaction.setCornerRadius(mBackTarget.leash, cornerRadius);
+            // the radius is the one on the screen; the surface scales its own
+            mTransaction.setCornerRadius(mBackTarget.leash, cornerRadius / Math.max(0.01f, scale));
         }
         applyTransaction();
     }
@@ -586,8 +450,8 @@ public class LauncherBackAnimationController {
         // Launcher#onResumed, but in the predictive back flow launcher is not resumed until
         // the transition is fully finished.)
         AbstractFloatingView.closeAllOpenViewsExcept(mLauncher, false, TYPE_REBIND_SAFE);
-        float cornerRadius = Utilities.mapRange(
-                mBackProgress, mWindowScaleStartCornerRadius, mWindowScaleEndCornerRadius);
+        // the way home goes on from here: same place, same speed, same home screen
+        mLoxyBack.letGo();
         final RectF resolveRectF = new RectF();
         new RemoteAnimationCoordinateTransfer(mLauncher)
                 .transferRectToOwnerSurface(mBackTarget, mCurrentRect, resolveRectF);
@@ -598,8 +462,9 @@ public class LauncherBackAnimationController {
                     new RemoteAnimationTarget[0],
                     new RemoteAnimationTarget[0],
                     resolveRectF,
-                    cornerRadius,
-                    mBackInProgress /* fromPredictiveBack */);
+                    mLoxyBack.frame.radius,
+                    mBackInProgress /* fromPredictiveBack */,
+                    mLoxyBack);
         startTransitionAnimations(backAnim);
     }
 
@@ -618,7 +483,7 @@ public class LauncherBackAnimationController {
         mTransformMatrix.reset();
         mCurrentRect.setEmpty();
         mStartRect.setEmpty();
-        mInitialTouchPos.set(0, 0);
+        mLoxyBack.end();
         setLauncherTargetViewVisible(true);
         mLauncherTargetView = null;
         // We don't call customizeStatusBarAppearance here to prevent the status bar update with
@@ -644,7 +509,6 @@ public class LauncherBackAnimationController {
                 && !mLauncher.isInState(LauncherState.ALL_APPS)) {
             mLauncher.getDepthController().pauseBlursOnWindows(false);
         }
-        mLastBlurRadius = 0;
     }
 
     private void startTransitionAnimations(BackAnimState backAnim) {
@@ -653,7 +517,7 @@ public class LauncherBackAnimationController {
             // Scrim hasn't been attached yet. Let's attach it.
             addScrimLayer();
         }
-        // Loxy 227a: the scrim and its blur go on a critically damped spring (no overshoot on a fade)
+        // Loxy 227a: the scrim goes on a critically damped spring (no overshoot on a fade)
         if (mScrimAlphaAnimator != null) mScrimAlphaAnimator.stop();
         final com.loxy.common.LoxySpringValue[] fade = new com.loxy.common.LoxySpringValue[1];
         fade[0] = new com.loxy.common.LoxySpringValue(1f, new float[] {900f, 1f}, (v, vel, settled) -> {
@@ -661,7 +525,6 @@ public class LauncherBackAnimationController {
             float value = Math.max(0f, Math.min(1f, v));
             if (mScrimLayer != null && mScrimLayer.isValid()) {
                 mTransaction.setAlpha(mScrimLayer, value * mScrimAlpha);
-                setBlur((int) lerp(mLastBlurRadius, 0, 1f - value));
                 applyTransaction();
             }
             if (settled) {
@@ -677,15 +540,8 @@ public class LauncherBackAnimationController {
     }
 
     private void loadResources() {
-        mWindowScaleEndCornerRadius = QuickStepContract.supportsRoundedCornersOnWindows(
-                mLauncher.getResources())
-                ? mLauncher.getResources().getDimensionPixelSize(
-                R.dimen.swipe_back_window_corner_radius)
-                : 0;
         mWindowScaleStartCornerRadius = QuickStepContract.getWindowCornerRadius(mLauncher);
         mStatusBarHeight = SystemBarUtils.getStatusBarHeight(mLauncher);
-        mMaxBlurRadius = mLauncher.getResources().getDimensionPixelSize(
-            R.dimen.max_depth_blur_radius_enhanced);
     }
 
     /**

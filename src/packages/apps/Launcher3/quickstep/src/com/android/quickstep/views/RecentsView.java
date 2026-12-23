@@ -2397,12 +2397,12 @@ public abstract class RecentsView<
     private String mLoxyRecentsStyle = "duz";
     private long mLoxyRecentsStyleReadAt = -1;
 
+    private final com.loxy.drawing.window.RecentsPlan mLoxyPlan = new com.loxy.drawing.window.RecentsPlan();
+
     /**
-     * Places the cards for the selected style while recents scrolls: duz (the AOSP strip), egri (like One UI and the
-     * old Pixel curve, the cards beside the middle one get smaller), yigin (like iOS, the cards lie on each other, the
-     * right one on top, the left ones peek out), kucuk (like ColorOS, smaller cards, more of them on the screen). Only
-     * scale and an x shift (and the stack's z order): layout, scrolling, snapping and dismissing stay AOSP's. Fades out
-     * while a card goes full screen (the swipe from an app, opening a card). Never throws into the scroll.
+     * Item 317.4: puts the cards into the places of the selected style ({@link com.loxy.drawing.window.RecentsPlan}, the
+     * same one the choice page draws) while recents scrolls. Layout, scrolling, snapping and dismissing stay AOSP's. Fades
+     * out while a card goes full screen (the swipe from an app, opening a card). Never throws into the scroll.
      */
     private void loxyApplyRecentsStyle() {
         try {
@@ -2411,10 +2411,10 @@ public abstract class RecentsView<
             if (mLoxyRecentsStyleReadAt < 0 || now - mLoxyRecentsStyleReadAt > 1000) {
                 mLoxyRecentsStyleReadAt = now;
                 mLoxyRecentsStyle = com.loxy.common.LoxyKeys.getString(
-                        getContext().getContentResolver(), "loxy_recents_style", "duz");
+                        getContext().getContentResolver(), com.loxy.drawing.window.RecentsPlan.KEY,
+                        com.loxy.drawing.window.RecentsPlan.STRIP);
             }
-            String style = mLoxyRecentsStyle == null ? "duz" : mLoxyRecentsStyle;
-            boolean flat = "duz".equals(style) || mOverviewGridEnabled
+            boolean flat = mOverviewGridEnabled
                     || mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen();
             float amount = 1f - Math.max(0f, Math.min(1f, mFullscreenProgress));
             float centre = getWidth() / 2f;
@@ -2426,35 +2426,11 @@ public abstract class RecentsView<
                 if (!flat && tv.getWidth() > 0) {
                     float page = tv.getWidth() + mPageSpacing;
                     float d = (tv.getLeft() + tv.getWidth() / 2f - getScrollX() - centre) / page;
-                    float ad = Math.min(2f, Math.abs(d));
-                    switch (style) {
-                        case "egri":
-                            shrink = 0.12f * Math.min(1f, ad);
-                            break;
-                        case "yigin":
-                            shrink = 0.05f * ad;
-                            shift = -d * page * 0.42f;
-                            // the card further right lies on top (tiny z: order only, no shadow)
-                            z = 0.5f + 0.01f * (tv.getLeft() / page);
-                            break;
-                        case "dikey": {
-                            // older cards (left, d < 0) rise behind the front one and get smaller; newer ones (right)
-                            // slide down out of the way; every card stays on the middle line
-                            float behind = Math.max(0f, Math.min(4f, -d));
-                            float ahead = Math.max(0f, Math.min(1.5f, d));
-                            shift = -d * page;
-                            shiftY = -behind * tv.getHeight() * 0.09f + ahead * tv.getHeight() * 0.8f;
-                            shrink = 0.07f * behind;
-                            z = 0.5f - 0.01f * behind;
-                            break;
-                        }
-                        case "kucuk":
-                            shrink = 0.14f;
-                            shift = -d * tv.getWidth() * 0.14f;
-                            break;
-                        default:
-                            break;
-                    }
+                    mLoxyPlan.place(mLoxyRecentsStyle, d, tv.getWidth(), tv.getHeight(), mPageSpacing);
+                    shrink = 1f - mLoxyPlan.scale;
+                    shift = mLoxyPlan.x - d * page;
+                    shiftY = mLoxyPlan.y;
+                    z = mLoxyPlan.z;
                 }
                 tv.setLoxyStyleShrink(shrink * amount);
                 tv.setLoxyStyleTranslationX(shift * amount);

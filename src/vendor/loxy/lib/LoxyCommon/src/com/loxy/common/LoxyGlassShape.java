@@ -28,9 +28,9 @@ public final class LoxyGlassShape {
     private static final float REFRACT = 16f;
     private static final float DISPERSION = 0.3f * 0.4f;
     private static final float SATURATION = 1.15f;
-    private static final float EDGE_GAIN = 0.45f;
-    private static final float EDGE_BACK = 0.225f;
-    private static final float EDGE_SHIFT = 0.07f;
+    public static final float EDGE_GAIN = 0.45f;
+    public static final float EDGE_BACK = 0.225f;
+    public static final float EDGE_SHIFT = 0.07f;
     /** The mask is made at this share of the canvas pixels. */
     private static final float MASK_SCALE = 0.5f;
 

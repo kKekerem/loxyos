@@ -42,7 +42,7 @@ final class SavedThemes {
             LoxyKeys.APPLY_MODE, LoxyKeys.HIDDEN_APPS, LoxyKeys.HOME_LOCK, LoxyKeys.LOCK_APP_1,
             LoxyKeys.LOCK_APP_2, LoxyKeys.NOTIF_FILTERS, LoxyKeys.ACTIVITY_LOG,
             LoxyKeys.EDGE_GESTURES, LoxyKeys.SETTINGS_LAYOUT, LoxyKeys.ISLAND_APPS,
-            LoxyKeys.BOOT_FLOW, LoxyKeys.BOOTANIM_CHOICE, LoxyKeys.RESOLUTION,
+            LoxyKeys.POWER_ANIM, LoxyKeys.BOOTANIM_CHOICE, LoxyKeys.RESOLUTION,
             LoxyKeys.UI_SCALE,
             // 22 Oct: gestures are behaviour, not a look.
             LoxyKeys.BACK_TAP, LoxyKeys.BACK_TAP_SENSITIVITY, LoxyKeys.LIFT_TO_WAKE,

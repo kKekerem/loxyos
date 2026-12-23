@@ -37,6 +37,9 @@ abstract class PickScene {
     /** False for small cheap cards that may all play at once. */
     open val turns = true
 
+    /** Cards that play at the same time; one where a card is a whole screen of moving glass. */
+    open val live = 2
+
     /** True when it shows the lock screen: over that one's wallpaper. */
     open val lock = false
 
@@ -133,7 +136,7 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
 
     private fun seen(i: Int) = cells[i].bottom >= top && cells[i].top <= bottom
 
-    /** The cards on screen play one after another, [LIVE] of them at a time. */
+    /** The cards on screen play one after another, [PickScene.live] of them at a time. */
     private fun turns(dt: Float) {
         val length = scene.cycle + SOFT
         var live = 0
@@ -143,13 +146,13 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
             if (turn[i] >= length) turn[i] = REST else live++
         }
         wait -= dt
-        if (live >= LIVE || wait > 0f) return
+        if (live >= scene.live || wait > 0f) return
         for (n in cells.indices) {
             val i = (next + n) % cells.size
             if (turn[i] >= 0f || !seen(i)) continue
             turn[i] = 0f
             next = i + 1
-            wait = length / LIVE
+            wait = length / scene.live
             return
         }
     }
@@ -243,8 +246,6 @@ class PickPainter(val k: PickKit, val scene: PickScene, val options: List<PickOp
         /** dp under the drawing of a card for its name. */
         const val LABEL = 42f
 
-        /** Cards that play at the same time. */
-        private const val LIVE = 2
         private const val SOFT = 0.4f
         private const val REST = -1f
         private val NOTHING = { _: Canvas, _: RectF -> }

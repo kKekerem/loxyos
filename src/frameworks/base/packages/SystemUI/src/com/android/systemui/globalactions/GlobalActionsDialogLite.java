@@ -1143,7 +1143,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             }
             mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_PRESS);
             // shutdown by making sure radio and power are handled accordingly.
-            // Loxy: the screen collapses into the crystal first.
+            // Loxy 317.22: the picture on the screen goes into the crystal first.
             com.android.systemui.loxy.power.LoxyPowerBridge.run(mContext,
                     com.android.systemui.loxy.power.LoxyPowerBridge.KIND_OFF,
                     () -> mWindowManagerFuncs.shutdown());
@@ -1279,7 +1279,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 return;
             }
             mUiEventLogger.log(GlobalActionsEvent.GA_REBOOT_PRESS);
-            // Loxy: collapse into the crystal, one turn, then the boot animation's crystal.
+            // Loxy 317.22: the same, with a light running round the crystal.
             com.android.systemui.loxy.power.LoxyPowerBridge.run(mContext,
                     com.android.systemui.loxy.power.LoxyPowerBridge.KIND_RESTART,
                     () -> mWindowManagerFuncs.reboot(false));

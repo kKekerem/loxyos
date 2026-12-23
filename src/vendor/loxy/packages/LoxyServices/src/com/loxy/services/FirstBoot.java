@@ -84,7 +84,6 @@ final class FirstBoot {
         putIfMissing(cr, LoxyKeys.FP_ANIM, "pressure_ripple");
         putIfMissing(cr, LoxyKeys.CHARGE_ANIM, "energy");
         putIfMissing(cr, LoxyKeys.PBA_MS, "500");
-        putIfMissing(cr, LoxyKeys.BOOT_FLOW, "stable");
         putIfMissing(cr, LoxyKeys.QUALITY_MODE, "auto");
         putIfMissing(cr, LoxyKeys.VOLUME_POSITION, "notch");
         // No synthetic Loxy sounds out of the box: the Android defaults (27 Oct).

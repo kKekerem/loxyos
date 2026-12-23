@@ -350,11 +350,19 @@
         <item>horizontal</item>
     </string-array>
     <string-array name="loxy_power_anim_entries" translatable="false">
-        <item>Kristale çökme (yeniden başlatmada döner)</item>
+        <item>Kristal</item>
+        <item>Eski TV</item>
+        <item>İris</item>
+        <item>Çentiğe</item>
+        <item>Sönme</item>
         <item>Kapalı</item>
     </string-array>
     <string-array name="loxy_power_anim_values" translatable="false">
         <item>crystal</item>
+        <item>crt</item>
+        <item>iris</item>
+        <item>notch</item>
+        <item>fade</item>
         <item>off</item>
     </string-array>
     <string-array name="loxy_qs_media_size_entries" translatable="false">
@@ -825,23 +833,17 @@
         <item>8</item>
         <item>9</item>
     </string-array>
-    <string-array name="loxy_boot_flow_entries" translatable="false">
-        <item>Kararlı ("Telefon başlatılıyor…")</item>
-        <item>Ultra hızlı (doğrudan ana ekran)</item>
-    </string-array>
-    <string-array name="loxy_boot_flow_values" translatable="false">
-        <item>stable</item>
-        <item>instant</item>
-    </string-array>
     <string-array name="loxy_wall_effect_entries" translatable="false">
         <item>Yok</item>
-        <item>Yağmur (nesnelere çarpar)</item>
+        <item>Yağmur</item>
+        <item>Camda yağmur</item>
         <item>Kar</item>
         <item>Sis</item>
     </string-array>
     <string-array name="loxy_wall_effect_values" translatable="false">
         <item>none</item>
         <item>rain</item>
+        <item>window</item>
         <item>snow</item>
         <item>fog</item>
     </string-array>

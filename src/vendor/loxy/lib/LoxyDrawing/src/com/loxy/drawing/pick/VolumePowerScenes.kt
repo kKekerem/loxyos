@@ -112,6 +112,7 @@ class KeyScene : PickScene() {
 class PowerScene : PhoneScene() {
     override val cycle = 5.2f
     override fun pose(value: String) = 2f
+    override val live = 1
     private val pose = PowerPose()
     private val r = RectF()
     private var painter: PowerPainter? = null

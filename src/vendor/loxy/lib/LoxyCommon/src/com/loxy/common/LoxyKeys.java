@@ -280,7 +280,7 @@ public final class LoxyKeys {
     // Gesture/back-tap actions may also be "shortcut:<id>" to run a Kestirmeler (Shortcuts app) shortcut.
 
     // ---------------------------------------------------------------- boot
-    public static final String BOOT_FLOW = "loxy_boot_flow";              // stable|instant
+    public static final String POWER_ANIM = "loxy_power_anim";            // crystal|crt|iris|notch|fade|off
     public static final String BOOTANIM_CHOICE = "loxy_bootanim";         // builtin|custom
     public static final String PBA_MS = "loxy_pba_ms";                    // 300..1500, default 500
 

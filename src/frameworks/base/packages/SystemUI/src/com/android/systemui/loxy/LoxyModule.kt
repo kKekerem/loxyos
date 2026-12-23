@@ -24,6 +24,7 @@ import com.android.systemui.loxy.edgelight.LoxyEdgeLightController
 import com.android.systemui.loxy.fx.LoxyBiometricFx
 import com.android.systemui.loxy.fx.LoxyButtonFx
 import com.android.systemui.loxy.fx.LoxyUnlockFx
+import com.android.systemui.loxy.power.LoxyBootDoor
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -47,6 +48,11 @@ constructor(
 ) : CoreStartable {
     override fun start() {
         LoxyPrefs.init(context)
+        try {
+            LoxyBootDoor.start(context)
+        } catch (e: RuntimeException) {
+            Log.e("LoxyCoreStartable", "First picture after the boot animation unavailable", e)
+        }
         try {
             LoxyIslandBridge.start(context)
         } catch (e: RuntimeException) {
