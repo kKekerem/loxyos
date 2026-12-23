@@ -5,7 +5,6 @@
 package com.loxy.drawing.pick
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.RectF
 import com.loxy.common.LoxyKeys
 import com.loxy.drawing.LoxyBatteryMotion
@@ -42,6 +41,8 @@ class ChargeScene : PhoneScene() {
             level = k.level
             barHeight = 12.5f * StatusBarDrawing.size(k)
             barMiddle = BAR / 2f
+            camera.set(k.cutout)
+            notch = k.cameraOnEdge
         }
         c.save()
         c.translate(s.left, s.top)
@@ -56,9 +57,7 @@ class ChargeScene : PhoneScene() {
         styles[1] = styles[0]
         val on = Springs.at(at, 420f, 0.55f) - Springs.at(at - UNPLUG, 420f, 0.62f)
         bar.row(c, row, 1f, k, 0f, LoxyBatteryMotion(k.level.toFloat(), on, 1f), clamp(on) > 0.5f, styles, 1f)
-        k.fill.shader = null
-        k.fill.color = Color.BLACK
-        c.drawCircle(s.centerX(), s.top + k.dp(BAR / 2f), k.dp(11f), k.fill)
+        k.camera(c, s)
     }
 
     private companion object {

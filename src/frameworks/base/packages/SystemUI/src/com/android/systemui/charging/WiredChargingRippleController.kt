@@ -278,6 +278,9 @@ constructor(
                     bar.displayMetrics.density / 2f
                 it.barHeight *= android.provider.Settings.Secure.getInt(
                     context.contentResolver, com.loxy.common.LoxyKeys.SB_BATTERY_SIZE, 100) / 100f
+                val d = bar.displayMetrics.density
+                it.notch = com.loxy.drawing.island.IslandBody.camera(context.display?.cutout, it.camera)
+                it.camera.set(it.camera.left / d, it.camera.top / d, it.camera.right / d, it.camera.bottom / d)
             }
         windowLayoutParams.packageName = context.opPackageName
         view.addOnAttachStateChangeListener(
@@ -324,8 +327,14 @@ constructor(
         val loxyMode =
             android.provider.Settings.Secure.getString(context.contentResolver, "loxy_charge_anim")
                 ?: "energy"
-        // Loxy 144-145: no ripple or overlay in "notch" mode (the island shows charging from the notch)
-        if (loxyMode == "off" || loxyMode == "notch") return
+        if (loxyMode == "off") return
+        // Loxy 144-145: "notch" is the island's own charging message; without an island the same drawing plays here
+        if (
+            loxyMode == ChargePainter.NOTCH &&
+                android.provider.Settings.Secure.getInt(context.contentResolver, com.loxy.common.LoxyKeys.ISLAND_VISIBLE, 0) == 1
+        ) {
+            return
+        }
         if (loxyMode in ChargePainter.MODES) {
             startLoxyEffect(loxyMode)
             uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)

@@ -39,6 +39,7 @@ abstract class ScreenScene(private val anchor: Float) : PickScene() {
         val h = k.screenHeight * u
         val top = b.top + (b.height() - h) * anchor
         screen.set(b.left, top, b.right, top + h)
+        k.windowBottom = b.bottom
         k.at(u) { paint(c, screen, from, to, p, t, k) }
     }
 }

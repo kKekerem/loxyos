@@ -121,6 +121,7 @@ public final class LoxyMaterial {
             + "uniform float uSat;\n"
             + "uniform float uLift;\n"
             + "uniform half4 uTint;\n"
+            + "uniform float uRead;\n"
             // 1 when SurfaceFlinger draws the glass over other windows: here only this window's own content is
             // bent, its transparency kept (the layer underneath shows through), no second tint
             + "uniform float uKeep;\n"
@@ -133,6 +134,15 @@ public final class LoxyMaterial {
             + "    return (l - 1.0) * r + min(max(q.x, q.y), 0.0);\n"
             + "  }\n"
             + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
+            + "}\n"
+            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
+            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
+            + "half3 legible(half3 c, float m) {\n"
+            + "  if (m == 0.0) return c;\n"
+            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
+            + "  float dark = 1.0 - l;\n"
+            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
             + "}\n"
             + "half3 sat(half3 c, float s) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
@@ -171,7 +181,7 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = mix(col, uTint.rgb, uTint.a);\n"
+            + "  col = legible(mix(col, uTint.rgb, uTint.a), uRead);\n"
             + "  return half4(col, 1.0);\n"
             + "}\n";
 
@@ -199,6 +209,7 @@ public final class LoxyMaterial {
             + "uniform float uTintG;\n"
             + "uniform float uTintB;\n"
             + "uniform float uTintA;\n"
+            + "uniform float uRead;\n"
             + "uniform float uClear;\n"
             + "uniform float uAlpha;\n"
             + "float sdShape(float2 p, float2 b, float r) {\n"
@@ -209,6 +220,15 @@ public final class LoxyMaterial {
             + "    return (l - 1.0) * r + min(max(q.x, q.y), 0.0);\n"
             + "  }\n"
             + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
+            + "}\n"
+            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
+            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
+            + "half3 legible(half3 c, float m) {\n"
+            + "  if (m == 0.0) return c;\n"
+            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
+            + "  float dark = 1.0 - l;\n"
+            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
             + "}\n"
             + "half3 sat(half3 c, float s) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
@@ -241,7 +261,7 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
+            + "  col = legible(mix(col, half3(uTintR, uTintG, uTintB), half(uTintA)), uRead);\n"
             + "  half cov = half(clamp(0.5 - d, 0.0, 1.0) * uAlpha);\n"
             + "  return mix(outside, half4(col, 1.0), cov);\n"
             + "}\n";
@@ -286,6 +306,7 @@ public final class LoxyMaterial {
             + "uniform float uTintG;\n"
             + "uniform float uTintB;\n"
             + "uniform float uTintA;\n"
+            + "uniform float uRead;\n"
             + "uniform float uClear;\n"
             + "uniform float uLightX;\n"
             + "uniform float uLightY;\n"
@@ -295,6 +316,15 @@ public final class LoxyMaterial {
             + "uniform float uEdgeShift;\n"
             + "uniform float uShadow;\n"
             + "uniform float uAlpha;\n"
+            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
+            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
+            + "half3 legible(half3 c, float m) {\n"
+            + "  if (m == 0.0) return c;\n"
+            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
+            + "  float dark = 1.0 - l;\n"
+            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
+            + "}\n"
             + "half3 sat(half3 c, float s) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
             + "  return mix(half3(l), c, half(s));\n"
@@ -333,7 +363,7 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
+            + "  col = legible(mix(col, half3(uTintR, uTintG, uTintB), half(uTintA)), uRead);\n"
             + "  float facing = max(0.0, dot(n, -L));\n"
             + "  float away = max(0.0, dot(n, L));\n"
             + "  float band = clamp(uEdgeW + 0.5 - sd, 0.0, 1.0);\n"
@@ -695,6 +725,14 @@ public final class LoxyMaterial {
     private int mGround = GROUND_NONE;
     /** The approved glass's own tint (Loxy Galeri: 8 %), which such a glass has on top of its kind's. */
     private static final float READ_TINT = 0.08f;
+    /** 318.10: the lightest (dark theme) and darkest (light theme) a heavy glass gets, so that its text is read. */
+    private static final float LEGIBLE_DARK = 0.44f;
+    private static final float LEGIBLE_LIGHT = 0.66f;
+
+    private static float legible(boolean dark) {
+        return dark ? LEGIBLE_DARK : LEGIBLE_LIGHT - 1f;
+    }
+
     /** 315.3: how much of the colour behind the heavy kind lets through when it is read itself. */
     private static final float READ_SATURATION = 0.7f;
 
@@ -977,6 +1015,8 @@ public final class LoxyMaterial {
             if (tinted) s.setFloatUniform("uTint", cr, cg, cb, cA);
             else if (whiteTint) s.setFloatUniform("uTint", 1f, 1f, 1f, ta);
             else s.setFloatUniform("uTint", 0f, 0f, 0f, ta);
+            float read = kind == KIND_HEAVY && !tinted && mGround == GROUND_NONE ? legible(dark) : 0f;
+            s.setFloatUniform("uRead", read);
             boolean sf = mSf != null && mSf.attached();
             // in a see-through window the in-window part never paints over what is behind (even past the layer bound)
             s.setFloatUniform("uKeep", sf || mSeeThrough ? 1f : 0f);
@@ -1004,7 +1044,7 @@ public final class LoxyMaterial {
                     mSfUniforms = floats(d, mMaskBezel,
                             p.refractDp * d * Math.max(0.55f, Math.min(1f, kb)),
                             mMaskBezel < 30f * d ? p.dispersion * 0.4f : p.dispersion, saturation, p.lift,
-                            tr, tg, tb, tA, kind == KIND_CLEAR ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
+                            tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
                             Math.max(1f, p.edgeWidthDp * d), 0.45f * p.edgeGain, 0.45f * p.edgeBack, p.edgeShift,
                             FREE_SHADOW, mSfAlpha);
                     if (mMaskBuf != null) mSf.push();
@@ -1015,7 +1055,7 @@ public final class LoxyMaterial {
                 mSfUniforms = floats(mRect.left, mRect.top, mRect.width(), mRect.height(), mRadius,
                         mContinuous ? 4f : 2f, bez, p.refractDp * d * Math.max(0.55f, k),
                         half < 30f * d ? p.dispersion * 0.4f : p.dispersion, p.magnify, saturation, p.lift,
-                        tr, tg, tb, tA, kind == KIND_CLEAR ? 1f : 0f, mSfAlpha);
+                        tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, mSfAlpha);
                 mSf.push();
                 }
             }
@@ -1469,6 +1509,8 @@ public final class LoxyMaterial {
         private android.graphics.RuntimeXfermode mBlend;
         private boolean mNoBlend;
         private final Path mLocal = new Path();
+        private static final float VEIL_DARK = 0.42f;
+        private static final float VEIL_LIGHT = 0.46f;
 
         /** Whether [place] is glass at all (kind ≠ none). */
         public static boolean isGlass(Context c, String place) {
@@ -1491,7 +1533,11 @@ public final class LoxyMaterial {
             float a = Math.max(0f, Math.min(1f, p.kindTintPct[k] / 100f));
             boolean dark = (c.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            int al = Math.round(Math.min(1f, dark ? a : a * 1.4f) * 255f);
+            a = Math.min(1f, dark ? a : a * 1.4f);
+            // 318.10: a plain veil cannot look at what is behind, so the heavy kind takes the veil its text needs over
+            // the opposite ground (a white picture in the dark theme, a black one in the light theme)
+            if (k == KIND_HEAVY) a = Math.max(a, dark ? VEIL_DARK : VEIL_LIGHT);
+            int al = Math.round(a * 255f);
             return (al << 24) | (dark ? 0x000000 : 0xFFFFFF);
         }
 

@@ -12,6 +12,8 @@ android_app {
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
+        // the island's body, shared with its choice page (item 317.17)
+        "LoxyDrawing",
         // Live capsule controls: Material 3 components (MaterialButton, Slider,
         // LinearProgressIndicator, ShapeableImageView) and AOSP's brightness curve.
         "com.google.android.material_material",

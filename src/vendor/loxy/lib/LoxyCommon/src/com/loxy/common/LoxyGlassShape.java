@@ -53,6 +53,9 @@ public final class LoxyGlassShape {
     /** LoxyMaterial.READ_TINT, READ_SATURATION. */
     private static final float READ_TINT = 0.08f;
     private static final float READ_SATURATION = 0.7f;
+    /** LoxyMaterial.LEGIBLE_DARK, LEGIBLE_LIGHT. */
+    private static final float LEGIBLE_DARK = 0.44f;
+    private static final float LEGIBLE_LIGHT = 0.66f;
 
     /**
      * Draws {@code shape} as glass of one of the three kinds. {@code behind}: what is behind it, in canvas space;
@@ -103,6 +106,8 @@ public final class LoxyGlassShape {
         s.setFloatUniform("uTintG", tint != 0 ? Color.green(tint) / 255f : side);
         s.setFloatUniform("uTintB", tint != 0 ? Color.blue(tint) / 255f : side);
         s.setFloatUniform("uTintA", tint != 0 ? Math.max(neutral, 0.72f * Color.alpha(tint) / 255f) : neutral);
+        // LoxyMaterial.legible: the heavy kind under text; a glass that is read itself has its ground instead
+        s.setFloatUniform("uRead", 0f);
         s.setFloatUniform("uClear", kind == CLEAR || soft == null ? 1f : 0f);
         s.setFloatUniform("uLightX", 0.7071f);
         s.setFloatUniform("uLightY", 0.7071f);
@@ -132,6 +137,7 @@ public final class LoxyGlassShape {
         s.setFloatUniform("uTintG", tint != 0 ? Color.green(tint) / 255f : side);
         s.setFloatUniform("uTintB", tint != 0 ? Color.blue(tint) / 255f : side);
         s.setFloatUniform("uTintA", tint != 0 ? Math.max(neutral, 0.72f * Color.alpha(tint) / 255f) : neutral);
+        s.setFloatUniform("uRead", kind == HEAVY && tint == 0 ? (dark ? LEGIBLE_DARK : LEGIBLE_LIGHT - 1f) : 0f);
         s.setFloatUniform("uLightX", 0.7071f);
         s.setFloatUniform("uLightY", 0.7071f);
         s.setFloatUniform("uEdgeW", Math.max(1f, 0.5f * density));
@@ -159,6 +165,7 @@ public final class LoxyGlassShape {
             + "uniform float uTintG;\n"
             + "uniform float uTintB;\n"
             + "uniform float uTintA;\n"
+            + "uniform float uRead;\n"
             + "uniform float uLightX;\n"
             + "uniform float uLightY;\n"
             + "uniform float uEdgeW;\n"
@@ -166,6 +173,15 @@ public final class LoxyGlassShape {
             + "uniform float uEdgeBack;\n"
             + "uniform float uEdgeShift;\n"
             + "uniform float uAlpha;\n"
+            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
+            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
+            + "half3 legible(half3 c, float m) {\n"
+            + "  if (m == 0.0) return c;\n"
+            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
+            + "  float dark = 1.0 - l;\n"
+            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
+            + "}\n"
             + "half3 sat(half3 c, float s) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
             + "  return mix(half3(l), c, half(s));\n"
@@ -204,7 +220,7 @@ public final class LoxyGlassShape {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
+            + "  col = legible(mix(col, half3(uTintR, uTintG, uTintB), half(uTintA)), uRead);\n"
             + "  float facing = max(0.0, dot(n, -L));\n"
             + "  float away = max(0.0, dot(n, L));\n"
             + "  float band = clamp(uEdgeW + 0.5 - sd, 0.0, 1.0);\n"
@@ -235,6 +251,7 @@ public final class LoxyGlassShape {
             + "uniform float uTintG;\n"
             + "uniform float uTintB;\n"
             + "uniform float uTintA;\n"
+            + "uniform float uRead;\n"
             + "uniform float uClear;\n"
             + "uniform float uLightX;\n"
             + "uniform float uLightY;\n"
@@ -244,6 +261,15 @@ public final class LoxyGlassShape {
             + "uniform float uEdgeShift;\n"
             + "uniform float uShadow;\n"
             + "uniform float uAlpha;\n"
+            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
+            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
+            + "half3 legible(half3 c, float m) {\n"
+            + "  if (m == 0.0) return c;\n"
+            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
+            + "  float dark = 1.0 - l;\n"
+            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
+            + "}\n"
             + "half3 sat(half3 c, float s) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
             + "  return mix(half3(l), c, half(s));\n"
@@ -282,7 +308,7 @@ public final class LoxyGlassShape {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = mix(col, half3(uTintR, uTintG, uTintB), half(uTintA));\n"
+            + "  col = legible(mix(col, half3(uTintR, uTintG, uTintB), half(uTintA)), uRead);\n"
             + "  float facing = max(0.0, dot(n, -L));\n"
             + "  float away = max(0.0, dot(n, L));\n"
             + "  float band = clamp(uEdgeW + 0.5 - sd, 0.0, 1.0);\n"

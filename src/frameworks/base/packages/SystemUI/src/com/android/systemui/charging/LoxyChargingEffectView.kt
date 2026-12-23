@@ -49,6 +49,8 @@ class LoxyChargingEffectView(context: Context) : FrameLayout(context), Choreogra
             barEnd = setup.barEnd
             barMiddle = setup.barMiddle
             barHeight = setup.barHeight
+            camera.set(setup.camera)
+            notch = setup.notch
             watts = 0f
         }
         finished = onFinished

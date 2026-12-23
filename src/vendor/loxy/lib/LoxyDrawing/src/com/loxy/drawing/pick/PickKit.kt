@@ -69,6 +69,46 @@ class PickKit(val density: Float) {
     /** Height of the status bar in dp: the lock screen's elements start below it. */
     var barsTop = 40f
 
+    /** The phone's own camera in the screen, in dp of the screen; empty = none. [cameraOnEdge]: a notch, not a hole. */
+    val cutout = RectF()
+    var cameraOnEdge = false
+    val hasCamera get() = !cutout.isEmpty
+
+    /** Lower end of the window a scene is seen through, for one that shows the other end of the screen. */
+    var windowBottom = 0f
+
+    /** Takes the camera from the display. */
+    fun camera(cut: android.view.DisplayCutout?) {
+        cameraOnEdge = com.loxy.drawing.island.IslandBody.camera(cut, cutout)
+        cutout.set(cutout.left / density, cutout.top / density, cutout.right / density, cutout.bottom / density)
+    }
+
+    fun cameraRect(s: RectF, out: RectF): RectF {
+        out.set(cutout)
+        out.set(s.left + dp(out.left), s.top + dp(out.top), s.left + dp(out.right), s.top + dp(out.bottom))
+        return out
+    }
+
+    /** Draws the camera as the phone has it. */
+    fun camera(c: Canvas, s: RectF) {
+        if (!hasCamera) return
+        val r = cameraRect(s, lens)
+        if (!cameraOnEdge) {
+            fill.shader = null
+            fill.color = Color.BLACK
+            c.drawRoundRect(r, min(r.width(), r.height()) / 2f, min(r.width(), r.height()) / 2f, fill)
+            return
+        }
+        val n = c.save()
+        c.translate(0f, s.top)
+        r.offset(0f, -s.top)
+        body.draw(c, r, r.width() / 2f, dp(9f), null, 0f, 0f, unit)
+        c.restoreToCount(n)
+    }
+
+    private val lens = RectF()
+    private val body by lazy { com.loxy.drawing.island.IslandBody() }
+
     /** The phone's own charge and clock. */
     var level = 100
     var time = ""

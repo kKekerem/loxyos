@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
+import com.loxy.drawing.island.IslandAlert
 import com.loxy.common.LoxyGlassShape
 import com.loxy.drawing.key.KeyMotion
 import com.loxy.drawing.Springs
@@ -309,24 +310,26 @@ class VolumeScene : PhoneScene() {
 
     /** The island beside the camera shows it. */
     private fun island(c: Canvas, s: RectF, t: Float, level: Float, k: PickKit, a: VolumePainter) {
-        val at = Springs.at(t - PRESS, 300f, 0.74f) - Springs.at(t - HIDE, 300f, 1f)
-        val w = PickKit.lerp(k.dp(26f), k.dp(262f), at)
-        val h = PickKit.lerp(k.dp(26f), k.dp(38f), at)
-        val top = s.top + k.dp(5f)
-        r.set(s.centerX() - w / 2f, top, s.centerX() + w / 2f, top + h)
-        k.body(c, r, h / 2f, Color.BLACK)
-        val on = Springs.smooth(0.55f, 1f, at)
-        if (on <= 0.01f) return
-        val i = k.dp(21f)
-        col.set(r.left + k.dp(13f), r.centerY() - i / 2f, r.left + k.dp(13f) + i, r.centerY() + i / 2f)
-        a.symbol(c, 0, level, col, LoxyDesign.withAlpha(Color.WHITE, on))
-        val full = k.dp(78f)
-        val bar = k.dp(7f)
-        col.set(r.right - k.dp(16f) - full, r.centerY() - bar / 2f, r.right - k.dp(16f), r.centerY() + bar / 2f)
-        a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.26f * on))
-        col.right = col.left + max(bar, full * level)
-        a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, on))
+        k.camera(c, s)
+        k.cameraRect(s, col)
+        col.offset(-s.left, -s.top)
+        c.save()
+        c.translate(s.left, s.top)
+        alert.draw(c, s.width(), col, k.cameraOnEdge, t - PRESS, HIDE - PRESS, k.unit)
+        val on = alert.seen
+        if (on > 0.01f) {
+            a.symbol(c, 0, level, alert.icon, LoxyDesign.withAlpha(Color.WHITE, on))
+            val v = alert.value
+            val bar = k.dp(6f)
+            col.set(v.left, v.centerY() - bar / 2f, v.right, v.centerY() + bar / 2f)
+            a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, 0.26f * on))
+            col.right = col.left + max(bar, v.width() * level)
+            a.body(c, col, bar / 2f, LoxyDesign.withAlpha(Color.WHITE, on))
+        }
+        c.restore()
     }
+
+    private val alert = IslandAlert()
 
     private companion object {
         const val PRESS = 0.5f

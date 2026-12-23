@@ -107,6 +107,15 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final Path mLoxyPath = new Path();
     private final RectF mLoxyRect = new RectF();
 
+    // Loxy (317.6): the card's own body while a heads-up arrives or leaves; width -1 = as laid out.
+    private float mLoxyBodyWidth = -1f;
+    private float mLoxyBodyHeight;
+    private float mLoxyBodyRadius;
+    private float mLoxyBodyBlack;
+    private float mLoxyBodyAlpha = 1f;
+    private final float[] mLoxyBodyRadii = new float[8];
+    private final Paint mLoxyBlackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
     public NotificationBackgroundView(Context context, AttributeSet attrs) {
         super(context, attrs);
         mDontModifyCorners = getResources().getBoolean(R.bool.config_clipNotificationsToOutline);
@@ -142,9 +151,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
     protected void onDraw(Canvas canvas) {
         float clipTop = Math.max(mClipTopAmount, mTopOverlap);
         int clipBottomAmount = Math.max(mClipBottomAmount, mBottomOverlap);
-        if (clipTop + clipBottomAmount < getActualHeight() || mExpandAnimationRunning) {
+        if (clipTop + clipBottomAmount < getActualHeight() || mExpandAnimationRunning
+                || hasLoxyBody()) {
             canvas.save();
-            if (!mExpandAnimationRunning) {
+            if (!mExpandAnimationRunning && !hasLoxyBody()) {
                 canvas.clipRect(0, clipTop, getWidth(),
                         getActualHeight() - clipBottomAmount);
             }
@@ -156,6 +166,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                     draw(canvas, mBackground);
                 }
                 loxyDrawDecorations(canvas);
+                loxyDrawBlack(canvas);
                 canvas.restore();
                 return;
             }
@@ -177,6 +188,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 mBackground.draw(canvas);
             }
             loxyDrawDecorations(canvas);
+            loxyDrawBlack(canvas);
 
             canvas.restore();
         }
@@ -212,6 +224,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private Rect calculateBackgroundBounds() {
         NotificationAddXOnHoverToDismiss.isUnexpectedlyInLegacyMode();
 
+        if (hasLoxyBody()) {
+            return loxyBodyBounds();
+        }
         int top = 0;
         int bottom = getActualHeight();
         if (mBottomIsRounded
@@ -268,7 +283,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 left = (int) ((width - actualWidth) / 2.0f);
                 right = (int) (left + actualWidth);
             }
-            drawable.setBounds(left, top, right, bottom);
+            if (hasLoxyBody()) {
+                drawable.setBounds(loxyBodyBounds());
+            } else {
+                drawable.setBounds(left, top, right, bottom);
+            }
             drawable.draw(canvas);
         }
     }
@@ -561,14 +580,14 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     private void updateBackgroundRadii() {
+        final float[] radii = loxyRadii();
         // Loxy (11 Nov): the backdrop blur is drawn by SurfaceFlinger and is not clipped by the
         // row outline, so it needs the radii even when the row clips to its outline
         // (config_clipNotificationsToOutline); without them a square blurred rectangle showed
         // around every rounded card.
         if (mBackgroundBlurDrawable != null) {
-            mBackgroundBlurDrawable.setCornerRadius(mCornerRadii[0], mCornerRadii[1],
-                    mCornerRadii[2], mCornerRadii[3], mCornerRadii[4], mCornerRadii[5],
-                    mCornerRadii[6], mCornerRadii[7]);
+            mBackgroundBlurDrawable.setCornerRadius(radii[0], radii[1], radii[2], radii[3],
+                    radii[4], radii[5], radii[6], radii[7]);
         }
         if (mDontModifyCorners) {
             return;
@@ -577,7 +596,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             int numberOfLayers = layerDrawable.getNumberOfLayers();
             for (int i = 0; i < numberOfLayers; i++) {
                 GradientDrawable gradientDrawable = (GradientDrawable) layerDrawable.getDrawable(i);
-                gradientDrawable.setCornerRadii(mCornerRadii);
+                gradientDrawable.setCornerRadii(radii);
             }
             updateFocusOverlayRadii(layerDrawable);
         }
@@ -717,13 +736,13 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
         mLoxyRect.set(b);
         mLoxyPath.reset();
-        mLoxyPath.addRoundRect(mLoxyRect, mCornerRadii, Path.Direction.CW);
+        mLoxyPath.addRoundRect(mLoxyRect, loxyRadii(), Path.Direction.CW);
         if (accent) {
             final float stripe = LoxyNotifStyle.accentStripeWidth(getResources());
             canvas.save();
             canvas.clipPath(mLoxyPath);
             mLoxyAccentPaint.setColor(mLoxyAccentColor | 0xFF000000);
-            mLoxyAccentPaint.setAlpha(mDrawableAlpha);
+            mLoxyAccentPaint.setAlpha(loxyAlpha());
             if (isLayoutRtl()) {
                 canvas.drawRect(mLoxyRect.right - stripe, mLoxyRect.top, mLoxyRect.right,
                         mLoxyRect.bottom, mLoxyAccentPaint);
@@ -735,8 +754,80 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
         if (rim) {
             mLoxySurface.drawEdge(canvas, getContext(), mLoxyPath, mLoxyRect,
-                    Math.max(mCornerRadii[0], mCornerRadii[4]), mDrawableAlpha);
+                    hasLoxyBody() ? mLoxyBodyRadius : Math.max(mCornerRadii[0], mCornerRadii[4]),
+                    loxyAlpha());
         }
+    }
+
+    /**
+     * Loxy (317.6): the card as a body of its own size around the view's top middle while a heads-up arrives or
+     * leaves. [black] 1 = as black as the camera it comes out of, 0 = the card's own material.
+     */
+    public void setLoxyBody(float width, float height, float radius, float black, float alpha) {
+        final boolean round = !hasLoxyBody() || mLoxyBodyRadius != radius;
+        final boolean strength = !hasLoxyBody() || mLoxyBodyAlpha != alpha;
+        mLoxyBodyWidth = Math.max(1f, width);
+        mLoxyBodyHeight = Math.max(1f, height);
+        mLoxyBodyRadius = radius;
+        mLoxyBodyBlack = black;
+        mLoxyBodyAlpha = alpha;
+        if (round) {
+            Arrays.fill(mLoxyBodyRadii, radius);
+            updateBackgroundRadii();
+        }
+        if (strength) {
+            loxyApplyAlpha();
+        }
+        invalidate();
+    }
+
+    /** Loxy: back to the card as it is laid out. */
+    public void clearLoxyBody() {
+        if (!hasLoxyBody()) {
+            return;
+        }
+        mLoxyBodyWidth = -1f;
+        mLoxyBodyBlack = 0f;
+        mLoxyBodyAlpha = 1f;
+        updateBackgroundRadii();
+        loxyApplyAlpha();
+        invalidate();
+    }
+
+    private boolean hasLoxyBody() {
+        return mLoxyBodyWidth >= 0f;
+    }
+
+    private Rect loxyBodyBounds() {
+        final int left = Math.round((getWidth() - mLoxyBodyWidth) / 2f);
+        return new Rect(left, 0, left + Math.round(mLoxyBodyWidth), Math.round(mLoxyBodyHeight));
+    }
+
+    private float[] loxyRadii() {
+        return hasLoxyBody() ? mLoxyBodyRadii : mCornerRadii;
+    }
+
+    private int loxyAlpha() {
+        return Math.round(mDrawableAlpha * mLoxyBodyAlpha);
+    }
+
+    private void loxyApplyAlpha() {
+        if (mBackground != null) {
+            mBackground.setAlpha(loxyAlpha());
+        }
+        if (mBackgroundBlurDrawable != null) {
+            mBackgroundBlurDrawable.setAlpha(loxyAlpha());
+        }
+    }
+
+    private void loxyDrawBlack(Canvas canvas) {
+        if (!hasLoxyBody() || mLoxyBodyBlack <= 0f) {
+            return;
+        }
+        mLoxyRect.set(loxyBodyBounds());
+        mLoxyBlackPaint.setColor(0xFF000000);
+        mLoxyBlackPaint.setAlpha(Math.round(255f * mLoxyBodyBlack * mLoxyBodyAlpha));
+        canvas.drawRoundRect(mLoxyRect, mLoxyBodyRadius, mLoxyBodyRadius, mLoxyBlackPaint);
     }
 
     @Override

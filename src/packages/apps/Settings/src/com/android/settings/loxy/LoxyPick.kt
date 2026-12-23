@@ -150,6 +150,7 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
         val m = resources.displayMetrics
         kit.screenWidth = m.widthPixels / m.density
         kit.screenHeight = m.heightPixels / m.density
+        kit.camera(c.display?.cutout)
         kit.theme = LoxyDesign.theme(c)
         kit.accent = LoxyDesign.accent(c)
         kit.card = if (kit.theme == LoxyDesign.THEME_LIGHT) LoxyDesign.card(c) else 0xFF161618.toInt()

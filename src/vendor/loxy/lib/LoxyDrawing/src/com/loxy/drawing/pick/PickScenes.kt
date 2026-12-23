@@ -50,6 +50,15 @@ object PickScenes {
         add("loxy_notif_anim", ::NotificationArrivalScene, emptyList(), "notch_detach" to "Çentikten", "island" to "Adadan",
             "spring_drop" to "Yaylı", "slide_side" to "Yandan", "pop" to "Büyüyerek", "droplet" to "Damla",
             "fade_rise" to "Yükselerek", "flip" to "Kapak", "aosp" to "Android")
+        add("loxy_kb_anim", ::TypingScene, emptyList(), "particles" to "Kıvılcım", "pop" to "Yükselen tuş", "ripple" to "Işık dalgası",
+            "none" to "Kapalı")
+        add("loxy_kb_theme", ::KeyboardThemeScene, emptyList(), "auto" to "Sistem", "loxy_glass" to "Sıvı cam", "dark" to "Koyu",
+            "light" to "Açık", "amoled" to "Siyah", "accent" to "Vurgu", "aosp" to "Android")
+        add("loxy_kb_bg", ::KeyboardGroundScene, emptyList(), "theme" to "Tema", "solid" to "Düz renk", "gradient" to "Geçişli")
+        add("loxy_island_mode", ::IslandScene, emptyList(), "auto" to "Otomatik", "island" to "Dinamik ada", "notch" to "Çentik",
+            "pill" to "Hap", "nowbar" to "Alt şerit", "off" to "Kapalı")
+        add("loxy_edge_style", ::EdgeLightScene, listOf("loxy_edge_width"), "line" to "Çizgi", "wave" to "Dalga",
+            "shimmer" to "Parıltı", "pulse" to "Nabız", "prism" to "Prizma")
         add(LoxyKeys.CHARGE_ANIM, ::ChargeScene, listOf("loxy_charge_height"), "energy" to "Enerji", "notch" to "Çentikten",
             "capsule" to "Kapsül", "crystal" to "Cam mercek", "liquid" to "Sıvı", "wave" to "Dalga", "rings" to "Halkalar",
             "bolt" to "Şimşek", "off" to "Kapalı")

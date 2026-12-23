@@ -43,6 +43,7 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotifPipeline
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
 import com.loxy.common.LoxyKeys
+import com.loxy.drawing.edge.EdgeLightPainter
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -176,7 +177,7 @@ constructor(
 
     private fun show(color: Int) {
         val wm = windowManager ?: return
-        val style = LoxyPrefs.getString(LoxyKeys.EDGE_LIGHT_STYLE, LoxyEdgeLightView.STYLE_LINE)
+        val style = LoxyPrefs.getString(LoxyKeys.EDGE_LIGHT_STYLE, EdgeLightPainter.LINE)
         val widthDp = LoxyPrefs.getInt(LoxyKeys.EDGE_LIGHT_WIDTH, 4).coerceIn(1, 24)
         val durationMs = LoxyPrefs.getInt(LoxyKeys.EDGE_LIGHT_DURATION, 2400).coerceIn(500, 15000)
 

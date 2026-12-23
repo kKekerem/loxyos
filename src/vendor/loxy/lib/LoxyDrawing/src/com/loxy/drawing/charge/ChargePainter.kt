@@ -23,6 +23,7 @@ import com.loxy.drawing.Springs
 import com.loxy.drawing.Springs.clamp
 import com.loxy.drawing.Springs.lerp
 import com.loxy.drawing.Springs.smooth
+import com.loxy.drawing.island.IslandAlert
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.max
@@ -54,6 +55,10 @@ class ChargeSetup {
     var barEnd = 22f
     var barMiddle = 20f
     var barHeight = 12.5f
+
+    /** The camera in the screen, in dp (empty = none); [notch]: it touches the upper edge ([ChargePainter.NOTCH]). */
+    val camera = RectF()
+    var notch = false
 }
 
 /**
@@ -62,6 +67,7 @@ class ChargeSetup {
  */
 class ChargePainter {
     private val battery = LoxyBatteryPainter()
+    private val island = IslandAlert()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textAlign = Paint.Align.CENTER }
@@ -280,33 +286,33 @@ class ChargePainter {
         c.restore()
     }
 
-    /** The black of the camera opens to both sides: the bolt on the left, the charge on the right. */
+    /** The island opens out of the camera: the bolt on the left, the charge and its bar on the right. */
     private fun notch(c: Canvas, w: Float, t: Float, s: ChargeSetup) {
-        val open = Springs.at(t, 200f, 0.68f) - Springs.at(t - 2.5f, 190f, 0.95f)
-        if (open <= 0.004f) return
-        val hh = lerp(dp(22f), dp(36f), open)
-        val half = lerp(dp(11f), dp(96f), open)
-        val y = dp(s.barMiddle)
-        box.set(w / 2f - half, y - hh / 2f, w / 2f + half, y + hh / 2f)
-        shape.rewind()
-        LoxySquircle.addRect(shape, box, hh / 2f, LoxySquircle.N_CARD)
+        box.set(dp(s.camera.left), dp(s.camera.top), dp(s.camera.right), dp(s.camera.bottom))
+        island.draw(c, w, box, s.notch, t, 2.5f, u)
+        val seen = island.seen
+        if (seen <= 0.01f) return
         fill.shader = null
-        fill.color = Color.BLACK
-        c.drawPath(shape, fill)
-        val seen = clamp((open - 0.35f) / 0.5f)
-        if (seen <= 0f) return
-        c.save()
-        c.clipPath(shape)
-        val bh = dp(18f) * Springs.at(t - 0.16f, 300f, 0.5f)
         fill.color = LoxyDesign.withAlpha(GREEN, seen)
-        if (bh > 1f) c.drawPath(LoxyBatteryPainter.bolt(box.left + dp(22f) - bh * LoxyBatteryPainter.BOLT_ASPECT / 2f, y - bh / 2f, bh), fill)
+        val r = island.icon
+        val bh = r.height() * Springs.at(t - 0.16f, 300f, 0.5f)
+        if (bh > 1f) c.drawPath(LoxyBatteryPainter.bolt(r.centerX() - bh * LoxyBatteryPainter.BOLT_ASPECT / 2f, r.centerY() - bh / 2f, bh), fill)
+        val v = island.value
+        val rise = clamp(Springs.at(t - 0.2f, 40f, 1f))
         text.typeface = face
-        text.textSize = dp(16f)
-        text.textAlign = Paint.Align.RIGHT
+        text.textSize = dp(14f)
+        text.textAlign = Paint.Align.LEFT
         text.color = LoxyDesign.withAlpha(GREEN, seen)
-        c.drawText("%" + s.level, box.right - dp(15f), y + dp(5.6f), text)
+        c.drawText("%" + (s.level * rise).roundToInt(), v.left, v.centerY() - (text.ascent() + text.descent()) / 2f, text)
+        // the bar starts where the widest number would end, so it stays while the number counts
+        val x = v.left + text.measureText("%" + if (s.level > 99) "100" else "88") + dp(8f)
         text.textAlign = Paint.Align.CENTER
-        c.restore()
+        val bar = dp(5f)
+        if (v.right - x < bar * 2f) return
+        fill.color = LoxyDesign.withAlpha(GREEN, 0.28f * seen)
+        c.drawRoundRect(x, v.centerY() - bar / 2f, v.right, v.centerY() + bar / 2f, bar / 2f, bar / 2f, fill)
+        fill.color = LoxyDesign.withAlpha(GREEN, seen)
+        c.drawRoundRect(x, v.centerY() - bar / 2f, x + max(bar, (v.right - x) * s.level / 100f * rise), v.centerY() + bar / 2f, bar / 2f, bar / 2f, fill)
     }
 
     // ------------------------------------------------------------------ liquid in a vessel

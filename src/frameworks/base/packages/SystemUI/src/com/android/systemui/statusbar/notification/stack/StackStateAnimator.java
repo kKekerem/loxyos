@@ -19,7 +19,7 @@ package com.android.systemui.statusbar.notification.stack;
 import static com.android.systemui.Flags.physicalNotificationMovement;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR;
 
-import com.android.systemui.loxy.notification.LoxyNotchDetach;
+import com.android.systemui.loxy.notification.LoxyArrival;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_IN;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_OUT;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR;
@@ -555,15 +555,15 @@ public class StackStateAnimator {
                 mHeadsUpAppearChildren.add(changingView);
 
                 mTmpState.copyFrom(changingView.getViewState());
-                // Loxy: "Çentikten Kopma" keeps the row at its final place (hidden) while a drop
-                // grows out of the camera cutout, pinches off and becomes the card.
+                // Loxy (317.6): the row stands at its place at once and LoxyArrival brings it there;
+                // Android's animation below runs without drawing.
                 final float loxyFinalY = changingView.getViewState().getYTranslation();
-                final boolean loxyNotch = !event.headsUpFromBottom
+                final boolean loxyArrives = !event.headsUpFromBottom
                         && !event.headsUpHasStatusBarChip
                         && !mHostLayout.isExpanded()
-                        && LoxyNotchDetach.appear(changingView, loxyFinalY,
+                        && LoxyArrival.arrive(changingView, loxyFinalY,
                                 changingView.getViewState().height);
-                mTmpState.setYTranslation(loxyNotch ? loxyFinalY : getHeadsUpYTranslationStart(
+                mTmpState.setYTranslation(loxyArrives ? loxyFinalY : getHeadsUpYTranslationStart(
                                 event.headsUpFromBottom, event.headsUpHasStatusBarChip),
                         "StackStateAnimator.processAnimationEvents.headsUpAppear");
                 // set the height and the initial position
@@ -666,12 +666,6 @@ public class StackStateAnimator {
             } else if (event.animationType == ANIMATION_TYPE_HEADS_UP_DISAPPEAR
                     || event.animationType == ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK) {
                 mHeadsUpDisappearChildren.add(changingView);
-                // Loxy: the card shrinks back into the notch (shade closed only); the AOSP
-                // removal below still runs, invisibly, so the row lifecycle is unchanged.
-                if (event.animationType == ANIMATION_TYPE_HEADS_UP_DISAPPEAR
-                        && !event.headsUpFromBottom) {
-                    LoxyNotchDetach.disappear(changingView, mHostLayout.isExpanded());
-                }
                 Runnable endRunnable = null;
                 mTmpState.copyFrom(changingView.getViewState());
                 if (changingView.getParent() == null) {
@@ -720,6 +714,15 @@ public class StackStateAnimator {
                         logAnimationEnd = null;
                     }
 
+                    // Loxy (317.6): the card leaves the way it came (shade closed only); Android's
+                    // removal below runs without drawing and says when the row is gone.
+                    if (event.animationType == ANIMATION_TYPE_HEADS_UP_DISAPPEAR
+                            && !event.headsUpFromBottom && !mHostLayout.isExpanded()) {
+                        LoxyArrival.leave(changingView);
+                    } else {
+                        LoxyArrival.cancel(changingView);
+                    }
+
                     Runnable startAnimation = () -> {
                         if (logAnimationStart != null) {
                             logAnimationStart.run();
@@ -730,6 +733,7 @@ public class StackStateAnimator {
                         if (logAnimationEnd != null) {
                             logAnimationEnd.run();
                         }
+                        LoxyArrival.cancel(changingView);
                         changingView.setInRemovalAnimation(false);
                         if (physicalNotificationMovement()) {
                             // Finish any running animations, in case the content disappear

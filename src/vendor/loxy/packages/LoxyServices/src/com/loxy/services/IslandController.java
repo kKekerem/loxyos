@@ -27,14 +27,12 @@ import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Picture;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Region;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
@@ -76,6 +74,7 @@ import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
 import com.loxy.common.LoxySquircle;
+import com.loxy.drawing.island.IslandBody;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -166,8 +165,8 @@ final class IslandController implements LiveActivityListener.Callback,
     /** Each side of the camera with an indicator; pill width without a camera. */
     private static final float COMPACT_SIDE = 70f;
     private static final float COMPACT_PILL = 172f;
-    /** Levels and short alerts carry a longer text. */
-    private static final float LEVEL_SIDE = 96f;
+    /** Levels and short alerts; the status bar's icons beside the capsule stay free. */
+    private static final float LEVEL_SIDE = 80f;
     private static final float LEVEL_PILL = 220f;
     /** The half stage is this much wider than the compact capsule (+32 %). */
     /** Compact capsule with content: never shorter than this, so icons and text fit. */
@@ -184,16 +183,16 @@ final class IslandController implements LiveActivityListener.Callback,
     private static final float FULL_MIN_HEIGHT = 96f;
     private static final float FULL_RADIUS = LoxyDesign.RADIUS_XL;
     private static final float EDGE = 6f;
-    /** Width of a notch capsule's concave shoulder fillet at the top edge (dp). */
-    private static final float NOTCH_SHOULDER = 10f;
     private static final float GAP_PAD = 6f;
     private static final float SWIPE = 22f;
-    private static final float NOWBAR_BOTTOM = 18f;
+    private static final float NOWBAR_BOTTOM = 30f;
     /** Split capsule: space between the capsule and the second activity's bubble. */
     private static final float BUBBLE_GAP = 6f;
 
     /** {stiffness, damping ratio}: content fade / scale in. */
     private static final float[] REVEAL_SPRING = {320f, 0.9f};
+    /** The content before it leaves quicker than the new one comes. */
+    private static final float[] LEAVE_SPRING = {900f, 1f};
 
     /** What the capsule shows; built by {@link #buildContent(int)} from system state only. */
     static final class Content {
@@ -1326,50 +1325,6 @@ final class IslandController implements LiveActivityListener.Callback,
         return (ca << 24) | (color & 0x00FFFFFF);
     }
 
-    /**
-     * iOS-style rim light on the capsule's glass edge: a bright line along the top that fades
-     * out by the middle, and a faint glow along the bottom in the app's colour. The gradient is
-     * rebuilt only when the edge moves or the colour changes.
-     */
-    private static final class Rim {
-        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private float mTop = Float.NaN;
-        private float mBottom = Float.NaN;
-        private int mColor;
-        private boolean mNotch;
-
-        Rim() {
-            mPaint.setStyle(Paint.Style.STROKE);
-        }
-
-        Paint paint(RectF r, int appColor, float density) {
-            return paint(r, appColor, density, false);
-        }
-
-        /**
-         * {@code notch}: the capsule grows out of the top bezel. The light then sits on the lower
-         * edge only; a lit top edge read as a thin line between the bezel and the capsule (user,
-         * 12 Nov: "arada az bi pixel var", the capsule looked like a floating island).
-         */
-        Paint paint(RectF r, int appColor, float density, boolean notch) {
-            mPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
-            if (r.top != mTop || r.bottom != mBottom || appColor != mColor || notch != mNotch) {
-                mTop = r.top;
-                mBottom = r.bottom;
-                mColor = appColor;
-                mNotch = notch;
-                int bottom = appColor != 0 ? LoxyDesign.withAlpha(appColor, 0.30f) : 0x1AFFFFFF;
-                int[] colors = notch
-                        ? new int[] {0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x0FFFFFFF, bottom}
-                        : new int[] {0x52FFFFFF, 0x14FFFFFF, 0x00FFFFFF, 0x00FFFFFF, bottom};
-                mPaint.setShader(new LinearGradient(0f, r.top, 0f, Math.max(r.top + 1f, r.bottom),
-                        colors, new float[] {0f, 0.22f, 0.5f, 0.72f, 1f},
-                        Shader.TileMode.CLAMP));
-            }
-            return mPaint;
-        }
-    }
-
     private static boolean isAlert(int kind) {
         return kind == KIND_LEVEL || kind == KIND_CHARGE || kind == KIND_BT || kind == KIND_COVE
                 || kind == KIND_RINGER || kind == KIND_BATTERY_LOW;
@@ -1382,18 +1337,14 @@ final class IslandController implements LiveActivityListener.Callback,
      */
     private final class IslandView extends FrameLayout {
         private final float d = getResources().getDisplayMetrics().density;
-        private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Rim mRim = new Rim();
-        private final Rim mBubbleRim = new Rim();
-        private final Path mPath = new Path();
-        /** Notch only: sides and bottom of the capsule, without the top edge on the bezel. */
-        private final Path mRimPath = new Path();
-        private final Path mBubblePath = new Path();
+        /** Capsule, bubble and the notch's shoulders as one black skin (LoxyDrawing, item 317.17). */
+        private final IslandBody mBody = new IslandBody();
+        /** Reach of the skin between the capsule and the bubble. */
+        private float mNeck;
         // Clips of the panel and the bubble: rounded rects, which the GPU clips analytically
         // (a superellipse clip is a software mask uploaded on every frame of a morph).
         private final Path mClip = new Path();
         private final Path mBubbleClip = new Path();
-        private final Path mClipPath = new Path();
         private final RectF mRect = new RectF();
         private final RectF mBubbleRect = new RectF();
         private final RectF mTarget = new RectF();
@@ -1406,6 +1357,15 @@ final class IslandController implements LiveActivityListener.Callback,
         private final LoxySpringValue mCenterX;
         private final LoxySpringValue mReveal;
         private final LoxySpringValue mScrim;
+        /** What the capsule showed before, on its way out (1..0). */
+        private final LoxySpringValue mLeave;
+        private Picture mLeaving;
+        private float mLeavingX;
+        private float mLeavingY;
+        private final float[] mWiden = LoxySprings.tuned(mResolver, IslandBody.WIDEN);
+        private final float[] mDeepen = LoxySprings.tuned(mResolver, IslandBody.DEEPEN);
+        private final float[] mClose = LoxySprings.tuned(mResolver, IslandBody.CLOSE);
+        private final float[] mSplit = LoxySprings.tuned(mResolver, IslandBody.SPLIT);
         /** 0..1: presence of the split bubble. */
         private final LoxySpringValue mBubble;
         private final LoxySpringValue mPress;
@@ -1430,16 +1390,19 @@ final class IslandController implements LiveActivityListener.Callback,
             setWillNotDraw(false);
             setClipChildren(false);
             setFocusableInTouchMode(true);
-            float[] spring = LoxySprings.tuned(mResolver, LoxySprings.ISLAND);
-            mWidth = new LoxySpringValue(0f, spring, (v, vel, settled) -> onGeometryFrame(settled));
-            mHeight = new LoxySpringValue(0f, spring, (v, vel, settled) -> onGeometryFrame(settled));
-            mCenterX = new LoxySpringValue(0f, spring, (v, vel, settled) -> onGeometryFrame(settled));
+            mWidth = new LoxySpringValue(0f, mWiden, (v, vel, settled) -> onGeometryFrame(settled));
+            mHeight = new LoxySpringValue(0f, mDeepen, (v, vel, settled) -> onGeometryFrame(settled));
+            mCenterX = new LoxySpringValue(0f, mWiden, (v, vel, settled) -> onGeometryFrame(settled));
+            mLeave = new LoxySpringValue(0f, LEAVE_SPRING, (v, vel, settled) -> {
+                if (settled) mLeaving = null;
+                invalidate();
+            });
             mReveal = new LoxySpringValue(0f, REVEAL_SPRING, (v, vel, settled) -> updatePanelAlpha());
             mScrim = new LoxySpringValue(0f, LoxySprings.BASELINE, (v, vel, settled) -> {
                 invalidate();
                 if (settled) requestLayout();
             });
-            mBubble = new LoxySpringValue(0f, spring, (v, vel, settled) -> onGeometryFrame(settled));
+            mBubble = new LoxySpringValue(0f, mSplit, (v, vel, settled) -> onGeometryFrame(settled));
             mPress = new LoxySpringValue(1f, PRESS_SPRING, (v, vel, settled) -> {
                 relayoutRect();
                 invalidate();
@@ -1571,6 +1534,7 @@ final class IslandController implements LiveActivityListener.Callback,
                 return;
             }
             if (mPanel != null) {
+                keepLeaving(mPanel.root);
                 mPanel.detach();
                 removeView(mPanel.root);
                 mPanel = null;
@@ -1592,6 +1556,25 @@ final class IslandController implements LiveActivityListener.Callback,
             updatePanelAlpha();
         }
 
+        /** Records what the capsule shows, so that it fades out while the new content comes. */
+        private void keepLeaving(View old) {
+            mLeaving = null;
+            if (old.getWidth() <= 0 || old.getHeight() <= 0 || old.getAlpha() < 0.3f) return;
+            Picture p = new Picture();
+            try {
+                old.draw(p.beginRecording(old.getWidth(), old.getHeight()));
+                p.endRecording();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "The old content leaves without a fade", e);
+                return;
+            }
+            mLeaving = p;
+            mLeavingX = old.getLeft();
+            mLeavingY = old.getTop();
+            mLeave.snapTo(1f);
+            mLeave.animateTo(0f);
+        }
+
         // -------------------------------------------------------------- bubble
 
         /** The second activity shown next to the idle capsule, or null. */
@@ -1605,6 +1588,7 @@ final class IslandController implements LiveActivityListener.Callback,
 
         private void syncBubble() {
             Content s = bubbleContent();
+            mBubble.setSpring(s != null ? mSplit : mClose);
             mBubble.animateTo(s != null ? 1f : 0f);
             if (s == null) return; // keep the last content while it shrinks away
             if (mBubbleIcon == null) {
@@ -1685,9 +1669,9 @@ final class IslandController implements LiveActivityListener.Callback,
             }
         }
 
-        /** Bubble diameter: the idle capsule's height. */
+        /** Bubble diameter: the height of the idle capsule with something in it. */
         private float bubbleSize() {
-            return idleHeight();
+            return Math.max(idleHeight(), COMPACT_MIN_HEIGHT * d);
         }
 
         /** Space the bubble takes beside the capsule (for centring a pill pair). */
@@ -1696,24 +1680,17 @@ final class IslandController implements LiveActivityListener.Callback,
         }
 
         private void relayoutBubble() {
-            float p = clamp01(mBubble.value());
-            mBubblePath.reset();
-            mBubbleClip.reset();
-            if (p <= 0.01f || mBubbleContent == null || mRect.width() < 2) {
-                mBubbleRect.setEmpty();
-                return;
-            }
             float size = bubbleSize();
-            float cy = mRect.centerY();
-            float cx = mRect.right + BUBBLE_GAP * d + size / 2f;
-            if (cx + size / 2f > screenW() - EDGE * d) {
-                cx = mRect.left - BUBBLE_GAP * d - size / 2f; // no room on the right
-            }
-            // Grows out of the capsule's edge on its spring.
-            float r = size / 2f * (0.35f + 0.65f * p);
-            mBubbleRect.set(cx - r, cy - r, cx + r, cy + r);
-            LoxySquircle.addRect(mBubblePath, mBubbleRect, r, LoxySquircle.N_ICON);
-            LoxySquircle.addClipRect(mBubbleClip, mBubbleRect, r, LoxySquircle.CORNER_ALL);
+            // no room on the right: it leaves to the left
+            boolean left = mRect.right + BUBBLE_GAP * d + size > screenW() - EDGE * d;
+            mNeck = IslandBody.split(mBubbleRect, mRect, mBubble.value(), size, BUBBLE_GAP * d, left);
+            mBubbleClip.reset();
+            if (mBubbleRect.isEmpty()) return;
+            // the picture keeps a black edge, like the capsule's own
+            float edge = 2.5f * d;
+            mBubbleClip.addOval(mBubbleRect.left + edge, mBubbleRect.top + edge, mBubbleRect.right - edge,
+                    mBubbleRect.bottom - edge, Path.Direction.CW);
+            float p = clamp01((mBubble.value() - 0.4f) / 0.45f);
             if (mBubbleIcon != null) {
                 int l = Math.round(mBubbleRect.left);
                 int t = Math.round(mBubbleRect.top);
@@ -1854,30 +1831,7 @@ final class IslandController implements LiveActivityListener.Callback,
         // ----------------------------------------------------------- geometry
 
         void setCutout(DisplayCutout dc) {
-            mCut.setEmpty();
-            mCutTouchesTop = false;
-            Rect top = dc == null ? null : dc.getBoundingRectTop();
-            if (top != null && !top.isEmpty()) {
-                mCut.set(top);
-                // The bounding rect can be a rect approximation that reaches the top edge even
-                // for a punch hole; the real cutout path tells a notch from a hole.
-                try {
-                    Path real = dc.getCutoutPath();
-                    if (real != null) {
-                        mTmp.set(top);
-                        mTmp.inset(-2f, -2f);
-                        mClipPath.reset();
-                        mClipPath.addRect(mTmp, Path.Direction.CW);
-                        if (mClipPath.op(real, Path.Op.INTERSECT)) {
-                            mClipPath.computeBounds(mTmp, true);
-                            if (!mTmp.isEmpty()) mCut.set(mTmp);
-                        }
-                    }
-                } catch (RuntimeException ignored) {
-                    // keep the bounding rect
-                }
-                mCutTouchesTop = mCut.top <= d;
-            }
+            mCutTouchesTop = IslandBody.camera(dc, mCut);
             retarget();
         }
 
@@ -1962,6 +1916,12 @@ final class IslandController implements LiveActivityListener.Callback,
                     w = gap > 0 ? gap + 2 * BARE_SIDE * d : BARE_PILL * d;
                 } else if (isAlert(kind)) {
                     w = gap > 0 ? gap + 2 * LEVEL_SIDE * d : LEVEL_PILL * d;
+                    // a name ("Galaxy Buds  %90") is shown whole; a bar takes the room there is
+                    boolean bar = kind == KIND_LEVEL || kind == KIND_CHARGE;
+                    if (!bar && gap > 0 && mPanel != null && mPanel.hasWings()) {
+                        w = Math.max(w, gap + 2 * (mPanel.endNaturalWidth()
+                                + mPanel.root.getPaddingRight() + GAP_PAD * d));
+                    }
                 } else {
                     w = compactWidth(gap);
                     // The end wing grows to fit its text ("Gelen arama") instead of clipping it.
@@ -1993,7 +1953,7 @@ final class IslandController implements LiveActivityListener.Callback,
             // A notch capsule carries its shoulder fillets outside its rect: they stay on screen,
             // so a wide panel still reads as growing out of the notch (user, 12 Nov: "kenarları
             // ekrana sığmıyor").
-            float edge = "notch".equals(shape()) ? (EDGE + NOTCH_SHOULDER) * d : EDGE * d;
+            float edge = "notch".equals(shape()) ? (EDGE + IslandBody.SHOULDERS) * d : EDGE * d;
             w = Math.min(w, sw - 2 * edge);
             float cx = (mStage == STAGE_FULL || gap <= 0) ? sw / 2f : mCut.centerX();
             // A pill (no camera) and its split bubble are centred as a pair.
@@ -2013,6 +1973,9 @@ final class IslandController implements LiveActivityListener.Callback,
             }
             if (h <= 0f) h = FULL_MIN_HEIGHT * d;
             float top = topFor(h);
+            // opening swings, closing does not; only a new target changes the spring
+            if (Math.abs(w - mTarget.width()) > 0.5f) mWidth.setSpring(w > mWidth.value() ? mWiden : mClose);
+            if (Math.abs(h - mTarget.height()) > 0.5f) mHeight.setSpring(h > mHeight.value() ? mDeepen : mClose);
             mTarget.set(left, top, left + w, top + h);
             if (!mPlaced && getWidth() > 0) {
                 mPlaced = true;
@@ -2090,7 +2053,11 @@ final class IslandController implements LiveActivityListener.Callback,
                     / 0.35f) : 1f;
             float gh = mTarget.height() > 0 ? clamp01((mRect.height() / mTarget.height() - 0.5f)
                     / 0.4f) : 1f;
-            p.root.setAlpha(r * Math.min(gw, gh));
+            // on the way back the capsule is still big: its small content waits
+            float over = Math.max(mTarget.width() > 0 ? mRect.width() / mTarget.width() : 1f,
+                    mTarget.height() > 0 ? mRect.height() / mTarget.height() : 1f);
+            float gb = clamp01((1.6f - over) / 0.4f);
+            p.root.setAlpha(r * gb * Math.min(gw, gh));
             float s = 0.94f + 0.06f * r;
             p.root.setPivotX(p.root.getWidth() / 2f);
             p.root.setPivotY(0f);
@@ -2153,82 +2120,49 @@ final class IslandController implements LiveActivityListener.Callback,
             relayoutRect();
             // item 261: no darkening of the app behind (the open island is not a separate screen); the full stage only
             // catches the tap that closes it
-            float w = mRect.width();
             float h = mRect.height();
-            mPath.reset();
-            mRimPath.reset();
             mClip.reset();
-            if (w < 2 || h < 2) return;
+            if (mRect.width() < 2 || h < 2) return;
+            // A notch phone's island grows out of the notch in every stage, hanging from the top edge (user, 11 Nov).
+            // Always opaque black: a translucent capsule took the colour of whatever was behind it and no longer merged
+            // with the camera.
+            boolean notch = "notch".equals(shape());
             boolean bare = mC.kind == KIND_NONE && mStage == STAGE_IDLE;
-            // Always opaque black: a translucent capsule took the colour of whatever was behind
-            // it (light grey over a light app, darker over a dark one) and no longer merged with
-            // the camera cutout.
-            mFill.setColor(Color.BLACK);
+            float radius = Math.min(h * 0.48f, FULL_RADIUS * d);
+            float open = clamp01((h - idleHeight()) / (64 * d));
+            mBody.draw(c, mRect, radius, notch ? IslandBody.SHOULDERS * d : 0f, mBubbleRect.isEmpty() ? null : mBubbleRect,
+                    mNeck, bare ? 0f : 0.1f + 0.12f * open, d);
             mTmp.set(mRect);
-            if ("notch".equals(shape())) {
-                // Top-bezel notch with concave shoulder fillets at y=0, in every stage: a notch
-                // phone's island grows out of the notch, hanging from the top edge (user, 11 Nov:
-                // the expanded island floated as a box with a gap above it).
-                float sh = Math.min(NOTCH_SHOULDER * d, w * 0.1f);
-                float b = mTmp.bottom;
-                float br = Math.min(mStage == STAGE_IDLE ? 16 * d : 28 * d, b * 0.55f);
-                float l = mTmp.left;
-                float r = mTmp.right;
-                mPath.moveTo(l - sh, 0f);
-                mPath.quadTo(l, 0f, l, sh);
-                mPath.lineTo(l, b - br);
-                mPath.quadTo(l, b, l + br, b);
-                mPath.lineTo(r - br, b);
-                mPath.quadTo(r, b, r, b - br);
-                mPath.lineTo(r, sh);
-                mPath.quadTo(r, 0f, r + sh, 0f);
-                mPath.close();
-                // The rim starts below the shoulders: the fillets melt into the bezel.
-                mRimPath.moveTo(l, sh);
-                mRimPath.lineTo(l, b - br);
-                mRimPath.quadTo(l, b, l + br, b);
-                mRimPath.lineTo(r - br, b);
-                mRimPath.quadTo(r, b, r, b - br);
-                mRimPath.lineTo(r, sh);
+            if (notch) {
                 mTmp.top = 0f;
-                LoxySquircle.addClipRect(mClip, mTmp, br,
+                LoxySquircle.addClipRect(mClip, mTmp, radius,
                         LoxySquircle.CORNER_BOTTOM_LEFT | LoxySquircle.CORNER_BOTTOM_RIGHT);
             } else {
-                float radius = Math.min(h / 2f, FULL_RADIUS * d);
-                LoxySquircle.addRect(mPath, mTmp, radius,
-                        h > 64 * d ? LoxySquircle.N_CARD : LoxySquircle.N_ICON);
                 LoxySquircle.addClipRect(mClip, mTmp, radius, LoxySquircle.CORNER_ALL);
-            }
-            c.drawPath(mPath, mFill);
-            if (!bare) {
-                if (mRimPath.isEmpty()) {
-                    c.drawPath(mPath, mRim.paint(mRect, mC.color, d));
-                } else {
-                    c.drawPath(mRimPath, mRim.paint(mRect, mC.color, d, true));
-                }
-            }
-            if (!mBubblePath.isEmpty()) {
-                c.drawPath(mBubblePath, mFill);
-                int bubbleColor = mBubbleContent != null ? mBubbleContent.color : 0;
-                c.drawPath(mBubblePath, mBubbleRim.paint(mBubbleRect, bubbleColor, d));
             }
         }
 
         @Override
         protected void dispatchDraw(Canvas c) {
             long time = getDrawingTime();
-            if (mPanel != null && !mPath.isEmpty()) {
+            if (!mClip.isEmpty() && (mPanel != null || mLeaving != null)) {
                 c.save();
                 c.clipPath(mClip);
-                drawChild(c, mPanel.root, time);
+                if (mLeaving != null) {
+                    int n = c.saveLayerAlpha(mRect, Math.round(255 * clamp01(mLeave.value())));
+                    c.translate(mLeavingX, mLeavingY);
+                    c.drawPicture(mLeaving);
+                    c.restoreToCount(n);
+                }
+                if (mPanel != null) drawChild(c, mPanel.root, time);
                 c.restore();
             }
-            if (mBubbleIcon != null && !mBubblePath.isEmpty()) {
+            if (mBubbleIcon != null && !mBubbleRect.isEmpty()) {
                 c.save();
                 c.clipPath(mBubbleClip);
                 drawChild(c, mBubbleIcon, time);
-                if (mBubbleRing.getVisibility() == VISIBLE) drawChild(c, mBubbleRing, time);
                 c.restore();
+                if (mBubbleRing.getVisibility() == VISIBLE) drawChild(c, mBubbleRing, time);
             }
         }
 
