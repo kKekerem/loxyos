@@ -25,4 +25,7 @@
 
     <!-- the padding on the start of the statusbar -->
     <dimen name="status_bar_padding_start">15dp</dimen>
+
+    <!-- Loxy: the fingerprint reader on the back, as a point of the screen in front of it (317.13b) -->
+    <item name="loxy_rear_fingerprint_location_normalized_y" type="dimen" format="float">0.28</item>
 </resources>
