@@ -19,7 +19,6 @@ import kotlin.math.min
 
 /** The lower half of the home screen: the dock's ground and the names under the icons. */
 class HomeBottomScene(private val key: String) : ScreenScene(1f) {
-    override val columns = 3
     override val stageHeight = 262f
 
     // a dock's shape is its ends
@@ -135,6 +134,11 @@ class DrawerScene : PhoneScene() {
             k.fill.color = if (k.theme == LoxyDesign.THEME_LIGHT) 0xC8F4F4F7.toInt() else 0xC8000000.toInt()
             it.drawRect(s, k.fill)
         }
+        front(c, s, from, to, p, t, k)
+    }
+
+    /** The app drawer without what lies behind it: the search field and the apps. */
+    internal fun front(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         r.set(s.left + k.dp(18f), s.top + k.dp(52f), s.right - k.dp(18f), s.top + k.dp(104f))
         k.placed(c, r, k.dp(26f), "arama")
         k.line.strokeWidth = k.dp(2.4f)

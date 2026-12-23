@@ -42,6 +42,10 @@ import com.loxy.common.LoxyDesign
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.loxy.kit.Card
+import com.loxy.kit.Ink
+import com.loxy.kit.LoxyGlassButton
+import com.loxy.kit.RoundIcon
 
 /** What plays on [device], its buttons, and the step to the other one. */
 @Composable
@@ -66,9 +70,9 @@ internal fun MediaCard(
             }
             Spacer(Modifier.size(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(media.title, color = ink.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(media.title, color = ink.text, fontSize = LoxyDesign.TYPE_ROW.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (media.artist.isNotBlank()) {
-                    Text(media.artist, color = ink.soft, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(media.artist, color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text("$device · ${media.sourceApp}", color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

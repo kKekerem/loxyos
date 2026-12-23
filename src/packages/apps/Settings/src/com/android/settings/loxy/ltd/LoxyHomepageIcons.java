@@ -60,6 +60,7 @@ public final class LoxyHomepageIcons {
                 return AMBER;
             case "top_level_accessibility":
             case "top_level_supervision":
+            case "top_level_loxy_ai":
                 return PURPLE;
             case "top_level_security":
             case "top_level_privacy":

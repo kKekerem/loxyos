@@ -212,7 +212,7 @@ private fun StudioScreen() {
                 Text(
                     text = "Varsayılana dön",
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 16.sp,
+                    fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
                     modifier =
@@ -277,7 +277,7 @@ private fun Preview(apps: List<PreviewApp>, icons: List<ImageBitmap>, wallpaper:
                             Text(
                                 text = apps[i].label,
                                 color = Color.White,
-                                fontSize = 12.sp,
+                                fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -349,7 +349,7 @@ private fun TargetChip(label: String, icon: ImageBitmap?, on: Boolean, onClick: 
             color =
                 if (on) MaterialTheme.colorScheme.onPrimary
                 else MaterialTheme.colorScheme.onSurface,
-            fontSize = 15.sp,
+            fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -361,7 +361,7 @@ private fun Section(title: String) {
     Text(
         text = title,
         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-        fontSize = 14.sp,
+        fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 10.dp),
     )
@@ -380,7 +380,7 @@ private fun ChipRow(options: List<Pair<String, String>>, selected: String, onPic
                 color =
                     if (on) MaterialTheme.colorScheme.onPrimary
                     else MaterialTheme.colorScheme.onSurface,
-                fontSize = 15.sp,
+                fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp,
                 modifier =
                     Modifier.clip(RoundedCornerShape(20.dp))
                         .background(
@@ -441,7 +441,7 @@ private fun SwatchRow(
                         Text(
                             text = "A",
                             color = if (luminance(color) > 0.5f) Color.Black else Color.White,
-                            fontSize = 15.sp,
+                            fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -450,7 +450,7 @@ private fun SwatchRow(
                 Text(
                     text = swatch.label,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                    fontSize = 11.sp,
+                    fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -500,7 +500,7 @@ private fun ShapeRow(selected: String, onPick: (String) -> Unit) {
                 Text(
                     text = label,
                     color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 12.sp,
+                    fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

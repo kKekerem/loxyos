@@ -64,6 +64,17 @@ import com.cove.bridge.data.LinkState
 import com.cove.bridge.data.PcFeedItem
 import com.cove.bridge.service.CoveBridgeService
 import com.loxy.common.LoxyDesign
+import com.loxy.kit.Bar
+import com.loxy.kit.Card
+import com.loxy.kit.GroupTitle
+import com.loxy.kit.Ink
+import com.loxy.kit.Line
+import com.loxy.kit.RoundAction
+import com.loxy.kit.RoundIcon
+import com.loxy.kit.Swap
+import com.loxy.kit.WriteField
+import com.loxy.kit.rememberInk
+import com.loxy.kit.solid
 
 /** What Cove still needs from the user. */
 internal class Needs(val notifications: Boolean, val listener: Boolean, val bluetooth: Boolean)
@@ -171,8 +182,8 @@ internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Need
             item("nothing") {
                 Card(ink) {
                     Text(
-                        stringResource(R.string.home_nothing), Modifier.fillMaxWidth().padding(28.dp, 26.dp), color = ink.soft, fontSize = 14.sp,
-                        lineHeight = 20.sp, textAlign = TextAlign.Center
+                        stringResource(R.string.home_nothing), Modifier.fillMaxWidth().padding(28.dp, 26.dp), color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp,
+                        lineHeight = 19.sp, textAlign = TextAlign.Center
                     )
                 }
             }
@@ -214,13 +225,13 @@ private fun Head(state: CoveUiState, pairedName: String?, ink: Ink, modifier: Mo
                     -90f, 360f * level, false, at, box, style = Stroke(w, cap = StrokeCap.Round)
                 )
             }
-            Box(Modifier.size(104.dp).graphicsLayer { scaleX = 0.94f + 0.06f * on; scaleY = scaleX }.background(ink.card, CircleShape), Alignment.Center) {
+            Box(Modifier.size(104.dp).graphicsLayer { scaleX = 0.94f + 0.06f * on; scaleY = scaleX }.solid(ink.card), Alignment.Center) {
                 Icon(Icons.Rounded.Computer, null, Modifier.size(48.dp).graphicsLayer { alpha = 0.42f + 0.58f * on }, tint = ink.text)
             }
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            if (here) state.pcPower.pcName else pairedName ?: stringResource(R.string.app_name), color = ink.text, fontSize = 32.sp, lineHeight = 38.sp,
+            if (here) state.pcPower.pcName else pairedName ?: stringResource(R.string.app_name), color = ink.text, fontSize = LoxyDesign.TYPE_VIEWING_TITLE.sp, lineHeight = 40.sp,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(5.dp))

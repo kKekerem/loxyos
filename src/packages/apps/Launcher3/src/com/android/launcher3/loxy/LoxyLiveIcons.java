@@ -169,6 +169,25 @@ public final class LoxyLiveIcons {
     public static final class TapBounce {
         @Nullable private LoxySpringValue mSpring;
         private final Rect mTmp = new Rect();
+        /** As large as the icon is when no finger is on it: more than 1 while its menu is open. */
+        private float mRest = 1f;
+
+        /** 338: the icon is held up at [scale] (its menu is open), or goes back to its size. */
+        public void hold(@NonNull View view, @NonNull java.util.function.Consumer<Rect> iconBounds, float scale) {
+            if (mRest == scale) return;
+            mRest = scale;
+            pivot(view, iconBounds);
+            spring(view).setSpring(scale > 1f ? LoxyLauncherStyle.LIFT_SPRING : LoxyLauncherStyle.RELEASE_SPRING);
+            spring(view).animateTo(scale);
+        }
+
+        private void pivot(View view, java.util.function.Consumer<Rect> iconBounds) {
+            iconBounds.accept(mTmp);
+            if (!mTmp.isEmpty()) {
+                view.setPivotX(mTmp.exactCenterX());
+                view.setPivotY(mTmp.exactCenterY());
+            }
+        }
 
         /**
          * Feeds a touch event of {@code view}; {@code iconBounds} provider fills the pivot.
@@ -182,21 +201,17 @@ public final class LoxyLiveIcons {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     sTouchedAt = android.os.SystemClock.uptimeMillis();
-                    iconBounds.accept(mTmp);
-                    if (!mTmp.isEmpty()) {
-                        view.setPivotX(mTmp.exactCenterX());
-                        view.setPivotY(mTmp.exactCenterY());
-                    }
+                    pivot(view, iconBounds);
                     spring(view).setSpring(LoxyLauncherStyle.PRESS_SPRING);
                     spring(view).animateTo(ICON_PRESS_SCALE);
                     break;
                 case MotionEvent.ACTION_UP:
                     spring(view).setSpring(TAP_RELEASE_SPRING);
-                    spring(view).animateTo(1f);
+                    spring(view).animateTo(mRest);
                     break;
                 case MotionEvent.ACTION_CANCEL:
                     spring(view).setSpring(LoxyLauncherStyle.RELEASE_SPRING);
-                    spring(view).animateTo(1f);
+                    spring(view).animateTo(mRest);
                     break;
                 default:
                     break;
@@ -205,6 +220,7 @@ public final class LoxyLiveIcons {
 
         /** Puts the view back to rest (recycled / detached views). */
         public void reset(@NonNull View view) {
+            mRest = 1f;
             if (mSpring != null) {
                 mSpring.snapTo(1f);
             }

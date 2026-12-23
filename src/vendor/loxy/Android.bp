@@ -14,6 +14,7 @@ android_filesystem_defaults {
         "LoxyFrameworkThemeOverlay",
         "LoxyServices",
         "LoxyCove",
+        "LoxyAI",
         "loxy_secured",
         "LoxySetup",
         "LoxyCamera",

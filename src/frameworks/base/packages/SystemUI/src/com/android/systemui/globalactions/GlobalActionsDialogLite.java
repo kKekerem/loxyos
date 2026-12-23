@@ -962,9 +962,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      * @return true when the Loxy menu handled the request.
      */
     private boolean maybeShowLoxyPowerMenu(int displayId) {
-        // Loxy (10 Nov): the Loxy menu ("slide") is the default.
+        // Loxy (10 Nov): the Loxy menu is the default; 23 Dec: the one pulled up or down.
         final String style = LoxyPrefs.getString(mContext, LoxyKeys.POWER_MENU_STYLE,
-                LoxyPowerMenu.STYLE_SLIDE);
+                com.loxy.drawing.power.PowerPlan.PULL);
         if (!LoxyPowerMenu.isCustomStyle(style)) {
             return false;
         }

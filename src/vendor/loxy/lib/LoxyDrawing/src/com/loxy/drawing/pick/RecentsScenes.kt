@@ -7,16 +7,10 @@ package com.loxy.drawing.pick
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RectF
-import android.view.animation.PathInterpolator
 import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxyKeys
 import com.loxy.drawing.Springs
 import com.loxy.drawing.Springs.lerp
-import com.loxy.drawing.Springs.smooth
-import com.loxy.drawing.window.BackPlan
 import com.loxy.drawing.window.RecentsPlan
-import com.loxy.drawing.window.WindowPlan
-import com.loxy.drawing.window.WindowTuning
 import kotlin.math.floor
 import kotlin.math.round
 
@@ -27,6 +21,7 @@ class RecentsScene : PhoneScene() {
     private val r = RectF()
     private val a = RecentsPlan()
     private val b = RecentsPlan()
+    private val pages = AppPages()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         k.wall(c, s)
@@ -50,7 +45,7 @@ class RecentsScene : PhoneScene() {
             c.scale(size, size)
             r.set(-w / 2f, -h / 2f, w / 2f, h / 2f)
             val corner = w * 0.10f
-            Home.app(c, r, corner, i, k)
+            k.clipped(c, r, corner) { pages.draw(c, s, i, 0f, r.top, w / s.width(), 1f, k) }
             k.line.strokeWidth = k.dp(0.7f) / size
             k.line.color = LoxyDesign.withAlpha(k.ink, 0.16f)
             c.drawPath(k.outline(r, corner), k.line)
@@ -70,71 +65,5 @@ class RecentsScene : PhoneScene() {
 
     private companion object {
         const val CARDS = 7
-    }
-}
-
-/**
- * The back gesture: a finger comes in from the left side, the app gives way ([BackPlan]), is let go and goes home the way
- * that is set for closing; then it opens again.
- */
-class BackScene : PhoneScene() {
-    override val columns = 4
-    override val cellHeight = 150f
-    override val cycle = 4.4f
-    override val live = 1
-    private val painter = AppWindowPainter()
-    private val icon = RectF()
-    private val held = RectF()
-    private val plans = HashMap<String, BackPlan>()
-    private var home: WindowPlan? = null
-    private var open: WindowPlan? = null
-
-    override fun pose(value: String) = LET_GO - 0.05f
-
-    override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        val f = painter.frame
-        val corner = k.dp(SCREEN_RADIUS)
-        Home.place(s, k, APP, icon)
-        val round = icon.width() * AppWindowPainter.ICON_RADIUS
-        val finger = smooth(TOUCH, LET_GO + 0.25f, t.coerceAtMost(LET_GO)) / smooth(TOUCH, LET_GO + 0.25f, LET_GO)
-        val dx = WAY * s.width() * finger
-        val dy = 0.05f * s.height() * finger
-        val x = s.left + k.dp(10f) + dx
-        when {
-            t >= BACK -> {
-                val plan = open ?: WindowPlan.of(k.values, true).also { open = it }
-                plan.open(t - BACK, icon, round, s, corner, f)
-            }
-            else -> {
-                val reach = dx / s.width()
-                val plan = plans.getOrPut(to) { BackPlan(to, WindowTuning(k.values)) }
-                plan.at(EASE.getInterpolation(reach), reach, 1, dx, dy, s, corner, k.unit, f)
-                if (t > LET_GO) {
-                    held.set(f.window)
-                    val close = home ?: WindowPlan.of(k.values, false).also { home = it }
-                    close.carry(f)
-                    close.close(t - LET_GO, held, f.radius, SPEED * s.width(), 0f, icon, round, s, f)
-                }
-            }
-        }
-        painter.draw(c, s, APP, icon, k)
-        val on = smooth(TOUCH - 0.15f, TOUCH, t) * (1f - smooth(LET_GO, LET_GO + 0.2f, t))
-        if (on > 0f) {
-            k.fill.shader = null
-            k.fill.color = LoxyDesign.withAlpha(Color.WHITE, 0.34f * on)
-            c.drawCircle(x, s.top + s.height() * 0.56f + dy, k.dp(26f), k.fill)
-        }
-    }
-
-    private companion object {
-        const val TOUCH = 0.5f
-        const val LET_GO = 1.55f
-        const val BACK = 3.3f
-        const val WAY = 0.62f
-        const val SPEED = 0.5f
-        const val APP = 14
-
-        /** The launcher's Interpolators.BACK_GESTURE. */
-        val EASE = PathInterpolator(0.1f, 0.1f, 0f, 1f)
     }
 }

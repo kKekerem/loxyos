@@ -134,8 +134,8 @@
             android:title="@string/lxs_lx_lock_unlock_anims_t"
             android:summary="@string/lxs_lx_lock_unlock_anims_s"
             android:persistent="false"
-            android:fragment="com.android.settings.loxy.LoxySecurityFragment">
-            <extra android:name="loxy_section" android:value="anims" />
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_unlock" />
         </Preference>
         <ListPreference
             android:key="loxy_screen_off_anim"

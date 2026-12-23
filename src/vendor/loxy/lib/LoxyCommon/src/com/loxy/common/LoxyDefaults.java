@@ -40,6 +40,9 @@ public final class LoxyDefaults {
         {LoxyKeys.HOME_SEARCH, "0"},
         {LoxyKeys.ICON_PACK, ""},
         {LoxyKeys.SB_BATTERY_STYLE, "pill"},
+        // 23 Dec: the panel in two halves, the power menu pulled up or down
+        {LoxyKeys.QS_LAYOUT, "dual"},
+        {LoxyKeys.POWER_MENU_STYLE, "cek"},
         {LoxyKeys.SB_BATTERY_PERCENT, "1"},
     };
 

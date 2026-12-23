@@ -9,6 +9,7 @@ PRODUCT_PACKAGES += \
     LoxyFrameworkThemeOverlay \
     LoxyServices \
     LoxyCove \
+    LoxyAI \
     loxy_secured \
     LoxySetup \
     LoxyCamera \

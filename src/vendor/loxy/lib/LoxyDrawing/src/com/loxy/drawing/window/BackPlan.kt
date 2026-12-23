@@ -17,7 +17,7 @@ import kotlin.math.min
  * the [WindowPlan] of the way home ([WindowPlan.carry]).
  */
 class BackPlan(style: String?, private val tuning: WindowTuning) {
-    @JvmField val style = if (style == PAGE || style == CENTRE || style == FINGER) style else CARD
+    @JvmField val style = if (style == CARD || style == CENTRE || style == FINGER) style else PAGE
 
     /**
      * @param q how far the gesture is, 0..1, slower towards its end
@@ -78,6 +78,7 @@ class BackPlan(style: String?, private val tuning: WindowTuning) {
     private fun place(r: RectF, cx: Float, cy: Float, w: Float, h: Float) = r.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
 
     companion object {
+        /** Unset = [PAGE] (the user's choice, item 346.5). */
         const val KEY = "loxy_back_anim"
         const val CARD = "kart"
         const val PAGE = "sayfa"

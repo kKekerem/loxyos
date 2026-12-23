@@ -81,12 +81,12 @@ public class LoxyButton extends Button {
         setAllCaps(false);
         setGravity(Gravity.CENTER);
         setSingleLine(true);
-        setMinHeight(Math.round(48 * d));
-        setMinimumHeight(Math.round(48 * d));
-        setMinWidth(Math.round(48 * d));
-        setMinimumWidth(Math.round(48 * d));
-        setPadding(Math.round(20 * d), 0, Math.round(20 * d), 0);
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        setMinHeight(Math.round(LoxySizes.BUTTON * d));
+        setMinimumHeight(Math.round(LoxySizes.BUTTON * d));
+        setMinWidth(Math.round(LoxySizes.BUTTON * d));
+        setMinimumWidth(Math.round(LoxySizes.BUTTON * d));
+        setPadding(Math.round(LoxySizes.PAD * d), 0, Math.round(LoxySizes.PAD * d), 0);
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW);
         setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
         setOutlineProvider(new ViewOutlineProvider() {
             @Override

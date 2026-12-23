@@ -424,7 +424,7 @@ public class LoxyWallpaperFragment extends InstrumentedFragment {
         }
 
         if (label != null) {
-            TextView tv = text(ctx, label, 11, true);
+            TextView tv = text(ctx, label, 12, true);
             tv.setTextColor(0xFFFFFFFF);
             tv.setPadding(dp(8), dp(4), dp(8), dp(4));
             tv.setBackground(new LoxySquircleDrawable(0x99000000, dp(10)));
@@ -446,9 +446,9 @@ public class LoxyWallpaperFragment extends InstrumentedFragment {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(18), dp(15), dp(18), dp(15));
-        TextView t = text(ctx, title, 16, true);
+        TextView t = text(ctx, title, 17, true);
         row.addView(t);
-        TextView s = text(ctx, summary, 13, false);
+        TextView s = text(ctx, summary, 14, false);
         s.setAlpha(0.68f);
         row.addView(s);
         row.setOnClickListener(l);
@@ -456,7 +456,7 @@ public class LoxyWallpaperFragment extends InstrumentedFragment {
     }
 
     private TextView sectionHeader(Context ctx, String title) {
-        TextView t = text(ctx, title, 13, true);
+        TextView t = text(ctx, title, 14, true);
         t.setTextColor(LoxyDesign.accent(ctx));
         t.setPadding(dp(8), dp(20), dp(8), dp(8));
         return t;

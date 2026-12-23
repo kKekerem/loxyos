@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: the tick at the end of the chosen option's row (com.android.internal.loxy.LoxyMark draws it). -->
+<CheckedTextView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/loxy_option_mark"
+    android:layout_width="32dp"
+    android:layout_height="32dp"
+    android:background="@null"
+    android:checkMark="?android:attr/listChoiceIndicatorSingle"
+    android:clickable="false"
+    android:focusable="false"
+    android:importantForAccessibility="no"
+    android:paddingStart="0dp"
+    android:paddingEnd="0dp" />

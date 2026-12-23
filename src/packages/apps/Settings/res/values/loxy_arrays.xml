@@ -6,7 +6,7 @@
         <item>Kategori renkleri</item>
         <item>Siyah / beyaz</item>
         <item>Gri</item>
-        <item>AOSP (arka planlı)</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_settings_icon_tint_values" translatable="false">
         <item>accent</item>
@@ -68,7 +68,7 @@
         <item>retro</item>
     </string-array>
     <string-array name="loxy_theme_mode_entries" translatable="false">
-        <item>Güneşe göre (otomatik)</item>
+        <item>Güneşe göre</item>
         <item>Açık</item>
         <item>Koyu</item>
         <item>Ekstra koyu</item>
@@ -92,19 +92,19 @@
         <item>3</item>
     </string-array>
     <string-array name="loxy_accent_entries" translatable="false">
-        <item>Otomatik (duvar kağıdı)</item>
-        <item>Mavi (tema varsayılanı)</item>
-        <item>Loxy Siyan</item>
-        <item>Kuantum Kobalt</item>
+        <item>Duvar kağıdından</item>
+        <item>Mavi</item>
+        <item>Siyan</item>
+        <item>Kobalt</item>
         <item>Ametist</item>
         <item>Gül</item>
-        <item>Kor Kırmızı</item>
-        <item>Titanyum Turuncu</item>
-        <item>Güneş Sarısı</item>
-        <item>Sentinel Zümrüt</item>
+        <item>Kırmızı</item>
+        <item>Turuncu</item>
+        <item>Sarı</item>
+        <item>Zümrüt</item>
         <item>Çimen</item>
         <item>Turkuaz</item>
-        <item>Kristal Beyaz</item>
+        <item>Beyaz</item>
     </string-array>
     <string-array name="loxy_accent_values" translatable="false">
         <item>auto</item>
@@ -125,7 +125,7 @@
         <item>Standart</item>
         <item>İşaretli (açık / kapalı izi)</item>
         <item>Çerçeveli (yüksek karşıtlık)</item>
-        <item>Android (AOSP)</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_switch_style_values" translatable="false">
         <item>standart</item>
@@ -142,32 +142,32 @@
         <item>vurgu</item>
     </string-array>
     <string-array name="loxy_check_style_entries" translatable="false">
-        <item>Loxy (yükselen tik, yaylı)</item>
-        <item>Android (AOSP)</item>
+        <item>Loxy (yükselen tik)</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_check_style_values" translatable="false">
         <item>loxy</item>
         <item>aosp</item>
     </string-array>
     <string-array name="loxy_alert_style_entries" translatable="false">
-        <item>Loxy (cam kapsül düğmeler, yaylı açılış)</item>
-        <item>Android (AOSP)</item>
+        <item>Loxy (cam düğmeler)</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_alert_style_values" translatable="false">
         <item>loxy</item>
         <item>aosp</item>
     </string-array>
     <string-array name="loxy_menu_style_entries" translatable="false">
-        <item>Loxy (dokunulan yerden yaylı büyür)</item>
-        <item>Android (AOSP)</item>
+        <item>Loxy (dokunulan yerden açılır)</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_menu_style_values" translatable="false">
         <item>loxy</item>
         <item>aosp</item>
     </string-array>
     <string-array name="loxy_slider_style_entries" translatable="false">
-        <item>Loxy (cam topuz, yaylı)</item>
-        <item>Material 3 (AOSP)</item>
+        <item>Loxy (cam topuz)</item>
+        <item>Android</item>
         <item>Kalın (dokununca büyür)</item>
         <item>İnce</item>
     </string-array>
@@ -178,14 +178,14 @@
         <item>thin</item>
     </string-array>
     <string-array name="loxy_font_entries" translatable="false">
-        <item>Google Sans (yuvarlak)</item>
+        <item>Google Sans Yuvarlak</item>
         <item>Google Sans</item>
         <item>Roboto</item>
         <item>Inter</item>
         <item>Manrope</item>
-        <item>Dar (Condensed)</item>
+        <item>Dar</item>
         <item>Source Sans Pro</item>
-        <item>Noto Serif + Source Sans</item>
+        <item>Noto Serif</item>
         <item>Rahat el yazısı</item>
         <item>El yazısı başlıklar</item>
     </string-array>
@@ -202,7 +202,7 @@
         <item>com.loxy.overlay.font.cursive</item>
     </string-array>
     <string-array name="loxy_shape_entries" translatable="false">
-        <item>Loxy squircle</item>
+        <item>Loxy</item>
         <item>Daire</item>
         <item>Damla</item>
         <item>Altıgen</item>
@@ -353,7 +353,7 @@
         <item>Kilit dönüşümü</item>
         <item>İris</item>
         <item>Adada onay</item>
-        <item>Varsayılan (AOSP)</item>
+        <item>Android</item>
         <item>Kapalı</item>
     </string-array>
     <string-array name="loxy_face_anim_values" translatable="false">
@@ -473,7 +473,7 @@
         <item>Noktalar</item>
         <item>Panjur</item>
         <item>Simge biçiminde küçülme</item>
-        <item>Varsayılan (AOSP)</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_screen_anim_values" translatable="false">
         <item>fade</item>
@@ -511,7 +511,7 @@
         <item>Panel, sol kenar</item>
         <item>Tuşun yanında cam kapsül</item>
         <item>Kenardan taşan cam damla</item>
-        <item>Cam kapsül + diğer sesler</item>
+        <item>Cam kapsül ve diğer sesler</item>
     </string-array>
     <string-array name="loxy_volume_position_values" translatable="false">
         <item>notch</item>
@@ -554,7 +554,7 @@
         <item>Damladan açılma</item>
         <item>Yükselerek belirme</item>
         <item>Kapak gibi inme</item>
-        <item>Varsayılan (AOSP)</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_notif_anim_values" translatable="false">
         <item>notch_detach</item>
@@ -582,7 +582,7 @@
         <item>prism</item>
     </string-array>
     <string-array name="loxy_battery_style_entries" translatable="false">
-        <item>Simge (AOSP)</item>
+        <item>Android</item>
         <item>Hap</item>
         <item>Daire</item>
         <item>Çubuk</item>
@@ -685,25 +685,33 @@
         <item>Simgeden</item>
         <item>Kavisli</item>
         <item>Esnek</item>
+        <item>Kart</item>
+        <item>Akışkan</item>
+        <item>Aralanan</item>
+        <item>Kapsül</item>
         <item>Derinlik</item>
-        <item>Ortadan</item>
-        <item>Alttan</item>
-        <item>Yandan</item>
         <item>Damla</item>
         <item>Yalın</item>
         <item>İçine dal</item>
+        <item>Ortadan</item>
+        <item>Alttan</item>
+        <item>Yandan</item>
     </string-array>
     <string-array name="loxy_motion_variant_values" translatable="false">
         <item>0</item>
         <item>1</item>
         <item>2</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
         <item>3</item>
-        <item>4</item>
-        <item>5</item>
-        <item>6</item>
         <item>7</item>
         <item>8</item>
         <item>9</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
     </string-array>
     <string-array name="loxy_wall_effect_entries" translatable="false">
         <item>Yok</item>
@@ -849,18 +857,18 @@
         <item>3</item>
     </string-array>
     <string-array name="loxy_app_color_names" translatable="false">
-        <item>Otomatik (duvar kağıdı)</item>
-        <item>Loxy Siyan</item>
-        <item>Kuantum Kobalt</item>
+        <item>Duvar kağıdından</item>
+        <item>Siyan</item>
+        <item>Kobalt</item>
         <item>Ametist</item>
         <item>Gül</item>
-        <item>Kor Kırmızı</item>
-        <item>Titanyum Turuncu</item>
-        <item>Güneş Sarısı</item>
-        <item>Sentinel Zümrüt</item>
+        <item>Kırmızı</item>
+        <item>Turuncu</item>
+        <item>Sarı</item>
+        <item>Zümrüt</item>
         <item>Çimen</item>
         <item>Turkuaz</item>
-        <item>Kristal Beyaz</item>
+        <item>Beyaz</item>
     </string-array>
     <string-array name="loxy_v_lock_clock_entries">
         <item>Yumuşak</item>

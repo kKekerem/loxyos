@@ -11,8 +11,6 @@ import com.loxy.drawing.pick.PickKit.Companion.lerp
 
 /** How app icons look: the phone's own apps in the mode, shape, light or shadow of the option ([key]). */
 class IconScene(private val key: String, private val many: Boolean) : PickScene() {
-    override val columns = if (many) 4 else 3
-    override val cellHeight = if (many) 66f else 100f
     override val stageHeight = 236f
     override val still = true
     private val r = RectF()

@@ -6,6 +6,7 @@ package com.loxy.drawing.pick
 
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Path
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
@@ -21,8 +22,6 @@ import com.loxy.drawing.window.WindowTuning
  * [opening] says which half of it is being chosen, the other half is the one that is set.
  */
 class AppWindowScene(private val opening: Boolean) : PhoneScene() {
-    override val columns = 4
-    override val cellHeight = 150f
     override val cycle = 3.9f
     private val painter = AppWindowPainter()
     private val frame get() = painter.frame
@@ -99,8 +98,11 @@ class AppWindowPainter {
         Home.bar(c, s, k)
     }
 
-    /** [frame] of the app [app], whose icon belongs at [icon]. */
-    fun draw(c: Canvas, s: RectF, app: Int, icon: RectF, k: PickKit) {
+    /**
+     * [frame] of the app [app], whose icon belongs at [icon]. [page] draws what the app shows in place of its first page; it
+     * gets the middle and the upper edge of the page, its scale and how much is seen of it.
+     */
+    fun draw(c: Canvas, s: RectF, app: Int, icon: RectF, k: PickKit, page: ((Float, Float, Float, Float) -> Unit)? = null) {
         val f = frame
         k.wall(c, s, f.wall)
         if (f.homeAlpha > 0.01f) {
@@ -115,44 +117,54 @@ class AppWindowPainter {
             k.fill.color = LoxyDesign.withAlpha(Color.BLACK, f.dim)
             c.drawRect(s, k.fill)
         }
-        window(c, s, app, icon, k)
+        window(c, s, app, icon, k, page)
         if (f.front < 0.5f) Home.bar(c, s, k) else Home.bar(c, s, k, k.theme != LoxyDesign.THEME_LIGHT)
     }
 
-    /** The app's window with the picture the system starts every app with, and the icon that came along from home. */
-    private fun window(c: Canvas, s: RectF, app: Int, icon: RectF, k: PickKit) {
+    private val pages = AppPages()
+    private val clip = Path()
+    private val at = RectF()
+
+    /**
+     * The window is the app's icon first: its plate goes on to the window's edges and its picture is as wide as the window.
+     * The page lies over it, as wide as the window and held at its upper edge, so there is never an empty sheet.
+     */
+    private fun window(c: Canvas, s: RectF, app: Int, icon: RectF, k: PickKit, page: ((Float, Float, Float, Float) -> Unit)?) {
         val f = frame
         val w = f.window
-        if (f.alpha > 0.01f && RectF.intersects(w, s)) {
-            val color = if (k.icons.isEmpty()) k.accent else k.icons[app % k.icons.size].color
-            val base = if (k.theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF101114.toInt()
-            // round corners like the ones the system gives a moving window, and nothing for the processor to work out
-            k.fill.shader = null
-            k.fill.color = LoxyDesign.withAlpha(LoxyDesign.tint(base, color, 0.16f), f.alpha)
-            val round = minOf(f.radius, w.width() / 2f, w.height() / 2f)
-            c.drawRoundRect(w, round, round, k.fill)
-            if (!f.rides) {
-                val side = MARK * s.width() * f.scale(s.width(), s.height())
-                c.save()
-                c.clipRect(w)
-                Home.icon(c, w.centerX(), w.centerY(), side, app, k, f.alpha)
-                c.restore()
+        if (w.width() < 1f || !RectF.intersects(w, s)) return
+        val cover = if (f.rides) clamp(f.icon) else 0f
+        val round = minOf(f.radius, w.width() / 2f, w.height() / 2f)
+        if (cover > 0f) {
+            val side = minOf(w.width(), w.height())
+            val grown = side / icon.width()
+            // the resting icon has its own outline; the plate behind it is only for the part the window is larger
+            val plate = smooth(1.02f, 1.20f, maxOf(w.width(), w.height()) / icon.width())
+            if (plate > 0f) {
+                k.plate(app, w, k.fill)
+                k.fill.alpha = (255 * plate).toInt()
+                c.drawRoundRect(w, round, round, k.fill)
+                k.fill.shader = null
+                k.fill.alpha = 255
             }
+            at.set(w.centerX() - side / 2f, w.centerY() - side / 2f, w.centerX() + side / 2f, w.centerY() + side / 2f)
+            if (grown <= 1.02f) Home.icon(c, at.centerX(), at.centerY(), side, app, k) else k.large(c, at, app % maxOf(1, k.icons.size), icon.width())
         }
-        if (f.rides) {
-            // one icon all the way: the app's own in the middle of its window becomes the one on the home screen
-            val mark = MARK * s.width()
-            val side = lerp(mark * f.scale(s.width(), s.height(), icon.width(), mark), w.width(), clamp(f.icon))
-            Home.icon(c, w.centerX(), w.centerY(), side, app, k, maxOf(f.alpha, clamp(f.icon)))
-        }
+        val seen = f.alpha * (1f - cover)
+        if (seen <= 0.003f) return
+        val scale = f.scale(s.width(), s.height())
+        val n = c.save()
+        // a plain round rectangle: the GPU cuts it by itself, whatever size it has
+        clip.rewind()
+        clip.addRoundRect(w, round, round, Path.Direction.CW)
+        c.clipPath(clip)
+        if (page != null) page(w.centerX(), w.top, scale, seen) else pages.draw(c, s, app, w.centerX(), w.top, scale, seen, k)
+        c.restoreToCount(n)
     }
 
     companion object {
         /** Corner radius of an icon as a share of its size. */
         const val ICON_RADIUS = 0.5f
         const val SCREEN_RADIUS = PhoneScene.SCREEN_RADIUS
-
-        /** The icon in the middle of a starting app, as a share of the screen's width. */
-        private const val MARK = 0.30f
     }
 }

@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -18,6 +19,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyMaterial
 import com.loxy.common.LoxySquircle
@@ -179,7 +181,20 @@ class PickKit(val density: Float) {
         fill.shader = null
         fill.color = color
         c.drawPath(outline(r, radius, n), fill)
+        // what is thinner than this is a line itself (a cursor, the home bar)
+        if (min(r.width(), r.height()) >= dp(LINED)) edge(c, r, radius, color, n)
     }
+
+    /** Item 349.3: the thin lit line every object has along its edge. */
+    fun edge(c: Canvas, r: RectF, radius: Float, color: Int, n: Float = LoxySquircle.N_CARD) {
+        val i = LoxyEdge.inset(unit)
+        within.set(r)
+        within.inset(i, i)
+        val round = min(radius, min(r.width(), r.height()) / 2f)
+        LoxyEdge.draw(c, outline(within, round - i, n), r, round, color, 1f, unit)
+    }
+
+    private val within = RectF()
 
     /** The outline of a body. A body that stays where it is keeps its path, so the GPU keeps its mask too. */
     fun outline(r: RectF, radius: Float, n: Float = LoxySquircle.N_CARD): Path {
@@ -206,7 +221,7 @@ class PickKit(val density: Float) {
 
     private fun keep(p: Path) {
         outlines[look.copy()] = p
-        if (outlines.size > 96) outlines.remove(outlines.keys.first())
+        if (outlines.size > 160) outlines.remove(outlines.keys.first())
     }
 
     /** Key of [outlines]. */
@@ -290,6 +305,45 @@ class PickKit(val density: Float) {
         c.restoreToCount(n)
     }
 
+    /** App [i] on [r], much larger than the [small] icon it is at home: one picture for the whole way of growing. */
+    fun large(c: Canvas, r: RectF, i: Int, small: Float) {
+        if (icons.isEmpty() || r.width() < 1f) return
+        if (!c.isHardwareAccelerated) return icon(c, r, i)
+        val side = small * if (r.width() <= small * 1.7f) 1.7f else 3.2f
+        val n = c.save()
+        c.translate(r.left, r.top)
+        c.scale(r.width() / side, r.width() / side)
+        big.set(0f, 0f, side, side)
+        sheets.still(c, big, "large $i", 1f) { on, at -> paintIcon(on, at, i, null, null) }
+        c.restoreToCount(n)
+    }
+
+    private val big = RectF()
+    private val plates = HashMap<Int, IntArray>()
+
+    /** Sets [out] to go on with the plate of icon [i] over all of [r]: its upper colour above, its lower one below. */
+    fun plate(i: Int, r: RectF, out: Paint) {
+        val n = if (icons.isEmpty()) 0 else i % icons.size
+        val two = plates.getOrPut(n) { edges(n) }
+        out.color = Color.BLACK
+        out.shader = LinearGradient(0f, r.top, 0f, r.bottom, two[0], two[1], Shader.TileMode.CLAMP)
+    }
+
+    /** The colours an icon has at its upper and its lower edge. */
+    private fun edges(i: Int): IntArray {
+        val base = if (theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF1C1C1F.toInt()
+        val own = LoxyDesign.tint(base, if (icons.isEmpty()) accent else icons[i].color, 0.5f)
+        val b = Bitmap.createBitmap(PLATE, PLATE, Bitmap.Config.ARGB_8888)
+        // an icon that only the graphics chip can draw has the app's own colour instead
+        runCatching { paintIcon(Canvas(b), RectF(0f, 0f, PLATE.toFloat(), PLATE.toFloat()), i, null, null) }
+        fun row(y: Int): Int {
+            val seen = (PLATE * 2 / 5..PLATE * 3 / 5).map { b.getPixel(it, y) }.filter { Color.alpha(it) > 200 }
+            if (seen.isEmpty()) return own
+            return Color.rgb(seen.sumOf { Color.red(it) } / seen.size, seen.sumOf { Color.green(it) } / seen.size, seen.sumOf { Color.blue(it) } / seen.size)
+        }
+        return intArrayOf(row(PLATE / 12), row(PLATE - 1 - PLATE / 12))
+    }
+
     private fun paintIcon(c: Canvas, r: RectF, i: Int, key: String?, value: String?) {
         val own = iconPainter
         if (own != null) return own(c, r, i, key, value)
@@ -305,6 +359,7 @@ class PickKit(val density: Float) {
     fun forget() {
         sheets.forget()
         glass.forget()
+        plates.clear()
     }
 
     /** [PickGlass.still]: a group with glass in it that does not change; false when this canvas cannot. */
@@ -426,6 +481,9 @@ class PickKit(val density: Float) {
     companion object {
         /** Pixels of a kept system picture: larger than any it is shown at. */
         private const val GLYPH = 96
+        private const val PLATE = 48
+        /** The shorter side (dp) from which a body is an object with an edge. */
+        private const val LINED = 16f
 
         fun clamp(v: Float) = Springs.clamp(v)
 

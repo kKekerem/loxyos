@@ -135,6 +135,16 @@
             android:title="@string/loxy_settings_title"
             android:summary="@string/loxy_settings_summary"
             settings:highlightableMenuKey="@string/menu_key_loxy"/>
+        <!-- Loxy AI (351.3): the page is the app's own, the key typed there never passes through Settings -->
+        <com.android.settings.widget.HomepagePreference
+            android:icon="@drawable/ic_homepage_loxy_ai"
+            android:key="top_level_loxy_ai"
+            android:order="-4"
+            android:title="@string/loxy_ai_title"
+            android:summary="@string/loxy_ai_summary"
+            settings:highlightableMenuKey="@string/menu_key_loxy_ai">
+            <intent android:targetPackage="com.loxy.ai" android:targetClass="com.loxy.ai.ui.AiSettingsActivity" />
+        </com.android.settings.widget.HomepagePreference>
     </PreferenceCategory>
 
     <PreferenceCategory

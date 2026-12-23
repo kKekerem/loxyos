@@ -242,7 +242,7 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Matris kodla", color = Color.White, fontSize = 22.sp,
+            Text("Matris kodla", color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_TITLE.sp,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             LoxyPill("Bitti", primary = true) { onDone() }
         }
@@ -257,7 +257,7 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
                 Text(
                     "Kilit ekranında ve AOD'da LED matris yok. Kilit ekranı düzenleyicisinden " +
                         "bir LED matris ekleyince burada listelenir.",
-                    color = TextSoft, fontSize = 15.sp,
+                    color = TextSoft, fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp,
                 )
             }
         }
@@ -266,11 +266,11 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
                 Text(
                     "${selected.name} · ${selected.cols} × ${selected.rows} LED · " +
                         "${selected.frames.size} kare",
-                    color = TextSoft, fontSize = 14.sp,
+                    color = TextSoft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
                 status?.let {
-                    Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp,
+                    Text(it, color = MaterialTheme.colorScheme.primary, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
                 }
                 Row(
@@ -323,10 +323,10 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
                     LedPreview(m, Modifier.size(56.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(m.name, color = Color.White, fontSize = 17.sp,
+                        Text(m.name, color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp,
                             fontWeight = FontWeight.Medium)
                         Text("${m.cols} × ${m.rows} LED · ${m.frames.size} kare · ${m.fps} kare/sn",
-                            color = TextDim, fontSize = 13.sp)
+                            color = TextDim, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp)
                     }
                 }
             }

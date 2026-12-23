@@ -285,8 +285,8 @@ internal fun LoxySliderRow(
             .graphicsLayer { alpha = if (enabled) 1f else 0.38f },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            Text(valueText, color = TextSoft, fontSize = 14.sp)
+            Text(title, color = Color.White, fontSize = LoxyDesign.TYPE_ROW.sp, modifier = Modifier.weight(1f))
+            Text(valueText, color = TextSoft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp)
         }
         // THE system slider (LoxySeekBar, approved Stüdyo slider v3) on the step grid
         val steps = ((max - min) / step).coerceAtLeast(1)
@@ -337,8 +337,8 @@ internal fun LoxySwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 15.sp)
-            if (summary != null) Text(summary, color = TextDim, fontSize = 13.sp)
+            Text(title, color = Color.White, fontSize = LoxyDesign.TYPE_ROW.sp)
+            if (summary != null) Text(summary, color = TextDim, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp)
         }
         Spacer(Modifier.width(12.dp))
         // THE system switch (LoxySwitch, approved Stüdyo switch v3); the row takes the tap
@@ -366,7 +366,7 @@ internal fun LoxySectionLabel(text: String) {
     Text(
         text,
         color = TextDim,
-        fontSize = 13.sp,
+        fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp),
     )
@@ -386,8 +386,8 @@ internal fun LoxySheetHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            if (subtitle != null) Text(subtitle, color = TextDim, fontSize = 13.sp)
+            Text(title, color = Color.White, fontSize = LoxyDesign.TYPE_ROW.sp, fontWeight = FontWeight.SemiBold)
+            if (subtitle != null) Text(subtitle, color = TextDim, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp)
         }
         actions()
         Spacer(Modifier.width(6.dp))

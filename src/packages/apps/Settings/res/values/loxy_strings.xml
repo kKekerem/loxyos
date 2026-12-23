@@ -7,6 +7,9 @@
     <string name="loxy_lock_gallery_title">Kilit ekranı galerisi</string>
     <string name="loxy_face2d_unlock_title">Kamerayla yüz tanıma</string>
     <string name="loxy_face2d_unlock_summary">Ön kamerayla kilit açma</string>
+    <string name="loxy_ai_title">Loxy AI</string>
+    <string name="loxy_ai_summary">Yardımcı, yazma araçları, API anahtarı</string>
+    <string name="menu_key_loxy_ai" translatable="false">top_level_loxy_ai</string>
     <string name="loxy_settings_summary">Tema, cam, kilit ekranı, ana ekran, animasyonlar</string>
     <string name="loxy_preset_applied">Uygulandı</string>
     <string name="loxy_apply_nothing">Uygulanacak değişiklik yok</string>
@@ -81,8 +84,8 @@
     <string name="lxs_cat_main">Kategoriler</string>
     <string name="lxs_lx_p_appearance_t">Tema ve renk</string>
     <string name="lxs_lx_p_appearance_s">Güneşe göre tema, ekstra koyu, vurgu rengi, ikon rengi</string>
-    <string name="lxs_lx_p_materials_t">Malzemeler ve cam yoğunluğu</string>
-    <string name="lxs_lx_p_materials_s">Her parça için opak, yarı saydam, şeffaf veya sıvı cam</string>
+    <string name="lxs_lx_p_materials_t">Cam</string>
+    <string name="lxs_lx_p_materials_s">Camın üç türü, nerede olduğu, kenarı ve merceği</string>
     <string name="lxs_lx_saved_themes_t">Temalarım</string>
     <string name="lxs_lx_saved_themes_s">Şu anki görünümü bir adla kaydet, sonra geri yükle</string>
     <string name="lxs_cat_look">Görünüm</string>
@@ -206,13 +209,13 @@
     <string name="lxs_loxy_action_materials_all_opaque_t">Her yer opak</string>
     <string name="lxs_loxy_action_materials_all_opaque_s">Hiçbir yerde cam yok; en yüksek performans</string>
     <string name="lxs_cat_quick">Hepsi birden</string>
-    <string name="lxs_loxy_material_shade_t">Üst panel (hızlı ayarlar + bildirimler)</string>
-    <string name="lxs_loxy_material_drawer_t">Uygulamalar menüsü</string>
+    <string name="lxs_loxy_material_shade_t">Üst panel</string>
+    <string name="lxs_loxy_material_drawer_t">Uygulama menüsü</string>
     <string name="lxs_cat_panel_bg">Panel arka planları</string>
-    <string name="lxs_loxy_glass_liquid_t">Panel arka planı yoğunluğu</string>
-    <string name="lxs_loxy_glass_blur_t">Panel arka planı bulanıklığı</string>
-    <string name="lxs_loxy_glass_tint_t">Panel arka planı renk yoğunluğu</string>
-    <string name="lxs_loxy_translucent_t">Yarı saydam panel opaklığı</string>
+    <string name="lxs_loxy_glass_liquid_t">Yoğunluk</string>
+    <string name="lxs_loxy_glass_blur_t">Bulanıklık</string>
+    <string name="lxs_loxy_glass_tint_t">Renk</string>
+    <string name="lxs_loxy_translucent_t">Örtme</string>
     <string name="lxs_cat_glass">Panel arka planı ayarları</string>
     <string name="lxs_loxy_resolution_t">Çözünürlük</string>
     <string name="lxs_cat_scale">Ölçek</string>
@@ -232,11 +235,16 @@
     <string name="lxs_loxy_pocket_off_s">Ekran açıkken telefon cebe girerse ekran kapanır</string>
     <string name="lxs_cat_aod">Her zaman açık ekran</string>
     <string name="lxs_lx_lock_unlock_anims_t">Kilit açma animasyonları</string>
-    <string name="lxs_lx_lock_unlock_anims_s">Kilit açma efekti, ana ekrana geçiş, parmak izi ve yüz tanıma; canlı önizlemeyle</string>
+    <string name="lxs_lx_lock_unlock_anims_s">Kilit açma efekti, ana ekranın gelişi, parmak izi</string>
+    <string name="lxs_loxy_unlock_effect_t">Kilit ekranı açılırken</string>
+    <string name="lxs_loxy_unlock_anim_t">Ana ekranın gelişi</string>
+    <string name="lxs_loxy_fp_anim_t">Parmak izi tanınınca</string>
+    <string name="lxs_loxy_face_anim_t">Yüz tanınınca</string>
+    <string name="lxs_loxy_unlock_try_t">Ekranı kapat ve dene</string>
     <string name="lxs_loxy_screen_off_anim_t">Ekran kapanma</string>
     <string name="lxs_loxy_screen_on_anim_t">Ekran açılma</string>
     <string name="lxs_loxy_charge_anim_t">Şarj animasyonu</string>
-    <string name="lxs_loxy_charge_height_t">Enerji yüksekliği (%, Loxy Enerji)</string>
+    <string name="lxs_loxy_charge_height_t">Enerji yüksekliği</string>
     <string name="lxs_cat_anim">Animasyonlar</string>
     <string name="lxs_lx_lock_android_t">Kilit ekranında gösterilenler</string>
     <string name="lxs_lx_lock_android_s">Bildirimler, cüzdan, cihaz denetimleri, kısayollar, dokununca ve kaldırınca uyanma</string>
@@ -245,7 +253,7 @@
     <string name="lxs_loxy_action_screen_off_s">Ekran gerçekten kapanır: AOD\'u, açınca kilit ekranını, kilidi açınca kilit açma ve parmak izi efektlerini görürsün</string>
     <string name="lxs_cat_test">Dene</string>
     <string name="lxs_loxy_home_grid_t">Izgara</string>
-    <string name="lxs_loxy_icon_size_t">İkon boyutu (%)</string>
+    <string name="lxs_loxy_icon_size_t">İkon boyutu</string>
     <string name="lxs_loxy_icon_labels_t">Uygulama adları</string>
     <string name="lxs_lx_home_icons_sub_t">İkon şekli, renklendirme ve paketler</string>
     <string name="lxs_lx_home_icons_sub_s">Squircle, damla, palet renklendirme, ikon paketi</string>
@@ -303,7 +311,7 @@
     <string name="lxs_loxy_icon_shadow_t">Katman gölgesi</string>
     <string name="lxs_loxy_icon_shadow_amt_t">Gölge yoğunluğu</string>
     <string name="lxs_loxy_icon_depth_t">Katman ayrımı</string>
-    <string name="lxs_loxy_icon_light_angle_t">Işık açısı (°, 90 = yukarıdan)</string>
+    <string name="lxs_loxy_icon_light_angle_t">Işığın geldiği yön</string>
     <string name="lxs_loxy_icon_tilt_t">Eğime göre parıltı ve paralaks</string>
     <string name="lxs_loxy_action_icon_glass_reset_t">Cam ayrıntılarını sıfırla</string>
     <string name="lxs_loxy_action_icon_glass_reset_s">Bu bölümdeki değerler varsayılana döner</string>
@@ -325,13 +333,13 @@
     <string name="lxs_loxy_edge_light_t">Kenar ışığı</string>
     <string name="lxs_loxy_edge_light_s">Bildirim gelince ekran kenarları uygulamanın renginde parlar</string>
     <string name="lxs_loxy_edge_style_t">Işık stili</string>
-    <string name="lxs_loxy_edge_width_t">Kalınlık (dp)</string>
-    <string name="lxs_loxy_edge_duration_t">Süre (ms)</string>
+    <string name="lxs_loxy_edge_width_t">Kalınlık</string>
+    <string name="lxs_loxy_edge_duration_t">Süre</string>
     <string name="lxs_cat_edge">Kenar ışığı</string>
     <string name="lxs_loxy_action_show_qs_t">Paneli aç</string>
     <string name="lxs_loxy_action_show_qs_s">Hızlı ayarlar paneli bu ayarlarla açılır</string>
     <string name="lxs_loxy_sb_battery_t">Pil stili</string>
-    <string name="lxs_loxy_sb_battery_size_t">Pil boyutu (%)</string>
+    <string name="lxs_loxy_sb_battery_size_t">Pil boyutu</string>
     <string name="lxs_loxy_sb_battery_pct_t">Pil yüzdesi</string>
     <string name="lxs_loxy_sb_battery_pct_s">Loxy pil stillerinde yüzde</string>
     <string name="lxs_loxy_sb_clock_pos_t">Saat konumu</string>
@@ -412,7 +420,7 @@
     <string name="lxs_lx_button_pos_t">Tuş konumları</string>
     <string name="lxs_lx_button_pos_s">Efekti telefonun gerçek tuşlarıyla hizala</string>
     <string name="lxs_cat_buttons">Fiziksel düğmeler</string>
-    <string name="lxs_loxy_motion_speed_t">Hız (%)</string>
+    <string name="lxs_loxy_motion_speed_t">Hız</string>
     <string name="lxs_loxy_motion_bounce_t">Esneklik</string>
     <string name="lxs_cat_simple">Basit</string>
     <string name="lxs_loxy_motion_move_damping_t">Sönüm</string>
@@ -423,7 +431,7 @@
     <string name="lxs_cat_scale_2">Boyut yayı</string>
     <string name="lxs_loxy_motion_home_scale_t">Ana ekran küçülmesi</string>
     <string name="lxs_loxy_motion_wall_scale_t">Duvar kağıdı yakınlaşması</string>
-    <string name="lxs_loxy_motion_corner_t">Pencere köşesi geçişi (%)</string>
+    <string name="lxs_loxy_motion_corner_t">Pencere köşesi geçişi</string>
     <string name="lxs_cat_scene">Ana ekran ve pencere</string>
     <string name="lxs_loxy_motion_icon_blur_t">Simge bulanıklığı</string>
     <string name="lxs_loxy_motion_icon_blur_s">Açılışta ana ekran simgeleri bulanıklaşır</string>
@@ -502,7 +510,7 @@
     <string name="lxs_loxy_action_bootanim_import_s">Kendi animasyonun ya da bir videodan oluştur</string>
     <string name="lxs_loxy_action_bootanim_reset_t">Loxy kristaline dön</string>
     <string name="lxs_loxy_action_bootanim_reset_s">Varsayılan açılış animasyonu</string>
-    <string name="lxs_loxy_pba_ms_t">\"powered by android\" süresi (ms)</string>
+    <string name="lxs_loxy_pba_ms_t">\"powered by android\" süresi</string>
     <string name="lxs_cat_boot">Açılış animasyonu</string>
     <string name="lxs_loxy_power_anim_t">Kapanırken ve açılırken</string>
     <string name="lxs_cat_power_2">Kapatma ve yeniden başlatma</string>
@@ -527,7 +535,7 @@
     <string name="lxs_cat_haptic">Titreşim</string>
     <string name="lxs_lx_kb_languages_t">Diller, tuş düzeni ve yazım</string>
     <string name="lxs_lx_kb_languages_s">Türkçe Q/F, QWERTY ve özel düzenler; öneri şeridi, otomatik düzeltme, Türkçe sözlük</string>
-    <string name="lxs_loxy_kb_height_t">Klavye yüksekliği (%)</string>
+    <string name="lxs_loxy_kb_height_t">Klavye yüksekliği</string>
     <string name="lxs_lx_kb_key_editor_t">Tuş düzenleyici</string>
     <string name="lxs_lx_kb_key_editor_s">Her tuşun yerini, genişliğini ve ne yazacağını değiştirin</string>
     <string name="lxs_cat_kb_layout">Düzen ve boyut</string>
@@ -555,7 +563,7 @@
     <string name="lxs_page_loxy_cat_motion">Hareket</string>
     <string name="lxs_page_loxy_cat_system">Sistem</string>
     <string name="lxs_page_loxy_page_appearance">Tema ve renk</string>
-    <string name="lxs_page_loxy_page_materials">Malzemeler</string>
+    <string name="lxs_page_loxy_page_materials">Cam</string>
     <string name="lxs_page_loxy_page_display">Ekran ve ölçek</string>
     <string name="lxs_page_loxy_page_aod">Kilit ekranı ve AOD</string>
     <string name="lxs_page_loxy_page_home">Ana ekran ve ikonlar</string>
@@ -592,7 +600,7 @@
     <string name="lxs_loxy_v_lock_clock_cam_t">Cam</string>
     <string name="lxs_loxy_v_lock_clock_cam_s">Rakamlar aynı kalır, cama dönüşür</string>
     <string name="lxs_loxy_v_lock_clock_kind_t">Cam türü</string>
-    <string name="lxs_loxy_v_lock_clock_size_t">Boyut (%)</string>
+    <string name="lxs_loxy_v_lock_clock_size_t">Boyut</string>
     <string name="lxs_loxy_v_lock_clock_weight_t">Kalınlık</string>
     <string name="lxs_loxy_v_lock_clock_width_t">Genişlik</string>
     <string name="lxs_loxy_v_lock_clock_tall_t">Yükseklik</string>

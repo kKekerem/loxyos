@@ -42,6 +42,12 @@ import com.cove.bridge.service.CoveBridgeService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.loxy.kit.LoxyGlassButton
+import com.loxy.kit.RoundIcon
+import com.loxy.kit.Say
+import com.loxy.kit.Swap
+import com.loxy.kit.WriteField
+import com.loxy.kit.rememberInk
 
 /** Computers around, one tap to pair; the computer asks its user at the notch. An address can be written for the rest. */
 @Composable
@@ -114,7 +120,7 @@ internal fun PairingPage(onPaired: () -> Unit) {
                         // stays readable while it leaves
                         val code = remember { ask?.first.orEmpty() }
                         Code(ink, code)
-                        Text(stringResource(R.string.pair_code), color = ink.soft, fontSize = 13.sp)
+                        Text(stringResource(R.string.pair_code), color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp)
                     }
                     1 -> Say(ink, stringResource(R.string.pair_asking), stringResource(R.string.pair_asking_more))
                     2 -> Say(ink, stringResource(R.string.pair_failed), why ?: stringResource(R.string.near_why_timeout))

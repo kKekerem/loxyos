@@ -13,7 +13,6 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -309,7 +308,7 @@ public class SetupActivity extends Activity {
                 card.setOrientation(LinearLayout.HORIZONTAL);
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setPadding(dp(20), 0, dp(20), 0);
-                card.setBackground(capsule(mCard, 0, 0));
+                card.setBackground(capsule(mCard));
                 mWifiDot = new View(this);
                 mWifiDot.setBackground(new Squircle(0x4DFFFFFF, dp(5)));
                 card.addView(mWifiDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
@@ -461,8 +460,8 @@ public class SetupActivity extends Activity {
         TextView row = text(name, 18, selected);
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         row.setPadding(dp(20), 0, dp(20), 0);
-        row.setBackground(selected ? capsule(mAccentContainer, mAccent, dp(1.5f))
-                : capsule(mCard, 0, 0));
+        row.setBackground(selected ? capsule(mAccentContainer)
+                : capsule(mCard));
         row.setOnClickListener(v -> {
             if (!selected) LocalePicker.updateLocale(locale);
         });
@@ -537,12 +536,12 @@ public class SetupActivity extends Activity {
     // Views ------------------------------------------------------------------------------
 
     private void header(LinearLayout page, int title, int subtitle) {
-        TextView t = text(getString(title), 32, true);
+        TextView t = text(getString(title), 34, true);
         t.setLetterSpacing(-0.01f);
         page.addView(t, matchWrap());
         mStagger.add(t);
         if (subtitle != 0) {
-            TextView s = text(getString(subtitle), 16, false);
+            TextView s = text(getString(subtitle), 15, false);
             s.setTextColor(mSecondaryText);
             LinearLayout.LayoutParams lp = matchWrap();
             lp.topMargin = dp(8);
@@ -557,7 +556,7 @@ public class SetupActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         iv.setScaleType(ImageView.ScaleType.CENTER);
-        iv.setBackground(capsule(mAccentContainer, 0, 0));
+        iv.setBackground(capsule(mAccentContainer));
         iv.setImageTintList(ColorStateList.valueOf(mAccent));
         row.addView(iv, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout texts = column();
@@ -588,13 +587,9 @@ public class SetupActivity extends Activity {
         return b;
     }
 
-    /** A capsule, or a circle when it is as wide as it is high; filled, optionally with a line round it. */
-    private GradientDrawable capsule(int fill, int stroke, float strokeWidth) {
-        final GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dp(200)); // it takes half of the short side at most
-        d.setColor(fill);
-        if (strokeWidth > 0) d.setStroke(Math.round(strokeWidth), stroke);
-        return d;
+    /** A capsule, or a circle when it is as wide as it is high, with the thin lit edge every object has. */
+    private com.loxy.common.LoxyEdge.Card capsule(int fill) {
+        return new com.loxy.common.LoxyEdge.Card(this, fill, -1f);
     }
 
     /** Springs the view down a little while pressed; clicks are handled as usual. */

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: what lies behind the panel and the app drawer (item 337) -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_ground"
+    android:title="Panel ve uygulama menüsü zemini">
+
+    <com.android.settings.loxy.LoxyPreviewPreference
+        android:key="loxy_preview" />
+
+    <PreferenceCategory
+        android:key="lxcat_parts"
+        android:title="Zemin">
+        <ListPreference
+            android:key="loxy_material_shade"
+            android:title="@string/lxs_loxy_material_shade_t"
+            android:entries="@array/loxy_material_entries"
+            android:entryValues="@array/loxy_material_values"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_material_drawer"
+            android:title="@string/lxs_loxy_material_drawer_t"
+            android:entries="@array/loxy_material_entries"
+            android:entryValues="@array/loxy_material_values"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_ground_glass"
+        android:title="Cam zemin">
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_glass_liquid"
+            android:title="@string/lxs_loxy_glass_liquid_t"
+            android:summary="Bulanıklığı ve rengi birlikte artırır"
+            app:min="0"
+            android:max="100"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            android:defaultValue="70" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_glass_blur"
+            android:title="@string/lxs_loxy_glass_blur_t"
+            app:min="8"
+            android:max="64"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            android:defaultValue="28" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_glass_tint"
+            android:title="@string/lxs_loxy_glass_tint_t"
+            app:min="0"
+            android:max="100"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            android:defaultValue="45" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_ground_translucent"
+        android:title="Yarı saydam zemin">
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_translucent"
+            android:title="@string/lxs_loxy_translucent_t"
+            app:min="30"
+            android:max="95"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            android:defaultValue="72" />
+    </PreferenceCategory>
+</PreferenceScreen>

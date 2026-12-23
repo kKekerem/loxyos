@@ -27,8 +27,6 @@ import kotlin.math.min
  * [KeyPainter].
  */
 class KeyScene : PickScene() {
-    override val columns = 3
-    override val cellHeight = 118f
     override val stageHeight = 262f
     override val cycle = 2.8f
     override fun pose(value: String) = PRESS + 0.16f
@@ -112,7 +110,6 @@ class KeyScene : PickScene() {
 class PowerScene : PhoneScene() {
     override val cycle = 5.2f
     override fun pose(value: String) = 2f
-    override val live = 1
     private val pose = PowerPose()
     private val r = RectF()
     private var painter: PowerPainter? = null

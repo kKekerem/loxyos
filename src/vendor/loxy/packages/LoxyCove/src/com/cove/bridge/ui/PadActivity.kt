@@ -53,6 +53,11 @@ import com.cove.bridge.R
 import com.cove.bridge.data.CoveStateStore
 import com.cove.bridge.data.LinkState
 import com.cove.bridge.service.CoveBridgeService
+import com.loxy.kit.CardShape
+import com.loxy.kit.Ink
+import com.loxy.kit.edge
+import com.loxy.kit.rememberInk
+import com.loxy.kit.solid
 
 /** This phone as the touchpad and the keyboard of the computer (item 289.2). */
 class PadActivity : ComponentActivity() {
@@ -119,17 +124,17 @@ class PadActivity : ComponentActivity() {
         ) {
             Text(
                 if (here) state.pcPower.pcName else stringResource(R.string.pad_title), Modifier.fillMaxWidth().padding(16.dp, 4.dp, 16.dp, 0.dp),
-                color = ink.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
+                color = ink.text, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             val lit by animateFloatAsState(if (touched && works) 1f else 0f, spring(1f, 500f), label = "lit")
             val shape = remember { CardShape() }
-            Box(Modifier.weight(1f).fillMaxWidth().background(ink.card, shape), Alignment.Center) {
+            Box(Modifier.weight(1f).fillMaxWidth().background(ink.card, shape).edge(ink.card), Alignment.Center) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = lit * 0.5f }.background(ink.plate, shape))
                 val shown by animateFloatAsState(if (touched && works) 0f else 1f, spring(1f, 300f), label = "words")
                 Text(
                     stringResource(if (!here) R.string.pad_away else if (refused) R.string.pad_refused else R.string.pad_how),
-                    Modifier.padding(36.dp).graphicsLayer { alpha = shown }, color = ink.soft, fontSize = 14.sp, lineHeight = 21.sp, textAlign = TextAlign.Center
+                    Modifier.padding(36.dp).graphicsLayer { alpha = shown }, color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
                 )
                 AndroidView({ pad }, Modifier.fillMaxSize())
             }
@@ -164,11 +169,11 @@ class PadActivity : ComponentActivity() {
         }
         val light by animateFloatAsState(if (pressed) 1f else 0f, spring(1f, 900f), label = "side")
         Box(
-            modifier.height(58.dp).background(ink.card, CircleShape)
+            modifier.height(58.dp).solid(ink.card)
                 .drawBehind { drawRoundRect(ink.plate.copy(alpha = ink.plate.alpha * light), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
                 .clickable(touch, null, onClickLabel = says, role = Role.Button) {},
             Alignment.Center
-        ) { Text(says, color = ink.soft, fontSize = 13.sp) }
+        ) { Text(says, color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp) }
     }
 
     @Composable
@@ -178,13 +183,13 @@ class PadActivity : ComponentActivity() {
         val press by animateFloatAsState(if (pressed) 0.92f else 1f, spring(0.55f, 900f), label = "cap")
         val fill by animateFloatAsState(if (on) 1f else 0f, spring(1f, 700f), label = "on")
         Box(
-            Modifier.graphicsLayer { scaleX = press; scaleY = press }.height(44.dp).widthIn(min = 52.dp).background(ink.card, CircleShape)
+            Modifier.graphicsLayer { scaleX = press; scaleY = press }.height(44.dp).widthIn(min = 52.dp).solid(ink.card)
                 .drawBehind { drawRoundRect(ink.accent.copy(alpha = fill), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
                 .clickable(touch, null, role = Role.Button, onClickLabel = says, onClick = onTap).padding(horizontal = 16.dp),
             Alignment.Center
         ) {
             val tint = if (on) ink.onAccent else ink.text
-            if (icon != null) Icon(icon, says, tint = tint) else Text(text.orEmpty(), color = tint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            if (icon != null) Icon(icon, says, tint = tint) else Text(text.orEmpty(), color = tint, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

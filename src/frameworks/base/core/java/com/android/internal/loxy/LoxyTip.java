@@ -73,7 +73,7 @@ public final class LoxyTip {
                     == Configuration.UI_MODE_NIGHT_YES;
             text.setTextColor(night ? Color.WHITE : 0xFF1C1C1E);
         }
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.SECOND);
         text.setTypeface(Typeface.create(text.getTypeface(), 500, false));
         text.setPadding(Math.round(14f * d), Math.round(8f * d), Math.round(14f * d), Math.round(8f * d));
         text.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> pivot());

@@ -20,13 +20,10 @@ import kotlin.math.min
  * its own option; whatever that scene draws at the place [key] it draws in the kind of the card.
  */
 class GlassScene(private val key: String, private val thing: PickScene, private val value: String, private val when_: String = value) : PickScene() {
-    override val columns = 2
-    override val cellHeight = if (thing is PhoneScene) 178f else thing.cellHeight.coerceAtLeast(118f)
     override val stageHeight = thing.stageHeight
     override val cycle = thing.cycle
     override val still = thing.still
     override val lock = thing.lock
-    override val live = thing.live
 
     override fun pose(value: String) = thing.pose(when_)
 
@@ -86,7 +83,6 @@ internal class CloseUp(private val whole: PhoneScene, anchor: Float) : ScreenSce
     override val cycle = whole.cycle
     override val still = whole.still
     override val lock = whole.lock
-    override val live = whole.live
 
     override fun pose(value: String) = whole.pose(value)
 
@@ -102,7 +98,6 @@ internal class GlassThing(private val place: String) : ScreenScene(
     },
 ) {
     override val stageHeight = if (place == "klasor") 392f else 300f
-    override val cellHeight = if (place == "klasor") 172f else 118f
     override val lock = place == "kilit_dugme"
     private val r = RectF()
     private val at = RectF()

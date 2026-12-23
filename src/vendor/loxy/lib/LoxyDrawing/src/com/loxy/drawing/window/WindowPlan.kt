@@ -20,7 +20,10 @@ class WindowFrame {
     @JvmField var radius = 0f
     @JvmField var alpha = 1f
 
-    /** The app's icon over the window; with [rides] false it stays in its place on the home screen. */
+    /**
+     * How much the window is still the app's icon: 1 = it is the icon, whose plate fills it and whose picture is as wide as
+     * it, 0 = the app's page covers that. With [rides] false the icon stays in its place on the home screen.
+     */
     @JvmField var icon = 0f
     @JvmField var rides = true
 
@@ -67,7 +70,7 @@ class WindowFrame {
 }
 
 /**
- * Items 309, 317.1, 317.2: how an app opens out of its icon and goes back into it, ten ways each. Everything on the screen
+ * Items 309, 317.1, 317.2, 342: how an app opens out of its icon and goes back into it, fourteen ways each. Everything on the screen
  * comes from one plan, so the window, its icon, the home screen and the wallpaper cannot drift apart, and the choice page
  * shows the very motion the launcher plays.
  */
@@ -98,8 +101,8 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
             DROP -> {
                 x = move.times(0.9f)
                 y = move
-                wide = size.times(0.62f, 0.9f)
-                high = size.times(1.9f, 0.95f)
+                wide = size.times(0.75f, 0.92f)
+                high = size.times(1.7f, 0.95f)
             }
             PLAIN -> {
                 x = move.times(1.5f, 1f)
@@ -118,6 +121,25 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
                 y = x
                 wide = x
                 high = x
+            }
+            CARD -> {
+                x = move.times(1.1f)
+                y = x
+                wide = size.times(0.95f, if (opening) 1f else size.damping)
+                high = wide
+            }
+            FLOW -> {
+                // the edge that has furthest to go runs ahead, the one at the icon comes after it
+                x = if (opening) move.times(0.7f) else move.times(1.7f)
+                y = x
+                wide = if (opening) size.times(1.9f, 0.92f) else size.times(0.8f)
+                high = if (opening) size.times(0.62f, 1f) else size.times(0.8f)
+            }
+            CAPSULE -> {
+                x = move.times(1.8f, 1f)
+                y = move.times(0.9f)
+                wide = size.times(2.4f, 0.9f)
+                high = size.times(0.60f, 1f)
             }
             else -> {
                 x = move
@@ -151,7 +173,8 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
         val ph = if (t >= length) 1f else high.at(t) / endHigh
         val pb = if (t >= length) 1f else back.at(t) / endBack
         val r = out.window
-        val start = screenRadius + (iconRadius - screenRadius) * tuning.corner
+        val start = (screenRadius + (iconRadius - screenRadius) * tuning.corner) / icon.width()
+        val rest = screenRadius / screen.width()
         when (style) {
             SHEET -> {
                 r.set(screen)
@@ -178,16 +201,46 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
                 out.rides = false
                 out.icon = 1f - smooth(0f, 0.3f, pw)
             }
+            CARD -> {
+                // a small screen right away, and only then a large one
+                val w = grow(icon.width(), screen.width(), pw)
+                val tall = lerp(icon.height() / icon.width(), screen.height() / screen.width(), smooth(0f, CARD_TILL, pw))
+                place(r, lerp(icon.centerX(), screen.centerX(), px), lerp(icon.centerY(), screen.centerY(), py), w, w * tall)
+                out.radius = corner(r, start, rest, pw)
+                out.icon = 1f - smooth(0.02f, 0.34f, pw)
+            }
+            FLOW -> {
+                val across = ahead(icon.left - screen.left, screen.right - icon.right)
+                val down = ahead(icon.top - screen.top, screen.bottom - icon.bottom)
+                r.set(edge(icon.left, screen.left, lerp(ph, pw, across)), edge(icon.top, screen.top, lerp(ph, pw, down)),
+                    edge(icon.right, screen.right, lerp(pw, ph, across)), edge(icon.bottom, screen.bottom, lerp(pw, ph, down)))
+                out.radius = corner(r, start, rest, min(pw, ph))
+                out.icon = 1f - smooth(0.05f, 0.36f, pw)
+            }
+            CAPSULE -> {
+                place(r, lerp(icon.centerX(), screen.centerX(), px), lerp(icon.centerY(), screen.centerY(), py),
+                    grow(icon.width(), screen.width(), pw), grow(icon.height(), screen.height(), ph))
+                out.radius = lerp(min(r.width(), r.height()) / 2f, screenRadius, smooth(0f, 0.7f, ph))
+                out.icon = 1f - smooth(0.02f, 0.40f, pw)
+            }
             else -> {
                 place(r, lerp(icon.centerX(), screen.centerX(), px), lerp(icon.centerY(), screen.centerY(), py),
                     grow(icon.width(), screen.width(), pw), grow(icon.height(), screen.height(), ph))
-                out.radius = lerp(start, screenRadius, clamp(if (style == DROP) pw else min(pw, ph)))
-                out.icon = 1f - smooth(0.02f, 0.30f, max(pw, ph))
+                out.icon = 1f - smooth(0.06f, 0.38f, max(pw, ph))
+                if (style == DROP) {
+                    // only the icon is a drop: the page that comes over it is seen from edge to edge
+                    val least = r.height() * screen.width() / screen.height() * lerp(DROP_ICON, DROP_PAGE, 1f - out.icon)
+                    if (r.width() < least) place(r, r.centerX(), r.centerY(), least, r.height())
+                }
+                out.radius = corner(r, start, rest, if (style == DROP) pw else min(pw, ph))
                 if (style == DIVE) into(icon, screen, r, out)
             }
         }
         round(out)
         behind(pb, out)
+        // the icons draw back and give way before the window covers them
+        if (style in RECEDES) out.homeAlpha = 1f - smooth(0.10f, 0.85f, pb)
+        if (style == SPREAD) spread(icon, screen, pb, out)
     }
 
     /**
@@ -230,8 +283,19 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
         val q = 1f - clamp(p)
         when (style) {
             DROP -> {
-                out[0] = 1f - q.pow(2.1f)
                 out[1] = clamp(p).pow(1.35f)
+                val least = lerp(A_SCREEN, AN_ICON, out[1]) / A_SCREEN * lerp(DROP_PAGE, DROP_ICON, smooth(0.38f, 0.75f, p))
+                out[0] = min(1f - q.pow(2.1f), (1f - least) / (1f - AN_ICON))
+            }
+            CARD -> {
+                // it stays a small screen until it is nearly there
+                val w = lerp(1f, AN_ICON, 1f - q)
+                out[0] = 1f - q
+                out[1] = (A_SCREEN - w * lerp(A_SCREEN, 1f, smooth(1f - CARD_TILL, 1f, 1f - q))) / (A_SCREEN - AN_ICON)
+            }
+            CAPSULE -> {
+                out[0] = clamp(p).pow(1.35f)
+                out[1] = 1f - q.pow(2.2f)
             }
             PLAIN, DIVE, CENTRE, SHEET, SIDE -> {
                 out[0] = 1f - q
@@ -248,6 +312,7 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
     fun land(p: Float, fromRadius: Float, icon: RectF, iconRadius: Float, screen: RectF, out: WindowFrame) {
         out.reset()
         behind(1f - p, out)
+        if (style == SPREAD) spread(icon, screen, 1f - p, out)
         if (!apart) goOn(p, out)
         if (!apart && (style != DIVE || kept != null)) {
             // the home screen is still coming forward, and the icon with it: the window aims at where the icon is now
@@ -272,10 +337,15 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
                 val to = if (icon.centerX() < screen.centerX()) -1f else 1f
                 out.homeX = -to * BEHIND * screen.width() * (1f - p)
             }
+            CAPSULE -> {
+                out.radius = lerp(fromRadius, max(iconRadius, min(out.window.width(), out.window.height()) / 2f), smooth(0.15f, 0.65f, p))
+                out.icon = smooth(0.66f, 0.94f, p)
+                out.alpha = 1f - smooth(0.84f, 0.99f, p)
+            }
             else -> {
-                out.radius = lerp(fromRadius, iconRadius, clamp(p))
-                out.icon = smooth(if (style == DROP) 0.45f else 0.55f, 0.92f, p)
-                out.alpha = 1f - smooth(0.80f, 0.99f, p)
+                out.radius = lerp(fromRadius, min(out.window.width(), out.window.height()) * iconRadius / icon.width(), clamp(p))
+                out.icon = smooth(if (style == DROP) 0.38f else 0.46f, 0.88f, p)
+                out.alpha = 1f - smooth(0.88f, 0.99f, p)
                 if (style == DIVE && kept == null) into(icon, screen, out.window, out)
             }
         }
@@ -320,7 +390,12 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
                 out.home = lerp(1f, tuning.home, q)
                 out.dim = 0.25f * a
             }
+            CARD -> {
+                out.home = lerp(1f, tuning.home * CARD_HOME, a)
+                out.dim = 0.10f * a
+            }
             PLAIN -> out.dim = 0.12f * a
+            SPREAD -> out.dim = 0.12f * a
             SIDE -> out.dim = 0.35f * a
             DIVE -> Unit
             else -> {
@@ -338,6 +413,23 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
         out.homeY = w.centerY() - (screen.centerY() + (icon.centerY() - screen.centerY()) * s)
         out.homeAlpha = 1f - smooth(1.6f, 3.6f, s)
     }
+
+    /** The app pushes its neighbours aside: the home screen grows around the icon, which stays where it is. */
+    private fun spread(icon: RectF, screen: RectF, q: Float, out: WindowFrame) {
+        val s = lerp(1f, APART, clamp(q))
+        out.home = s
+        out.homeX = (icon.centerX() - screen.centerX()) * (1f - s)
+        out.homeY = (icon.centerY() - screen.centerY()) * (1f - s)
+        out.homeAlpha = 1f - smooth(0.12f, 0.72f, q)
+    }
+
+    /** 1 = the edge that goes the way [a] runs ahead, 0 = the other one does, 0.5 = both go alike. */
+    private fun ahead(a: Float, b: Float) = smooth(0f, 1f, max(0f, a) / max(1f, max(0f, a) + max(0f, b)))
+
+    /** Corners in proportion to the window: a share [from] of its width like the icon's at first, [to] like the screen's at last. */
+    private fun corner(w: RectF, from: Float, to: Float, p: Float) = min(w.width(), w.height()) * lerp(from, to, clamp(p))
+
+    private fun edge(a: Float, b: Float, p: Float) = if (p <= 1f) lerp(a, b, p) else b + (b - a) * (p - 1f) * PAST
 
     /** From [a] to [b]; what swings past the end shows only as a hint of it. */
     private fun grow(a: Float, b: Float, p: Float) = if (p <= 1f) lerp(a, b, p) else b * (1f + (p - 1f) * PAST)
@@ -359,6 +451,13 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
         const val DROP = 7
         const val PLAIN = 8
         const val DIVE = 9
+        const val CARD = 10
+        const val FLOW = 11
+        const val SPREAD = 12
+        const val CAPSULE = 13
+
+        /** Ways of opening behind which the home screen goes back and fades. */
+        private val RECEDES = setOf(ICON, ARC, ELASTIC, DEPTH, DROP, CARD, FLOW, CAPSULE)
 
         private const val REST = 0.003f
         private const val HOMEWARD_MOVE = 0.15f
@@ -368,11 +467,23 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
         private const val SEED = 0.34f
         private const val DEEP = 0.85f
 
+        /** Up to here a card grows from square to the shape of the screen. */
+        private const val CARD_TILL = 0.42f
+        private const val CARD_HOME = 0.94f
+        private const val APART = 1.45f
+
+        /** Height of a screen and width of an icon, in widths of a screen: only the pace of a closing card needs them. */
+        private const val A_SCREEN = 2.17f
+        private const val AN_ICON = 0.17f
+        /** How narrow a drop may be next to its height, as a share of the screen's shape: the icon, and the page over it. */
+        private const val DROP_ICON = 0.5f
+        private const val DROP_PAGE = 0.97f
+
         /** The way chosen in Loxy UI; [values] reads a setting. */
         @JvmStatic
         fun of(values: (String) -> String?, opening: Boolean): WindowPlan {
             val style = values(if (opening) LoxyKeys.MOTION_APP_OPEN else LoxyKeys.MOTION_APP_CLOSE)?.trim()?.toIntOrNull() ?: ICON
-            return WindowPlan(if (style in ICON..DIVE) style else ICON, WindowTuning(values), opening)
+            return WindowPlan(if (style in ICON..CAPSULE) style else ICON, WindowTuning(values), opening)
         }
     }
 }

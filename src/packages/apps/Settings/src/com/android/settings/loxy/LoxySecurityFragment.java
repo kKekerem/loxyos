@@ -12,51 +12,35 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
-import android.hardware.face.FaceManager;
-import android.hardware.fingerprint.FingerprintManager;
-import android.hardware.fingerprint.FingerprintManager;
-import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.view.ContextThemeWrapper;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.android.internal.widget.LockPatternUtils;
 import com.android.settings.R;
 import com.android.settings.Utils;
-import com.android.settings.biometrics.BiometricNavigationUtils;
-import com.android.settings.biometrics.face.FaceStatusUtils;
-import com.android.settings.biometrics.fingerprint.FingerprintSettings;
-import com.android.settings.biometrics.fingerprint.FingerprintStatusUtils;
 import com.android.settings.core.InstrumentedFragment;
 import com.android.settings.security.ScreenLockPreferenceDetailsUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.loxy.common.LoxyDesign;
-import com.loxy.common.LoxyKeys;
-import com.loxy.drawing.finger.FingerPainter;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Loxy UI > Güvenlik: how the phone unlocks and how unlocking looks.
+ * Loxy UI > Güvenlik: how the phone unlocks (how unlocking looks: loxy_page_unlock).
  * <ul>
  *   <li>Screen lock (PIN / pattern / password): the AOSP chooser.</li>
  *   <li>Fingerprint: only with fingerprint hardware; the AOSP enrollment and settings.</li>
  *   <li>Face: with a face HAL the AOSP face settings; without one the Loxy 2D camera face unlock
  *       (LoxyServices trust agent), behind a clear risk warning.</li>
- *   <li>Unlock animations: exactly the options SystemUI (LoxyUnlockFx, LoxyBiometricFx) and
- *       Launcher3 (LoxyUnlockEffects) render, on pictures that move ({@link LoxyPickView}). Face
- *       animations ({@link LoxyUnlockPreview}) only with a face HAL: SystemUI plays them for
- *       biometric face unlocks, not for the 2D trust agent.</li>
  * </ul>
  */
 public class LoxySecurityFragment extends InstrumentedFragment {
@@ -83,17 +67,7 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     private ContentResolver mCr;
     private int mUserId;
     private LockPatternUtils mLockUtils;
-    private LoxyUnlockPreview mPreview;
-    private LoxyPickView mFingers;
     private LinearLayout mMethods;
-    private LinearLayout mAnims;
-    private LinearLayout mSensors;
-    private LoxyPickView mPick;
-
-    /** Item 262: the argument that opens the animations section (Kilit ekranı ve AOD > Animasyonlar). */
-    public static final String ARG_SECTION = "loxy_section";
-    public static final String SECTION_ANIMS = "anims";
-
     @Override
     public int getMetricsCategory() {
         return SettingsEnums.PAGE_UNKNOWN;
@@ -114,58 +88,10 @@ public class LoxySecurityFragment extends InstrumentedFragment {
         col.setPadding(0, LoxyEditorUi.dp(ctx, 8), 0, LoxyEditorUi.dp(ctx, 32));
         scroll.addView(col);
 
-        // Item 262 (user, 16 Dec): the unlock animations live in the lock screen's own section (Kilit ekranı ve AOD >
-        // Animasyonlar, reached by a long press on the lock screen > Özelleştir); this page shows them only when opened
-        // from there, otherwise the unlock methods. One setting, one place.
-        Bundle args = getArguments();
-        if (args == null || !SECTION_ANIMS.equals(args.getString(ARG_SECTION))) {
-            col.addView(LoxyEditorUi.header(ctx, "Kilit açma yöntemleri"));
-            mMethods = new LinearLayout(ctx);
-            mMethods.setOrientation(LinearLayout.VERTICAL);
-            col.addView(mMethods);
-            return scroll;
-        }
-
-        // Item 317.12: how the lock screen gives way is chosen on its own moving pictures.
-        col.addView(LoxyEditorUi.header(ctx, "Kilit ekranı açılırken"));
-        mPick = new LoxyPickView(ctx, null);
-        col.addView(mPick, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        mAnims = new LinearLayout(ctx);
-        mAnims.setOrientation(LinearLayout.VERTICAL);
-        col.addView(mAnims);
-
-        // Item 317.13b: so is what plays over the finger.
-        if (hasFingerprint(ctx)) {
-            col.addView(LoxyEditorUi.header(ctx, "Parmak izi tanınınca"));
-            mFingers = new LoxyPickView(ctx, null);
-            col.addView(mFingers, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        if (hasFaceHal(ctx)) {
-            col.addView(LoxyEditorUi.header(ctx, "Yüz tanınınca"));
-            mPreview = new LoxyUnlockPreview(ctx);
-            int maxH = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.34f);
-            int w = Math.round(maxH / mPreview.aspect());
-            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(w, maxH);
-            plp.gravity = Gravity.CENTER_HORIZONTAL;
-            plp.topMargin = LoxyEditorUi.dp(ctx, 8);
-            plp.bottomMargin = LoxyEditorUi.dp(ctx, 12);
-            col.addView(mPreview, plp);
-            mSensors = new LinearLayout(ctx);
-            mSensors.setOrientation(LinearLayout.VERTICAL);
-            col.addView(mSensors);
-        }
-
-        LinearLayout tryRow = new LinearLayout(ctx);
-        tryRow.setGravity(Gravity.CENTER);
-        tryRow.setPadding(0, LoxyEditorUi.dp(ctx, LoxyDesign.GROUP_GAP), 0, 0);
-        // item 263: THE system button (the accent inside the glass)
-        com.android.internal.loxy.LoxyButton tryIt = new com.android.internal.loxy.LoxyButton(mM3).setKind(com.android.internal.loxy.LoxyButton.KIND_PRIMARY);
-        tryIt.setText("Ekranı kapat ve gerçekten dene");
-        tryIt.setOnClickListener(v -> LoxyRealTests.screenOff(ctx));
-        tryRow.addView(tryIt);
-        col.addView(tryRow);
+        col.addView(LoxyEditorUi.header(ctx, "Kilit açma yöntemleri"));
+        mMethods = new LinearLayout(ctx);
+        mMethods.setOrientation(LinearLayout.VERTICAL);
+        col.addView(mMethods);
         return scroll;
     }
 
@@ -173,22 +99,10 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     public void onResume() {
         super.onResume();
         Context ctx = getContext();
-        if (ctx == null) return;
-        if (mMethods != null) buildMethods(ctx);
-        if (mAnims != null) buildAnimations(ctx);
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (mPreview != null) mPreview.stop();
+        if (ctx != null && mMethods != null) buildMethods(ctx);
     }
 
     // ------------------------------------------------------------------ hardware
-    private boolean hasFingerprint(Context ctx) {
-        return Utils.hasFingerprintHardware(ctx);
-    }
-
     private boolean hasFaceHal(Context ctx) {
         return Utils.hasFaceHardware(ctx);
     }
@@ -383,81 +297,6 @@ public class LoxySecurityFragment extends InstrumentedFragment {
             Settings.Secure.putInt(mCr, Settings.Secure.ACTIVE_UNLOCK_ON_UNLOCK_INTENT, 0);
             Settings.Secure.putInt(mCr, KEY_FACE_ACTIVE_UNLOCK, 0);
         }
-    }
-
-    // ------------------------------------------------------------------ animations
-    private void buildAnimations(Context ctx) {
-        mPick.show(LoxyKeys.UNLOCK_EFFECT,
-                ctx.getResources().getTextArray(R.array.loxy_unlock_effect_entries),
-                ctx.getResources().getTextArray(R.array.loxy_unlock_effect_values),
-                LoxyKeys.getString(mCr, LoxyKeys.UNLOCK_EFFECT, "akis"), value -> {
-                    Settings.Secure.putString(mCr, LoxyKeys.UNLOCK_EFFECT, value);
-                    refreshPicks();
-                    return kotlin.Unit.INSTANCE;
-                });
-        if (mFingers != null) {
-            mFingers.show(LoxyKeys.FP_ANIM,
-                    ctx.getResources().getTextArray(R.array.loxy_fp_anim_entries),
-                    ctx.getResources().getTextArray(R.array.loxy_fp_anim_values),
-                    FingerPainter.Companion.kind(LoxyKeys.getString(mCr, LoxyKeys.FP_ANIM, ""), sensorBehind(ctx)), value -> {
-                        Settings.Secure.putString(mCr, LoxyKeys.FP_ANIM, value);
-                        return kotlin.Unit.INSTANCE;
-                    });
-        }
-        List<View> rows = new ArrayList<>();
-        rows.add(choice(ctx, LoxyKeys.UNLOCK_ANIM, "Ana ekranın gelişi", "zoom",
-                R.array.loxy_unlock_anim_entries, R.array.loxy_unlock_anim_values, this::refreshPicks));
-        fill(ctx, mAnims, rows);
-        if (mSensors == null) return;
-        rows = new ArrayList<>();
-        if (hasFaceHal(ctx)) {
-            rows.add(choice(ctx, LoxyKeys.FACE_ANIM, "Yüz tanıma animasyonu", "ring_sweep",
-                    R.array.loxy_face_anim_entries, R.array.loxy_face_anim_values,
-                    mPreview::play));
-        }
-        fill(ctx, mSensors, rows);
-    }
-
-    private void refreshPicks() {
-        mPick.refresh();
-        if (mFingers != null) mFingers.refresh();
-    }
-
-    /** True when the finger goes on the back of the phone (or its place is not known). */
-    private static boolean sensorBehind(Context ctx) {
-        FingerprintManager fpm = ctx.getSystemService(FingerprintManager.class);
-        List<FingerprintSensorPropertiesInternal> all = fpm != null ? fpm.getSensorPropertiesInternal() : null;
-        if (all == null || all.isEmpty()) return true;
-        return !all.get(0).isAnyUdfpsType() && !all.get(0).isAnySidefpsType();
-    }
-
-    private void fill(Context ctx, LinearLayout into, List<View> rows) {
-        into.removeAllViews();
-        for (int i = 0; i < rows.size(); i++) {
-            View r = rows.get(i);
-            LoxyEditorUi.card(r, LoxyEditorUi.position(i, rows.size()));
-            into.addView(r, cardParams(ctx));
-        }
-    }
-
-    private View choice(Context ctx, String key, String title, String def, int entriesRes,
-            int valuesRes, Runnable chosen) {
-        String[] entries = ctx.getResources().getStringArray(entriesRes);
-        String[] values = ctx.getResources().getStringArray(valuesRes);
-        String cur = LoxyKeys.getString(mCr, key, def);
-        int idx = 0;
-        for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) idx = i;
-        final int checked = idx;
-        return row(ctx, 0, title, entries[idx], v -> new MaterialAlertDialogBuilder(mM3)
-                .setTitle(title)
-                .setSingleChoiceItems(entries, checked, (d, which) -> {
-                    Settings.Secure.putString(mCr, key, values[which]);
-                    d.dismiss();
-                    buildAnimations(ctx);
-                    chosen.run();
-                })
-                .setNegativeButton("Kapat", null)
-                .show());
     }
 
     // ------------------------------------------------------------------ rows

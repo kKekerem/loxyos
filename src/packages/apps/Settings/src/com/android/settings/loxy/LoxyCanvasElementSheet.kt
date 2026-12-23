@@ -288,12 +288,12 @@ private fun TextRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) 
             }
         },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-        textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+        textStyle = TextStyle(color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp),
         cursorBrush = SolidColor(accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         decorationBox = { field ->
             Box(Modifier.background(ControlFill, CardShape).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                if (typed.isEmpty()) Text("Kilit ekranında yazsın", color = TextDim, fontSize = 17.sp)
+                if (typed.isEmpty()) Text("Kilit ekranında yazsın", color = TextDim, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp)
                 field()
             }
         },
@@ -411,7 +411,7 @@ private fun WidgetRows(
     ) {
         DrawableIcon(look?.icon, Modifier.size(36.dp))
         Spacer(Modifier.width(12.dp))
-        Text(look?.label ?: "Seçilmedi", color = Color.White, fontSize = 15.sp, maxLines = 1,
+        Text(look?.label ?: "Seçilmedi", color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         LoxyPill(if (provider.isEmpty()) "Seç" else "Değiştir") { onPick(id) }
@@ -560,7 +560,7 @@ private fun ActionCell(a: LoxyLockButtons.Action, on: Boolean, modifier: Modifie
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(a.name, color = if (on) accent else Color.White, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2,
+        Text(a.name, color = if (on) accent else Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp, lineHeight = 16.sp, maxLines = 2,
             textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
     }
 }
@@ -602,7 +602,7 @@ private fun AppPicker(target: String, onPick: (String) -> Unit) {
         ) {
             DrawableIcon(app.icon, Modifier.size(32.dp))
             Spacer(Modifier.width(12.dp))
-            Text(app.label, color = if (on) accent else Color.White, fontSize = 15.sp,
+            Text(app.label, color = if (on) accent else Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (on) Icon(Icons.Filled.Check, contentDescription = null, tint = accent)
         }
@@ -660,7 +660,7 @@ private fun CommonRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element
         Text(
             String.format(Locale.getDefault(), "x %+.1f   y %+.1f", e.nudgeX, e.nudgeY),
             color = TextSoft,
-            fontSize = 13.sp,
+            fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
         )
     }
     LoxySectionLabel("Hizalama")

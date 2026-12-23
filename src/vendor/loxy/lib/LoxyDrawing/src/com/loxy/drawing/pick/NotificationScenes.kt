@@ -78,7 +78,6 @@ internal object NotificationScenes {
 /** How the cards of the shade look. */
 class NotificationCardScene : ScreenScene(0f) {
     override val stageHeight = 316f
-    override val cellHeight = 118f
     private val r = RectF()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
@@ -97,9 +96,7 @@ class NotificationCardScene : ScreenScene(0f) {
 
 /** How a notification arrives and leaves again: the plan the real row follows ([ArrivalPlan]). */
 class NotificationArrivalScene : ScreenScene(0f) {
-    override val columns = 3
     override val stageHeight = 236f
-    override val cellHeight = 92f
     override val cycle = 3.4f
     override fun pose(value: String) = COMES + 0.16f
     override val still = false
@@ -194,7 +191,6 @@ class NotificationArrivalScene : ScreenScene(0f) {
 
 /** The light along the edge of the screen in the colour of the app that calls ([EdgeLightPainter]). */
 class EdgeLightScene : PhoneScene() {
-    override val cellHeight = 124f
     override val cellZoom = 1.5f
     override val cycle = 4.2f
     override fun pose(value: String) = 2f

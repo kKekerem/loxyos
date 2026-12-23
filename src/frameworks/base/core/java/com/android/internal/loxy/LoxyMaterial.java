@@ -522,9 +522,35 @@ public final class LoxyMaterial {
     private static boolean sObserving;
     private static final Set<LoxyMaterial> sLive = Collections.newSetFromMap(new WeakHashMap<>());
 
+    /** Values under a finger in Loxy UI ({@link #trial}), by the key without its prefix. */
+    private static final java.util.HashMap<String, String> sTrial = new java.util.HashMap<>();
+
+    /**
+     * Item 337: a knob of Loxy UI that a finger is moving. The glass of this process shows [value] at once; the setting is
+     * stored, for everybody, when the finger lets go. Keys that are not the glass's are ignored. Main thread.
+     */
+    public static void trial(Context c, String key, int value) {
+        if (key == null || !key.startsWith(KEY_PREFIX)) return;
+        Params before = params(c);
+        String v = String.valueOf(value);
+        if (v.equals(sTrial.put(key.substring(KEY_PREFIX.length()), v)) || before == null) return;
+        reload(c.getApplicationContext() != null ? c.getApplicationContext() : c);
+    }
+
+    /** The user's numbers again, and every live glass of this process with them. */
+    private static void reload(Context app) {
+        sParams = load(app);
+        ArrayList<LoxyMaterial> live;
+        synchronized (sLive) {
+            live = new ArrayList<>(sLive);
+        }
+        for (LoxyMaterial m : live) m.refresh();
+    }
+
     private static float read(ContentResolver cr, String key, float def, float scale) {
         try {
-            String s = Settings.Secure.getString(cr, KEY_PREFIX + key);
+            String s = sTrial.get(key);
+            if (s == null) s = Settings.Secure.getString(cr, KEY_PREFIX + key);
             if (s == null || s.isEmpty()) return def;
             return Float.parseFloat(s.trim()) / scale;
         } catch (RuntimeException e) {
@@ -584,12 +610,8 @@ public final class LoxyMaterial {
             ContentObserver o = new ContentObserver(new Handler(Looper.getMainLooper())) {
                 @Override
                 public void onChange(boolean self) {
-                    sParams = load(app);
-                    ArrayList<LoxyMaterial> live;
-                    synchronized (sLive) {
-                        live = new ArrayList<>(sLive);
-                    }
-                    for (LoxyMaterial m : live) m.refresh();
+                    sTrial.clear();
+                    reload(app);
                 }
             };
             ArrayList<String> keys = new ArrayList<>(java.util.Arrays.asList("kalinlik", "kirilma",

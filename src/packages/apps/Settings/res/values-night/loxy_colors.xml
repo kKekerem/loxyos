@@ -2,5 +2,4 @@
 <!-- Loxy theme colours, dark (see values/loxy_colors.xml). -->
 <resources>
     <color name="loxy_switch_track_off">@android:color/system_on_surface_variant_dark</color>
-    <color name="loxy_switch_pill_thumb_base">#FFFFFF</color>
 </resources>

@@ -21,8 +21,6 @@ import kotlin.math.min
 
 /** The Loxy keyboard with the user's colours and height, typing a word (item 317.18). */
 abstract class KeyboardScene : ScreenScene(1f) {
-    override val columns = 2
-    override val cellHeight = 118f
     override val stageHeight = 250f
     override val cycle = 3.4f
 

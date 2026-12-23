@@ -65,6 +65,11 @@ import com.loxy.common.LoxySheetView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.loxy.kit.Ink
+import com.loxy.kit.LoxyGlassButton
+import com.loxy.kit.Say
+import com.loxy.kit.Swap
+import com.loxy.kit.rememberInk
 
 /**
  * Cove in the share menu: the own computer and the phones around, one tap each. The name is older than the phones; the
@@ -197,9 +202,9 @@ class ShareToPcActivity : ComponentActivity() {
                     uris.isEmpty() -> stringResource(R.string.near_nothing)
                     else -> remember { NearText.files(this@ShareToPcActivity, uris.map { contentResolver.getType(it).orEmpty() }) }
                 }
-                Text(title, color = ink.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, color = ink.text, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val sub = if (uris.isEmpty()) "" else more
-                Text(if (sub.isEmpty()) stringResource(R.string.near_pick) else sub, color = ink.soft, fontSize = 13.sp)
+                Text(if (sub.isEmpty()) stringResource(R.string.near_pick) else sub, color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp)
             }
         }
     }
@@ -227,7 +232,7 @@ class ShareToPcActivity : ComponentActivity() {
             when (w) {
                 1 -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Code(ink, out?.code.orEmpty())
-                    Text(stringResource(R.string.near_same_code), color = ink.soft, fontSize = 13.sp)
+                    Text(stringResource(R.string.near_same_code), color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp)
                     Spacer(Modifier.height(12.dp))
                     var on by remember { mutableStateOf(NearSendService.remember) }
                     RememberRow(ink, on) {

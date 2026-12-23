@@ -119,7 +119,7 @@
             android:title="@string/lxs_loxy_back_anim_t"
             android:entries="@array/loxy_back_anim_entries"
             android:entryValues="@array/loxy_back_anim_values"
-            android:defaultValue="kart"
+            android:defaultValue="sayfa"
             app:useSimpleSummaryProvider="true" />
         <ListPreference
             android:key="loxy_recents_style"

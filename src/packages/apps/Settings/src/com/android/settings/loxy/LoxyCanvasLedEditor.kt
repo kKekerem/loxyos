@@ -296,7 +296,7 @@ internal fun LoxyLedEditor(model: LoxyCanvasEditorModel, id: String, onClose: ()
         ) {
             LoxyRoundIcon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", onClick = onClose)
             Spacer(Modifier.width(12.dp))
-            Text("LED çizimi", color = Color.White, fontSize = 18.sp,
+            Text("LED çizimi", color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             LoxyRoundIcon(Icons.AutoMirrored.Filled.Undo, "Geri al", enabled = model.canUndo,
                 onClick = { model.undo() })
@@ -535,7 +535,7 @@ internal fun LoxyLedEditor(model: LoxyCanvasEditorModel, id: String, onClose: ()
             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Kare ${index + 1} / $count", color = TextSoft, fontSize = 13.sp,
+            Text("Kare ${index + 1} / $count", color = TextSoft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
                 modifier = Modifier.weight(1f))
             LoxyPill(
                 if (playing) "Durdur" else "Oynat",

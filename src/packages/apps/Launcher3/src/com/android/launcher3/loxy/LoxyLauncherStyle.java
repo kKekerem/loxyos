@@ -36,6 +36,8 @@ public final class LoxyLauncherStyle {
     public static final float[] PRESS_SPRING = LoxyDesign.SPRING_PRESS;
     /** Spring of the release (back to 1, Madde 24 baseline). */
     public static final float[] RELEASE_SPRING = LoxyDesign.SPRING;
+    /** 338: an icon taken up from its place, by the finger or by its menu. */
+    public static final float[] LIFT_SPRING = {420f, 0.62f};
 
     // ------------------------------------------------------------------ drawer section headers
 

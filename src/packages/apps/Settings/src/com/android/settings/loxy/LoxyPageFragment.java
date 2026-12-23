@@ -62,8 +62,12 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         // Pages
         PAGES.put("loxy_page_appearance", R.xml.loxy_page_appearance);
         PAGES.put("loxy_page_materials", R.xml.loxy_page_materials);
+        PAGES.put("loxy_page_glass_places", R.xml.loxy_page_glass_places); // item 337
+        PAGES.put("loxy_page_glass_detail", R.xml.loxy_page_glass_detail);
+        PAGES.put("loxy_page_ground", R.xml.loxy_page_ground);
         PAGES.put("loxy_page_display", R.xml.loxy_page_display);
         PAGES.put("loxy_page_aod", R.xml.loxy_page_aod);
+        PAGES.put("loxy_page_unlock", R.xml.loxy_page_unlock);
         PAGES.put("loxy_page_home", R.xml.loxy_page_home);
         PAGES.put("loxy_page_icons", R.xml.loxy_page_icons);
         PAGES.put("loxy_page_notifications", R.xml.loxy_page_notifications);
@@ -155,6 +159,9 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         mStore = new LoxySecureDataStore(getContext().getContentResolver());
         mStore.setListener(this);
         getPreferenceManager().setPreferenceDataStore(mStore);
+        // without it the list only knows that something changed, and every row jumps
+        getPreferenceManager().setPreferenceComparisonCallback(
+                new androidx.preference.PreferenceManager.SimplePreferenceComparisonCallback());
         super.onCreatePreferences(savedInstanceState, rootKey);
         onScreenInflated();
     }
@@ -199,7 +206,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
 
     private void refreshPick() {
         Preference picker = findPreference("loxy_pick");
-        if (picker instanceof LoxyPickPreference) ((LoxyPickPreference) picker).refresh();
+        if (picker instanceof LoxyPickOptions) ((LoxyPickOptions) picker).refresh();
         if (picker instanceof LoxyColorPickPreference) ((LoxyColorPickPreference) picker).refresh();
     }
 
@@ -245,9 +252,43 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             ((LoxyPreviewPreference) preview).setPage(currentPage());
             ((LoxyPreviewPreference) preview).setStaged(mStore.stagedValues());
         }
+        LoxyGlassPage.attach(this);
+        followFingers(getPreferenceScreen());
         updateApplyRow();
         updateRelevance();
         LoxyLockPage.update(this, currentPage());
+        LoxyUnlockPage.update(this);
+    }
+
+    /** Item 337.7: what a slider does shows in the page's picture while the finger is still on it. */
+    private void followFingers(androidx.preference.PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference p = group.getPreference(i);
+            if (p instanceof androidx.preference.PreferenceGroup) {
+                followFingers((androidx.preference.PreferenceGroup) p);
+            } else if (p instanceof com.android.settings.loxy.ltd.LoxySliderPreference) {
+                ((com.android.settings.loxy.ltd.LoxySliderPreference) p).setOnMove(this::showLive);
+            }
+        }
+    }
+
+    private void showLive(String key, int value) {
+        float scale = LoxySecureDataStore.floatScale(key);
+        Object now = scale > 0f ? (Object) (value / scale) : (Object) value;
+        Preference preview = findPreference(KEY_PREVIEW);
+        if (preview instanceof LoxyPreviewPreference) ((LoxyPreviewPreference) preview).live(key, now);
+        Preference picker = findPreference("loxy_pick");
+        if (picker instanceof LoxyPickOptions) ((LoxyPickOptions) picker).live(key, now);
+    }
+
+    @Override
+    public void onViewCreated(android.view.View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // rows that come and go with a choice do it on springs, not in one frame
+        if (getListView() != null) getListView().setItemAnimator(new LoxyRowSprings());
+        // item 340.3: a choice's picture stays while its options scroll below it
+        Preference options = findPreference("loxy_pick");
+        if (options instanceof LoxyPickOptions) setPinnedHeaderView(((LoxyPickOptions) options).stage());
     }
 
     @Override
@@ -280,6 +321,11 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         show(LoxyKeys.KB_BG_COLOR, !"theme".equals(mStore.getString(LoxyKeys.KB_BG, "theme")));
         // Standing sliders have their own column: only lying ones are above or below the tiles.
         show(LoxyKeys.QS_SLIDER_POSITION, "horizontal".equals(mStore.getString("loxy_qs_slider_style", "vertical")));
+        // The ground of the panel and of the app drawer: only the settings of the grounds in use.
+        String shade = mStore.getString(LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.SHADE, "3");
+        String drawer = mStore.getString(LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DRAWER, "3");
+        show("lxcat_ground_glass", "3".equals(shade) || "3".equals(drawer));
+        show("lxcat_ground_translucent", "1".equals(shade) || "1".equals(drawer));
         // The dock material only shows when the dock has a background.
         enable(LoxyKeys.MATERIAL_PREFIX + com.loxy.common.LoxyMaterial.DOCK,
                 !"none".equals(mStore.getString(LoxyKeys.DOCK_STYLE, "none")));

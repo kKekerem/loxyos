@@ -828,6 +828,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         return drawableState;
     }
 
+    /** Loxy 338: held up at [scale] while its menu is open. */
+    public void setLoxyHeld(float scale) {
+        mLoxyTapBounce.hold(this, this::getIconBounds, scale);
+    }
+
     /** Returns the icon for this view. */
     public FastBitmapDrawable getIcon() {
         return mIcon;

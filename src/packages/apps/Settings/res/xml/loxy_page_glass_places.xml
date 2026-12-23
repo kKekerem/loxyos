@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: which kind of glass each thing is made of (item 337) -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_glass_places"
+    android:title="Cam nerede">
+
+    <com.android.settings.loxy.LoxyPreviewPreference
+        android:key="loxy_preview" />
+
+    <PreferenceCategory
+        android:key="lxcat_quick"
+        android:title="@string/lxs_cat_quick">
+        <Preference
+            android:key="loxy_action_materials_all_glass"
+            android:title="@string/lxs_loxy_action_materials_all_glass_t"
+            android:summary="@string/lxs_loxy_action_materials_all_glass_s"
+            android:persistent="false" />
+        <Preference
+            android:key="loxy_action_materials_all_opaque"
+            android:title="@string/lxs_loxy_action_materials_all_opaque_t"
+            android:summary="@string/lxs_loxy_action_materials_all_opaque_s"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_cam_ev"
+        android:title="Ana ekran">
+        <ListPreference
+            android:key="loxy_cam_yer_dock"
+            android:title="Dock"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_klasor"
+            android:title="Klasörler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_simge"
+            android:title="Berrak simgeler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_widget"
+            android:title="Widget'lar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_cam_kilit"
+        android:title="Kilit ekranı">
+        <ListPreference
+            android:key="loxy_cam_yer_kilit_dugme"
+            android:title="Kilit ekranı düğmeleri"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="1"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_medya_kontrol"
+            android:title="Medya denetimleri"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="1"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_cam_panel"
+        android:title="Paneller">
+        <ListPreference
+            android:key="loxy_cam_yer_bildirim"
+            android:title="Bildirimler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_denetim_merkezi"
+            android:title="Denetim merkezi"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_ses_paneli"
+            android:title="Ses paneli"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_cam_uygulama"
+        android:title="Uygulamalar">
+        <ListPreference
+            android:key="loxy_cam_yer_dugme"
+            android:title="Düğmeler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_arama"
+            android:title="Arama alanları"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_sekme_cubugu"
+            android:title="Sekme çubukları"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="2"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_menu"
+            android:title="Menüler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_popover"
+            android:title="Açılır pencereler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_alt_sayfa"
+            android:title="Alt sayfalar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_uyari"
+            android:title="Uyarılar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_klavye"
+            android:title="Klavye"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam_yer_tutamak"
+            android:title="Dokunulan kaydırıcı ve anahtar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            android:defaultValue="1"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -30,6 +30,10 @@ import androidx.compose.ui.unit.sp
 import com.cove.bridge.R
 import com.cove.bridge.near.NearPhone
 import com.loxy.common.LoxyDesign
+import com.loxy.kit.Card
+import com.loxy.kit.Line
+import com.loxy.kit.RoundIcon
+import com.loxy.kit.rememberInk
 
 /** The phones that may send without the number (Settings > Cove). */
 class KnownActivity : ComponentActivity() {
@@ -48,14 +52,14 @@ class KnownActivity : ComponentActivity() {
                 item("title") {
                     Text(
                         stringResource(R.string.known_title), Modifier.fillMaxWidth().padding(20.dp, 72.dp, 20.dp, 40.dp), color = ink.text,
-                        fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+                        fontSize = LoxyDesign.TYPE_VIEWING_TITLE.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
                     )
                 }
                 if (known.isEmpty()) item("none") {
                     Card(ink) {
                         Text(
-                            stringResource(R.string.known_none), Modifier.fillMaxWidth().padding(28.dp, 26.dp), color = ink.soft, fontSize = 14.sp,
-                            lineHeight = 20.sp, textAlign = TextAlign.Center
+                            stringResource(R.string.known_none), Modifier.fillMaxWidth().padding(28.dp, 26.dp), color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp,
+                            lineHeight = 19.sp, textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -72,7 +76,7 @@ class KnownActivity : ComponentActivity() {
                 item("more") {
                     Text(
                         stringResource(R.string.known_more), Modifier.padding(24.dp, 14.dp), color = ink.soft,
-                        fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 18.sp
+                        fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp
                     )
                 }
             }

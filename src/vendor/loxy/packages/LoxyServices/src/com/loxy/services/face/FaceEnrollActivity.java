@@ -84,7 +84,7 @@ public class FaceEnrollActivity extends Activity implements TextureView.SurfaceT
         int pad = Math.round(24 * d);
         col.setPadding(pad, Math.round(56 * d), pad, pad);
 
-        TextView title = text("Yüzünü tanıt", 28, 600, Color.WHITE);
+        TextView title = text("Yüzünü tanıt", 34, 600, Color.WHITE);
         col.addView(title);
         TextView sub = text("Telefonu yüz hizanda tut ve başını yavaşça sağa, sola, yukarı, aşağı "
                 + "çevir. Yalnızca yüzünün sayısal özeti saklanır, fotoğrafı değil.", 14, 400,

@@ -430,6 +430,12 @@ public final class LoxyIconGlass implements ViewTreeObserver.OnPreDrawListener, 
     /** The same path object for the same shape and size: the system keeps a glass shape by its path. */
     private static final Map<ShapeDelegate, Map<Integer, Path>> sPaths = new HashMap<>();
 
+    /** The shape of an icon's (a folder's) body [side] px wide, around 0, 0. */
+    static Path bodyPath(android.content.Context c, boolean folder, int side) {
+        ThemeManager theme = ThemeManager.INSTANCE.get(c);
+        return path(folder ? theme.getFolderShape() : theme.getIconShape(), side);
+    }
+
     private static Path path(ShapeDelegate shape, int side) {
         // the icons' shape and the folders'; those of an earlier look go
         if (sPaths.size() > 3 && !sPaths.containsKey(shape)) sPaths.clear();

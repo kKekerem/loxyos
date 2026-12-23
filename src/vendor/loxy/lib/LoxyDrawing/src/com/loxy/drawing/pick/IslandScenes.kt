@@ -22,9 +22,7 @@ import kotlin.math.sin
  * again. The measures are IslandController's.
  */
 class IslandScene : ScreenScene(0f) {
-    override val columns = 2
     override val stageHeight = 236f
-    override val cellHeight = 96f
     override val cycle = 6f
     override fun pose(value: String) = 2.3f
     override val still = false

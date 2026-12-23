@@ -125,8 +125,6 @@ internal fun shade(k: PickKit, alpha: Int) = (alpha shl 24) or if (k.wallDark) 0
 class BatteryScene : PickScene() {
     private val bar = StatusBarDrawing()
     private val row = RectF()
-    override val cellHeight = 78f
-    override val turns = false
 
     private fun level(k: PickKit) = k.level.toFloat()
 
@@ -168,8 +166,6 @@ class ClockPlaceScene : PickScene() {
     private val bar = StatusBarDrawing()
     private val row = RectF()
     private val box = RectF()
-    override val columns = 3
-    override val cellHeight = 74f
     override val stageHeight = 150f
     override val still = true
 

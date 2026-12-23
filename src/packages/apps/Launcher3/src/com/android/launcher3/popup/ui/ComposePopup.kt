@@ -98,16 +98,23 @@ fun ComposePopup(
         modifier = Modifier.bottomAlignAndAllowOverflow().testTagContainer(),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        ComposePopupContent(
-            viewModel,
-            state,
-            onClickListener,
-            onAddIconClick,
-            onDeepShortcutLongPress,
-            onMaxHeightMeasured,
-        )
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalLoxyMenuRows provides { viewModel.rowsAlpha }
+        ) {
+            ComposePopupContent(
+                viewModel,
+                state,
+                onClickListener,
+                onAddIconClick,
+                onDeepShortcutLongPress,
+                onMaxHeightMeasured,
+            )
+        }
     }
 }
+
+/** Loxy 338: how much of the rows is there; the glass under them grows out of the icon first. */
+private val LocalLoxyMenuRows = androidx.compose.runtime.staticCompositionLocalOf<() -> Float> { { 1f } }
 
 /**
  * A composable that aligns its content to the bottom of its parent and allows the content to
@@ -297,9 +304,10 @@ fun ExpandableContainer(
         androidx.compose.runtime.CompositionLocalProvider(
             com.android.launcher3.loxy.LocalLoxyGlassSurface provides loxyGlass
         ) {
+            val rows = LocalLoxyMenuRows.current
             AnimatedContent(
                 targetState = transition.targetState,
-                modifier = Modifier,
+                modifier = Modifier.graphicsLayer { alpha = rows() },
                 label = "ExpandableContent",
                 transitionSpec = {
                     // By providing a real fadeIn/fadeOut, we tell AnimatedContent to keep both

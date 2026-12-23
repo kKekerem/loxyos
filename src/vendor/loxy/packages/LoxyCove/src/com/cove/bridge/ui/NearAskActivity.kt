@@ -39,6 +39,8 @@ import com.cove.bridge.near.NearQuestion
 import com.cove.bridge.near.NearStation
 import com.cove.bridge.near.NearText
 import com.loxy.common.LoxySheetView
+import com.loxy.kit.LoxyGlassButton
+import com.loxy.kit.rememberInk
 
 /** Somebody wants to send something: who, what, the number to compare, yes or no. Opened from the notification. */
 class NearAskActivity : ComponentActivity() {
@@ -83,16 +85,16 @@ class NearAskActivity : ComponentActivity() {
                 Icon(Icons.Rounded.Smartphone, null, Modifier.size(36.dp), tint = ink.text)
             }
             Spacer(Modifier.height(12.dp))
-            Text(q.peer.name, color = ink.text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text(q.peer.name, color = ink.text, fontSize = com.loxy.common.LoxyDesign.TYPE_TITLE.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(3.dp))
             Text(
-                stringResource(R.string.near_ask_text, NearText.offer(this@NearAskActivity, q.offer)), color = ink.soft, fontSize = 15.sp,
-                lineHeight = 20.sp, textAlign = TextAlign.Center
+                stringResource(R.string.near_ask_text, NearText.offer(this@NearAskActivity, q.offer)), color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp,
+                lineHeight = 21.sp, textAlign = TextAlign.Center
             )
             if (!q.peer.known) {
                 Spacer(Modifier.height(18.dp))
                 Code(ink, q.peer.code)
-                Text(stringResource(R.string.near_same_code), color = ink.soft, fontSize = 13.sp)
+                Text(stringResource(R.string.near_same_code), color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp)
                 Spacer(Modifier.height(18.dp))
                 RememberRow(ink, keep) { keep = it }
             }

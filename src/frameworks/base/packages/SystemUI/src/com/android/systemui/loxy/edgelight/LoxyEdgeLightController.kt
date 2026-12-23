@@ -177,7 +177,7 @@ constructor(
 
     private fun show(color: Int) {
         val wm = windowManager ?: return
-        val style = LoxyPrefs.getString(LoxyKeys.EDGE_LIGHT_STYLE, EdgeLightPainter.LINE)
+        val style = LoxyPrefs.getString(LoxyKeys.EDGE_LIGHT_STYLE, EdgeLightPainter.WAVE)
         val widthDp = LoxyPrefs.getInt(LoxyKeys.EDGE_LIGHT_WIDTH, 4).coerceIn(1, 24)
         val durationMs = LoxyPrefs.getInt(LoxyKeys.EDGE_LIGHT_DURATION, 2400).coerceIn(500, 15000)
 

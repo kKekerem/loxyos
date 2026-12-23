@@ -13,7 +13,7 @@ import com.android.launcher3.anim.SpringAnimationBuilder;
 import java.util.function.Consumer;
 
 /** Item 317.19: what moves in a folder icon moves on a spring; no fixed times. */
-final class LoxyFolderSpring {
+public final class LoxyFolderSpring {
     /** Something is held over the folder, or lands in it. */
     static final float[] ACCEPT = {520f, 0.55f};
     /** Icons that change their places. */
@@ -24,7 +24,7 @@ final class LoxyFolderSpring {
     private LoxyFolderSpring() {}
 
     /** A spring from 0 to 1; {@code onValue} gets where it is (a little past 1 while it swings). */
-    static ValueAnimator progress(Context context, float[] spring, Consumer<Float> onValue) {
+    public static ValueAnimator progress(Context context, float[] spring, Consumer<Float> onValue) {
         return new SpringAnimationBuilder(context)
                 .setStartValue(0f)
                 .setEndValue(1f)

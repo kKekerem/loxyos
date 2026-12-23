@@ -63,24 +63,9 @@ import com.cove.bridge.R
 import com.cove.bridge.near.NearOut
 import com.cove.bridge.near.NearText
 import com.loxy.common.LoxyDesign
-
-/** The system's colours, from the shared tokens. What lies under them is the sheet's glass. */
-internal class Ink(c: Context) {
-    val text = Color(LoxyDesign.textPrimary(c))
-    val soft = Color(LoxyDesign.textSecondary(c))
-    val accent = Color(LoxyDesign.accent(c))
-    val onAccent = if (accent.luminance() > 0.6f) Color.Black else Color.White
-    val ground = Color(LoxyDesign.bg(c))
-    val card = Color(LoxyDesign.card(c))
-    val plate = text.copy(alpha = 0.09f)
-}
-
-@Composable
-internal fun rememberInk(): Ink {
-    val c = LocalContext.current
-    val mode = c.resources.configuration.uiMode
-    return remember(c, mode) { Ink(c) }
-}
+import com.loxy.kit.Ink
+import com.loxy.kit.LoxyKitSwitch
+import com.loxy.kit.Swap
 
 /** A phone or a computer: a circle with its ring, its name, and how it stands with it. */
 @Composable
@@ -115,7 +100,7 @@ internal fun Device(ink: Ink, name: String, icon: ImageVector, out: NearOut?, di
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(name, color = ink.text, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(name, color = ink.text, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         Swap(out?.step) { s ->
             val said = when (s) {
                 NearOut.Step.CONNECTING -> R.string.near_step_connecting
@@ -127,7 +112,7 @@ internal fun Device(ink: Ink, name: String, icon: ImageVector, out: NearOut?, di
             }
             Text(
                 said?.let { stringResource(it) }.orEmpty(), color = if (s == NearOut.Step.DONE) ink.accent else ink.soft,
-                fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.Center
+                fontSize = LoxyDesign.TYPE_LABEL.sp, lineHeight = 16.sp, textAlign = TextAlign.Center
             )
         }
     }
@@ -151,18 +136,6 @@ private fun Ring(ink: Ink, out: NearOut?, modifier: Modifier) {
         drawArc(ink.text.copy(alpha = 0.12f), 0f, 360f, false, at, box, style = Stroke(w))
         drawArc(ink.accent, -90f + turn.value, 360f * part, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
     }
-}
-
-/** One thing springs in where another goes. */
-@Composable
-internal fun <T> Swap(state: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
-    AnimatedContent(
-        state, modifier,
-        transitionSpec = {
-            (scaleIn(spring(0.62f, 600f), 0.6f) + fadeIn(spring(1f, 700f))) togetherWith (scaleOut(spring(1f, 700f), 0.6f) + fadeOut(spring(1f, 900f)))
-        },
-        contentAlignment = Alignment.Center, label = "swap"
-    ) { content(it) }
 }
 
 /** Nobody is near yet: this phone calls. */
@@ -196,28 +169,17 @@ internal fun Calling(ink: Ink, modifier: Modifier = Modifier, icon: ImageVector 
 internal fun Code(ink: Ink, code: String, modifier: Modifier = Modifier) {
     Text(
         NearText.code(code), modifier, color = ink.text,
-        style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp, fontFeatureSettings = "tnum", textAlign = TextAlign.Center)
+        style = TextStyle(fontSize = LoxyDesign.TYPE_VIEWING_TITLE.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp, fontFeatureSettings = "tnum", textAlign = TextAlign.Center)
     )
-}
-
-@Composable
-internal fun Say(ink: Ink, title: String, more: String? = null, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, color = ink.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-        if (more != null) {
-            Spacer(Modifier.height(3.dp))
-            Text(more, color = ink.soft, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
-        }
-    }
 }
 
 @Composable
 internal fun RememberRow(ink: Ink, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.near_remember), color = ink.text, fontSize = 15.sp)
-            Text(stringResource(R.string.near_remember_more), color = ink.soft, fontSize = 12.sp, lineHeight = 16.sp)
+            Text(stringResource(R.string.near_remember), color = ink.text, fontSize = LoxyDesign.TYPE_ROW.sp)
+            Text(stringResource(R.string.near_remember_more), color = ink.soft, fontSize = LoxyDesign.TYPE_LABEL.sp, lineHeight = 16.sp)
         }
-        LoxyCoveSwitch(on, onChange)
+        LoxyKitSwitch(on, onChange)
     }
 }

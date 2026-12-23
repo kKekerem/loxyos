@@ -1890,6 +1890,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         int dragLayerX = mTempXY[0];
         int dragLayerY = mTempXY[1];
+        // Loxy: the finger holds the icon down (0.9): dropped, it is as large as its place, not as when it was pressed
+        final float dropScale = child.getScaleX() > 0f ? scale / child.getScaleX() : scale;
 
         Rect dragRect = new Rect();
 
@@ -1952,7 +1954,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                             dragOptions,
                             dragRect,
                             source,
-                            /*dragViewScaleOnDrop=*/ scale,
+                            /*dragViewScaleOnDrop=*/ dropScale,
                             requireNonNull(draggableView),
                             /*initialDragViewScale=*/ scale * iconScale));
         }
@@ -1976,7 +1978,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         dragObject,
                         dragRect,
                         scale * iconScale,
-                        scale,
+                        dropScale,
                         dragOptions);
             } else {
                 if (Flags.homeScreenEditImprovements()
@@ -1996,7 +1998,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         dragObject,
                         dragRect,
                         scale * iconScale,
-                        scale,
+                        dropScale,
                         dragOptions);
             }
         }

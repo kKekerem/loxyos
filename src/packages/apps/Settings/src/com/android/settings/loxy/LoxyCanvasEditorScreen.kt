@@ -396,7 +396,7 @@ private fun TrashArea(
             Icon(Icons.Filled.Delete, contentDescription = null, tint = Color.White,
                 modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
-            Text(if (removable) "Sil" else "Silinemez", color = Color.White, fontSize = 15.sp,
+            Text(if (removable) "Sil" else "Silinemez", color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp,
                 fontWeight = FontWeight.SemiBold)
         }
     }
@@ -494,7 +494,7 @@ private fun ToolItem(
     ) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(4.dp))
-        Text(label, color = Color.White, fontSize = 12.sp, maxLines = 1,
+        Text(label, color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
     }
 }
@@ -507,7 +507,7 @@ private fun AodRow(model: LoxyCanvasEditorModel) {
             Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Arka plan", color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text("Arka plan", color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp, modifier = Modifier.weight(1f))
             LoxySegmented(
                 listOf("Siyah", "Duvar kağıdı"),
                 if (model.aodWallpaper) 1 else 0,
@@ -634,9 +634,9 @@ private fun CatalogCard(
     ) {
         TypeSample(t.name, backdrop, flash, Modifier.fillMaxWidth().height(56.dp))
         Spacer(Modifier.height(6.dp))
-        Text(typeName(t.name), color = Color.White, fontSize = 13.sp, maxLines = 1,
+        Text(typeName(t.name), color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
-        Text("$count / ${t.maxCount}", color = TextDim, fontSize = 12.sp)
+        Text("$count / ${t.maxCount}", color = TextDim, fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp)
     }
 }
 
@@ -706,7 +706,7 @@ private fun MessageBubble(model: LoxyCanvasEditorModel, modifier: Modifier) {
         Text(
             last[0],
             color = Color.White,
-            fontSize = 14.sp,
+            fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
             modifier = Modifier
                 .background(Color(0xF0222226), PillShape)
                 .padding(horizontal = 18.dp, vertical = 10.dp),

@@ -76,7 +76,7 @@ constructor(
             isDualShadeEnabledByDefault.flatMapLatest { defaultValue ->
                 // Loxy: QS_LAYOUT "dual" / "unified" overrides the AOSP preference.
                 secureSettingsRepository
-                    .stringSetting(LoxyKeys.QS_LAYOUT, defaultValue = null)
+                    .stringSetting(LoxyKeys.QS_LAYOUT, defaultValue = "dual")
                     .flatMapLatest { loxyLayout ->
                         when (loxyLayout) {
                             "dual" -> flowOf(true)

@@ -5,5 +5,4 @@
 <resources>
     <!-- "Hap" switch: off track (used at reduced alpha) and the white thumb. -->
     <color name="loxy_switch_track_off">@android:color/system_on_surface_variant_light</color>
-    <color name="loxy_switch_pill_thumb_base">#FFFFFF</color>
 </resources>

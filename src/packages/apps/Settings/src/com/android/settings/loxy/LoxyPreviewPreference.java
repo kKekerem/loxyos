@@ -91,6 +91,11 @@ public class LoxyPreviewPreference extends Preference {
         if (mView != null) mView.setStaged(staged);
     }
 
+    /** A value a finger is passing on a slider of the page. */
+    public void live(String key, Object value) {
+        if (mView != null) mView.live(key, value);
+    }
+
     public void playTest() {
         if (mView != null) mView.playTest();
     }

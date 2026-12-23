@@ -1,4 +1,8 @@
-package com.cove.bridge.ui
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.loxy.kit
 
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -32,8 +36,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.android.internal.loxy.LoxyButton
 
 /*
- * Loxy OS (items 13 + 263/273): Cove's controls are THE system's controls, not Material 3 — the user, 16 Dec:
- * "artık tüm her şey bizim butonlarımızla olacak". Cove is platform-signed with platform APIs, so it uses the framework's
+ * Loxy OS (items 13 + 263/273): the controls of Loxy's own apps are THE system's controls, not Material 3 — the user, 16 Dec:
+ * "artık tüm her şey bizim butonlarımızla olacak". The apps are platform-signed with platform APIs, so they use the framework's
  * com.android.internal.loxy widgets inside AndroidView, the same as Settings.
  */
 
@@ -43,7 +47,7 @@ import com.android.internal.loxy.LoxyButton
  * the label's colour in front of the text and centred with it.
  */
 @Composable
-internal fun LoxyGlassButton(
+fun LoxyGlassButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,7 +86,7 @@ internal fun LoxyGlassButton(
  * tap ([toggleable], role Switch), the View only shows it — so a rejected change never leaves it out of step.
  */
 @Composable
-internal fun LoxyCoveSwitch(
+fun LoxyKitSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,

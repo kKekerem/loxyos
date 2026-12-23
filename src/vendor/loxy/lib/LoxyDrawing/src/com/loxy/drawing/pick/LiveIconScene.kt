@@ -17,8 +17,6 @@ import java.util.Locale
 
 /** loxy_icon_anim: the clock's hands move and the day rolls over, or both stand still. */
 class LiveIconScene : PickScene() {
-    override val columns = 2
-    override val cellHeight = 96f
     override val stageHeight = 190f
     override val cycle = 6f
 

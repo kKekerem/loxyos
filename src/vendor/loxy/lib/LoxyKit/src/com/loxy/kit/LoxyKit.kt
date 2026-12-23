@@ -1,4 +1,8 @@
-package com.cove.bridge.ui
+/*
+ * Copyright (C) 2026 Loxy OS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.loxy.kit
 
 import android.graphics.RectF
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,13 +35,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -50,13 +58,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxySquircle
 
 /**
  * The system's card: the curve of the corner runs into the side instead of stopping at it. Only to fill with; as a clip it
  * would cost a mask in every frame. A list is one card in [pieces]: the first has the upper corners, the last the lower ones.
  */
-internal class CardShape(private val first: Boolean = true, private val last: Boolean = true) : Shape {
+class CardShape(private val first: Boolean = true, private val last: Boolean = true) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val r = with(density) { LoxyDesign.RADIUS_CARD.dp.toPx() }.coerceAtMost(size.minDimension / 2)
         val corners = (if (first) LoxySquircle.CORNER_TOP_LEFT or LoxySquircle.CORNER_TOP_RIGHT else 0) or
@@ -68,14 +77,25 @@ internal class CardShape(private val first: Boolean = true, private val last: Bo
     override fun hashCode() = (if (first) 1 else 0) + (if (last) 2 else 0)
 }
 
+/** The thin lit line along the edge of a card or of a capsule ([capsule]); see [LoxyEdge]. */
+fun Modifier.edge(ground: Color, first: Boolean = true, last: Boolean = true, capsule: Boolean = false): Modifier =
+    drawWithContent {
+        drawContent()
+        val r = if (capsule) size.minDimension / 2 else LoxyDesign.RADIUS_CARD.dp.toPx().coerceAtMost(size.minDimension / 2)
+        LoxyEdge.row(drawContext.canvas.nativeCanvas, RectF(0f, 0f, size.width, size.height), r, first, last, ground.toArgb(), 1f, density)
+    }
+
+/** A solid capsule or circle with its edge. */
+fun Modifier.solid(color: Color): Modifier = background(color, CircleShape).edge(color, capsule = true)
+
 @Composable
-internal fun Card(ink: Ink, modifier: Modifier = Modifier, first: Boolean = true, last: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+fun Card(ink: Ink, modifier: Modifier = Modifier, first: Boolean = true, last: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val shape = remember(first, last) { CardShape(first, last) }
-    Column(modifier.fillMaxWidth().background(ink.card, shape), content = content)
+    Column(modifier.fillMaxWidth().background(ink.card, shape).edge(ink.card, first, last), content = content)
 }
 
 @Composable
-internal fun GroupTitle(ink: Ink, text: String) {
+fun GroupTitle(ink: Ink, text: String) {
     Text(
         text, Modifier.padding(start = 24.dp, top = 22.dp, bottom = 8.dp), color = ink.soft,
         fontSize = LoxyDesign.TYPE_GROUP_HEADER.sp, fontWeight = FontWeight.SemiBold
@@ -84,7 +104,7 @@ internal fun GroupTitle(ink: Ink, text: String) {
 
 /** A line of a card: a round sign, what it is, what to know about it, and what stands at its end. */
 @Composable
-internal fun Line(
+fun Line(
     ink: Ink, icon: ImageVector?, title: String, more: String?, onTap: (() -> Unit)?, end: (@Composable () -> Unit)? = null
 ) {
     val touch = remember { MutableInteractionSource() }
@@ -116,7 +136,7 @@ internal fun Line(
         Column(Modifier.weight(1f)) {
             Text(title, color = ink.text, fontSize = LoxyDesign.TYPE_ROW.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!more.isNullOrEmpty()) {
-                Text(more, color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(more, color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         if (end != null) {
@@ -128,7 +148,7 @@ internal fun Line(
 
 /** A round button with its name under it. */
 @Composable
-internal fun RoundAction(ink: Ink, icon: ImageVector, name: String, enabled: Boolean, modifier: Modifier = Modifier, strong: Boolean = false, onTap: () -> Unit) {
+fun RoundAction(ink: Ink, icon: ImageVector, name: String, enabled: Boolean, modifier: Modifier = Modifier, strong: Boolean = false, onTap: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.9f else 1f, spring(0.55f, 900f), label = "press")
@@ -139,20 +159,20 @@ internal fun RoundAction(ink: Ink, icon: ImageVector, name: String, enabled: Boo
                 .size(60.dp)
                 .graphicsLayer { scaleX = press; scaleY = press }
                 .clip(CircleShape)
-                .background(if (strong) ink.accent else ink.card)
+                .solid(if (strong) ink.accent else ink.card)
                 .clickable(touch, null, enabled, role = Role.Button, onClick = onTap),
             Alignment.Center
         ) {
             Icon(icon, null, Modifier.size(25.dp), tint = if (strong) ink.onAccent else ink.text)
         }
         Spacer(Modifier.height(7.dp))
-        Text(name, color = ink.text, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        Text(name, color = ink.text, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** A bare round button inside a line. */
 @Composable
-internal fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 40.dp, filled: Boolean = false, enabled: Boolean = true, onTap: () -> Unit) {
+fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 40.dp, filled: Boolean = false, enabled: Boolean = true, onTap: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.86f else 1f, spring(0.55f, 900f), label = "press")
@@ -168,16 +188,17 @@ internal fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 40.
     ) { Icon(icon, says, Modifier.size(size * 0.5f), tint = if (filled) ink.onAccent else ink.text) }
 }
 
-/** A capsule to write in. */
+/** A capsule to write in. [secret]: the letters show as dots. */
 @Composable
-internal fun WriteField(
+fun WriteField(
     ink: Ink, value: String, hint: String, modifier: Modifier = Modifier, keys: KeyboardOptions = KeyboardOptions.Default,
-    done: () -> Unit = {}, ground: androidx.compose.ui.graphics.Color = ink.card, end: (@Composable () -> Unit)? = null, onChange: (String) -> Unit
+    done: () -> Unit = {}, ground: androidx.compose.ui.graphics.Color = ink.card, secret: Boolean = false, end: (@Composable () -> Unit)? = null, onChange: (String) -> Unit
 ) {
     val style = TextStyle(color = ink.text, fontSize = LoxyDesign.TYPE_ROW.sp)
     BasicTextField(
         value, onChange, modifier, textStyle = style, singleLine = true, cursorBrush = SolidColor(ink.accent), keyboardOptions = keys,
-        keyboardActions = KeyboardActions { done() }
+        keyboardActions = KeyboardActions { done() },
+        visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None
     ) { field ->
         Row(
             Modifier.fillMaxWidth().height(56.dp).background(ground, CircleShape).padding(start = 22.dp, end = 8.dp),
@@ -194,7 +215,7 @@ internal fun WriteField(
 
 /** How far something is: a capsule that a spring fills. */
 @Composable
-internal fun Bar(ink: Ink, part: Float, modifier: Modifier = Modifier) {
+fun Bar(ink: Ink, part: Float, modifier: Modifier = Modifier) {
     val at by animateFloatAsState(part.coerceIn(0f, 1f), spring(1f, 130f), label = "bar")
     Canvas(modifier.fillMaxWidth().height(6.dp)) {
         val r = size.height / 2

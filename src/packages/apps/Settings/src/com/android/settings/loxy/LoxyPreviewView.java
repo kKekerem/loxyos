@@ -43,6 +43,14 @@ public class LoxyPreviewView extends View {
         mHero.restart();
     }
 
+    /** [value] of [key] under a finger: shown, not stored. */
+    public void live(String key, Object value) {
+        java.util.HashMap<String, Object> now = new java.util.HashMap<>(mStaged);
+        now.put(key, value);
+        mHero.stage(now);
+        invalidate();
+    }
+
     /** Reads everything again. */
     public void refresh() {
         mHero.refresh(mStaged);

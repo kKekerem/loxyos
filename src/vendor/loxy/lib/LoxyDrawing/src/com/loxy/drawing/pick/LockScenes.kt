@@ -24,8 +24,6 @@ import org.json.JSONObject
  * same numerals and glass as on the lock screen; a card shows the same place with another design.
  */
 class LockClockScene : PickScene() {
-    override val columns = 3
-    override val cellHeight = 104f
     override val stageHeight = 330f
     override val still = true
     override val lock = true

@@ -21,7 +21,6 @@ abstract class ScreenScene(private val anchor: Float) : PickScene() {
     private val screen = RectF()
     private val box = RectF()
     override val still = true
-    override val cellHeight = 100f
 
     /** How much closer a card looks than the screen's whole width: at its left side then. */
     open val cellZoom = 1f
@@ -51,14 +50,12 @@ abstract class ScreenScene(private val anchor: Float) : PickScene() {
 abstract class PhoneScene : PickScene() {
     private val screen = RectF()
     private val box = RectF()
-    override val columns = 3
 
     /** Above 0 a card shows the screen's upper left corner, this much closer than its whole width, instead of a phone. */
     open val cellZoom = 0f
 
     /** Where on the screen such a card begins, in dp. */
     open val cellTop = 0f
-    override val cellHeight = 178f
     override val stageHeight = 316f
 
     abstract fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit)
@@ -127,16 +124,6 @@ internal object Home {
         val color = if (ink != 0) ink else if (k.wallDark) Color.WHITE else Color.BLACK
         k.label(c, k.icons[i % k.icons.size].label, cx, top + k.dp(LABEL * 0.95f), LABEL, 500,
             LoxyDesign.withAlpha(color, alpha), Paint.Align.CENTER, width)
-    }
-
-    /** An app's window: its colour and its icon, as the system shows it while the app opens. */
-    fun app(c: Canvas, w: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f) {
-        if (w.width() < 1f || alpha <= 0f) return
-        val color = if (k.icons.isEmpty()) k.accent else k.icons[i % k.icons.size].color
-        val light = k.theme == LoxyDesign.THEME_LIGHT
-        val base = if (light) Color.WHITE else 0xFF1E1F24.toInt()
-        k.body(c, w, radius, LoxyDesign.withAlpha(LoxyDesign.tint(base, color, if (light) 0.16f else 0.24f), alpha))
-        icon(c, w.centerX(), w.centerY(), w.width() * 0.26f, i, k, alpha)
     }
 
     fun bar(c: Canvas, s: RectF, k: PickKit, dark: Boolean = k.wallDark) {

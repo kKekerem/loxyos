@@ -133,7 +133,7 @@ public class LoxySwitchView extends View implements Checkable {
         mTrack.setColor(blend(off, mOnColor, p));
         if (!isEnabled()) mTrack.setAlpha(Math.round(Color.alpha(mTrack.getColor()) * 0.45f));
         mRect.set(left, top, left + w, top + h);
-        LoxySquircle.draw(c, mRect, h / 2f, mTrack);
+        LoxyEdge.body(c, mRect, h / 2f, mTrack, mDensity);
 
         float inset = (h - KNOB_DP * mDensity) / 2f;
         float knob = KNOB_DP * mDensity;
@@ -148,7 +148,7 @@ public class LoxySwitchView extends View implements Checkable {
         mKnob.setColor(Color.WHITE);
         mKnob.setAlpha(Math.round(255 * solid * (isEnabled() ? 1f : 0.8f)));
         float kr = mRect.height() / 2f;
-        LoxySquircle.draw(c, mRect, kr, mKnob);
+        LoxyEdge.body(c, mRect, kr, mKnob, mDensity);
         if (press > 0.01f) {
             mLens.setBounds(Math.round(mRect.left), Math.round(mRect.top), Math.round(mRect.right),
                     Math.round(mRect.bottom));

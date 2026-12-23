@@ -360,7 +360,7 @@ public final class LoxyLockGalleryActivity extends Activity {
         com.android.internal.loxy.LoxyButton t = new com.android.internal.loxy.LoxyButton(this);
         t.setText(text);
         t.setTextColor(Color.WHITE);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp == 18 ? 16 : sizeSp);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
         t.setPadding(0, 0, 0, 0);
         t.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp), dp(36)));
         return t;

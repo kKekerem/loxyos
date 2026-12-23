@@ -19,8 +19,6 @@ import com.loxy.drawing.pick.PickKit.Companion.lerp
  * switch and a slider, in the very colours the system takes. From one choice to the next the colours flow, nothing jumps.
  */
 class ThemeScene(private val key: String) : ScreenScene(0f) {
-    override val columns = if (key == ACCENT) 3 else 2
-    override val cellHeight = if (key == ACCENT) 84f else 124f
     override val stageHeight = 316f
 
     /** Everything the page is painted with. */
@@ -151,8 +149,6 @@ class ThemeScene(private val key: String) : ScreenScene(0f) {
 
 /** The system's typeface: the time of day and the names of the user's own apps in it. */
 class FontScene : PickScene() {
-    override val columns = 2
-    override val cellHeight = 96f
     override val stageHeight = 236f
     override val still = true
     private val faces = HashMap<String, Typeface>()

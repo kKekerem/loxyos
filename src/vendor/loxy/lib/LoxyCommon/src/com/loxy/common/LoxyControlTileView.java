@@ -102,7 +102,7 @@ public class LoxyControlTileView extends View {
         });
         mActive = new LoxySpringValue(0f, new float[] {500f, 0.85f}, (v, vel, s) -> invalidate());
         mTitle.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        mTitle.setTextSize(13f * mDensity);
+        mTitle.setTextSize(LoxyDesign.TYPE_BUTTON_SMALL * mDensity);
         mState.setTextSize(12f * mDensity);
         setClickable(true);
         setFocusable(true);
@@ -202,8 +202,8 @@ public class LoxyControlTileView extends View {
             mFill.setColor(mActiveColor);
             mFill.setAlpha(Math.round(255 * a));
             mRect.set(0f, 0f, w, h);
-            if (mSize == SIZE_SMALL) c.drawCircle(w / 2f, h / 2f, r, mFill);
-            else LoxySquircle.draw(c, mRect, r, mFill);
+            if (mSize == SIZE_SMALL) mRect.set(w / 2f - r, h / 2f - r, w / 2f + r, h / 2f + r);
+            LoxyEdge.body(c, mRect, r, mFill, mDensity);
         }
         int glyphOff = mStyle.labelPrimary();
         int glyphOn = mActiveColor == COLOR_WHITE || mActiveColor == COLOR_YELLOW ? 0xE6000000 : Color.WHITE;
@@ -211,7 +211,7 @@ public class LoxyControlTileView extends View {
         int titleColor = blend(mStyle.labelPrimary(), glyphOn, a);
         int stateColor = blend(mStyle.labelSecondary(), LoxyGlass.withAlphaScale(glyphOn, 0.75f), a);
 
-        float iconS = 26f * mDensity;
+        float iconS = LoxyDesign.ICON_BUTTON * mDensity;
         switch (mSize) {
             case SIZE_SMALL:
                 drawIcon(c, w / 2f, h / 2f, iconS, glyph);

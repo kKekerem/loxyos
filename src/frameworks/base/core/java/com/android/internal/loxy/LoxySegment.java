@@ -56,9 +56,9 @@ public class LoxySegment extends View {
         void onSelected(LoxySegment segment, int index);
     }
 
-    /** Stüdyo segment STANDART: a 36 dp well, 14 sp labels. */
-    private static final float WELL_DP = 36f;
-    private static final float TEXT_SP = 14f;
+    /** Stüdyo segment STANDART: a 40 dp well, 15 sp labels. */
+    private static final float WELL_DP = LoxySizes.BUTTON_SMALL;
+    private static final float TEXT_SP = LoxySizes.BODY;
     private static final float INSET_DP = 3f;
     private static final float PAD_DP = 16f;
     /** Room around the well for the swell (ParcaSegment PAY_YATAY_DP / PAY_DIKEY_DP). */

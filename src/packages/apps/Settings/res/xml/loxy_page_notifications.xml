@@ -65,7 +65,7 @@
             android:title="@string/lxs_loxy_edge_style_t"
             android:entries="@array/loxy_edge_style_entries"
             android:entryValues="@array/loxy_edge_style_values"
-            android:defaultValue="line"
+            android:defaultValue="wave"
             app:useSimpleSummaryProvider="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
             android:key="loxy_edge_width"

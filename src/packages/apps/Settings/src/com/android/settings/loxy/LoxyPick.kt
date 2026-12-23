@@ -9,25 +9,24 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Rect
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.BatteryManager
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.format.DateFormat
-import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
+import android.widget.CheckedTextView
+import android.widget.TextView
+import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import androidx.customview.widget.ExploreByTouchHelper
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
 import androidx.preference.PreferenceViewHolder
@@ -38,18 +37,17 @@ import com.loxy.common.LoxyKeys
 import com.loxy.drawing.pick.ColorPainter
 import com.loxy.drawing.pick.PickIcon
 import com.loxy.drawing.pick.PickKit
-import com.loxy.drawing.pick.PickOption
-import com.loxy.drawing.pick.PickPainter
 import com.loxy.drawing.pick.PickScene
 import com.loxy.drawing.pick.PickScenes
+import com.loxy.drawing.pick.PickStage
+import com.loxy.drawing.pick.ThemeScene
 import java.util.Date
-import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * Item 307: a choice that is about looks is made on a page of its own, on pictures that move, not in a list of names.
- * The page is the setting's own page with everything else taken away: the choice on top, the settings of the chosen
- * thing below ([PickScenes.related]).
+ * Items 307 and 340.3: a choice that is about looks is made on a page of its own: one picture that moves stays at the top,
+ * the options are rows below it. The page is the setting's own page with everything else taken away but the settings of the
+ * chosen thing ([PickScenes.related]), which come last.
  */
 object LoxyPicks {
     @JvmStatic fun has(key: String?): Boolean = key != null && PickScenes.has(key)
@@ -65,9 +63,10 @@ object LoxyPicks {
         val list = screen.findPreference<ListPreference>(key) ?: return false
         keepOnly(screen, setOf(key) + PickScenes.related(key))
         list.isVisible = false
-        val pick = LoxyPickPreference(screen.context, list)
-        pick.order = -1
-        screen.addPreference(pick)
+        val options = LoxyPickOptions(screen.context, list)
+        options.order = -1
+        screen.addPreference(options)
+        options.fill()
         screen.title = list.title
         return true
     }
@@ -101,70 +100,190 @@ object LoxyPicks {
     }
 }
 
-/** The choice itself: writes through the [list] it stands for, so that nothing about storing changes. */
-class LoxyPickPreference(context: Context, private val list: ListPreference) : Preference(context) {
-    private var view: LoxyPickView? = null
+/** The body typeface an overlay package of loxy_v_font sets, read from the package itself; without one, Roboto. */
+private fun bodyFont(context: Context, pkg: String): Typeface? {
+    if (pkg.isEmpty() || pkg == "default") return Typeface.create("roboto", Typeface.NORMAL)
+    return try {
+        val r = context.packageManager.getResourcesForApplication(pkg)
+        val id = r.getIdentifier("config_bodyFontFamily", "string", pkg)
+        if (id != 0) Typeface.create(r.getString(id), Typeface.NORMAL) else null
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+}
+
+/** One option of a choice as a row: its name, a few words about it, and the tick when it is the chosen one. */
+class LoxyOptionPreference(context: Context, val value: String) : Preference(context) {
+    /** The letters the name is written in, for a choice of fonts. */
+    var face: Typeface? = null
+
+    var chosen = false
+        set(on) {
+            if (field == on) return
+            field = on
+            // a row that scrolled away has given its views to another one
+            mark?.takeIf { it.tag === this }?.isChecked = on
+        }
+    private var mark: CheckedTextView? = null
 
     init {
-        key = "loxy_pick"
-        layoutResource = R.layout.loxy_pick
         isPersistent = false
-        isSelectable = false
+        widgetLayoutResource = R.layout.loxy_option_mark
     }
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
-        holder.isDividerAllowedAbove = false
-        holder.isDividerAllowedBelow = false
-        val v = holder.findViewById(R.id.loxy_pick) as? LoxyPickView ?: return
-        view = v
-        v.show(list.key, list.entries, list.entryValues, list.value ?: "") { value ->
-            if (list.callChangeListener(value)) list.value = value
-        }
-    }
-
-    /** Another setting of the page, or the choice itself, was changed elsewhere: the drawings follow. */
-    fun refresh() {
-        view?.follow(list.value ?: "")
-        view?.refresh()
+        face?.let { (holder.findViewById(android.R.id.title) as? TextView)?.typeface = it }
+        val m = holder.findViewById(R.id.loxy_option_mark) as? CheckedTextView ?: return
+        mark = m
+        m.tag = this
+        m.isChecked = chosen
+        m.jumpDrawablesToCurrentState()
+        ViewCompat.setAccessibilityDelegate(holder.itemView, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = "android.widget.RadioButton"
+                info.isCheckable = true
+                info.isChecked = chosen
+            }
+        })
     }
 }
 
-/** Shows a [PickPainter] and gives it touches, frames and names for TalkBack. */
-class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
-    private val source = LoxyPickSource(this)
-    private var painter: PickPainter? = null
-    private var key = ""
-    private var onChosen: (String) -> Unit = {}
-    private var last = 0L
-    private var down = -1
-    private var downX = 0f
-    private var downY = 0f
-    private val slop = ViewConfiguration.get(context).scaledTouchSlop
-    private val seen = Rect()
-    private val touch = Names()
+/**
+ * The options of a choice, one row each (item 340.3). They write through the [list] they stand for, so that nothing about
+ * storing changes. The less used ones wait behind "Daha fazla" (item 346.4); the chosen one always shows.
+ */
+class LoxyPickOptions(context: Context, private val list: ListPreference) : PreferenceCategory(context) {
+    private var stage: LoxyPickView? = null
+    private val more = Preference(context)
+    private val rows = ArrayList<LoxyOptionPreference>()
+    private var open = false
 
     init {
-        ViewCompat.setAccessibilityDelegate(this, touch)
+        key = "loxy_pick"
+        layoutResource = R.layout.settingslib_expressive_untitled_preference_category
+        isPersistent = false
     }
 
-    fun show(key: String, names: Array<CharSequence>, values: Array<CharSequence>, chosen: String, onChosen: (String) -> Unit) {
-        this.onChosen = onChosen
-        refresh()
-        if (painter != null && this.key == key) return follow(chosen)
-        this.key = key
-        val scene = PickScenes.of(key) ?: return
+    private fun value() = list.value ?: ""
+
+    /** Once the category is on the screen: rows can only be added to a group that is. */
+    fun fill() {
+        val names = list.entries.indices.map { list.entryValues[it].toString() to list.entries[it].toString() }
+        for ((value, text) in names.sortedBy { PickScenes.waits(list.key, it.first) }) {
+            val row = LoxyOptionPreference(context, value)
+            val name = PickScenes.name(list.key, value, text)
+            row.title = name
+            row.summary = PickScenes.about(name, text)
+            if (list.key == LoxySecureDataStore.V_FONT) row.face = bodyFont(context, value)
+            if (list.key == ThemeScene.ACCENT) row.icon = dot(value)
+            row.setOnPreferenceClickListener {
+                choose(value)
+                true
+            }
+            rows += row
+            addPreference(row)
+        }
+        val waiting = names.count { PickScenes.waits(list.key, it.first) }
+        if (waiting > 0) {
+            more.isPersistent = false
+            more.title = "Daha fazla"
+            more.setOnPreferenceClickListener {
+                open = true
+                follow()
+                true
+            }
+            addPreference(more)
+        } else {
+            open = true
+        }
+        follow()
+    }
+
+    private fun dot(value: String): GradientDrawable {
+        val d = GradientDrawable()
+        val color = LoxyIconColors.resolve(context, value, true)
+        val px = LoxyDesign.dpi(context, 24f)
+        d.shape = GradientDrawable.OVAL
+        d.setSize(px, px)
+        d.setColor(if (color != 0) color or (0xFF shl 24) else LoxyDesign.accent(context))
+        d.setStroke(LoxyDesign.dpi(context, 1f), LoxyDesign.withAlpha(LoxyDesign.textPrimary(context), 0.16f))
+        return d
+    }
+
+    private fun choose(value: String) {
+        if (value == value() || !list.callChangeListener(value)) return
+        list.value = value
+        stage?.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
+        follow()
+    }
+
+    /** The tick, the picture and the rows that show, after anything that may have changed them. */
+    private fun follow() {
+        val now = value()
+        // a colour of the user's own has no row; any other unknown value is what the phone does without a choice
+        val known = rows.any { it.value.equals(now, ignoreCase = true) }
+        val chosen = if (known || now.startsWith("#")) now else PickScenes.first(list.key).ifEmpty { rows.first().value }
+        for (row in rows) {
+            row.chosen = row.value.equals(chosen, ignoreCase = true)
+            row.isVisible = open || row.chosen || !PickScenes.waits(list.key, row.value)
+        }
+        val hidden = rows.count { !it.isVisible }
+        more.isVisible = hidden > 0
+        more.summary = "$hidden seçenek daha"
+        stage?.select(chosen, rows.firstOrNull { it.chosen }?.title)
+    }
+
+    /** The picture for the top of the page. */
+    fun stage(): LoxyPickView {
+        val v = LoxyPickView(context, list.key)
+        stage = v
+        follow()
+        return v
+    }
+
+    /** A value a finger is passing on a slider of the page. */
+    fun live(key: String, value: Any) {
+        stage?.live(key, value)
+    }
+
+    /** Another setting of the page, or the choice itself, was changed elsewhere. */
+    fun refresh() {
+        follow()
+        stage?.refresh()
+    }
+}
+
+/** The one picture of a choice ([PickStage]) with what it needs from the phone; a touch plays its movement again. */
+class LoxyPickView(context: Context, key: String) : View(context) {
+    private val source = LoxyPickSource(this)
+    private val scene = PickScenes.of(key)!!
+    private var stage: PickStage? = null
+    private var last = 0L
+
+    init {
         source.lock = scene.lock
-        painter = PickPainter(source.kit, scene, values.indices.map { PickOption(values[it].toString(), PickScenes.name(key, values[it].toString(), names[it].toString())) }, chosen)
-        requestLayout()
+        source.refresh()
+        if (!scene.still) setOnClickListener {
+            stage?.replay()
+            invalidate()
+        }
     }
 
-    fun follow(value: String) {
-        painter?.follow(value)
+    fun select(value: String, name: CharSequence?) {
+        val s = stage
+        if (s == null) stage = PickStage(source.kit, scene, value) else s.select(value)
+        contentDescription = "Önizleme: " + (name ?: "kendi rengin")
         invalidate()
     }
 
-    fun refresh() = source.refresh()
+    fun refresh() {
+        source.staged = emptyMap()
+        source.refresh()
+    }
+
+    fun live(key: String, value: Any) = source.stage(mapOf(key to value))
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -179,16 +298,18 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val w = MeasureSpec.getSize(widthSpec)
-        setMeasuredDimension(w, painter?.layout(w.toFloat())?.toInt() ?: 0)
+        // the options need their room too, also on a screen that lies on its side
+        val most = resources.displayMetrics.heightPixels * MOST
+        setMeasuredDimension(w, stage?.layout(w.toFloat(), most)?.toInt() ?: 0)
     }
 
     override fun onDraw(c: Canvas) {
-        val p = painter ?: return
+        val s = stage ?: return
         val now = SystemClock.uptimeMillis()
         val dt = if (last == 0L) 0f else (now - last) / 1000f
         last = now
-        val moving = p.step(dt)
-        p.draw(c, if (getLocalVisibleRect(seen)) seen else null)
+        val moving = s.step(dt)
+        s.draw(c)
         // frames only while someone can see them
         if (moving && isShown && hasWindowFocus()) postInvalidateOnAnimation() else last = 0L
     }
@@ -198,70 +319,9 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
         if (has) refresh()
     }
 
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        val p = painter ?: return false
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                down = p.hit(e.x, e.y)
-                downX = e.x
-                downY = e.y
-                p.press(down)
-                invalidate()
-            }
-            MotionEvent.ACTION_MOVE ->
-                if (down >= 0 && (abs(e.x - downX) > slop || abs(e.y - downY) > slop)) release()
-            MotionEvent.ACTION_UP -> {
-                val i = down
-                release()
-                if (i >= 0) choose(i)
-            }
-            MotionEvent.ACTION_CANCEL -> release()
-        }
-        return true
-    }
-
-    private fun release() {
-        down = -1
-        painter?.press(-1)
-        invalidate()
-    }
-
-    private fun choose(i: Int) {
-        val p = painter ?: return
-        if (i == p.selected) return
-        performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK)
-        p.select(i)
-        onChosen(p.options[i].value)
-        touch.invalidateRoot()
-        invalidate()
-    }
-
-    override fun dispatchHoverEvent(e: MotionEvent) = touch.dispatchHoverEvent(e) || super.dispatchHoverEvent(e)
-
-    private inner class Names : ExploreByTouchHelper(this) {
-        override fun getVirtualViewAt(x: Float, y: Float): Int = painter?.hit(x, y)?.takeIf { it >= 0 } ?: INVALID_ID
-
-        override fun getVisibleVirtualViews(ids: MutableList<Int>) {
-            painter?.options?.indices?.let { ids.addAll(it) }
-        }
-
-        override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
-            val p = painter ?: return
-            val b = Rect()
-            p.bounds(id).roundOut(b)
-            node.setBoundsInParent(b)
-            node.contentDescription = p.options[id].label
-            node.className = "android.widget.RadioButton"
-            node.isCheckable = true
-            node.isChecked = id == p.selected
-            node.addAction(AccessibilityNodeInfoCompat.ACTION_CLICK)
-        }
-
-        override fun onPerformActionForVirtualView(id: Int, action: Int, args: Bundle?): Boolean {
-            if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
-            choose(id)
-            return true
-        }
+    private companion object {
+        /** The largest part of the window's height the picture takes. */
+        const val MOST = 0.42f
     }
 }
 
@@ -300,7 +360,7 @@ internal class LoxyPickSource(private val view: View) {
     init {
         kit.values = { read(it) }
         kit.colors = { LoxyIconColors.resolve(context, it, true) }
-        kit.fonts = { font(it) }
+        kit.fonts = { bodyFont(context, it) }
         kit.iconPainter = { c, r, i, key, value -> drawIcon(c, r, i, key, value) }
     }
 
@@ -345,18 +405,6 @@ internal class LoxyPickSource(private val view: View) {
         }
         val r = context.contentResolver
         return if (key.startsWith("status_bar_")) Settings.System.getString(r, key) else Settings.Secure.getString(r, key)
-    }
-
-    /** The body typeface an overlay package of loxy_v_font sets, read from the package itself; without one, Roboto. */
-    private fun font(pkg: String): Typeface? {
-        if (pkg.isEmpty() || pkg == "default") return Typeface.create("roboto", Typeface.NORMAL)
-        return try {
-            val r = context.packageManager.getResourcesForApplication(pkg)
-            val id = r.getIdentifier("config_bodyFontFamily", "string", pkg)
-            if (id != 0) Typeface.create(r.getString(id), Typeface.NORMAL) else null
-        } catch (e: PackageManager.NameNotFoundException) {
-            null
-        }
     }
 
     private fun loadWallpaper() {
@@ -470,6 +518,9 @@ class LoxyPickHero(private val view: View) {
         it.source.refresh()
     }
 
+    /** Values under a finger. */
+    fun stage(values: Map<String, Any?>) = parts.forEach { it.source.stage(values) }
+
     /** From the beginning (the page's "Test"). */
     fun restart() {
         since = SystemClock.uptimeMillis()
@@ -496,7 +547,8 @@ class LoxyPickHero(private val view: View) {
             "loxy_ui_main" to listOf(LoxyKeys.THEME_MODE, PickScenes.LOCK_CLOCK, LoxyKeys.HOME_GRID),
             "loxy_cat_look" to listOf(LoxyKeys.THEME_MODE, "loxy_cam_yer_bildirim"),
             "loxy_page_appearance" to listOf(LoxyKeys.THEME_MODE),
-            "loxy_page_materials" to listOf("loxy_cam_yer_dock", "loxy_cam_yer_bildirim"),
+            "loxy_page_glass_places" to listOf("loxy_cam_yer_dock", "loxy_cam_yer_bildirim"),
+            "loxy_page_ground" to listOf("loxy_material_shade", "loxy_material_drawer"),
             "loxy_page_display" to listOf("loxy_v_font"),
             "loxy_cat_screens" to listOf(LoxyKeys.HOME_GRID, LoxyKeys.ICON_MODE),
             "loxy_page_icons" to listOf(LoxyKeys.ICON_MODE, "loxy_icon_anim"),

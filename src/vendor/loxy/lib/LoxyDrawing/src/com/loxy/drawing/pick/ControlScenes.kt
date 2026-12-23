@@ -26,8 +26,6 @@ import kotlin.math.min
  * framework's own LoxySwitch, LoxySeekBar and LoxyMark; the held knob is the system glass of the place "tutamak".
  */
 abstract class ControlScene : PickScene() {
-    override val columns = 2
-    override val cellHeight = 86f
     override val stageHeight = 188f
     protected val r = RectF()
     protected val knob = RectF()
@@ -400,7 +398,6 @@ internal fun page(c: Canvas, s: RectF, k: PickKit, dots: Boolean) {
 
 /** loxy_alert_style: an alert comes, its button is pressed, it goes. */
 class AlertScene : ScreenScene(0.5f) {
-    override val cellHeight = 128f
     override val stageHeight = 262f
     override val cycle = 4f
     override val still = false
@@ -481,7 +478,6 @@ class AlertScene : ScreenScene(0.5f) {
 
 /** loxy_menu_style: the three dots are tapped; the glass flows out of them and back. The numbers are LoxyMenu's. */
 class MenuScene : ScreenScene(0f) {
-    override val cellHeight = 128f
     override val stageHeight = 262f
     override val cycle = 3.6f
     override val still = false

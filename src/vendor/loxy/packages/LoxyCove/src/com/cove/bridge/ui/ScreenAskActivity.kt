@@ -38,6 +38,9 @@ import com.cove.bridge.R
 import com.cove.bridge.data.CoveStateStore
 import com.cove.bridge.service.CoveBridgeService
 import com.loxy.common.LoxySheetView
+import com.loxy.kit.LoxyGlassButton
+import com.loxy.kit.LoxyKitSwitch
+import com.loxy.kit.rememberInk
 
 /** The computer wants to show this phone's screen: once, always, or not. Opened from the notification. */
 class ScreenAskActivity : ComponentActivity() {
@@ -82,15 +85,15 @@ class ScreenAskActivity : ComponentActivity() {
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                stringResource(R.string.screen_ask), color = ink.text, fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold,
+                stringResource(R.string.screen_ask), color = ink.text, fontSize = com.loxy.common.LoxyDesign.TYPE_TITLE.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(5.dp))
-            Text(stringResource(R.string.screen_ask_more), color = ink.soft, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.screen_ask_more), color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Text(stringResource(R.string.screen_always), Modifier.weight(1f), color = ink.text, fontSize = 15.sp)
-                LoxyCoveSwitch(always, { always = it })
+                Text(stringResource(R.string.screen_always), Modifier.weight(1f), color = ink.text, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp)
+                LoxyKitSwitch(always, { always = it })
             }
             Spacer(Modifier.height(22.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {

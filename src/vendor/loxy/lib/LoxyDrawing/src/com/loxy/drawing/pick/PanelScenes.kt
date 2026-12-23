@@ -281,9 +281,7 @@ internal class PanelPainter {
 /** The panel over the home screen, as the choice makes it. */
 class PanelScene(private val key: String) : ScreenScene(0f) {
     // the sliders' place is only seen on the whole panel
-    override val stageHeight = if (key == LoxyKeys.QS_SLIDER_POSITION) 412f else 372f
-    override val cellHeight = if (key == LoxyKeys.QS_SLIDER_POSITION) 184f else 132f
-    override val columns = 2
+    override val stageHeight = if (key == LoxyKeys.QS_SLIDER_POSITION) 396f else 372f
     private val panel = PanelPainter()
     private val card = RectF()
 
@@ -318,7 +316,6 @@ class PanelMediaScene : PhoneScene() {
     override val still = true
 
     // the player, and enough around it to see how much of the panel it takes
-    override val cellHeight = 124f
     override val cellZoom = 1f
     override val cellTop = 300f
     private val panel = PanelPainter()
@@ -332,10 +329,8 @@ class PanelMediaScene : PhoneScene() {
 
 /** One panel, or two: pulled down on the left it is the notifications, on the right the controls. */
 class PanelLayoutScene : PhoneScene() {
-    override val columns = 2
     override val cycle = 6f
     override fun pose(value: String) = 4.5f
-    override val live = 1
     private val panel = PanelPainter()
     private val r = RectF()
 
@@ -393,10 +388,8 @@ class PanelLayoutScene : PhoneScene() {
 
 /** How the panel opens: pulled down by a finger, let go halfway, and pushed up again. */
 class PanelOpeningScene : PhoneScene() {
-    override val columns = 2
     override val cycle = 4.4f
     override fun pose(value: String) = LET_GO + 0.04f
-    override val live = 1
     private val panel = PanelPainter()
 
     override fun rest(value: String, t: Float): String? =

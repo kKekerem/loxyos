@@ -118,7 +118,7 @@ public class LoxyAboutFragment extends InstrumentedFragment {
         col.addView(mLogo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(ctx, 260)));
 
-        TextView title = text(ctx, "Loxy OS", 32, Typeface.create(Typeface.DEFAULT, 600, false),
+        TextView title = text(ctx, "Loxy OS", 34, Typeface.create(Typeface.DEFAULT, 600, false),
                 LoxyDesign.textPrimary(ctx));
         title.setGravity(Gravity.CENTER);
         col.addView(title);
@@ -428,11 +428,11 @@ public class LoxyAboutFragment extends InstrumentedFragment {
         int p = dp(ctx, LoxyDesign.CARD_PADDING);
         c.setPadding(p, dp(ctx, 14), p, dp(ctx, 14));
         c.setBackground(new CardBackground(ctx));
-        c.addView(text(ctx, label, 13, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
-        c.addView(text(ctx, value, 18, Typeface.create(Typeface.DEFAULT, 600, false),
+        c.addView(text(ctx, label, 14, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
+        c.addView(text(ctx, value, 17, Typeface.create(Typeface.DEFAULT, 600, false),
                 LoxyDesign.textPrimary(ctx)));
         if (!TextUtils.isEmpty(sub)) {
-            c.addView(text(ctx, sub, 13, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
+            c.addView(text(ctx, sub, 14, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
         }
         return c;
     }

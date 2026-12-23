@@ -31,7 +31,7 @@ import com.android.internal.dynamicanimation.animation.SpringAnimation;
  * alerts, which use the same {@code android:id/button1..3}.
  *
  * <ul>
- *   <li>The dialog's own three buttons become the system button's look ({@link LoxyButton}): 48 dp glass capsules,
+ *   <li>The dialog's own three buttons become the system button's look ({@link LoxyButton}): 52 dp glass capsules,
  *       positive the prominent one (accent inside the glass), negative and neutral the neutral glass, 16 sp semibold,
  *       a spring press. They stay the dialog's own Button objects (listeners, {@code getButton()} unchanged); only
  *       their look and their row change.</li>
@@ -99,14 +99,14 @@ public final class LoxyAlert {
         boolean iconShown = icon != null && icon.getVisibility() == View.VISIBLE;
         if (title instanceof TextView) {
             TextView t = (TextView) title;
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.TITLE);
             t.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
             if (!iconShown) start(t);
         }
         View message = decor.findViewById(android.R.id.message);
         if (message instanceof TextView) {
             TextView m = (TextView) message;
-            m.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            m.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.BODY);
             start(m);
         }
         final ViewOutlineProvider own = decor.getOutlineProvider();
@@ -183,13 +183,13 @@ public final class LoxyAlert {
         b.setGravity(Gravity.CENTER);
         b.setSingleLine(true);
         b.setEllipsize(TextUtils.TruncateAt.END);
-        b.setMinHeight(Math.round(48 * d));
-        b.setMinimumHeight(Math.round(48 * d));
-        b.setMinWidth(Math.round(48 * d));
-        b.setMinimumWidth(Math.round(48 * d));
+        b.setMinHeight(Math.round(LoxySizes.BUTTON * d));
+        b.setMinimumHeight(Math.round(LoxySizes.BUTTON * d));
+        b.setMinWidth(Math.round(LoxySizes.BUTTON * d));
+        b.setMinimumWidth(Math.round(LoxySizes.BUTTON * d));
         b.setPadding(Math.round(20 * d), 0, Math.round(20 * d), 0);
         b.setCompoundDrawables(null, null, null, null);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW);
         b.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
         b.setOutlineProvider(new ViewOutlineProvider() {
             @Override
@@ -302,7 +302,7 @@ public final class LoxyAlert {
             super(c);
             float d = c.getResources().getDisplayMetrics().density;
             mGap = Math.round(8 * d);
-            mButtonH = Math.round(48 * d);
+            mButtonH = Math.round(LoxySizes.BUTTON * d);
             setPadding(Math.round(20 * d), Math.round(8 * d), Math.round(20 * d), Math.round(20 * d));
             setAddStatesFromChildren(true);
             setClipChildren(false);

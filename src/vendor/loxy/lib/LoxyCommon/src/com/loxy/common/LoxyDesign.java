@@ -245,15 +245,22 @@ public final class LoxyDesign {
     public static final String CLOCK_FONT_FAMILY = "loxy-sans";
     /** Its serif design (item 311): Fraunces with its soft corners. */
     public static final String CLOCK_SERIF_FAMILY = "fraunces";
-    public static final float TYPE_VIEWING_TITLE = 38f; // sp, One UI extended (viewing area) title
-    public static final float TYPE_VIEWING_SUBTITLE = 15f; // sp, One UI extended subtitle
-    public static final float TYPE_LARGE_TITLE = 28f;   // sp, weight 700
-    public static final float TYPE_TITLE = 20f;         // sp, weight 600 (dialogs, sections)
-    public static final float TYPE_BAR_TITLE = 19f;     // sp, One UI collapsed toolbar title
-    public static final float TYPE_ROW = 16f;           // sp, weight 400 (One UI list primary)
-    public static final float TYPE_ROW_SUMMARY = 13f;   // sp, weight 400 (One UI list secondary)
-    public static final float TYPE_GROUP_HEADER = 13f;  // sp, weight 600 (One UI sub header)
-    public static final float TYPE_BUTTON = 15f;        // sp, weight 600 (One UI button text)
+    // The one table (item 340.1): between the iPhone's sizes and One UI's. Six text sizes, no others:
+    //   34 page title · 20 title · 17 row and button · 15 running text and small control · 14 second line · 12 label
+    // Everything around a text follows from it: a symbol is about 1.5 × its text, a control about 3 × its text.
+    //   17 sp → symbol 26 (24 inside a button), row 58, button 52      15 sp → symbol 20, small control 40
+    public static final float TYPE_VIEWING_TITLE = 34f;    // sp, weight 700: a page's large title
+    public static final float TYPE_VIEWING_SUBTITLE = 15f; // sp, under it
+    public static final float TYPE_LARGE_TITLE = 34f;      // sp, weight 700
+    public static final float TYPE_TITLE = 20f;            // sp, weight 600: dialogs, sheets, sections
+    public static final float TYPE_BAR_TITLE = 17f;        // sp, weight 600: the bar's title once the page scrolled
+    public static final float TYPE_ROW = 17f;              // sp, weight 400
+    public static final float TYPE_BODY = 15f;             // sp, weight 400: a paragraph, a dialog's message
+    public static final float TYPE_ROW_SUMMARY = 14f;      // sp, weight 400
+    public static final float TYPE_GROUP_HEADER = 14f;     // sp, weight 600
+    public static final float TYPE_LABEL = 12f;            // sp, weight 500: under an icon, a badge
+    public static final float TYPE_BUTTON = 17f;           // sp, weight 600
+    public static final float TYPE_BUTTON_SMALL = 15f;     // sp, weight 600
     public static final int WEIGHT_LARGE_TITLE = 700;
     public static final int WEIGHT_TITLE = 600;
     public static final int WEIGHT_ROW = 400;
@@ -269,7 +276,7 @@ public final class LoxyDesign {
     public static final float RADIUS_L = 28f;   // notification card, big tiles
     public static final float RADIUS_XL = 34f;  // bottom sheets, big panels
     public static final float RADIUS_BOTTOM_BAR = 28f; // pill bottom bar
-    public static final float RADIUS_CHIP = 18f; // category chip
+    public static final float RADIUS_CHIP = 20f; // category chip
     public static final float RADIUS_POPUP = 24f; // One UI popup menu
 
     // ---------------------------------------------------------------- spacing
@@ -278,23 +285,25 @@ public final class LoxyDesign {
     public static final float VIEWING_AREA_MIN_HEIGHT = 160f; // dp
     public static final float VIEWING_AREA_MAX_HEIGHT = 280f; // dp
     public static final float BOTTOM_BAR_HEIGHT = 56f;        // dp, pill bottom bar
-    public static final float CHIP_HEIGHT = 36f;              // dp, category chips
+    public static final float CHIP_HEIGHT = 40f;              // dp, category chips
 
-    /** One UI list rows: 56 dp small item, ~58.5 dp standard; two-line rows grow. */
-    public static final float ROW_ONE_LINE = 56f;
-    public static final float ROW_TWO_LINE = 68f;
+    /** List rows of the one table: 58 dp with one line, 72 dp with two. */
+    public static final float ROW_ONE_LINE = 58f;
+    public static final float ROW_TWO_LINE = 72f;
     /** Card edge to screen edge (One UI keeps cards nearly full width). */
     public static final float PAGE_MARGIN = 12f;
     /** Card edge to row text (PAGE_MARGIN + CARD_PADDING = the stock 32 dp inset). */
     public static final float CARD_PADDING = 20f;
     public static final float GROUP_GAP = 18f;
     public static final float GROUP_HEADER_GAP = 6f;
-    public static final float ICON_SIZE = 24f;
-    public static final float ICON_GAP = 16f;
+    public static final float ICON_SIZE = 26f;       // in a row, 1.5 × its text
+    public static final float ICON_BUTTON = 24f;     // inside a 52 dp button
+    public static final float ICON_SMALL = 20f;      // inside a 40 dp control or beside 15 sp text
+    public static final float ICON_GAP = 14f;
     public static final float SEPARATOR_WIDTH = 0.5f;
 
     // ------------------------------------------------------------- components
-    public static final float SEARCH_HEIGHT = 48f;
+    public static final float SEARCH_HEIGHT = 52f;
     // Interactive controls are the stock AOSP / Material 3 components; these are their sizes.
     public static final float CONTROL_TOUCH_TARGET = 48f;     // dp min touch target
     public static final float RADIO_BUTTON_SIZE = 20f;        // dp AOSP radio
@@ -313,7 +322,8 @@ public final class LoxyDesign {
     public static final float SLIDER_TRACK_THIN = 4f;         // "İnce" variant
     public static final float SLIDER_KNOB = 24f;
     public static final float SLIDER_KNOB_PRESSED = 28f;
-    public static final float BUTTON_HEIGHT = 48f;
+    public static final float BUTTON_HEIGHT = 52f;
+    public static final float BUTTON_HEIGHT_SMALL = 40f;
     public static final float PRESS_SCALE = 0.97f;
 
     // ----------------------------------------------------------------- motion

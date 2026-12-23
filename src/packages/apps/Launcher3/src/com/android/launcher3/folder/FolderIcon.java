@@ -754,6 +754,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         setContentDescription(getAccessiblityTitle(title));
     }
 
+    /** Loxy 338: held up at [scale] while its menu is open. */
+    public void setLoxyHeld(float scale) {
+        mLoxyTapBounce.hold(this, mBackground::getBounds, scale);
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         // Loxy 317.19: a folder gives under the finger as every icon does

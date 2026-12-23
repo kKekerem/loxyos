@@ -7,6 +7,7 @@ package com.loxy.drawing.pick
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
 import com.loxy.drawing.panel.PanelPlan
+import java.util.Locale
 
 /** Which settings are chosen on pictures, with what scene, and which settings belong to the chosen thing. */
 object PickScenes {
@@ -45,6 +46,9 @@ object PickScenes {
             "vertical" to "Dikey", "horizontal" to "Yatay")
         add(LoxyKeys.QS_SLIDER_POSITION, { PanelScene(LoxyKeys.QS_SLIDER_POSITION) })
         add(PanelPainter.MEDIA, ::PanelMediaScene, emptyList(), "large" to "Büyük")
+        for ((key, drawer) in listOf("loxy_material_shade" to false, "loxy_material_drawer" to true)) {
+            add(key, { GroundScene(drawer) }, emptyList(), "3" to "Cam", "1" to "Yarı saydam", "2" to "Şeffaf", "0" to "Opak")
+        }
         add(PanelPainter.LAYOUT, ::PanelLayoutScene, emptyList(), "dual" to "Bölünmüş", "unified" to "Tek panel")
         add(PanelPlan.KEY, ::PanelOpeningScene, listOf(PanelPainter.LAYOUT), "perde" to "Perde", "yay" to "Yaylı", "cam" to "Köşeden",
             "hizli" to "Hızlı")
@@ -85,7 +89,7 @@ object PickScenes {
             "side" to "Tuşun yanında", "pills" to "Android")
         for ((key, on) in listOf(LoxyKeys.MOTION_APP_OPEN to true, LoxyKeys.MOTION_APP_CLOSE to false)) {
             add(key, { AppWindowScene(on) }, emptyList(), "0" to "Simgeden", "1" to "Kavisli", "2" to "Esnek", "3" to "Derinlik",
-                "4" to "Ortadan", "5" to "Alttan", "6" to "Yandan", "7" to "Damla", "8" to "Yalın", "9" to "İçine dal")
+                "4" to "Ortadan", "5" to "Alttan", "6" to "Yandan", "7" to "Damla", "8" to "Yalın", "9" to "İçine dal", "10" to "Kart", "11" to "Akışkan", "12" to "Aralanan", "13" to "Kapsül")
         }
         add(CrossingScene.KEY, ::CrossingScene, emptyList(), "crystal" to "Kristal", "crt" to "Eski TV", "iris" to "İris", "notch" to "Çentiğe",
             "fade" to "Sönme", "off" to "Kapalı")
@@ -104,7 +108,7 @@ object PickScenes {
             "#22C55E" to "Çimen", "#FFFFFF" to "Beyaz")
         add(ThemeScene.ICONS, { ThemeScene(ThemeScene.ICONS) }, emptyList(), "accent" to "Vurgu", "category" to "Kategori", "mono" to "Siyah / beyaz",
             "gray" to "Gri", "aosp" to "Android")
-        add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.round" to "Google Sans (yuvarlak)",
+        add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.round" to "Google Sans",
             "com.loxy.overlay.font.plain" to "Google Sans", "default" to "Roboto",
             "com.loxy.overlay.font.inter" to "Inter", "com.loxy.overlay.font.manrope" to "Manrope", "com.loxy.overlay.font.condensed" to "Dar",
             "com.loxy.overlay.font.source" to "Source Sans", "com.android.theme.font.notoserifsource" to "Noto Serif",
@@ -126,6 +130,35 @@ object PickScenes {
     /** What the phone does as long as nobody has chosen. */
     fun first(key: String): String = all[key]?.names?.keys?.firstOrNull() ?: ""
 
-    /** A short name for a card; the list's own [name] when it is short enough already. */
+    /** Item 346.4: the options that wait behind "Daha fazla", where a choice has more than a few. */
+    private val more: Map<String, Set<String>> = HashMap<String, Set<String>>().apply {
+        put("loxy_v_shape", listOf("teardrop", "hexagon", "cookie7", "clover", "flower", "sunny").map { "com.loxy.overlay.shape.$it" }.toSet())
+        put("loxy_notif_anim", setOf("pop", "droplet", "fade_rise", "flip", "aosp"))
+        for (key in listOf("loxy_screen_off_anim", "loxy_screen_on_anim")) {
+            put(key, setOf("crt", "notch", "iris", "liquid_curtain", "squircle"))
+        }
+        put(LoxyKeys.CHARGE_ANIM, setOf("liquid", "wave", "rings", "bolt"))
+        put(LoxyKeys.UNLOCK_EFFECT, setOf("swirl", "curtain", "mosaic", "wave", "dissolve", "zoom_blur"))
+        put(LoxyKeys.FP_ANIM, setOf("pressure_ripple", "prism", "dotscan", "aosp"))
+        put(LoxyKeys.BUTTON_ANIM, setOf("ripple", "line_sweep", "pulse", "spark"))
+        for (key in listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.MOTION_APP_CLOSE)) put(key, setOf("4", "5", "6"))
+        put("loxy_v_font", setOf("com.loxy.overlay.font.condensed", "com.loxy.overlay.font.source", "com.android.theme.font.notoserifsource",
+            "com.loxy.overlay.font.casual", "com.loxy.overlay.font.cursive"))
+    }
+
+    fun waits(key: String, value: String): Boolean = more[key]?.contains(value) == true
+
+    /** What the list's own [text] says besides the [name]: the part in brackets, or a text that is clearly longer. */
+    fun about(name: String, text: String): String? {
+        val inside = text.substringAfter('(', "").substringBeforeLast(')', "")
+        val rest = when {
+            inside.isNotEmpty() && !name.contains(inside) -> inside
+            '(' !in text && text.length > name.length + 8 -> text
+            else -> return null
+        }
+        return rest.replaceFirstChar { it.titlecase(Locale("tr")) }
+    }
+
+    /** A short name for a row; the list's own [name] when it is short enough already. */
     fun name(key: String, value: String, name: String): String = all[key]?.names?.get(value) ?: name
 }

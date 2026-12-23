@@ -11,7 +11,6 @@ import com.loxy.drawing.weather.WeatherPainter
 /** loxy_wall_effect: the user's own wallpaper with the weather over it, by the painter the wallpaper itself uses. */
 class WeatherScene : PhoneScene() {
     override val cycle = 24f
-    override val live = 1
     private val weather = WeatherPainter()
     private val at = RectF()
 
