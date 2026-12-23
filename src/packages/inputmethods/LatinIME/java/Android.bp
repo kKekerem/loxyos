@@ -47,6 +47,8 @@ android_app {
         "androidx.legacy_legacy-support-v4",
         // Loxy OS: settings contract, design tokens, springs, squircles.
         "LoxyCommon",
+        // Loxy OS: the key effects and colours that the choice pages in Settings draw too (item 317.18).
+        "LoxyDrawing",
         // Loxy OS: animated emoji playback (Lottie).
         "lottie",
     ],
