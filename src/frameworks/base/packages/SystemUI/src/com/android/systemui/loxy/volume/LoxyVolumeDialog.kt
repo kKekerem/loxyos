@@ -39,6 +39,9 @@ import com.loxy.common.LoxyMaterial
 object LoxyVolumeDialog {
     private const val TAG = "LoxyVolumeDialog"
     const val POSITION_RIGHT = "right"
+
+    /** Height of the volume keys on the screen, as a part of it: the panel grows from there. */
+    const val KEY_AT = 0.3f
     const val POSITION_LEFT = "left"
     /** The level shows in the island; a tap there opens this dialog on the left (11 Nov). */
     const val POSITION_NOTCH = "notch"

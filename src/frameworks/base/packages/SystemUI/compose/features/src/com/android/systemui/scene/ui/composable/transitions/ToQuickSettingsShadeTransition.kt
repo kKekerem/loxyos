@@ -18,29 +18,22 @@ package com.android.systemui.scene.ui.composable.transitions
 
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
-import com.android.compose.animation.scene.reveal.verticalContainerReveal
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.shade.ui.composable.OverlayShade
+import com.loxy.drawing.panel.PanelPlan
 
 fun TransitionBuilder.toQuickSettingsShadeTransition(
     durationScale: Double = 1.0,
     shadeExpansionMotion: VerticalExpandContainerSpec,
     revealHaptics: ContainerRevealHaptics,
 ) {
-    // Loxy 227b: the selected panel style's spring (no tween)
+    // Loxy 317.5: the selected way (no tween)
     spec = LoxyShadeMotion.spec(durationScale)
-
-    verticalContainerReveal(
-        container = QuickSettingsShade.Elements.Panel,
-        motionSpec = shadeExpansionMotion,
-        haptics = revealHaptics,
-        useMechanics = true,
-    )
-    with(LoxyShadeMotion) { loxyPanelExtras(QuickSettingsShade.Elements.Panel) }
+    with(LoxyShadeMotion) { loxyPanel(QuickSettingsShade.Elements.Panel, shadeExpansionMotion, revealHaptics) }
 
     fractionRange(end = .5f) { fade(OverlayShade.Elements.Scrim) }
-    fractionRange(start = .5f) {
+    fractionRange(start = if (PanelPlan.follows(LoxyShadeMotion.style)) .5f else .15f, end = .85f) {
         fade(QuickSettingsShade.Elements.StatusBar)
         fade(QuickSettingsShade.Elements.Header)
     }

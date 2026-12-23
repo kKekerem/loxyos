@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -48,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -88,6 +90,12 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.development.ui.compose.BuildNumber
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.loxy.LocalLoxyPanelMotion
+import com.android.systemui.loxy.loxyPanelContent
+import com.android.systemui.loxy.loxyPanelList
+import com.android.systemui.loxy.loxyPanelPart
+import com.android.systemui.loxy.qs.LoxyQsPanel
+import com.android.systemui.loxy.rememberLoxyString
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpNotificationPlaceholder
@@ -107,6 +115,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
+import com.android.systemui.scene.ui.composable.transitions.LoxyShadeMotion
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShade
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
@@ -119,6 +128,7 @@ import com.android.systemui.statusbar.notification.stack.ui.viewmodel.Notificati
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
 import com.android.systemui.volume.panel.component.volume.ui.composable.VolumeSlider
 import com.android.systemui.volume.panel.component.volume.ui.composable.VolumeSliderDimensions
+import com.loxy.common.LoxyKeys
 import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -195,6 +205,16 @@ constructor(
 
         LaunchedEffectWithLifecycle(key1 = Unit) { contentViewModel.detectShadeModeChanges() }
 
+        // Loxy 317.5: how the parts come, from the right corner
+        val loxyStyle by rememberLoxyString(LoxyShadeMotion.KEY, LoxyShadeMotion.CURTAIN)
+        val loxyMotion = remember(loxyStyle, layoutState) { LoxyShadeMotion.of(this, loxyStyle, side = 1) }
+        // a panel that is there as a whole from the start may not cut the notifications under it before it is seen
+        var loxyShape by remember { mutableStateOf<ShadeScrimShape?>(null) }
+        LaunchedEffectWithLifecycle(loxyMotion) {
+            snapshotFlow { loxyShape.takeIf { loxyMotion.follows || loxyMotion.progress() > 0.6f } }
+                .collect { contentViewModel.onPanelShapeInWindowChanged(it) }
+        }
+
         Box(
             modifier =
                 modifier
@@ -202,39 +222,40 @@ constructor(
                     .blur(with(LocalDensity.current) { animatedBlurRadiusPx.toDp() })
                     .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
         ) {
-            OverlayShade(
-                panelElement = QuickSettingsShade.Elements.Panel,
-                alignmentOnWideScreens = Alignment.End,
-                statusBarHeightPx = contentViewModel.statusBarHeightPx,
-                enableTransparency = contentViewModel.isTransparencyEnabled,
-                onScrimClicked = contentViewModel::onScrimClicked,
-                onBackgroundPlaced = { bounds, topCornerRadius, bottomCornerRadius ->
-                    contentViewModel.onShadeOverlayBoundsChanged(bounds)
-                    contentViewModel.onPanelShapeInWindowChanged(
-                        ShadeScrimShape(
-                            bounds = ShadeScrimBounds(bounds),
-                            topRadius = topCornerRadius.roundToInt(),
-                            bottomRadius = bottomCornerRadius.roundToInt(),
-                        )
+            CompositionLocalProvider(LocalLoxyPanelMotion provides loxyMotion) {
+                OverlayShade(
+                    panelElement = QuickSettingsShade.Elements.Panel,
+                    alignmentOnWideScreens = Alignment.End,
+                    statusBarHeightPx = contentViewModel.statusBarHeightPx,
+                    enableTransparency = contentViewModel.isTransparencyEnabled,
+                    onScrimClicked = contentViewModel::onScrimClicked,
+                    onBackgroundPlaced = { bounds, topCornerRadius, bottomCornerRadius ->
+                        contentViewModel.onShadeOverlayBoundsChanged(bounds)
+                        loxyShape =
+                            ShadeScrimShape(
+                                bounds = ShadeScrimBounds(bounds),
+                                topRadius = topCornerRadius.roundToInt(),
+                                bottomRadius = bottomCornerRadius.roundToInt(),
+                            )
+                    },
+                    header = {
+                        if (contentViewModel.showHeader) {
+                            val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
+                            OverlayShadeHeader(
+                                viewModel = headerViewModel,
+                                notificationsHighlight = headerViewModel.inactiveChipHighlight,
+                                quickSettingsHighlight = ChipHighlightModel.Strong,
+                                showClock = true,
+                                modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
+                            )
+                        }
+                    },
+                ) {
+                    QuickSettingsContainer(
+                        contentViewModel = contentViewModel,
+                        containerViewModel = quickSettingsContainerViewModel,
                     )
-                },
-                header = {
-                    if (contentViewModel.showHeader) {
-                        val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
-                        OverlayShadeHeader(
-                            viewModel = headerViewModel,
-                            notificationsHighlight = headerViewModel.inactiveChipHighlight,
-                            quickSettingsHighlight = ChipHighlightModel.Strong,
-                            showClock = true,
-                            modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
-                        )
-                    }
-                },
-            ) {
-                QuickSettingsContainer(
-                    contentViewModel = contentViewModel,
-                    containerViewModel = quickSettingsContainerViewModel,
-                )
+                }
             }
             SnoozableHeadsUpNotificationPlaceholder(
                 tag = "QSShadeOverlay",
@@ -382,6 +403,7 @@ private fun ContentScope.QuickSettingsLayout(
             modifier =
                 Modifier.fillMaxWidth()
                     .requiredHeight(QuickSettingsShade.Dimensions.ToolbarHeight)
+                    .loxyPanelPart(alone = true)
                     .sysuiResTag("quick_settings_toolbar"),
             viewModel = toolbarViewModel,
             isFullyVisible = { layoutState.isIdle(contentKey) },
@@ -389,103 +411,143 @@ private fun ContentScope.QuickSettingsLayout(
 
         VerticalSeparator(QuickSettingsShade.Dimensions.ToolbarBottomPadding)
 
-        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Media(
-                viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
-                presentationStyle = MediaPresentationStyle.Compact,
-                behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
-                onDismissed = qsContainerViewModel::onMediaSwipeToDismiss,
-                modifier = Modifier,
-                location = Media.Location.QS,
-            )
-
-            if (qsContainerViewModel.showMedia) {
-                VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
-            }
-
-            if (qsContainerViewModel.isBrightnessSliderVisible) {
-                Box(
-                    Modifier.systemGestureExclusionInShade(
-                        enabled = { layoutState.transitionState is TransitionState.Idle }
-                    )
-                ) {
-                    BrightnessSliderContainer(
-                        viewModel = qsContainerViewModel.brightnessSliderViewModel,
-                        containerColors =
-                            ContainerColors(
-                                idleColor = Color.Transparent,
-                                mirrorColor =
-                                    OverlayShade.Colors.panelBackground(isTransparencyEnabled),
-                            ),
+        val loxyMotion = LocalLoxyPanelMotion.current
+        // Loxy 321: the same order and the same choices as the single panel (QuickSettingsContent)
+        val loxyColumns = LoxyQsPanel.verticalSliders()
+        val loxySliderPlace by rememberLoxyString(LoxyKeys.QS_SLIDER_POSITION, "top")
+        val loxySlidersLast = loxySliderPlace == "bottom"
+        val tiles =
+            @Composable {
+                Box {
+                    GridAnchor()
+                    TileGrid(
+                        viewModel = qsContainerViewModel.tileGridViewModel,
                         modifier = Modifier.fillMaxWidth(),
-                        dimensions = QuickSettingsShade.Dimensions.brightnessSliderDimensions,
+                        enableRevealEffect = TileRevealFlag.isEnabled,
                     )
                 }
             }
-
-            if (volumeSliderViewModel != null) {
-                val volumeSliderState by volumeSliderViewModel.slider.collectAsStateWithLifecycle()
-
-                VerticalSeparator(QuickSettingsShade.Dimensions.VolumeSliderExtraPadding)
-                Box(
-                    Modifier.systemGestureExclusionInShade(
-                        enabled = { layoutState.transitionState is TransitionState.Idle }
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        VolumeSlider(
-                            modifier = Modifier.weight(1f),
-                            showLabel = false,
-                            state = volumeSliderState,
-                            onValueChange = { newValue: Float ->
-                                volumeSliderViewModel.onValueChanged(volumeSliderState, newValue)
-                            },
-                            onValueChangeFinished = {
-                                volumeSliderViewModel.onValueChangeFinished()
-                            },
-                            onIconTapped = { volumeSliderViewModel.toggleMuted(volumeSliderState) },
-                            sliderColors = PlatformSliderDefaults.defaultPlatformSliderColors(),
-                            hapticsViewModelFactory =
-                                volumeSliderViewModel.getSliderHapticsViewModelFactory(),
-                            dimensions = QuickSettingsShade.Dimensions.VolumeSliderDimensions,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        IconButton(
-                            modifier =
-                                Modifier.size(
-                                    QuickSettingsShade.Dimensions.VolumeSliderDimensions.trackHeight
-                                ),
-                            colors =
-                                IconButtonDefaults.iconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                            onClick = {
-                                qsContainerViewModel.detailsViewModel.onVolumeSettingsButtonClicked(
-                                    audioDetailsViewModelFactory.create()
-                                )
-                            },
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.ic_more_vert),
-                                // TODO(b/378513663): Update the placeholder content description
-                                contentDescription = "Volume settings",
+        val sliders =
+            @Composable {
+                Column(Modifier.fillMaxWidth().loxyPanelPart()) {
+                    if (qsContainerViewModel.isBrightnessSliderVisible) {
+                        Box(
+                            Modifier.systemGestureExclusionInShade(
+                                enabled = { layoutState.transitionState is TransitionState.Idle }
                             )
+                        ) {
+                            BrightnessSliderContainer(
+                                viewModel = qsContainerViewModel.brightnessSliderViewModel,
+                                containerColors =
+                                    ContainerColors(
+                                        idleColor = Color.Transparent,
+                                        mirrorColor =
+                                            OverlayShade.Colors.panelBackground(isTransparencyEnabled),
+                                    ),
+                                modifier = Modifier.fillMaxWidth(),
+                                dimensions = QuickSettingsShade.Dimensions.brightnessSliderDimensions,
+                            )
+                        }
+                    }
+
+                    if (volumeSliderViewModel != null) {
+                        val volumeSliderState by volumeSliderViewModel.slider.collectAsStateWithLifecycle()
+
+                        VerticalSeparator(QuickSettingsShade.Dimensions.VolumeSliderExtraPadding)
+                        Box(
+                            Modifier.systemGestureExclusionInShade(
+                                enabled = { layoutState.transitionState is TransitionState.Idle }
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                VolumeSlider(
+                                    modifier = Modifier.weight(1f),
+                                    showLabel = false,
+                                    state = volumeSliderState,
+                                    onValueChange = { newValue: Float ->
+                                        volumeSliderViewModel.onValueChanged(volumeSliderState, newValue)
+                                    },
+                                    onValueChangeFinished = {
+                                        volumeSliderViewModel.onValueChangeFinished()
+                                    },
+                                    onIconTapped = { volumeSliderViewModel.toggleMuted(volumeSliderState) },
+                                    sliderColors = PlatformSliderDefaults.defaultPlatformSliderColors(),
+                                    hapticsViewModelFactory =
+                                        volumeSliderViewModel.getSliderHapticsViewModelFactory(),
+                                    dimensions = QuickSettingsShade.Dimensions.VolumeSliderDimensions,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                IconButton(
+                                    modifier =
+                                        Modifier.size(
+                                            QuickSettingsShade.Dimensions.VolumeSliderDimensions.trackHeight
+                                        ),
+                                    colors =
+                                        IconButtonDefaults.iconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        ),
+                                    onClick = {
+                                        qsContainerViewModel.detailsViewModel.onVolumeSettingsButtonClicked(
+                                            audioDetailsViewModelFactory.create()
+                                        )
+                                    },
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_more_vert),
+                                        // TODO(b/378513663): Update the placeholder content description
+                                        contentDescription = "Volume settings",
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .loxyPanelList(loxyMotion)
+                    .verticalScroll(rememberScrollState())
+                    .loxyPanelContent(loxyMotion)
+        ) {
+            if (loxyColumns) {
+                LoxyQsPanel.TilesWithColumns(
+                    tiles = tiles,
+                    columns = {
+                        if (qsContainerViewModel.isBrightnessSliderVisible) {
+                            LoxyQsPanel.BrightnessColumn(qsContainerViewModel.brightnessSliderViewModel)
+                        }
+                        LoxyQsPanel.VolumeColumn()
+                    },
+                    columnCount = if (qsContainerViewModel.isBrightnessSliderVisible) 2 else 1,
+                )
+            } else {
+                if (!loxySlidersLast) {
+                    sliders()
+                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                }
+                tiles()
+                if (loxySlidersLast) {
+                    VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+                    sliders()
+                }
+            }
 
-            GridAnchor()
-            TileGrid(
-                viewModel = qsContainerViewModel.tileGridViewModel,
-                modifier = Modifier.fillMaxWidth(),
-                enableRevealEffect = TileRevealFlag.isEnabled,
+            if (qsContainerViewModel.showMedia) {
+                VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+            }
+            Media(
+                viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
+                presentationStyle = LoxyQsPanel.mediaStyle(MediaPresentationStyle.Default),
+                behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
+                onDismissed = qsContainerViewModel::onMediaSwipeToDismiss,
+                modifier = Modifier.loxyPanelPart(),
+                location = Media.Location.QS,
             )
 
             val buildNumberViewModel =

@@ -5,6 +5,7 @@
 package com.loxy.drawing.pick
 
 import com.loxy.common.LoxyKeys
+import com.loxy.drawing.panel.PanelPlan
 
 /** Which settings are chosen on pictures, with what scene, and which settings belong to the chosen thing. */
 object PickScenes {
@@ -43,6 +44,8 @@ object PickScenes {
         add(LoxyKeys.QS_SLIDER_POSITION, { PanelScene(LoxyKeys.QS_SLIDER_POSITION) })
         add(PanelPainter.MEDIA, ::PanelMediaScene, emptyList(), "large" to "Büyük")
         add(PanelPainter.LAYOUT, ::PanelLayoutScene, emptyList(), "dual" to "Bölünmüş", "unified" to "Tek panel")
+        add(PanelPlan.KEY, ::PanelOpeningScene, listOf(PanelPainter.LAYOUT), "perde" to "Perde", "yay" to "Yaylı", "cam" to "Köşeden",
+            "hizli" to "Hızlı")
         add("loxy_notif_card", ::NotificationCardScene, emptyList(), "pixel" to "Android", "ios" to "Ayrık", "oneui" to "Blok")
         add("loxy_notif_anim", ::NotificationArrivalScene, emptyList(), "notch_detach" to "Çentikten", "island" to "Adadan",
             "spring_drop" to "Yaylı", "slide_side" to "Yandan", "pop" to "Büyüyerek", "droplet" to "Damla",
@@ -60,6 +63,10 @@ object PickScenes {
             "wave" to "Kumaş", "iris" to "Açıklık", "dissolve" to "Toz", "zoom_blur" to "İçinden")
         add(LoxyKeys.BUTTON_ANIM, ::KeyScene, emptyList(), "liquid_drop" to "Kenar şişer", "edge_glow" to "Işık", "ripple" to "Halkalar",
             "line_sweep" to "Işık çizgisi", "pulse" to "Çubuk", "spark" to "Kıvılcım", "glass" to "Cam mercek", "off" to "Kapalı")
+        add(LoxyKeys.VOLUME_POSITION, ::VolumeScene, emptyList(), "notch" to "Çentikte", "right" to "Sağ panel", "left" to "Sol panel",
+            "kapsul" to "Kapsül", "damla" to "Damla", "sesler" to "Bütün sesler")
+        add(LoxyKeys.POWER_MENU_STYLE, ::PowerScene, emptyList(), "slide" to "Kaydır", "cek" to "Yukarı / aşağı", "daire" to "Daireler",
+            "side" to "Tuşun yanında", "pills" to "Android")
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
     }
 

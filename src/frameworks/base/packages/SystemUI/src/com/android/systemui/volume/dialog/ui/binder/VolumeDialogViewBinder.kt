@@ -23,7 +23,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityEvent
-import androidx.compose.ui.util.lerp
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -60,8 +59,12 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.scan
 
-private const val SPRING_STIFFNESS = 700f
-private const val SPRING_DAMPING_RATIO = 0.9f
+private const val SPRING_STIFFNESS = 420f
+private const val SPRING_DAMPING_RATIO = 0.8f
+
+/** Loxy: how small the panel is in the edge, and how far (in its own widths) it comes from. */
+private const val LOXY_SMALL = 0.7f
+private const val LOXY_WAY = 0.8f
 
 private const val FRACTION_HIDE = 0f
 private const val FRACTION_SHOW = 1f
@@ -255,7 +258,13 @@ constructor(
      */
     private fun View.applyAnimationProgress(fraction: Float) {
         alpha = ceil(fraction)
-        translationX = lerp(width * loxyEnterDirection, 0, fraction).toFloat()
+        // Loxy (317.14): it grows out of the edge it lives at, beside the key, instead of sliding in as a block
+        pivotX = if (loxyEnterDirection > 0) width.toFloat() else 0f
+        pivotY = height * LoxyVolumeDialog.KEY_AT
+        translationX = LOXY_WAY * width * loxyEnterDirection * (1f - fraction)
+        val size = 1f - (1f - LOXY_SMALL) * (1f - fraction)
+        scaleX = size
+        scaleY = size
     }
 
     private suspend fun View.applyVerticalOffset(offsetPx: Float, shouldAnimate: Boolean) {

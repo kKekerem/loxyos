@@ -85,6 +85,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.loxy.loxyPanelPart
 import com.android.systemui.loxy.qs.LoxyQsTiles
 import com.android.systemui.loxy.qs.LoxyTileSystemGlass
 import com.android.systemui.loxy.qs.rememberLoxyTileSystemGlass
@@ -236,6 +237,8 @@ fun ContentScope.Tile(
                 hapticsViewModel = hapticsViewModel,
                 modifier =
                     modifier
+                        // Loxy 317.5: a tile is a part of the panel that opens
+                        .loxyPanelPart()
                         .then(surfaceRevealModifier)
                         .borderOnFocus(
                             color = MaterialTheme.colorScheme.secondary,

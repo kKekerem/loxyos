@@ -45,6 +45,8 @@ import com.loxy.common.LoxyHaptics;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
+import com.loxy.drawing.volume.VolumePainter;
+import com.loxy.drawing.volume.VolumePlan;
 
 /**
  * Item 209b (16 Dec): the volume indicator types of the Studio round "hud" v2 (B, C, D; A is the notch type that
@@ -265,7 +267,10 @@ public final class LoxyVolumeHud {
         /** D: the other streams opened. */
         private final LoxySpringValue mOpen;
         /** D: the three other streams' levels (media is mLevelS). */
-        private final float[] mOther = new float[4];
+        private final LoxySpringValue[] mOther = new LoxySpringValue[4];
+        private final VolumePainter mArt = new VolumePainter(this::picture);
+        private final Typeface mFace = Typeface.create(
+                Typeface.create(com.loxy.common.LoxyDesign.FONT_FAMILY, Typeface.NORMAL), 600, false);
         private final RectF mGlassRect = new RectF();
         private float mGlassRadius;
         private final RectF mMoreRect = new RectF();
@@ -273,7 +278,6 @@ public final class LoxyVolumeHud {
         private final RectF mR = new RectF();
         private final RectF mCol = new RectF();
         private final Paint mP = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean mGlassOn;
         private boolean mMoreGlass;
         private final android.util.SparseArray<Drawable> mIcons = new android.util.SparseArray<>();
@@ -334,9 +338,9 @@ public final class LoxyVolumeHud {
             mFull = new LoxySpringValue(1f, SLIM_SPRING, (v, vel, settled) -> update());
             mRubber = new LoxySpringValue(0f, RUBBER, (v, vel, settled) -> update());
             mOpen = new LoxySpringValue(0f, BOUNCY, (v, vel, settled) -> update());
-            mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-            mText.setTextAlign(Paint.Align.CENTER);
-            mText.setColor(0xFFFFFFFF);
+            for (int i = 0; i < mOther.length; i++) {
+                mOther[i] = new LoxySpringValue(0f, LEVEL_SPRING, (v, vel, settled) -> invalidate());
+            }
         }
 
         void setGlass(boolean on) {
@@ -364,6 +368,7 @@ public final class LoxyVolumeHud {
             mFull.stop();
             mRubber.stop();
             mOpen.stop();
+            for (LoxySpringValue o : mOther) o.stop();
             removeCallbacks(mSlim);
             removeCallbacks(mHide);
             super.onDetachedFromWindow();
@@ -408,62 +413,26 @@ public final class LoxyVolumeHud {
             mShow.animateTo(0f);
         }
 
-        private float mix(float a, float b, float t) {
-            return a + (b - a) * t;
-        }
-
         /** B and D: the capsule's frame (slims towards the edge when left alone; stretches past the ends). */
         private void capsule(RectF out) {
-            float g = mShow.value();
-            float full = mFull.value();
-            float e = mRubber.value();
-            float w = mix(12 * u, 56 * u, full) - Math.abs(e) * 0.9f * u;
-            float h = 196 * u + Math.abs(e) * 5 * u;
-            float right = getWidth() - mix(6 * u, 14 * u, full);
-            float x = right - w + (1f - g) * (w + 30 * u);
-            float cy = mKeyY - e * 2.6f * u;
-            out.set(x, cy - h / 2f, x + w, cy + h / 2f);
-        }
-
-        /** D opened: the card of four streams, growing out of the capsule. */
-        private void card(RectF out) {
-            float a = mOpen.value();
-            capsule(mR);
-            float w = mix(mR.width(), 4 * 56 * u + 5 * 14 * u, a);
-            float h = mix(mR.height(), 196 * u + 64 * u, a);
-            float right = mR.right;
-            float top = mR.top - (h - mR.height()) * 0.3f;
-            out.set(right - w, top, right, top + h);
+            VolumePlan.capsule(out, mShow.value(), mFull.value(), mRubber.value(), u, getWidth(), mKeyY);
         }
 
         private void update() {
             float g = mShow.value();
             switch (mType) {
-                case DROP: {
-                    // a capsule centred on the screen edge: the half inside is the drop (the window clips the rest)
-                    float e = mRubber.value();
-                    float depth = 50 * u * Math.max(0f, g);
-                    float h = 190 * u + Math.abs(e) * 5 * u;
-                    float cy = mKeyY - e * 2.6f * u;
-                    float x = getWidth();
-                    mGlassRect.set(x - depth, cy - h / 2f, x + depth, cy + h / 2f);
-                    mGlassRadius = depth;
+                case DROP:
+                    VolumePlan.drop(mGlassRect, g, mRubber.value(), u, getWidth(), mKeyY);
+                    mGlassRadius = mGlassRect.width() / 2f;
                     mMoreShown = false;
                     break;
-                }
-                case STREAMS: {
-                    float a = Math.max(0f, Math.min(1f, mOpen.value()));
-                    card(mGlassRect);
-                    mGlassRadius = Math.min(mix(mGlassRect.width() / 2f, 34 * u, a), mGlassRect.width() / 2f);
+                case STREAMS:
                     capsule(mR);
-                    float b = 40 * u;
-                    float k = Math.max(0f, 1f - a * 1.5f) * mFull.value();
-                    float bb = b * (0.6f + 0.4f * k);
-                    float top = mR.bottom + 12 * u;
-                    mMoreRect.set(mR.centerX() - bb / 2f, top, mR.centerX() + bb / 2f, top + bb);
-                    mMoreShown = g > 0.01f && k > 0.05f;
+                    VolumePlan.card(mGlassRect, mR, mOpen.value(), u);
+                    mGlassRadius = VolumePlan.cardRadius(mGlassRect, mOpen.value(), u);
+                    VolumePlan.more(mMoreRect, mR, g, mOpen.value(), mFull.value(), u);
+                    mMoreShown = !mMoreRect.isEmpty();
                     break;
-                }
                 default:
                     capsule(mGlassRect);
                     mGlassRadius = mGlassRect.width() / 2f;
@@ -497,25 +466,28 @@ public final class LoxyVolumeHud {
             super.dispatchDraw(c);
             if (g < 0.01f || mGlassRect.isEmpty()) return;
             float lvl = Math.max(0f, Math.min(1f, mLevelS.value()));
-            switch (mType) {
-                case DROP:
-                    dropInside(c, g, lvl);
-                    break;
-                case STREAMS:
-                    streams(c, g, lvl);
-                    break;
-                default:
-                    vertical(c, mGlassRect, lvl, g, speaker(mStream, lvl), mFull.value());
-                    break;
+            float open = Math.min(1f, Math.max(0f, mOpen.value()));
+            if (DROP.equals(mType)) {
+                mArt.drop(c, mGlassRect, u, getWidth(), lvl, mStream, mShow.value());
+            } else if (!STREAMS.equals(mType) || open < 0.02f) {
+                mArt.level(c, mGlassRect, u, lvl, mStream, mFull.value(), 1f);
+                if (mMoreShown) mArt.more(c, mMoreRect, mMoreRect.width() / (40f * u));
+            } else {
+                for (int k = 0; k < D_STREAMS.length; k++) {
+                    VolumePlan.column(mCol, mGlassRect, k, D_STREAMS.length, u);
+                    int stream = D_STREAMS[k];
+                    mArt.stream(c, mCol, u, stream == mStream ? lvl : mOther[k].value(), stream, D_NAMES[k], mFace, open);
+                }
             }
         }
 
-        private Drawable speaker(int stream, float lvl) {
+        /** The system's picture of a stream: 0 silent, 1 low, 2 loud. */
+        private void picture(Canvas c, int stream, int step, RectF r, int color) {
             int id;
             switch (stream) {
                 case AudioManager.STREAM_RING:
                 case AudioManager.STREAM_NOTIFICATION:
-                    if (lvl > 0.001f) {
+                    if (step > 0) {
                         id = R.drawable.ic_volume_ringer;
                     } else {
                         id = mAm.getRingerMode() == AudioManager.RINGER_MODE_VIBRATE
@@ -523,11 +495,11 @@ public final class LoxyVolumeHud {
                     }
                     break;
                 case AudioManager.STREAM_ALARM:
-                    id = lvl > 0.001f ? R.drawable.ic_volume_alarm : R.drawable.ic_volume_alarm_mute;
+                    id = step > 0 ? R.drawable.ic_volume_alarm : R.drawable.ic_volume_alarm_mute;
                     break;
                 default:
-                    id = lvl <= 0.001f ? R.drawable.ic_volume_media_mute
-                            : lvl < 0.34f ? R.drawable.ic_volume_media_low : R.drawable.ic_volume_media;
+                    id = step == 0 ? R.drawable.ic_volume_media_mute
+                            : step == 1 ? R.drawable.ic_volume_media_low : R.drawable.ic_volume_media;
                     break;
             }
             Drawable d = mIcons.get(id);
@@ -536,95 +508,14 @@ public final class LoxyVolumeHud {
                 d = getContext().getDrawable(id).mutate();
                 mIcons.put(id, d);
             }
-            return d;
-        }
-
-        /**
-         * A vertical level in [r]: the level fills from the bottom inside an inset, the speaker sits at the bottom
-         * (dark when the fill covers it). [full] 0 = slimmed to a sliver: only the fill remains.
-         */
-        private void vertical(Canvas c, RectF r, float lvl, float a, Drawable icon, float full) {
-            float i = mix(3 * u, 6 * u, full);
-            float in = r.width() - 2 * i;
-            if (in <= 0f) return;
-            float bottom = r.bottom - i;
-            float h = Math.max(in, (r.height() - 2 * i) * lvl);
-            mR.set(r.left + i, bottom - h, r.right - i, bottom);
-            mP.setColor(0xFFFFFFFF);
-            mP.setAlpha(Math.round(240 * a));
-            LoxySquircle.draw(c, mR, in / 2f, mP);
-            if (full < 0.4f || icon == null) return;
-            float ia = a * Math.min(1f, (full - 0.4f) / 0.4f);
-            boolean covered = h > 30 * u;
-            icon(c, icon, r.centerX(), bottom - 17 * u, 20 * u, covered ? 0xFF1C1C1E : 0xFFFFFFFF, ia);
-        }
-
-        /** C: the level inside the drop, as a slim capsule, and the speaker. */
-        private void dropInside(Canvas c, float g, float lvl) {
-            float depth = Math.min(mGlassRect.width() / 2f, 50 * u * g);
-            float cx = getWidth() - depth * 0.5f;
-            float w = 20 * u * Math.min(1f, g);
-            float h = mGlassRect.height() - 46 * u;
-            if (w < 2f || h < 10f) return;
-            float cy = mGlassRect.centerY();
-            mR.set(cx - w / 2f, cy - h / 2f - 10 * u, cx + w / 2f, cy + h / 2f - 10 * u);
-            mP.setColor(0xFFFFFFFF);
-            mP.setAlpha(Math.round(60 * g));
-            LoxySquircle.draw(c, mR, w / 2f, mP);
-            float fill = Math.max(w, mR.height() * lvl);
-            mP.setAlpha(Math.round(245 * g));
-            LoxySquircle.draw(c, mR.left, mR.bottom - fill, mR.right, mR.bottom, w / 2f, mP);
-            icon(c, speaker(mStream, lvl), cx, mR.bottom + 18 * u, 18 * u, 0xFFFFFFFF, g);
-        }
-
-        /** D: the capsule (closed) or the four streams side by side (open). */
-        private void streams(Canvas c, float g, float lvl) {
-            float a = Math.min(1f, Math.max(0f, mOpen.value()));
-            RectF r = mGlassRect;
-            if (a < 0.02f) {
-                vertical(c, r, lvl, g, speaker(mStream, lvl), mFull.value());
-                if (mMoreShown) {
-                    float k = Math.max(0f, 1f - a * 1.5f) * mFull.value();
-                    float y = mMoreRect.centerY();
-                    mP.setColor(0xFFFFFFFF);
-                    mP.setAlpha(Math.round(255 * Math.min(1f, k) * g));
-                    float dot = mMoreRect.width() * 0.06f;
-                    for (int i = -1; i <= 1; i++) {
-                        c.drawCircle(mMoreRect.centerX() + i * mMoreRect.width() * 0.2f, y, dot, mP);
-                    }
-                }
-                return;
-            }
-            float col = 56 * u;
-            float gap = (r.width() - 4 * col) / 5f;
-            float top = r.top + 18 * u;
-            float bottom = r.bottom - 46 * u;
-            mText.setTextSize(12.5f * u);
-            for (int k = 0; k < 4; k++) {
-                float x = r.left + gap + k * (col + gap);
-                mCol.set(x, top, x + col, bottom);
-                int stream = D_STREAMS[k];
-                float sv = stream == mStream ? lvl : mOther[k];
-                mP.setColor(0xFFFFFFFF);
-                mP.setAlpha(Math.round(46 * a));
-                LoxySquircle.draw(c, mCol, col / 2f, mP);
-                vertical(c, mCol, sv, a, speaker(stream, sv), 1f);
-                mText.setAlpha(Math.round(255 * a));
-                c.drawText(D_NAMES[k], mCol.centerX(), r.bottom - 20 * u, mText);
-            }
-        }
-
-        private void icon(Canvas c, Drawable d, float cx, float cy, float size, int color, float a) {
-            if (d == null) return;
-            d.setBounds(Math.round(cx - size / 2f), Math.round(cy - size / 2f), Math.round(cx + size / 2f),
-                    Math.round(cy + size / 2f));
-            d.setTint(color);
-            d.setAlpha(Math.round(255 * Math.max(0f, Math.min(1f, a))));
+            d.setBounds(Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom));
+            d.setTint(color | 0xFF000000);
+            d.setAlpha(color >>> 24);
             d.draw(c);
         }
 
         private void openStreams() {
-            for (int k = 0; k < 4; k++) mOther[k] = LoxyVolumeHud.this.level(D_STREAMS[k]);
+            for (int k = 0; k < 4; k++) mOther[k].snapTo(LoxyVolumeHud.this.level(D_STREAMS[k]));
             removeCallbacks(mHide);
             removeCallbacks(mSlim);
             mFull.animateTo(1f);
@@ -680,13 +571,10 @@ public final class LoxyVolumeHud {
                 }
                 return true;
             }
-            float col = 56 * u;
-            float gap = (r.width() - 4 * col) / 5f;
-            int k = (int) ((x - r.left - gap / 2f) / (col + gap));
+            int k = (int) ((x - r.left) / (r.width() / 4f));
             if (k < 0 || k > 3) return true;
-            float top = r.top + 18 * u;
-            float bottom = r.bottom - 46 * u;
-            float v = Math.max(0f, Math.min(1f, (bottom - y) / (bottom - top)));
+            VolumePlan.column(mCol, r, k, 4, u);
+            float v = Math.max(0f, Math.min(1f, (mCol.bottom - y) / mCol.height()));
             int stream = D_STREAMS[k];
             setLevel(stream, v);
             float real = LoxyVolumeHud.this.level(stream);
@@ -694,7 +582,7 @@ public final class LoxyVolumeHud {
                 mLevel = real;
                 mLevelS.animateTo(real);
             } else {
-                mOther[k] = real;
+                mOther[k].animateTo(real);
             }
             if (act == MotionEvent.ACTION_UP) {
                 LoxyHaptics.tick(this);

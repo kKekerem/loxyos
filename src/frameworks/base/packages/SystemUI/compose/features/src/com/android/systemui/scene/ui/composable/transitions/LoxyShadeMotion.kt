@@ -7,41 +7,65 @@ package com.android.systemui.scene.ui.composable.transitions
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.TransitionBuilder
+import com.android.compose.animation.scene.UserActionDistance
+import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
+import com.android.compose.animation.scene.reveal.verticalContainerReveal
+import com.android.mechanics.behavior.VerticalExpandContainerSpec
+import com.android.systemui.loxy.LoxyPanelMotion
+import com.android.systemui.notifications.ui.composable.Notifications
+import com.loxy.drawing.panel.PanelPlan
 
 /**
- * Loxy 227b (16 Dec): how the notification and control panels (the dual shade overlays) open and close when they are
- * not dragged (tap, status bar tap, keyboard, back), chosen in Loxy UI > Animasyonlar > "Bildirim ve kontrol paneli"
- * (loxy_shade_anim). Springs only (Anayasa Madde 24): the AOSP 300 ms tween is gone. A drag still follows the finger
- * (the panel's own mechanics motion); the style sets the spring it settles on.
+ * How the notification and control panels open and close (loxy_shade_anim; items 227b, 317.5). The places of the parts are
+ * [PanelPlan]'s, the same as in the choice in Settings; here is what the scene framework has to know: the spring the
+ * panel settles on when nobody holds it, the finger's way, and what fades. Springs only (Anayasa Madde 24).
  *
  * SceneContainer sets [style] right before it builds the transitions and builds them again when the setting changes.
  */
 object LoxyShadeMotion {
-    const val KEY = "loxy_shade_anim"
-    const val CURTAIN = "perde"
-    const val BOUNCY = "yay"
-    const val GLASS = "cam"
-    const val QUICK = "hizli"
+    const val KEY = PanelPlan.KEY
+    const val CURTAIN = PanelPlan.CURTAIN
 
     @Volatile var style: String = CURTAIN
 
     /** The spring of the style; [durationScale] < 1 (the "slightly faster" keys) makes it stiffer the same way. */
-    fun spec(durationScale: Double): AnimationSpec<Float> {
-        val k = (1.0 / (durationScale * durationScale)).toFloat()
-        return when (style) {
-            BOUNCY -> spring(dampingRatio = 0.72f, stiffness = 520f * k)
-            QUICK -> spring(dampingRatio = 1f, stiffness = 1400f * k)
-            else -> spring(dampingRatio = 0.9f, stiffness = 600f * k)
+    fun spec(durationScale: Double, damping: Float = PanelPlan.damping(style)): AnimationSpec<Float> =
+        spring(damping, PanelPlan.stiffness(style) / (durationScale * durationScale).toFloat())
+
+    /** The panel itself: its edge runs with the finger, or it is there as a whole and its parts come. */
+    fun TransitionBuilder.loxyPanel(
+        panel: ElementKey,
+        motionSpec: VerticalExpandContainerSpec,
+        haptics: ContainerRevealHaptics,
+    ) {
+        if (PanelPlan.follows(style)) {
+            verticalContainerReveal(container = panel, motionSpec = motionSpec, haptics = haptics, useMechanics = true)
+        } else {
+            // the finger's way is the panel's height, as in the reveal
+            distance = UserActionDistance { fromContent, toContent, _ ->
+                (panel.targetSize(toContent) ?: panel.targetSize(fromContent))?.height?.toFloat() ?: 0f
+            }
         }
     }
 
-    /**
-     * "cam": like iOS, the panel also grows out of the glass from 94 % (its alpha and size are already the reveal's:
-     * a second alpha or size transformation on the panel would throw in SceneTransitions).
-     */
-    fun TransitionBuilder.loxyPanelExtras(panel: ElementKey) {
-        if (style == GLASS) scaleDraw(panel, scaleX = 0.94f, scaleY = 0.94f)
+    /** The notifications are drawn by their own view: they follow the place they are given. */
+    fun TransitionBuilder.loxyNotifications() {
+        when (PanelPlan.known(style)) {
+            PanelPlan.BOUNCY -> translate(Notifications.Elements.StackPlaceholder, y = (-72).dp)
+            PanelPlan.CORNER -> translate(Notifications.Elements.StackPlaceholder, x = (-48).dp, y = (-56).dp)
+            PanelPlan.QUICK -> {}
+            else -> translate(Notifications.Elements.StackPlaceholder, y = (-40).dp)
+        }
     }
+
+    /** The motion of the panel that [scope] draws: 1 at rest, its way there and back in between. */
+    fun of(scope: ContentScope, style: String, side: Int): LoxyPanelMotion =
+        LoxyPanelMotion(PanelPlan.known(style), side) {
+            val t = scope.layoutState.currentTransition
+            if (t != null && t.isTransitioningFromOrTo(scope.contentKey)) t.progressTo(scope.contentKey) else 1f
+        }
 }

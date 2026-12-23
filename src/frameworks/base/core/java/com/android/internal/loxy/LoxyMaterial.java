@@ -94,7 +94,7 @@ public final class LoxyMaterial {
             "bildirim", "menu", "popover", "alt_sayfa", "uyari", "klavye"};
     private static final int[] PLACE_DEFAULTS = {
             KIND_HEAVY, KIND_CLEAR, KIND_CLEAR, KIND_CLEAR,
-            KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT,
+            KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_HEAVY, KIND_LIGHT, KIND_LIGHT,
             KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY};
 
     /** The kind a place uses when the user has not chosen one. */

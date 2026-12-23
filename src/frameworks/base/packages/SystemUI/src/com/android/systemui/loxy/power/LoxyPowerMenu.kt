@@ -20,48 +20,48 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
-import android.util.TypedValue
-import android.view.Gravity
+import android.os.SystemClock
+import android.os.SystemProperties
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.dynamicanimation.animation.DynamicAnimation
-import androidx.dynamicanimation.animation.FloatValueHolder
-import androidx.dynamicanimation.animation.SpringAnimation
-import androidx.dynamicanimation.animation.SpringForce
 import com.android.systemui.loxy.LoxyMaterials
-import com.android.systemui.loxy.LoxySquircleDrawable
 import com.android.systemui.res.R
+import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
-import com.loxy.common.LoxySprings
-import com.loxy.common.LoxySquircle
-import kotlin.math.max
+import com.loxy.common.LoxySpringValue
+import com.loxy.drawing.Springs
+import com.loxy.drawing.power.PowerPainter
+import com.loxy.drawing.power.PowerPlan
+import com.loxy.drawing.power.PowerPose
+import com.loxy.drawing.power.PowerSlot
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.min
 
 /**
- * Loxy power menu for [com.loxy.common.LoxyKeys.POWER_MENU_STYLE] "slide" (the default since
- * 10 Nov) and "side"; "pills" keeps the AOSP GlobalActionsDialogLite (with Loxy material).
+ * Loxy power menu (item 317.15) for the styles of [com.loxy.common.LoxyKeys.POWER_MENU_STYLE] that are ours; "pills"
+ * keeps the AOSP GlobalActionsDialogLite.
  *
- * - slide: iOS-like "slide to power off" track, the other actions as Material 3 style tonal
- *   squircle tiles with their label, and a cancel pill at the bottom; everything springs in and
- *   gives a little when pressed.
- * - side: a vertical list of glass pills docked to the right edge.
- *
- * All motion uses springs (constitution Madde 24); shapes are superellipses.
+ * Where everything stands, how it comes out of the power key and goes back into it is [PowerPlan]'s, what is drawn on it
+ * [PowerPainter]'s; the choice page in Settings shows the same two. Every object is a view of its own: a body of the
+ * system's glass (the place "menu", matte where that is off), pressed, dragged and read out by itself. Springs only: the
+ * menu can be closed while it still comes.
  */
 class LoxyPowerMenu(
     private val context: Context,
@@ -79,26 +79,62 @@ class LoxyPowerMenu(
 
     private val density = context.resources.displayMetrics.density
     private val handler = Handler(Looper.getMainLooper())
-    private val powerOff: Entry? = entries.firstOrNull { it.kind == KIND_POWER_OFF }
-    private val others: List<Entry> =
-        entries.filter { it !== powerOff }.sortedBy { if (it.kind == KIND_RESTART) 0 else 1 }
+    private val entries: List<Entry> = entries.sortedBy { ORDER[it.kind.coerceIn(0, 2)] }
+    private val icons = this.entries.map { it.icon?.constantState?.newDrawable(context.resources)?.mutate() ?: it.icon?.mutate() }
     private val dialog = Dialog(context, R.style.Theme_SystemUI_Dialog_GlobalActionsLite)
+    private val painter =
+        PowerPainter { w -> Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY, Typeface.NORMAL), w, false) }
+            .apply {
+                picture = { c, item, r, color ->
+                    icons.getOrNull(item)?.let {
+                        it.setTint(color or (0xFF shl 24))
+                        it.alpha = Color.alpha(color)
+                        it.setBounds(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
+                        it.draw(c)
+                    }
+                }
+            }
+    private val stage = Stage()
+    private var leaving = false
 
     val isShowing: Boolean
-        get() = dialog.isShowing
+        get() = dialog.isShowing && !leaving
 
     fun show() {
-        val root = FrameLayout(context)
-        root.setOnClickListener { dismiss() }
-        if (style == STYLE_SIDE) buildSide(root) else buildSlide(root)
-        dialog.setContentView(root)
+        stage.setOnClickListener { if (stage.asked != null) stage.ask(null) else dismiss() }
+        dialog.setContentView(stage)
         dialog.setOnDismissListener { onDismissed.run() }
+        dialog.setOnKeyListener { _, code, event ->
+            if (code == android.view.KeyEvent.KEYCODE_BACK && event.action == android.view.KeyEvent.ACTION_UP) dismiss()
+            code == android.view.KeyEvent.KEYCODE_BACK
+        }
         configureWindow()
         dialog.show()
     }
 
-    fun dismiss() {
-        if (dialog.isShowing) dialog.dismiss()
+    fun dismiss() = leave(null, false)
+
+    /** Everything goes back into the key; [then] runs at once ([now]) or when the menu is off the screen. */
+    private fun leave(then: Runnable?, now: Boolean) {
+        if (leaving || !dialog.isShowing) return
+        leaving = true
+        if (now) handler.post { then?.run() }
+        dialog.window?.let { window ->
+            val attrs = window.attributes
+            attrs.dimAmount = 0f
+            attrs.flags = attrs.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            window.attributes = attrs
+            com.android.internal.loxy.LoxyMaterial.setWindowBlur(window.decorView, 0)
+        }
+        val gone = Runnable {
+            if (dialog.isShowing) {
+                dialog.dismiss()
+                if (!now) handler.post { then?.run() }
+            }
+        }
+        stage.go(gone)
+        // never left standing behind an animation (the screen may go dark in the middle of it)
+        handler.postDelayed(gone, LONGEST_MS)
     }
 
     private fun configureWindow() {
@@ -117,7 +153,8 @@ class LoxyPowerMenu(
         attrs.title = "LoxyPowerMenu"
         attrs.layoutInDisplayCutoutMode =
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        attrs.dimAmount = LoxyMaterials.dimAmount(LoxyMaterial.POWER, 0.6f)
+        // the dark is under the window, so the glass bends the darkened screen
+        attrs.dimAmount = LoxyMaterials.dimAmount(LoxyMaterial.POWER, PowerPlan.DIM)
         window.attributes = attrs
         // 215e-3 (16 Dec): the blur is the window's lowest child layer, not FLAG_BLUR_BEHIND, so the system
         // glass of the pills (one layer above it) bends the blurred scene instead of being frosted by it.
@@ -131,448 +168,383 @@ class LoxyPowerMenu(
         )
     }
 
-    // ------------------------------------------------------------------------------------ side
-
-    private fun buildSide(root: FrameLayout) {
-        val column =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.END
-            }
-        val ordered = listOfNotNull(powerOff) + others
-        ordered.forEachIndexed { index, entry ->
-            val pill = makePill(entry)
-            val lp =
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                )
-            if (index > 0) lp.topMargin = dp(10f)
-            column.addView(pill, lp)
-            springIn(pill, DynamicAnimation.TRANSLATION_X, dp(160f).toFloat(), index)
-        }
-        root.addView(
-            column,
-            FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.END or Gravity.CENTER_VERTICAL,
-                )
-                .apply { marginEnd = dp(16f) },
-        )
+    private fun run(item: Int) {
+        val e = entries.getOrNull(item) ?: return
+        // power off and restart go on into their own animation; the rest (a screenshot!) wants the menu gone first
+        leave(e.action, e.kind != KIND_OTHER)
     }
 
-    private fun makePill(entry: Entry): View {
-        val row =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(56f)
-                setPaddingRelative(dp(18f), dp(10f), dp(22f), dp(10f))
-                systemGlassOn(this, dp(28f).toFloat())
-                isClickable = true
-                isFocusable = true
-                contentDescription = entry.label
-                setOnClickListener { runEntry(entry) }
-            }
-        row.addView(icon(entry, dp(24f), Color.WHITE))
-        row.addView(
-            label(entry.label, 15f, Color.WHITE),
-            LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                )
-                .apply { marginStart = dp(14f) },
-        )
-        return row
-    }
+    // ------------------------------------------------------------------------------------ the screen
 
-    // ----------------------------------------------------------------------------------- slide
+    /** All objects, placed by the plan; laid out anew when the screen turns. */
+    private inner class Stage : FrameLayout(context) {
+        private val things = ArrayList<Thing>()
+        private var keyX = 0f
+        private var keyY = 0f
+        private var wide = 0f
+        private var high = 0f
+        private var whenGone: Runnable? = null
 
-    private fun buildSlide(root: FrameLayout) {
-        val column =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-            }
-        val screenWidth = context.resources.displayMetrics.widthPixels
-        var index = 0
-        powerOff?.let { entry ->
-            val track = SlideToPowerView(context, entry)
-            val width = min(screenWidth - dp(64f), dp(340f))
-            column.addView(track, LinearLayout.LayoutParams(width, dp(64f)))
-            springIn(track, DynamicAnimation.TRANSLATION_Y, -dp(80f).toFloat(), index++)
-        }
-        if (others.isNotEmpty()) {
-            val perRow = 4
-            var rowView: LinearLayout? = null
-            others.forEachIndexed { i, entry ->
-                if (i % perRow == 0) {
-                    rowView =
-                        LinearLayout(context).apply {
-                            orientation = LinearLayout.HORIZONTAL
-                            gravity = Gravity.CENTER_HORIZONTAL
-                        }
-                    column.addView(
-                        rowView,
-                        LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
-                            )
-                            .apply { topMargin = dp(if (i == 0) 36f else 18f) },
-                    )
-                }
-                val button = makeRoundButton(entry)
-                rowView?.addView(
-                    button,
-                    LinearLayout.LayoutParams(dp(78f), ViewGroup.LayoutParams.WRAP_CONTENT),
-                )
-                springIn(button, DynamicAnimation.TRANSLATION_Y, dp(40f).toFloat(), index++)
-            }
-        }
-        root.addView(
-            column,
-            FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP or Gravity.CENTER_HORIZONTAL,
-                )
-                .apply { topMargin = (context.resources.displayMetrics.heightPixels * 0.18f).toInt() },
-        )
+        /** The large circle that waits for its second tap. */
+        var asked: Thing? = null
+            private set
 
-        val cancel =
-            TextView(context).apply {
-                text = context.getString(R.string.loxy_power_cancel)
-                setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                gravity = Gravity.CENTER
-                minWidth = dp(140f)
-                minHeight = dp(52f)
-                setPaddingRelative(dp(28f), 0, dp(28f), 0)
-                systemGlassOn(this, dp(26f).toFloat())
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { dismiss() }
-            }
-        pressSpring(cancel, cancel)
-        root.addView(
-            cancel,
-            FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-                )
-                .apply { bottomMargin = dp(56f) },
-        )
-        springIn(cancel, DynamicAnimation.TRANSLATION_Y, dp(60f).toFloat(), index)
-    }
-
-    private fun makeRoundButton(entry: Entry): View {
-        val column =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                isClickable = true
-                isFocusable = true
-                contentDescription = entry.label
-                setOnClickListener { runEntry(entry) }
-            }
-        // A tonal tile (M3 shape family "large", drawn as a Loxy squircle) rather than a disc.
-        val tile =
-            FrameLayout(context).apply { systemGlassOn(this, dp(24f).toFloat()) }
-        tile.addView(
-            icon(entry, dp(28f), Color.WHITE),
-            FrameLayout.LayoutParams(dp(28f), dp(28f), Gravity.CENTER),
-        )
-        column.addView(tile, LinearLayout.LayoutParams(dp(68f), dp(68f)))
-        pressSpring(column, tile)
-        column.addView(
-            label(entry.label, 12f, 0xD9FFFFFF.toInt()).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                maxLines = 2
-            },
-            LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                )
-                .apply { topMargin = dp(6f) },
-        )
-        return column
-    }
-
-    // ---------------------------------------------------------------------------------- shared
-
-    private fun runEntry(entry: Entry) {
-        dismiss()
-        // Let the window go away first (screenshots, shutdown UI...).
-        handler.post { entry.action.run() }
-    }
-
-    /**
-     * 215e-3 (16 Dec): the system glass of the "dugme" place on [v] (the user's kind for buttons in Loxy UI); the
-     * drawn tint stays only where that place is off.
-     */
-    private fun systemGlassOn(v: View, radius: Float) {
-        val d = glass(radius)
-        v.background = d
-        (d as? LoxySquircleDrawable)?.systemGlass = LoxyMaterials.systemGlass(v, POWER_GLASS_PLACE)
-    }
-
-    private fun glass(radius: Float): Drawable =
-        LoxySquircleDrawable(
-            LoxyMaterials.glassTint(LoxyMaterial.POWER),
-            radius,
-            LoxySquircle.N_CARD,
-            LoxyMaterials.wantsSpecularEdge(LoxyMaterial.POWER) ||
-                !LoxyMaterials.deviceSupportsBlur(),
-        )
-
-    private fun icon(entry: Entry, size: Int, tint: Int): ImageView =
-        ImageView(context).apply {
-            val d = entry.icon?.constantState?.newDrawable()?.mutate() ?: entry.icon?.mutate()
-            d?.setTint(tint)
-            setImageDrawable(d)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(size, size)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-
-    private fun label(text: CharSequence, sizeSp: Float, color: Int): TextView =
-        TextView(context).apply {
-            this.text = text
-            setTextColor(color)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-
-    /** Spring entrance from [offset] along [property]; later items start slightly later. */
-    private fun springIn(
-        view: View,
-        property: DynamicAnimation.ViewProperty,
-        offset: Float,
-        order: Int,
-    ) {
-        property.setValue(view, offset)
-        view.alpha = 0f
-        val stiffness = LoxySprings.ISLAND[0]
-        val damping = LoxySprings.ISLAND[1]
-        handler.postDelayed(
-            {
-                view.alpha = 1f
-                SpringAnimation(view, property, 0f)
-                    .setSpring(
-                        SpringForce(0f).setStiffness(stiffness).setDampingRatio(damping)
-                    )
-                    .start()
-            },
-            order * 28L,
-        )
-    }
-
-    /** Pressing [target] swells [view] like the system button; letting go it springs back past its size. */
-    private fun pressSpring(target: View, view: View) {
-        val force = SpringForce(1f).setStiffness(PRESS_STIFFNESS).setDampingRatio(PRESS_DAMPING)
-        val sx = SpringAnimation(view, DynamicAnimation.SCALE_X).setSpring(force)
-        val sy = SpringAnimation(view, DynamicAnimation.SCALE_Y).setSpring(force)
-        target.setOnTouchListener { _, e ->
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    sx.animateToFinalPosition(PRESS_SCALE)
-                    sy.animateToFinalPosition(PRESS_SCALE)
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    sx.animateToFinalPosition(1f)
-                    sy.animateToFinalPosition(1f)
-                }
-            }
-            false // the click still goes to the view
-        }
-    }
-
-    private fun dp(value: Float): Int = (value * density + 0.5f).toInt()
-
-    /** "slide to power off" track. Releasing past 85 % powers off; otherwise springs back. */
-    private inner class SlideToPowerView(context: Context, private val entry: Entry) :
-        View(context) {
-        private val trackPath = Path()
-        private val thumbPath = Path()
-        private val rect = RectF()
-        private val thumbRect = RectF()
-        private val trackPaint =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = LoxyMaterials.glassTint(LoxyMaterial.POWER)
-            }
-        private val rimPaint =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 1f
-                color = 0x40FFFFFF
-            }
-        private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        private val textPaint =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = 17f * density
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                textAlign = Paint.Align.CENTER
-            }
-        private val labelText = context.getString(R.string.loxy_power_slide_to_power_off)
-        private val iconDrawable: Drawable? =
-            entry.icon?.constantState?.newDrawable()?.mutate()?.apply {
-                setTint(0xFFFF453A.toInt())
-            }
-        private var progress = 0f
-        private var dragging = false
-        private var downX = 0f
-        private var downProgress = 0f
-        private var completed = false
-        private val holder = FloatValueHolder(0f)
-        private val spring =
-            SpringAnimation(holder)
-                .setSpring(
-                    SpringForce(0f)
-                        .setStiffness(LoxySprings.BASELINE[0])
-                        .setDampingRatio(LoxySprings.BASELINE[1])
-                )
-                .addUpdateListener { _, value, _ ->
-                    progress = value.coerceIn(0f, 1f)
-                    invalidate()
-                }
-
-        // 215e-3: the track is system glass (a capsule outline); the drawn track only when the place is off
-        private val trackGlass: Boolean
+        private val asking = LoxySpringValue(0f, ASK) { _, _, _ -> place() }
 
         init {
-            isClickable = true
+            clipChildren = false
             isFocusable = true
-            contentDescription = entry.label
-            outlineProvider =
-                object : android.view.ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: android.graphics.Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, view.height / 2f)
-                    }
-                }
-            trackGlass = LoxyMaterials.systemGlass(this, POWER_GLASS_PLACE)
         }
-
-        private val inset: Float
-            get() = 4f * density
-
-        private val thumbSize: Float
-            get() = height - 2 * inset
-
-        private val travel: Float
-            get() = max(1f, width - 2 * inset - thumbSize)
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
-            rect.set(0f, 0f, w.toFloat(), h.toFloat())
-            trackPath.reset()
-            LoxySquircle.addRect(trackPath, rect, h / 2f, LoxySquircle.N_CARD)
+            // views cannot be added in the middle of a layout pass
+            post { build(w / density, h / density) }
         }
 
-        override fun onDraw(canvas: Canvas) {
-            if (!trackGlass) {
-                canvas.drawPath(trackPath, trackPaint)
-                canvas.drawPath(trackPath, rimPaint)
+        private fun build(w: Float, h: Float) {
+            if (w == wide && h == high || leaving) return
+            wide = w
+            high = h
+            for (t in things) removeView(t)
+            things.clear()
+            asked = null
+            asking.snapTo(0f)
+            key(w, h)
+            val plan =
+                PowerPlan.of(style, IntArray(entries.size) { entries[it].kind }, w, h, if (keyY in 1f..(h - 1f)) keyY else h / 2f) {
+                    painter.rowWidth(entries[it].label.toString())
+                }
+            plan.forEachIndexed { i, slot ->
+                val t = Thing(slot, i)
+                things += t
+                addView(t, LayoutParams(t.bodyW + 2 * t.sideRoom, t.bodyH + t.nameRoom))
+                t.come()
             }
-            textPaint.alpha = ((1f - progress * 1.6f).coerceIn(0f, 1f) * 200).toInt()
-            val fm = textPaint.fontMetrics
-            canvas.drawText(
-                labelText,
-                width / 2f + thumbSize / 3f,
-                height / 2f - (fm.ascent + fm.descent) / 2f,
-                textPaint,
-            )
-            val left = inset + travel * progress
-            thumbRect.set(left, inset, left + thumbSize, inset + thumbSize)
-            thumbPath.reset()
-            LoxySquircle.addRect(thumbPath, thumbRect, thumbSize / 2f, LoxySquircle.N_CARD)
-            canvas.drawPath(thumbPath, thumbPaint)
-            iconDrawable?.let {
-                val s = (thumbSize * 0.42f).toInt()
-                val cx = thumbRect.centerX().toInt()
-                val cy = thumbRect.centerY().toInt()
-                it.setBounds(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2)
-                it.draw(canvas)
+            place()
+        }
+
+        /** Where the power key is on the screen as it is held now (item 52). */
+        private fun key(w: Float, h: Float) {
+            val along =
+                LoxyKeys.keyPos(context.contentResolver, "power", SystemProperties.get(LoxyKeys.KEY_POS_PROP, ""), 0.42f)
+                    .coerceIn(0.05f, 0.95f)
+            when (context.display?.rotation ?: Surface.ROTATION_0) {
+                Surface.ROTATION_90 -> { keyX = along * w; keyY = -OUT }
+                Surface.ROTATION_180 -> { keyX = -OUT; keyY = (1f - along) * h }
+                Surface.ROTATION_270 -> { keyX = (1f - along) * w; keyY = h + OUT }
+                else -> { keyX = w + OUT; keyY = along * h }
             }
         }
 
-        override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (completed) return true
-            when (event.actionMasked) {
+        fun place() {
+            val a = asking.value()
+            for (t in things) t.place(keyX, keyY, wide, high, a, t === asked)
+        }
+
+        /** The first tap on a large circle: it comes to the middle alone and asks for the second ([t] null = never mind). */
+        fun ask(t: Thing?) {
+            if (t != null) asked = t
+            for (x in things) x.isEnabled = t == null || x === t
+            asking.animateTo(if (t != null) 1f else 0f)
+            if (t == null) handler.postDelayed({ if (asking.value() < 0.05f) asked = null }, 500L) else t.announce()
+        }
+
+        fun go(gone: Runnable) {
+            whenGone = gone
+            if (things.isEmpty()) gone.run() else for (t in things) t.go()
+        }
+
+        fun left() {
+            if (things.all { it.isOut }) whenGone?.run()
+        }
+
+        override fun onDetachedFromWindow() {
+            super.onDetachedFromWindow()
+            asking.stop()
+        }
+    }
+
+    // ------------------------------------------------------------------------------------ one object
+
+    private inner class Thing(val slot: PowerSlot, order: Int) : FrameLayout(context) {
+        val bodyW = ceil(slot.w * density).toInt()
+        val bodyH = ceil(slot.h * density).toInt()
+        private val nameWide =
+            when (slot.role) {
+                PowerPlan.SMALL -> 88f * density
+                PowerPlan.LARGE -> 190f * density
+                else -> 0f
+            }
+
+        /** What the name below needs beyond the body. */
+        val sideRoom = ((nameWide - bodyW) / 2f).coerceAtLeast(0f).toInt()
+        val nameRoom =
+            when (slot.role) {
+                PowerPlan.SMALL -> ((PowerPlan.NAME_SMALL + 6f) * density).toInt()
+                PowerPlan.LARGE -> ((PowerPlan.NAME_LARGE + 22f) * density).toInt()
+                else -> 0
+            }
+        private val entry = entries.getOrNull(slot.item)
+        private val words = entry?.label?.toString() ?: context.getString(R.string.loxy_power_cancel)
+        private val body = RectF()
+
+        /** The body of glass; what stands on it is drawn after it, and the name below it is not cut off by its shape. */
+        private val under = View(context)
+        private val pose = PowerPose()
+        private val glass: Boolean
+        private val track = slot.role == PowerPlan.TRACK || slot.role == PowerPlan.UPRIGHT
+        private val born = SystemClock.uptimeMillis()
+        private val restart = if (slot.role == PowerPlan.UPRIGHT) entries.indexOfFirst { it.kind == KIND_RESTART } else -1
+        private var askedNow = 0f
+
+        private val show =
+            LoxySpringValue(0f, PowerPlan.coming(order)) { v, _, settled ->
+                stage.place()
+                if (settled && v < 0.01f && leaving) stage.left()
+            }
+        private val open = LoxySpringValue(0f, PowerPlan.OPENING) { _, _, _ -> shape() }
+        private val press = LoxySpringValue(1f, PowerPlan.PRESS) { _, _, _ -> stage.place() }
+
+        /** The knob: 0 = home, 1 = at the end (the upright one: -1 = up). */
+        private val knob = LoxySpringValue(0f, PowerPlan.BACK) { _, _, _ -> invalidate() }
+        private var held = false
+        private var heldFrom = 0f
+        private var knobFrom = 0f
+        private var past = false
+        private var done = false
+
+        val isOut: Boolean
+            get() = show.value() < 0.01f
+
+        init {
+            pivotX = sideRoom + bodyW / 2f
+            pivotY = bodyH / 2f
+            isClickable = true
+            isFocusable = true
+            contentDescription = words
+            clipChildren = false
+            setWillNotDraw(false)
+            addView(under, LayoutParams(bodyW, bodyH).apply { leftMargin = sideRoom })
+            shape()
+            under.outlineProvider =
+                object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, o: Outline) {
+                        if (body.width() < 1f || body.height() < 1f) {
+                            o.setEmpty()
+                            return
+                        }
+                        o.setRoundRect(
+                            body.left.toInt() - sideRoom, body.top.toInt(), body.right.toInt() - sideRoom, body.bottom.toInt(),
+                            min(body.width(), body.height()) / 2f,
+                        )
+                    }
+                }
+            glass = LoxyMaterials.systemGlass(under, GLASS_PLACE)
+            setOnClickListener { tapped() }
+            // it stays out of sight until its spring moves
+            alpha = 0f
+        }
+
+        fun come() {
+            show.animateTo(1f)
+            open.animateTo(1f)
+        }
+
+        fun go() {
+            show.setSpring(PowerPlan.GOING)
+            show.animateTo(0f)
+        }
+
+        private fun shape() {
+            val o = Springs.clamp(open.value())
+            val w = if (slot.role == PowerPlan.TRACK) Springs.lerp(bodyH.toFloat(), bodyW.toFloat(), o) else bodyW.toFloat()
+            val h = if (slot.role == PowerPlan.UPRIGHT) Springs.lerp(bodyW.toFloat(), bodyH.toFloat(), o) else bodyH.toFloat()
+            val cx = sideRoom + bodyW / 2f
+            body.set(cx - w / 2f, (bodyH - h) / 2f, cx + w / 2f, (bodyH + h) / 2f)
+            under.invalidateOutline()
+            invalidate()
+        }
+
+        fun place(keyX: Float, keyY: Float, w: Float, h: Float, ask: Float, isAsked: Boolean) {
+            PowerPlan.pose(slot, show.value(), h, keyX, keyY, pose)
+            var size = pose.scale * press.value()
+            var a = pose.alpha
+            var y = pose.y
+            var x = pose.x
+            if (ask > 0.001f) {
+                if (isAsked) {
+                    x = Springs.lerp(x, w / 2f, ask)
+                    y = Springs.lerp(y, h * 0.42f, ask)
+                    size *= 1f + 0.2f * ask
+                } else {
+                    a *= 1f - Springs.clamp(ask * 1.6f)
+                    size *= 1f - 0.2f * Springs.clamp(ask)
+                }
+            }
+            if (isAsked && askedNow != ask) {
+                askedNow = ask
+                invalidate()
+            }
+            translationX = x * density - pivotX
+            translationY = y * density - pivotY
+            scaleX = size
+            scaleY = size
+            alpha = a
+            visibility = if (a <= 0.01f) INVISIBLE else VISIBLE
+        }
+
+        override fun dispatchDraw(c: Canvas) {
+            super.dispatchDraw(c)
+            val t = (SystemClock.uptimeMillis() - born) / 1000f
+            if (!glass) painter.matte(c, body, PowerPainter.MATTE, 1f)
+            val cx = body.centerX()
+            when (slot.role) {
+                PowerPlan.TRACK -> {
+                    painter.track(c, body, density, knob.value(), open.value(), t, context.getString(R.string.loxy_power_slide_to_power_off), slot.item, 1f)
+                    postInvalidateOnAnimation()
+                }
+                PowerPlan.UPRIGHT -> {
+                    painter.upright(c, body, density, knob.value(), open.value(), t, slot.item, restart, 1f)
+                    postInvalidateOnAnimation()
+                }
+                PowerPlan.LARGE -> {
+                    painter.circle(c, body, slot.item, PowerPainter.ink(entry?.kind ?: 0), 1f)
+                    val swap = Springs.clamp(askedNow * 2f)
+                    val top = body.bottom + 10f * density
+                    if (swap < 1f) painter.name(c, words, cx, top, nameWide, 16f * density, 500, 1f - swap)
+                    if (swap > 0f) painter.name(c, again(), cx, top, nameWide, 16f * density, 500, swap)
+                }
+                PowerPlan.SMALL -> {
+                    painter.circle(c, body, slot.item, Color.WHITE, 1f)
+                    painter.name(c, words, cx, body.bottom + 7f * density, nameWide, 12.5f * density, 500, 0.86f)
+                }
+                PowerPlan.ROW -> painter.row(c, body, density, words, slot.item, PowerPainter.ink(entry?.kind ?: 0), 1f)
+                else -> painter.words(c, words, cx, body.centerY(), 16.5f * density, 500, Paint.Align.CENTER, 1f)
+            }
+        }
+
+        private fun again() =
+            context.getString(if (entry?.kind == KIND_RESTART) R.string.loxy_power_again_restart else R.string.loxy_power_again_off)
+
+        fun announce() {
+            contentDescription = again()
+            sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED)
+        }
+
+        private fun tapped() {
+            if (leaving || done) return
+            when {
+                slot.role == PowerPlan.CANCEL -> dismiss()
+                slot.role == PowerPlan.LARGE && stage.asked !== this -> {
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    stage.ask(this)
+                }
+                // a track is dragged; a click reaches it only from accessibility or a keyboard
+                else -> {
+                    done = true
+                    performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    run(slot.item)
+                }
+            }
+        }
+
+        // ---- the finger
+
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (leaving || done || !isEnabled) return true
+            if (track) return drag(e)
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> press.animateTo(PowerPlan.PRESS_SCALE)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> press.animateTo(1f)
+            }
+            return super.onTouchEvent(e)
+        }
+
+        private fun drag(e: MotionEvent): Boolean {
+            val upright = slot.role == PowerPlan.UPRIGHT
+            // the finger in the stage's space: this view itself may still be moving
+            val at = if (upright) e.rawY else e.rawX
+            val room =
+                if (upright) (bodyH - bodyW) / 2f else (bodyW - bodyH).toFloat()
+            when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    val thumbLeft = inset + travel * progress
-                    dragging = event.x in (thumbLeft - inset)..(thumbLeft + thumbSize + inset)
-                    if (dragging) {
-                        spring.cancel()
-                        downX = event.x
-                        downProgress = progress
+                    val d = min(bodyW, bodyH) * 0.75f
+                    val home = if (upright) body.centerY() + room * knob.value() else body.left + bodyH / 2f + room * knob.value()
+                    held = abs((if (upright) e.y else e.x) - home) < d
+                    if (held) {
+                        knob.stop()
+                        heldFrom = at
+                        knobFrom = knob.value()
+                        past = false
+                        press.animateTo(1.03f)
                         parent?.requestDisallowInterceptTouchEvent(true)
                     }
-                    return true
                 }
-                MotionEvent.ACTION_MOVE -> {
-                    if (dragging) {
-                        progress = (downProgress + (event.x - downX) / travel).coerceIn(0f, 1f)
-                        invalidate()
+                MotionEvent.ACTION_MOVE -> if (held) {
+                    val lowest = if (upright && restart >= 0) -1f else 0f
+                    var v = knobFrom + (at - heldFrom) / room
+                    // past an end the track gives a little, like rubber
+                    if (v > 1f) v = 1f + (v - 1f) * 0.12f
+                    if (v < lowest) v = lowest + (v - lowest) * 0.12f
+                    knob.snapTo(v)
+                    invalidate()
+                    val now = abs(v) >= PowerPlan.ENOUGH
+                    if (now != past) {
+                        past = now
+                        performHapticFeedback(if (now) HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE else HapticFeedbackConstants.GESTURE_THRESHOLD_DEACTIVATE)
                     }
-                    return true
                 }
-                MotionEvent.ACTION_UP,
-                MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) {
-                        dragging = false
-                        if (event.actionMasked == MotionEvent.ACTION_UP && progress >= 0.85f) {
-                            complete()
-                        } else {
-                            holder.value = progress
-                            spring.animateToFinalPosition(0f)
-                        }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (held) {
+                    held = false
+                    press.animateTo(1f)
+                    if (past && e.actionMasked == MotionEvent.ACTION_UP) {
+                        done = true
+                        val up = knob.value() < 0f
+                        knob.animateTo(if (up) -1f else 1f)
+                        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                        run(if (up) restart else slot.item)
+                    } else {
+                        knob.animateTo(0f)
                     }
-                    return true
                 }
             }
-            return super.onTouchEvent(event)
-        }
-
-        /** Accessibility / keyboard activation powers off directly. */
-        override fun performClick(): Boolean {
-            super.performClick()
-            complete()
             return true
         }
 
-        private fun complete() {
-            if (completed) return
-            completed = true
-            performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            holder.value = progress
-            spring.animateToFinalPosition(1f)
-            runEntry(entry)
+        override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
+
+        override fun onDetachedFromWindow() {
+            super.onDetachedFromWindow()
+            show.stop()
+            open.stop()
+            press.stop()
+            knob.stop()
         }
     }
 
     companion object {
-        /** The system button's press (Stüdyo düğme v7, LoxyButton): swells 8.5 %, springs back past its size. */
-        private const val PRESS_SCALE = 1.085f
-        private const val PRESS_STIFFNESS = 700f
-        private const val PRESS_DAMPING = 0.56f
+        /** The glass place of the power menu (LoxyMaterial.PLACES): names are read on it, so the frosted kind. */
+        private const val GLASS_PLACE = "menu"
 
-        /** 215e-3: the glass place of the power menu's buttons (LoxyMaterial.PLACES). */
-        private const val POWER_GLASS_PLACE = "dugme"
+        /** How far outside the screen the key is, dp. */
+        private const val OUT = 26f
+        private const val LONGEST_MS = 450L
+        private val ASK = floatArrayOf(260f, 0.8f)
 
-        const val STYLE_PILLS = "pills"
-        const val STYLE_SLIDE = "slide"
-        const val STYLE_SIDE = "side"
+        /** The order of the kinds: power off, restart, the rest. */
+        private val ORDER = intArrayOf(2, 0, 1)
 
-        const val KIND_OTHER = 0
-        const val KIND_POWER_OFF = 1
-        const val KIND_RESTART = 2
+        const val STYLE_PILLS = PowerPlan.PILLS
+        const val STYLE_SLIDE = PowerPlan.SLIDE
+        const val STYLE_SIDE = PowerPlan.SIDE
+
+        const val KIND_OTHER = PowerPlan.KIND_OTHER
+        const val KIND_POWER_OFF = PowerPlan.KIND_POWER_OFF
+        const val KIND_RESTART = PowerPlan.KIND_RESTART
 
         @JvmStatic
-        fun isCustomStyle(style: String?): Boolean = style == STYLE_SLIDE || style == STYLE_SIDE
+        fun isCustomStyle(style: String?): Boolean =
+            style == PowerPlan.SLIDE || style == PowerPlan.PULL || style == PowerPlan.CIRCLES || style == PowerPlan.SIDE
     }
 }

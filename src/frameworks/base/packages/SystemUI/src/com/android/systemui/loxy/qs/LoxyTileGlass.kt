@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
+import com.android.systemui.loxy.loxyGlassOfPart
 import androidx.compose.ui.unit.Dp
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -32,10 +33,11 @@ fun rememberLoxyTileSystemGlass(): Boolean {
 @Composable
 fun LoxyTileSystemGlass(circle: Boolean, radius: Dp, modifier: Modifier = Modifier) {
     val radiusPx = with(LocalDensity.current) { radius.toPx() }
+    val glass = remember { arrayOfNulls<TileGlassView>(1) }
     AndroidView(
-        factory = { ctx -> TileGlassView(ctx).apply { setLoxyGlassPlace(CC_GLASS_PLACE) } },
+        factory = { ctx -> TileGlassView(ctx).apply { setLoxyGlassPlace(CC_GLASS_PLACE) }.also { glass[0] = it } },
         update = { v -> v.shape(circle, radiusPx) },
-        modifier = modifier,
+        modifier = modifier.loxyGlassOfPart { glass[0] },
     )
 }
 
@@ -53,10 +55,11 @@ fun rememberLoxyPlaceSystemGlass(place: String): Boolean {
 @Composable
 fun LoxyPlaceSystemGlass(place: String, radius: Dp, modifier: Modifier = Modifier) {
     val radiusPx = with(LocalDensity.current) { radius.toPx() }
+    val glass = remember { arrayOfNulls<TileGlassView>(1) }
     AndroidView(
-        factory = { ctx -> TileGlassView(ctx).apply { setLoxyGlassPlace(place) } },
+        factory = { ctx -> TileGlassView(ctx).apply { setLoxyGlassPlace(place) }.also { glass[0] = it } },
         update = { v -> v.shape(false, radiusPx) },
-        modifier = modifier,
+        modifier = modifier.loxyGlassOfPart { glass[0] },
     )
 }
 

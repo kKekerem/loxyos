@@ -534,9 +534,9 @@
         <item>izgara</item>
     </string-array>
     <string-array name="loxy_shade_anim_entries" translatable="false">
-        <item>Perde (yumuşak yay)</item>
-        <item>Esnek (hafif taşar)</item>
-        <item>Camdan büyüme</item>
+        <item>Perde gibi açılır</item>
+        <item>Parçalar sırayla yaylanır</item>
+        <item>Çekilen köşeden büyür</item>
         <item>Hızlı</item>
     </string-array>
     <string-array name="loxy_shade_anim_values" translatable="false">
@@ -606,14 +606,18 @@
         <item>sesler</item>
     </string-array>
     <string-array name="loxy_power_style_entries" translatable="false">
-        <item>Büyük düğmeler (AOSP)</item>
         <item>Kaydırarak kapat</item>
-        <item>Yan dikey menü</item>
+        <item>Yukarı ya da aşağı çek</item>
+        <item>Büyük daireler</item>
+        <item>Tuşun yanında</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_power_style_values" translatable="false">
-        <item>pills</item>
         <item>slide</item>
+        <item>cek</item>
+        <item>daire</item>
         <item>side</item>
+        <item>pills</item>
     </string-array>
     <string-array name="loxy_notif_card_entries" translatable="false">
         <item>Standart (AOSP)</item>

@@ -67,6 +67,7 @@ import com.android.systemui.brightness.ui.viewmodel.Drag
 import com.android.systemui.common.shared.model.Icon as SysuiIcon
 import com.android.systemui.loxy.LoxyIslandBridge
 import com.android.systemui.loxy.LoxySysuiKeys
+import com.android.systemui.loxy.loxyPanelPart
 import com.android.systemui.loxy.rememberLoxyBool
 import com.android.systemui.loxy.rememberLoxyString
 import com.android.systemui.loxy.ui.LoxyColors
@@ -306,7 +307,7 @@ object LoxyQsPanel {
         // 318: the same system glass as the tiles beside it
         val glass = rememberLoxyTileSystemGlass()
         Box(
-            modifier.fillMaxWidth().clip(shape).then(if (glass) Modifier else Modifier.background(colors.card))
+            modifier.fillMaxWidth().loxyPanelPart().clip(shape).then(if (glass) Modifier else Modifier.background(colors.card))
         ) {
             if (glass) LoxyTileSystemGlass(false, LoxyDesign.RADIUS_L.dp, Modifier.matchParentSize())
             Column(

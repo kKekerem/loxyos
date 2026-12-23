@@ -12,6 +12,7 @@ import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
+import com.loxy.drawing.panel.PanelPlan
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import com.loxy.drawing.pick.PickKit.Companion.lerp
 import com.loxy.drawing.pick.PickKit.Companion.spring
@@ -77,6 +78,28 @@ internal class PanelPainter {
             }
         }
         for (x in pa) if (pb.none { it.id == x.id }) part(c, x, x.r, x.radius, alpha * clamp(1f - 2f * q), k)
+    }
+
+    private val pose = PanelPlan.Pose()
+
+    /** The panel on its way: every part where [PanelPlan] has it at [q]. */
+    fun opening(c: Canvas, s: RectF, l: Look, style: String, q: Float, side: Int, k: PickKit, top: Float = 84f) {
+        if (q <= 0.001f) return
+        val all = parts(s, l, top, k)
+        val hang = s.top + k.dp(top)
+        val tall = all.maxOf { it.r.bottom } - s.top
+        val unit = k.unit
+        for (x in all) {
+            PanelPlan.pose(pose, style, q, x.r.left - s.left, x.r.top - s.top, x.r.width(), x.r.height(), s.width(), tall, hang - s.top, side)
+            if (pose.alpha <= 0.01f) continue
+            val cx = x.r.centerX() + pose.x
+            val cy = x.r.centerY() + pose.y
+            val w = x.r.width() * pose.scale / 2f
+            val h = x.r.height() * pose.scale / 2f
+            r.set(cx - w, cy - h, cx + w, cy + h)
+            // the inside of a part is measured in dp: a smaller dp is a smaller part
+            k.at(unit * pose.scale) { part(c, x, r, x.radius * pose.scale, pose.alpha, k) }
+        }
     }
 
     private fun parts(s: RectF, l: Look, top: Float, k: PickKit): List<Part> {
@@ -356,5 +379,54 @@ class PanelLayoutScene : PhoneScene() {
         k.fill.shader = null
         k.fill.color = LoxyDesign.withAlpha(k.ink, 0.35f * on)
         c.drawCircle(x, s.top + k.dp(20f) + s.height() * 0.3f * spring(t - 0.1f, 120f, 1f), k.dp(30f), k.fill)
+    }
+}
+
+/** How the panel opens: pulled down by a finger, let go halfway, and pushed up again. */
+class PanelOpeningScene : PhoneScene() {
+    override val columns = 2
+    override val cycle = 4.4f
+    private val panel = PanelPainter()
+
+    override fun rest(value: String, t: Float): String? =
+        if (t < DOWN || t > UP + 0.75f) "shut" else if (t > LET_GO + 1.1f && t < UP) "open" else null
+
+    private fun progress(style: String, t: Float): Float {
+        val k = PanelPlan.stiffness(style)
+        val z = PanelPlan.damping(style)
+        val pulled = HALF * (1f - (1f - clamp((t - DOWN) / (LET_GO - DOWN))).let { it * it })
+        if (t < LET_GO) return pulled
+        // the finger's speed carries on: the spring starts a moment inside its way
+        val open = lerp(HALF, 1f, spring(t - LET_GO + 0.02f, k, z))
+        return if (t < UP) open else 1f - spring(t - UP, k * 1.2f, 1f)
+    }
+
+    override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
+        val q = progress(to, t)
+        val dim = clamp(q / 0.32f)
+        k.behind(c, s) {
+            k.wall(it, s)
+            Home.grid(it, s, k, alpha = 1f - 0.9f * dim)
+            if (dim > 0.01f) {
+                k.fill.shader = null
+                k.fill.color = LoxyDesign.withAlpha(if (k.theme == LoxyDesign.THEME_LIGHT) Color.WHITE else Color.BLACK, 0.5f * dim)
+                it.drawRect(s, k.fill)
+            }
+        }
+        val one = k.choice(PanelPainter.LAYOUT, "dual") != "dual"
+        panel.opening(c, s, panel.look(k), to, q, if (one) 0 else 1, k)
+        if (t > DOWN - 0.1f && t < LET_GO + 0.2f) {
+            val on = clamp((t - DOWN + 0.1f) / 0.1f) * clamp((LET_GO + 0.2f - t) / 0.2f)
+            k.fill.shader = null
+            k.fill.color = LoxyDesign.withAlpha(k.ink, 0.3f * on)
+            c.drawCircle(if (one) s.centerX() else s.right - s.width() * 0.2f, s.top + k.dp(24f) + k.dp(620f) * min(q, HALF), k.dp(30f), k.fill)
+        }
+    }
+
+    private companion object {
+        const val DOWN = 0.5f
+        const val LET_GO = 1.05f
+        const val UP = 3.3f
+        const val HALF = 0.46f
     }
 }

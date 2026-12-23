@@ -18,13 +18,13 @@ package com.android.systemui.scene.ui.composable.transitions
 
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
-import com.android.compose.animation.scene.reveal.verticalContainerReveal
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.NotificationsShade
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ui.composable.OverlayShade
+import com.loxy.drawing.panel.PanelPlan
 
 fun TransitionBuilder.toNotificationsShadeTransition(
     durationScale: Double = 1.0,
@@ -32,8 +32,10 @@ fun TransitionBuilder.toNotificationsShadeTransition(
     shadeExpansionMotion: VerticalExpandContainerSpec,
     revealHaptics: ContainerRevealHaptics,
 ) {
-    // Loxy 227b: the selected panel style's spring (no tween)
-    spec = LoxyShadeMotion.spec(durationScale)
+    // Loxy 317.5: the selected way (no tween); the cards have no parts to bounce, so the panel does
+    spec =
+        if (PanelPlan.known(LoxyShadeMotion.style) == PanelPlan.BOUNCY) LoxyShadeMotion.spec(durationScale, 0.7f)
+        else LoxyShadeMotion.spec(durationScale)
 
     // Ensure the shared elements aren't clipped by the shade outline during the transition from
     // lockscreen.
@@ -53,8 +55,10 @@ fun TransitionBuilder.toNotificationsShadeTransition(
         enabled = enableSharedElements,
     )
 
-    verticalContainerReveal(NotificationsShade.Elements.Panel, shadeExpansionMotion, revealHaptics)
-    with(LoxyShadeMotion) { loxyPanelExtras(NotificationsShade.Elements.Panel) }
+    with(LoxyShadeMotion) {
+        loxyPanel(NotificationsShade.Elements.Panel, shadeExpansionMotion, revealHaptics)
+        loxyNotifications()
+    }
 
     fractionRange(start = .16f, end = 0.8f) { fade(NotificationsShade.Elements.StatusBar) }
     fractionRange(start = .33f, end = 0.8f) { fade(Notifications.Elements.StackPlaceholder) }
