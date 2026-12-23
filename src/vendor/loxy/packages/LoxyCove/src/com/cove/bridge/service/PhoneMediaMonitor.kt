@@ -24,13 +24,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 /**
  * Universal Android MediaSession monitor:
@@ -45,12 +44,13 @@ class PhoneMediaMonitor(
     private companion object {
         /** The callbacks tell everything; this only catches an app that forgot to call one. */
         const val SAFETY_MS = 10_000L
+        /** A cover from the network, in bytes. */
+        const val MAX_ART = 8 * 1024 * 1024
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     // stopped and started with the link to the computer
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val artHttp = OkHttpClient.Builder().connectTimeout(4, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS).build()
     private val remoteArtCache = ConcurrentHashMap<String, Bitmap>()
     private val tracked = ConcurrentHashMap<MediaSession.Token, Pair<MediaController, MediaController.Callback>>()
 
@@ -346,9 +346,16 @@ class PhoneMediaMonitor(
 
     private fun loadBitmapFromUri(uriStr: String): Bitmap? = try {
         when {
-            uriStr.startsWith("http://") || uriStr.startsWith("https://") -> {
-                artHttp.newCall(Request.Builder().url(uriStr).get().build()).execute().use { resp ->
-                    if (!resp.isSuccessful) null else resp.body?.byteStream()?.use { BitmapFactory.decodeStream(it) }
+            uriStr.startsWith("https://") -> {
+                val c = URL(uriStr).openConnection() as HttpURLConnection
+                c.connectTimeout = 4_000
+                c.readTimeout = 5_000
+                try {
+                    // the address comes from another app; a cover is never this large
+                    if (c.responseCode != HttpURLConnection.HTTP_OK) null
+                    else c.inputStream.use { it.readNBytes(MAX_ART) }.let { if (it.size == MAX_ART) null else BitmapFactory.decodeByteArray(it, 0, it.size) }
+                } finally {
+                    c.disconnect()
                 }
             }
             uriStr.startsWith("content://") -> {

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.UploadFile
@@ -69,6 +70,8 @@ internal class Needs(val notifications: Boolean, val listener: Boolean, val blue
 
 internal interface HomeActions {
     fun add()
+    fun pad()
+    fun screen()
     fun forget()
     fun pickFiles()
     fun sendClipboard()
@@ -103,7 +106,13 @@ internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Need
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceEvenly) {
                 RoundAction(ink, Icons.Rounded.UploadFile, stringResource(R.string.home_files), here, Modifier.weight(1f), strong = true) { acts.pickFiles() }
                 RoundAction(ink, Icons.Rounded.ContentPaste, stringResource(R.string.home_clipboard), here, Modifier.weight(1f)) { acts.sendClipboard() }
-                RoundAction(ink, Icons.Rounded.Add, stringResource(R.string.home_pair), true, Modifier.weight(1f), strong = pairedName == null) { acts.add() }
+                // a computer that is there gets used, one that is not there yet gets paired; a second one through the sheet below
+                if (here) RoundAction(
+                    ink, Icons.Rounded.Computer, stringResource(if (state.screenShown) R.string.screen_stop else R.string.screen_show), true,
+                    Modifier.weight(1f), strong = state.screenShown
+                ) { acts.screen() }
+                if (here) RoundAction(ink, Icons.Rounded.Mouse, stringResource(R.string.pad_title), true, Modifier.weight(1f)) { acts.pad() }
+                else RoundAction(ink, Icons.Rounded.Add, stringResource(R.string.home_pair), true, Modifier.weight(1f), strong = pairedName == null) { acts.add() }
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -174,7 +183,10 @@ internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Need
         }
         if (pairedName != null) item("forget") {
             Spacer(Modifier.height(22.dp))
-            Card(ink) { Line(ink, null, stringResource(R.string.home_forget, pairedName), stringResource(R.string.home_forget_more), acts::forget) }
+            Card(ink) {
+                if (here) Line(ink, null, stringResource(R.string.home_pair_other), null, acts::add)
+                Line(ink, null, stringResource(R.string.home_forget, pairedName), stringResource(R.string.home_forget_more), acts::forget)
+            }
         }
     }
 }

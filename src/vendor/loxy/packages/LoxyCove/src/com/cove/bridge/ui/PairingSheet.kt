@@ -3,6 +3,7 @@ package com.cove.bridge.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +16,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,14 +28,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cove.bridge.R
 import com.cove.bridge.data.CoveStateStore
 import com.cove.bridge.near.NearOut
+import com.cove.bridge.near.NearText
 import com.cove.bridge.service.CoveBridgeService
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -43,6 +50,8 @@ internal fun PairingPage(onPaired: () -> Unit) {
     val state by CoveStateStore.state.collectAsState()
     val scope = rememberCoroutineScope()
     var with by remember { mutableStateOf<NearOut?>(null) }
+    // the question whether both screens show the same number
+    var ask by remember { mutableStateOf<Pair<String, CompletableDeferred<Boolean>>?>(null) }
     var why by remember { mutableStateOf<String?>(null) }
     var host by remember { mutableStateOf("") }
     val busy = with?.over == false
@@ -53,15 +62,23 @@ internal fun PairingPage(onPaired: () -> Unit) {
             delay(1500)
         }
     }
-    fun pair(host: String, port: Int, name: String) {
+    DisposableEffect(Unit) { onDispose { CoveBridgeService.activeInstance?.client?.stopPairing() } }
+    val c = LocalContext.current
+    fun pair(host: String, port: Int, name: String, old: Boolean = false) {
         if (busy) return
         val key = "$host:$port"
-        with = NearOut(key, name, NearOut.Step.ASKING)
-        why = null
+        with = NearOut(key, name, if (old) NearOut.Step.FAILED else NearOut.Step.ASKING)
+        why = if (old) c.getString(R.string.pair_old) else null
+        if (old) return
         scope.launch {
-            val r = CoveBridgeService.activeInstance?.pairWithPc(host, port, "")
-            val ok = r?.approved == true
-            why = if (ok) null else r?.error
+            val r = CoveBridgeService.activeInstance?.pairWithPc(host, port) { code ->
+                val answer = CompletableDeferred<Boolean>()
+                ask = code to answer
+                answer.await().also { ask = null }
+            }
+            ask = null
+            val ok = r?.name != null
+            why = r?.reason?.let { NearText.reason(c, it) }
             with = with?.copy(step = if (ok) NearOut.Step.DONE else NearOut.Step.FAILED)
             if (ok) {
                 delay(900)
@@ -77,7 +94,7 @@ internal fun PairingPage(onPaired: () -> Unit) {
                 LazyRow(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                     items(state.discoveredPcs, { "${it.host}:${it.port}" }) { pc ->
                         val mine = with?.takeIf { it.key == "${pc.host}:${pc.port}" }
-                        Device(ink, pc.pcName, Icons.Rounded.Computer, mine, busy && mine == null) { pair(pc.host, pc.port, pc.pcName) }
+                        Device(ink, pc.pcName, Icons.Rounded.Computer, mine, busy && mine == null) { pair(pc.host, pc.port, pc.pcName, pc.old) }
                     }
                 }
             }
@@ -85,6 +102,7 @@ internal fun PairingPage(onPaired: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 28.dp), Alignment.Center) {
             val step = with?.step
             val what = when {
+                ask != null -> 4
                 busy -> 1
                 step == NearOut.Step.FAILED -> 2
                 state.discoveredPcs.isEmpty() -> 3
@@ -92,6 +110,12 @@ internal fun PairingPage(onPaired: () -> Unit) {
             }
             Swap(what) {
                 when (it) {
+                    4 -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // stays readable while it leaves
+                        val code = remember { ask?.first.orEmpty() }
+                        Code(ink, code)
+                        Text(stringResource(R.string.pair_code), color = ink.soft, fontSize = 13.sp)
+                    }
                     1 -> Say(ink, stringResource(R.string.pair_asking), stringResource(R.string.pair_asking_more))
                     2 -> Say(ink, stringResource(R.string.pair_failed), why ?: stringResource(R.string.near_why_timeout))
                     3 -> Say(ink, stringResource(R.string.home_looking), stringResource(R.string.pair_looking_more))
@@ -101,11 +125,19 @@ internal fun PairingPage(onPaired: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         val go = { if (host.isNotBlank()) pair(host.trim(), PORT, host.trim()) }
-        WriteField(
-            ink, host, stringResource(R.string.pair_address), Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), go, ink.plate,
-            end = { RoundIcon(ink, Icons.Rounded.ArrowUpward, stringResource(R.string.home_pair), filled = true, enabled = host.isNotBlank() && !busy, onTap = go) }
-        ) { host = it }
+        Swap(ask != null, Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 24.dp)) { asked ->
+            if (asked) {
+                val q = remember { ask?.second }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LoxyGlassButton(stringResource(R.string.pair_other), { q?.complete(false) }, Modifier.weight(1f).height(52.dp))
+                    LoxyGlassButton(stringResource(R.string.pair_same), { q?.complete(true) }, Modifier.weight(1f).height(52.dp), primary = true)
+                }
+            } else WriteField(
+                ink, host, stringResource(R.string.pair_address), Modifier.fillMaxWidth(),
+                KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), go, ink.plate,
+                end = { RoundIcon(ink, Icons.Rounded.ArrowUpward, stringResource(R.string.home_pair), filled = true, enabled = host.isNotBlank() && !busy, onTap = go) }
+            ) { host = it }
+        }
     }
 }
 

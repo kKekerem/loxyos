@@ -2,5 +2,6 @@
 <permissions>
     <privapp-permissions package="com.cove.bridge">
         <permission name="android.permission.WRITE_SECURE_SETTINGS"/>
+        <permission name="android.permission.STATUS_BAR"/>
     </privapp-permissions>
 </permissions>

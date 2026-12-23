@@ -40,6 +40,30 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:key="lxcat_cove_el"
+        android:title="@string/lxs_cat_cove_el">
+        <SwitchPreferenceCompat
+            android:key="loxy_cove_el"
+            android:title="@string/lxs_loxy_cove_el_t"
+            android:summary="@string/lxs_loxy_cove_el_s"
+            android:defaultValue="true" />
+        <ListPreference
+            android:key="loxy_cove_ekran"
+            android:title="@string/lxs_loxy_cove_ekran_t"
+            android:summary="%s"
+            android:entries="@array/loxy_cove_ekran_entries"
+            android:entryValues="@array/loxy_cove_ekran_values"
+            android:defaultValue="ask" />
+        <Preference
+            android:key="loxy_cove_yuzey"
+            android:title="@string/lxs_loxy_cove_yuzey_t"
+            android:summary="@string/lxs_loxy_cove_yuzey_s"
+            android:persistent="false">
+            <intent android:action="android.intent.action.MAIN" android:targetPackage="com.cove.bridge" android:targetClass="com.cove.bridge.ui.PadActivity" />
+        </Preference>
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:key="lxcat_cove_kopru"
         android:title="@string/lxs_cat_cove_kopru">
         <SwitchPreferenceCompat

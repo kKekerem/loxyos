@@ -121,7 +121,7 @@ class ShareToPcActivity : ComponentActivity() {
 
     private val empty get() = uris.isEmpty() && text == null
 
-    private fun paired() = CovePrefs(this).authToken.isNotBlank()
+    private fun paired() = CovePrefs(this).paired
 
     private fun sendToPc() = NearSendService.sendToPc(this, CovePrefs(this).pcName, uris, text)
 

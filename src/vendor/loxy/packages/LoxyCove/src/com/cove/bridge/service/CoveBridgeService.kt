@@ -5,22 +5,35 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
 import com.cove.bridge.R
 import com.cove.bridge.data.ActiveTransferBanner
 import com.cove.bridge.data.CovePrefs
 import com.cove.bridge.data.CoveStateStore
+import com.cove.bridge.data.DiscoveredPc
 import com.cove.bridge.data.LinkState
 import com.cove.bridge.data.PcFeedItem
 import com.cove.bridge.data.PcMediaInfo
 import com.cove.bridge.data.PcPowerState
+import com.cove.bridge.near.NearException
 import com.cove.bridge.near.NearStation
+import com.cove.bridge.near.NearText
 import com.cove.bridge.network.BleDiscovery
-import com.cove.bridge.network.CoveClient
 import com.cove.bridge.network.LanDiscovery
-import com.cove.bridge.network.PairResult
+import com.cove.bridge.pc.HandWords
+import com.cove.bridge.pc.PcClient
+import com.cove.bridge.pc.PcScreen
+import com.cove.bridge.pc.PcHands
+import com.cove.bridge.pc.PcPaired
+import com.cove.bridge.pc.PcPeer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,13 +44,28 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.util.UUID
 
 class CoveBridgeService : Service() {
     companion object {
+        /** The computer turned the touchpad off in its own settings; true until the next link. */
+        val padRefused = MutableStateFlow(false)
+        /** The computer waits for the user to let it show the screen: how large, or 0 while nobody asks. */
+        val screenWanted = MutableStateFlow(0)
+        const val SCREEN_ASK_MS = 60_000L
+        /** Settings > Cove: off, ask, always. */
+        private const val SCREEN_KEY = "loxy_cove_ekran"
+        private const val SCREEN_LONG = 1600
+        private const val TAG = "CoveBridge"
         @Volatile
         var activeInstance: CoveBridgeService? = null
             private set
@@ -54,7 +82,7 @@ class CoveBridgeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var prefs: CovePrefs
     private lateinit var poster: NotificationPoster
-    lateinit var client: CoveClient
+    lateinit var client: PcClient
         private set
     private lateinit var telemetry: DeviceTelemetryMonitor
     private lateinit var phoneMedia: PhoneMediaMonitor
@@ -64,6 +92,13 @@ class CoveBridgeService : Service() {
     private lateinit var wake: LinkWake
     // Loxy (item 289.1): phones around can send files to this one
     private var near: NearStation? = null
+    // Loxy (item 289.2): the computer's mouse and keyboard
+    private lateinit var hands: PcHands
+    private val handSwitch = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = hands.changed()
+    }
+    /** Files come one after the other. */
+    private val files = Mutex()
     @Volatile
     private var activeHost: String = ""
     @Volatile
@@ -74,14 +109,16 @@ class CoveBridgeService : Service() {
         activeInstance = this
         prefs = CovePrefs(applicationContext)
         poster = NotificationPoster(applicationContext)
-        client = CoveClient(applicationContext, prefs)
+        client = PcClient(applicationContext, prefs)
+        hands = PcHands(applicationContext) { client.hand(it) }
         telemetry = DeviceTelemetryMonitor(applicationContext) { type, payload -> client.send(type, payload) }
         phoneMedia = PhoneMediaMonitor(applicationContext) { type, payload -> client.send(type, payload) }
 
         poster.ensureChannels()
         pano = LoxyPano(applicationContext) { sendClipboardText(it) }
         pano.start()
-        wake = LinkWake(applicationContext).also { it.start() }
+        wake = LinkWake(applicationContext) { on -> if (client.isConnected) client.rest(!on) }.also { it.start() }
+        contentResolver.registerContentObserver(Settings.Secure.getUriFor(PcHands.KEY), false, handSwitch)
         near = NearStation(applicationContext).also { it.start() }
         startReconnectLoop()
         // Loxy (item 185): the notch island follows Cove's state through the connection notification's extras;
@@ -106,6 +143,8 @@ class CoveBridgeService : Service() {
 
     override fun onDestroy() {
         near?.stop()
+        contentResolver.unregisterContentObserver(handSwitch)
+        hands.close()
         wake.stop()
         poster.unlink()
         pano.stop()
@@ -120,15 +159,73 @@ class CoveBridgeService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    // ---- the screen in a window of the computer (item 289.2)
+
+    @Volatile
+    private var screen: PcScreen? = null
+
+    private fun screenAsked(long: Int) {
+        if (screen != null) return
+        when (Settings.Secure.getString(contentResolver, SCREEN_KEY)) {
+            "off" -> client.send("screen_no", JSONObject().put("reason", "off"))
+            "always" -> showScreen(long)
+            else -> {
+                screenWanted.value = long
+                poster.askScreen(CoveStateStore.state.value.pcPower.pcName)
+                scope.launch {
+                    delay(SCREEN_ASK_MS)
+                    if (screenWanted.value == long) screenAnswer(yes = false, always = false)
+                }
+            }
+        }
+    }
+
+    fun screenAnswer(yes: Boolean, always: Boolean) {
+        val long = screenWanted.getAndUpdate { 0 }
+        poster.screenAsked()
+        if (long == 0) return
+        if (yes && always) Settings.Secure.putString(contentResolver, SCREEN_KEY, "always")
+        if (yes) showScreen(long) else client.send("screen_no", JSONObject().put("reason", "declined"))
+    }
+
+    /** Opens the window on the computer; [long] is how many pixels the longer side of the picture gets. */
+    fun showScreen(long: Int = SCREEN_LONG) {
+        scope.launch {
+            synchronized(this@CoveBridgeService) {
+                if (screen != null) return@launch
+                screen = try {
+                    PcScreen(applicationContext, client.screen(activeHost.ifBlank { prefs.pcHost }, activePort), hands)
+                } catch (e: NearException) {
+                    Log.i(TAG, "the computer does not take the screen: ${e.reason}")
+                    return@launch
+                }
+            }
+            CoveStateStore.setScreen(true)
+            try {
+                screen?.run(long)
+            } catch (e: NearException) {
+                Log.i(TAG, "the screen is back: ${e.reason}")
+            } finally {
+                screen = null
+                CoveStateStore.setScreen(false)
+            }
+        }
+    }
+
+    fun hideScreen() {
+        screen?.close()
+    }
+
     fun triggerReconnectNow() = wake.ring()
 
-    suspend fun pairWithPc(host: String, port: Int, pin: String = ""): PairResult {
-        val result = client.requestPairing(host, port, pin)
-        if (result.approved) {
-            CoveStateStore.setPcPower(CoveStateStore.state.value.pcPower.copy(pcName = result.pcName))
+    /** [onCode] is asked whether the number is the same on both screens; it may wait for the user. */
+    suspend fun pairWithPc(host: String, port: Int, onCode: suspend (String) -> Boolean): PcPaired = withContext(Dispatchers.IO) {
+        val r = client.pair(host, port) { code -> runBlocking { onCode(code) } }
+        if (r.name != null) {
+            CoveStateStore.setPcPower(CoveStateStore.state.value.pcPower.copy(pcName = r.name))
             triggerReconnectNow()
         }
-        return result
+        r
     }
 
     /** Cove knows no computer after this; the one there has to ask again. */
@@ -141,29 +238,30 @@ class CoveBridgeService : Service() {
         triggerReconnectNow()
     }
 
-    suspend fun uploadFilesToPc(uris: List<Uri>, onStep: ((String, Float) -> Unit)? = null): Result<Int> {
-        val token = prefs.authToken
-        if (token.isBlank()) return Result.failure(IllegalStateException("Önce PC ile eşleştirme yapmalısın"))
-        val host = resolveReachableHost() ?: return Result.failure(IllegalStateException("PC'ye ulaşılamadı"))
-        val batchId = UUID.randomUUID().toString().replace("-", "").take(10)
-        var sentCount = 0
-
-        uris.forEachIndexed { idx, uri ->
-            val res = client.uploadUriToPc(host, activePort, token, uri, batchId, idx, uris.size) { sent, total ->
-                val pct = if (total > 0) (sent.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-                val detail = "${poster.formatBytes(sent)} / ${poster.formatBytes(total)}"
-                CoveStateStore.setTransfer(ActiveTransferBanner("PC'ye gönderiliyor (${idx + 1}/${uris.size})", "up", pct, detail))
-                onStep?.invoke(detail, pct)
+    /** Throws a [NearException] when it did not work. */
+    suspend fun uploadFilesToPc(uris: List<Uri>, onStep: ((String, Float) -> Unit)? = null) = withContext(Dispatchers.IO) {
+        val batch = UUID.randomUUID().toString().replace("-", "").take(10)
+        try {
+            uris.forEachIndexed { i, uri ->
+                val name = if (uris.size == 1) getString(R.string.up_one) else getString(R.string.up_some, i + 1, uris.size)
+                var last = 0L
+                client.put(activeHost.ifBlank { prefs.pcHost }, activePort, uri, batch, i, uris.size) { sent, total ->
+                    val now = SystemClock.uptimeMillis()
+                    if (now - last < 60 && sent != total) return@put
+                    last = now
+                    val part = if (total > 0) (sent.toFloat() / total).coerceIn(0f, 1f) else 0f
+                    val said = flow(sent, total)
+                    CoveStateStore.setTransfer(ActiveTransferBanner(name, "up", part, said))
+                    onStep?.invoke(said, part)
+                }
             }
-            if (res.isFailure) {
-                CoveStateStore.setTransfer(null)
-                return Result.failure(res.exceptionOrNull() ?: IllegalStateException("Aktarım hatası"))
-            }
-            sentCount++
+        } finally {
+            CoveStateStore.setTransfer(null)
         }
-        CoveStateStore.setTransfer(null)
-        return Result.success(sentCount)
     }
+
+    private fun flow(done: Long, total: Long) =
+        if (total > 0) "${NearText.size(this, done)} / ${NearText.size(this, total)}" else NearText.size(this, done)
 
     fun onMediaNotificationHint() {
         phoneMedia.refreshActiveSession(forceEmit = true)
@@ -205,7 +303,7 @@ class CoveBridgeService : Service() {
             put("key", "note_${System.currentTimeMillis()}")
             put("packageName", packageName)
             put("appName", prefs.deviceName)
-            put("title", "Telefondan Not")
+            put("title", getString(R.string.note_from_phone))
             put("text", text)
             put("timestampMs", System.currentTimeMillis())
             put("canReply", false)
@@ -215,26 +313,12 @@ class CoveBridgeService : Service() {
         LanDiscovery.discoverPcs(applicationContext, 2200).forEach { CoveStateStore.addOrUpdateDiscoveredPc(it) }
     }
 
-    private suspend fun resolveReachableHost(): String? {
-        if (activeHost.isNotBlank() && client.isConnected) return activeHost
-        val discovered = LanDiscovery.discoverPcs(applicationContext, 1800)
-        val wifiTarget = discovered.firstOrNull { !it.isUsb }
-        if (wifiTarget != null) { activeHost = wifiTarget.host; activePort = wifiTarget.port; return activeHost }
-        if (prefs.pcHost.isNotBlank() && LanDiscovery.probeHost(prefs.pcHost, prefs.pcPort) != null) {
-            activeHost = prefs.pcHost; activePort = prefs.pcPort; return activeHost
-        }
-        val usbTarget = discovered.firstOrNull { it.isUsb }
-        if (usbTarget != null) { activeHost = usbTarget.host; activePort = usbTarget.port; return activeHost }
-        return null
-    }
-
     private fun startReconnectLoop() {
         reconnectJob = scope.launch {
             while (isActive) {
                 if (client.isConnected) { wake.sleep(); continue }
 
-                val token = prefs.authToken
-                if (token.isBlank()) {
+                if (!prefs.paired) {
                     CoveStateStore.setLink(LinkState.Disconnected, "", "", null)
                     announce()
                     wake.sleep()
@@ -243,14 +327,14 @@ class CoveBridgeService : Service() {
                 announce()
                 CoveStateStore.setLink(LinkState.Discovering)
                 // the last place first: one short question instead of a search
-                val last = prefs.pcHost.takeIf { it.isNotBlank() && it != "127.0.0.1" }?.let { LanDiscovery.probeHost(it, prefs.pcPort) }
+                val id = prefs.pcId
+                val last = prefs.pcHost.takeIf { it.isNotBlank() && it != "127.0.0.1" }
+                    ?.let { LanDiscovery.probeHost(it, prefs.pcPort) }?.takeIf { it.pcDeviceId == id }
                 val target = last ?: run {
-                    val discovered = LanDiscovery.discoverPcs(applicationContext, 2000)
-                    discovered.forEach { CoveStateStore.addOrUpdateDiscoveredPc(it) }
-                    // Prefer Wi-Fi / Hotspot (discovered via BLE or UDP) first, then USB fallback
-                    discovered.firstOrNull { it.viaBluetooth && !it.isUsb }
-                        ?: discovered.firstOrNull { !it.isUsb }
-                        ?: discovered.firstOrNull()
+                    val found = LanDiscovery.discoverPcs(applicationContext, 2000)
+                    found.forEach { CoveStateStore.addOrUpdateDiscoveredPc(it) }
+                    // over the air before over the cable: the cable comes out sooner
+                    found.filter { it.pcDeviceId == id }.minByOrNull { if (it.isUsb) 1 else 0 }
                 }
                 if (target == null) {
                     CoveStateStore.setLink(LinkState.Disconnected, "", "", null)
@@ -267,38 +351,61 @@ class CoveBridgeService : Service() {
                 }
                 CoveStateStore.setLink(LinkState.Connecting, target.host, transport)
                 val done = CompletableDeferred<Unit>()
-                client.connectWebSocket(
-                    host = target.host,
-                    port = target.port,
-                    token = token,
-                    onOpen = {
-                        CoveNotificationListener.clearIconCache()
-                        CoveStateStore.setLink(LinkState.Connected, target.host, transport)
-                        announce()
-                        telemetry.start()
-                        phoneMedia.start()
-                        sendHelloAndTelemetry()
-                        phoneMedia.refreshActiveSession(forceEmit = true)
-                        done.complete(Unit)
-                    },
-                    onMessage = { type, payload -> handlePcMessage(type, payload) },
-                    onClosed = { err ->
-                        telemetry.stop()
-                        phoneMedia.stop()
-                        CoveStateStore.setLink(LinkState.Disconnected, target.host, transport, err)
-                        // a link that broke is looked for at once; one that never opened waits its turn
-                        if (!done.complete(Unit)) wake.ring()
-                    }
-                )
+                client.connect(target.host, target.port, Line(target, transport, done))
                 withTimeoutOrNull(12_000) { done.await() }
                 if (!client.isConnected) wake.rest()
             }
         }
     }
 
+    /** One link to the computer, from its first word to its last. */
+    private inner class Line(
+        private val pc: DiscoveredPc, private val transport: String, private val done: CompletableDeferred<Unit>
+    ) : PcClient.Listener {
+        private var open = false
+
+        override fun onOpen(peer: PcPeer) {
+            open = true
+            padRefused.value = false
+            // where it was found, so that the next time starts there
+            if (!pc.isUsb) {
+                prefs.pcHost = pc.host
+                prefs.pcPort = pc.port
+            }
+            CoveNotificationListener.clearIconCache()
+            CoveStateStore.setLink(LinkState.Connected, pc.host, transport)
+            announce()
+            if (!wake.screenOn) client.rest(true)
+            telemetry.start()
+            phoneMedia.start()
+            sendHelloAndTelemetry()
+            phoneMedia.refreshActiveSession(forceEmit = true)
+            hands.open()
+            done.complete(Unit)
+        }
+
+        override fun onMessage(type: String, payload: JSONObject) = handlePcMessage(type, payload)
+
+        override fun onHand(frame: ByteArray) {
+            // the computer does not want this phone for a touchpad
+            if (frame.firstOrNull()?.toInt() == HandWords.HERE) padRefused.value = true else hands.take(frame)
+        }
+
+        override fun onClosed(reason: String?) {
+            if (open) {
+                hands.close()
+                telemetry.stop()
+                phoneMedia.stop()
+            }
+            CoveStateStore.setLink(LinkState.Disconnected, pc.host, transport)
+            // a link that broke is looked for at once; one that never opened waits its turn
+            if (!done.complete(Unit)) wake.ring()
+        }
+    }
+
     /** The computer sees this phone over Bluetooth only while there is something to find it for. */
     private fun announce() {
-        val wanted = !client.isConnected && wake.screenOn && (prefs.authToken.isNotBlank() || wake.page)
+        val wanted = !client.isConnected && wake.screenOn && (prefs.paired || wake.page)
         if (wanted) BleDiscovery.startAdvertisingPhone(applicationContext, prefs.deviceId) else BleDiscovery.stopAdvertising(applicationContext)
     }
 
@@ -393,33 +500,44 @@ class CoveBridgeService : Service() {
                     poster.postClipboard(text)
                 }
             }
+            "screen" -> if (payload.optBoolean("on")) screenAsked(payload.optInt("long", SCREEN_LONG)) else {
+                // the question on the computer was closed, or its window
+                screenWanted.value = 0
+                poster.screenAsked()
+                hideScreen()
+            }
             "ping_phone" -> poster.findPhone()
             "ping" -> client.send("pong", JSONObject().apply { put("ts", payload.optLong("ts", 0)) })
         }
     }
 
     private fun handleIncomingPcFileOffer(payload: JSONObject) {
-        val transferId = payload.optString("transferId")
-        val fileName = payload.optString("fileName", "dosya")
-        val mimeType = payload.optString("mimeType", "application/octet-stream")
-        val sizeBytes = payload.optLong("sizeBytes", 0)
-        val token = prefs.authToken
-        val host = activeHost.ifBlank { prefs.pcHost }
-        if (transferId.isBlank() || token.isBlank() || host.isBlank()) return
-
+        val id = payload.optString("transferId")
+        if (id.isBlank()) return
+        val name = payload.optString("fileName")
+        val mime = payload.optString("mimeType", "application/octet-stream")
         scope.launch {
-            CoveStateStore.setTransfer(ActiveTransferBanner(fileName, "down", 0.05f, "PC'den indiriliyor..."))
-            val res = client.downloadFileFromPc(host, activePort, token, transferId, fileName, mimeType, sizeBytes) { got, total ->
-                val pct = if (total > 0) (got.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-                CoveStateStore.setTransfer(ActiveTransferBanner(fileName, "down", pct, "${poster.formatBytes(got)} / ${poster.formatBytes(total)}"))
-            }
-            CoveStateStore.setTransfer(null)
-
-            val file = res.getOrNull()
-            client.send("transfer_ack", JSONObject().apply { put("transferId", transferId); put("success", file != null) })
-            if (file != null) {
-                CoveStateStore.pushFeedItem(PcFeedItem(file.transferId, "file", file.fileName, "${poster.formatBytes(file.sizeBytes)} · Downloads/Cove", file = file))
-                poster.postReceivedFile(file)
+            files.withLock {
+                val file = try {
+                    var last = 0L
+                    client.get(activeHost, activePort, id, name, mime) { got, total ->
+                        val now = SystemClock.uptimeMillis()
+                        if (now - last < 60 && got != total) return@get
+                        last = now
+                        val part = if (total > 0) (got.toFloat() / total).coerceIn(0f, 1f) else 0f
+                        CoveStateStore.setTransfer(ActiveTransferBanner(name, "down", part, flow(got, total)))
+                    }
+                } catch (e: NearException) {
+                    CoveStateStore.pushFeedItem(PcFeedItem(id, "note", name, NearText.reason(this@CoveBridgeService, e.reason)))
+                    null
+                } finally {
+                    CoveStateStore.setTransfer(null)
+                }
+                client.send("transfer_ack", JSONObject().put("transferId", id).put("success", file != null))
+                if (file != null) {
+                    CoveStateStore.pushFeedItem(PcFeedItem(id, "file", file.fileName, NearText.size(this@CoveBridgeService, file.sizeBytes), file = file))
+                    poster.postReceivedFile(file)
+                }
             }
         }
     }

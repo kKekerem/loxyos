@@ -165,18 +165,20 @@ class NearSendService : Service() {
             return
         }
         out.update { it?.copy(step = NearOut.Step.SENDING) }
-        val ok = if (uris.isEmpty()) {
-            bridge.sendClipboardText(text.orEmpty())
-        } else {
-            runBlocking {
+        try {
+            if (uris.isNotEmpty()) runBlocking {
                 bridge.uploadFilesToPc(uris) { said, part ->
-                    if (given) throw IOException("stopped")
+                    if (given) throw NearException(NearException.CANCELLED)
                     // the bridge counts one file at a time and says so in words
                     out.update { it?.copy(sent = (part * 1000).toLong(), total = 1000, said = said) }
-                }.isSuccess
+                }
+            } else if (!bridge.sendClipboardText(text.orEmpty())) {
+                throw NearException(NearException.LOST)
             }
+            out.update { it?.copy(step = NearOut.Step.DONE) }
+        } catch (e: NearException) {
+            ended(name, e.reason)
         }
-        if (ok) out.update { it?.copy(step = NearOut.Step.DONE) } else ended(name, NearException.LOST)
     }
 
     /** Bluetooth often needs a second try, above all right after the phone was found. */

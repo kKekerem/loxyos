@@ -19,6 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.lifecycleScope
 import com.cove.bridge.R
+import com.cove.bridge.near.NearText
+import com.cove.bridge.near.NearException
 import com.cove.bridge.data.CovePrefs
 import com.cove.bridge.data.CoveStateStore
 import com.cove.bridge.data.PcFeedItem
@@ -45,7 +47,11 @@ class MainActivity : ComponentActivity(), HomeActions {
         if (uris.isEmpty()) return@registerForActivityResult
         val bridge = CoveBridgeService.activeInstance ?: return@registerForActivityResult
         lifecycleScope.launch {
-            bridge.uploadFilesToPc(uris).onFailure { say(it.message ?: getString(R.string.near_why_lost)) }
+            try {
+                bridge.uploadFilesToPc(uris)
+            } catch (e: NearException) {
+                say(NearText.reason(this@MainActivity, e.reason))
+            }
         }
     }
     private val closeSheet = object : OnBackPressedCallback(false) {
@@ -88,7 +94,7 @@ class MainActivity : ComponentActivity(), HomeActions {
             CoveNotificationListener.isPermissionGranted(this),
             BleDiscovery.hasBlePermissions(this)
         )
-        paired = prefs.pcName.takeIf { prefs.authToken.isNotBlank() }
+        paired = prefs.pcName.takeIf { prefs.paired }
     }
 
     private fun say(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
@@ -116,6 +122,13 @@ class MainActivity : ComponentActivity(), HomeActions {
         closeSheet.isEnabled = true
         s.show(root, 0)
     }
+
+    override fun screen() {
+        val s = CoveBridgeService.activeInstance ?: return
+        if (CoveStateStore.state.value.screenShown) s.hideScreen() else s.showScreen()
+    }
+
+    override fun pad() = startActivity(Intent(this, PadActivity::class.java))
 
     override fun forget() {
         CoveBridgeService.activeInstance?.forgetPc() ?: prefs.clearPairing()

@@ -16,4 +16,12 @@ android_app {
     optimize: {
         enabled: false,
     },
+    required: ["privapp-permissions-loxy-ev.xml"],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy-ev.xml",
+    src: "privapp-permissions-loxy-ev.xml",
+    sub_dir: "permissions",
+    product_specific: true,
 }

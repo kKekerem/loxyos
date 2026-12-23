@@ -1,12 +1,6 @@
 // Cove (289): the phone's link to the user's computer and to the phones around. A part of the system: it starts with the
 // phone, its pages open from Settings > Cove. The PC half of the protocol is the user's own Cove for Windows.
 
-java_import {
-    name: "loxy-cove-okhttp",
-    jars: ["libs/okhttp-4.0.0-RC1.jar"],
-    sdk_version: "current",
-}
-
 android_app {
     name: "LoxyCove",
     manifest: "AndroidManifest.xml",
@@ -27,8 +21,6 @@ android_app {
         "androidx.compose.material3_material3",
         "androidx.compose.material_material-icons-extended",
         "kotlinx_coroutines_android",
-        "loxy-cove-okhttp",
-        "okio-lib",
         "kotlin-stdlib",
     ],
     kotlincflags: ["-Xjvm-default=all"],

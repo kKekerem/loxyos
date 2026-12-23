@@ -466,6 +466,17 @@
     <string name="lxs_loxy_cove_near_t">Beni kim bulabilsin</string>
     <string name="lxs_loxy_cove_hatirlanan_t">Hatırlanan telefonlar</string>
     <string name="lxs_loxy_cove_hatirlanan_s">Kod sorulmadan gönderebilen telefonlar</string>
+    <string name="lxs_loxy_cove_ekran_t">Ekranı bilgisayarda göster</string>
+    <string-array name="loxy_cove_ekran_entries">
+        <item>Kapalı</item>
+        <item>Her seferinde sor</item>
+        <item>Hep izin ver</item>
+    </string-array>
+    <string-array name="loxy_cove_ekran_values">
+        <item>off</item>
+        <item>ask</item>
+        <item>always</item>
+    </string-array>
     <string-array name="loxy_cove_near_entries">
         <item>Kimse</item>
         <item>Hatırladığım telefonlar</item>
@@ -476,6 +487,11 @@
         <item>known</item>
         <item>everybody</item>
     </string-array>
+    <string name="lxs_cat_cove_el">Fare ve klavye</string>
+    <string name="lxs_loxy_cove_el_t">Bilgisayarın faresi ve klavyesi</string>
+    <string name="lxs_loxy_cove_el_s">Fareyi bilgisayar ekranının kenarına itince bu telefona geçer, klavye de onunla gelir. Geri itince döner.</string>
+    <string name="lxs_loxy_cove_yuzey_t">Telefonu dokunmatik yüzey yap</string>
+    <string name="lxs_loxy_cove_yuzey_s">Bilgisayarın imlecini ve klavyesini bu telefondan kullan</string>
     <string name="lxs_cat_cove_kopru">Köprüler</string>
     <string name="lxs_loxy_v_force_resizable_t">Her uygulamada bölünmüş ekran</string>
     <string name="lxs_loxy_v_force_resizable_s">Uygulama izin vermese de bölünmüş ekranda ve pencerede açılır</string>

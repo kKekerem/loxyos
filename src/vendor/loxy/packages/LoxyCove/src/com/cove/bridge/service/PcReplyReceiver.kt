@@ -15,6 +15,9 @@ class PcReplyReceiver : BroadcastReceiver() {
         const val ACTION_REPLY_TO_PC = "com.cove.bridge.ACTION_REPLY_TO_PC"
         const val ACTION_COPY_CLIPBOARD = "com.cove.bridge.ACTION_COPY_CLIPBOARD"
         const val ACTION_FOUND = "com.cove.bridge.ACTION_FOUND"
+        const val ACTION_SCREEN_YES = "com.cove.bridge.ACTION_SCREEN_YES"
+        const val ACTION_SCREEN_NO = "com.cove.bridge.ACTION_SCREEN_NO"
+        const val ACTION_SCREEN_STOP = "com.cove.bridge.ACTION_SCREEN_STOP"
         const val KEY_REPLY_TEXT = "cove_pc_reply_text"
         const val EXTRA_NOTIF_ID = "notif_id"
         const val EXTRA_CLIP_TEXT = "clip_text"
@@ -43,6 +46,9 @@ class PcReplyReceiver : BroadcastReceiver() {
                     }
                 }
             }
+            ACTION_SCREEN_YES -> CoveBridgeService.activeInstance?.screenAnswer(yes = true, always = false)
+            ACTION_SCREEN_NO -> CoveBridgeService.activeInstance?.screenAnswer(yes = false, always = false)
+            ACTION_SCREEN_STOP -> CoveBridgeService.activeInstance?.hideScreen()
             ACTION_FOUND -> {
                 FindRing.stop()
                 context.getSystemService(NotificationManager::class.java).cancel(NotificationPoster.FIND_ID)

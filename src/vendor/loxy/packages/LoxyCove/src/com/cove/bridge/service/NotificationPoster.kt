@@ -22,6 +22,7 @@ class NotificationPoster(private val context: Context) {
         const val CH_FILES = "cove_pc_files"
         const val SERVICE_NOTIF_ID = 1001
         const val FIND_ID = 1002
+        const val SCREEN_ID = 1003
         private val notifCounter = AtomicInteger(2000)
     }
 
@@ -50,8 +51,11 @@ class NotificationPoster(private val context: Context) {
             .setOnlyAlertOnce(true)
             .setSmallIcon(R.drawable.ic_stat_cove)
             .setContentTitle(state.pcPower.pcName)
-            .setContentText(statusText)
+            .setContentText(if (state.screenShown) context.getString(R.string.screen_shown) else statusText)
             .setOngoing(true)
+            .apply {
+                if (state.screenShown) addAction(0, context.getString(R.string.near_stop), press(PcReplyReceiver.ACTION_SCREEN_STOP))
+            }
             .setContentIntent(
                 PendingIntent.getActivity(
                     context, 0, Intent(context, MainActivity::class.java),
@@ -59,6 +63,35 @@ class NotificationPoster(private val context: Context) {
                 )
             )
             .build()
+
+    private fun press(action: String) = PendingIntent.getBroadcast(
+        context, 0, Intent(context, PcReplyReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** The computer wants to show this phone's screen. Allowing it needs the phone unlocked. */
+    fun askScreen(pc: String) {
+        fun button(label: Int, action: String, unlock: Boolean) =
+            NotificationCompat.Action.Builder(0, context.getString(label), press(action)).setAuthenticationRequired(unlock).build()
+        nm.notify(
+            SCREEN_ID,
+            NotificationCompat.Builder(context, CH_ALERTS)
+                .setSmallIcon(R.drawable.ic_stat_cove)
+                .setContentTitle(pc)
+                .setContentText(context.getString(R.string.screen_ask))
+                .setTimeoutAfter(CoveBridgeService.SCREEN_ASK_MS)
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        context, 0, Intent(context, com.cove.bridge.ui.ScreenAskActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+                .setDeleteIntent(press(PcReplyReceiver.ACTION_SCREEN_NO))
+                .addAction(button(R.string.near_no, PcReplyReceiver.ACTION_SCREEN_NO, false))
+                .addAction(button(R.string.screen_yes, PcReplyReceiver.ACTION_SCREEN_YES, true))
+                .build()
+        )
+    }
+
+    fun screenAsked() = nm.cancel(SCREEN_ID)
 
     fun postReceivedFile(file: ReceivedPcFile) {
         val openIntent = Intent(Intent.ACTION_VIEW).apply {

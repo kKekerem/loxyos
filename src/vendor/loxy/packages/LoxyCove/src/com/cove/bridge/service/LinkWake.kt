@@ -15,7 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * When it is worth looking for the computer. Cove runs for as long as the phone does, so it does not search in circles: the
  * screen coming on, a network, a cable or an open page wake the search, and with nobody there the pauses grow.
  */
-internal class LinkWake(private val context: Context) {
+internal class LinkWake(private val context: Context, private val onScreen: (Boolean) -> Unit) {
     private val power = context.getSystemService(PowerManager::class.java)
     private val net = context.getSystemService(ConnectivityManager::class.java)
     private val bell = Channel<Unit>(Channel.CONFLATED)
@@ -32,7 +32,13 @@ internal class LinkWake(private val context: Context) {
     val screenOn: Boolean get() = power.isInteractive
 
     private val events = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) = ring()
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.action) {
+                Intent.ACTION_SCREEN_OFF -> return onScreen(false)
+                Intent.ACTION_SCREEN_ON -> onScreen(true)
+            }
+            ring()
+        }
     }
     private val networks = object : ConnectivityManager.NetworkCallback() {
         private var last: String? = null
@@ -47,6 +53,7 @@ internal class LinkWake(private val context: Context) {
     fun start() {
         context.registerReceiver(events, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_POWER_CONNECTED)
         }, Context.RECEIVER_EXPORTED)
         runCatching { net.registerDefaultNetworkCallback(networks) }

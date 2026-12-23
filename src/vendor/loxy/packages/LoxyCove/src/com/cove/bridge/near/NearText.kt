@@ -3,6 +3,8 @@ package com.cove.bridge.near
 import android.content.Context
 import android.text.format.Formatter
 import com.cove.bridge.R
+import com.cove.bridge.pc.PcCall
+import com.cove.bridge.pc.PcClient
 
 /** Cove Nearby in words. */
 object NearText {
@@ -38,7 +40,8 @@ object NearText {
             NearException.NO_WAY -> R.string.near_why_no_way
             NearException.UNKNOWN -> R.string.near_why_unknown
             NearException.BROKEN -> R.string.near_why_broken
-            NearSendService.PC_AWAY -> R.string.near_why_pc_away
+            NearSendService.PC_AWAY, PcClient.NO_PC -> R.string.near_why_pc_away
+            PcCall.STRANGER -> R.string.pair_stranger
             else -> R.string.near_why_lost
         }
     )
