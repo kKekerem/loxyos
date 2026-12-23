@@ -486,7 +486,8 @@ public class KeyboardView extends View {
             }
 
             if (key.isEnabled()) {
-                paint.setColor(key.selectTextColor(params));
+                paint.setColor(mLoxyStyle != null && key.isActionKey() ? mLoxyStyle.ink(true)
+                        : key.selectTextColor(params));
                 // Set a drop shadow for the text if the shadow radius is positive value.
                 if (mKeyTextShadowRadius > 0.0f) {
                     paint.setShadowLayer(mKeyTextShadowRadius, 0.0f, 0.0f, params.mTextShadowColor);
@@ -562,6 +563,10 @@ public class KeyboardView extends View {
                 iconY = (keyHeight - iconHeight) / 2; // Align vertically center.
             }
             final int iconX = (keyWidth - iconWidth) / 2; // Align horizontally center.
+            // Loxy: the signs take the letters' colour (the user's own, or what is read on the enter key's plate)
+            if (mLoxyStyle != null && key.getCode() != Constants.CODE_SPACE) {
+                icon.setTint(mLoxyStyle.ink(key.isActionKey()));
+            }
             drawIcon(canvas, icon, iconX, iconY, iconWidth, iconHeight);
         }
 

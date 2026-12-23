@@ -34,6 +34,7 @@ public final class LoxyKeyGlass {
     private static final float INSET_DP = 6f;
 
     private static Method sSetPlace;
+    private static Method sSetTint;
     private static boolean sLooked;
 
     private static synchronized Method setPlaceMethod() {
@@ -41,6 +42,7 @@ public final class LoxyKeyGlass {
             sLooked = true;
             try {
                 sSetPlace = View.class.getMethod("setLoxyGlassPlace", String.class);
+                sSetTint = View.class.getMethod("setLoxyGlassTint", int.class);
             } catch (ReflectiveOperationException | RuntimeException e) {
                 sSetPlace = null;
             }
@@ -59,8 +61,24 @@ public final class LoxyKeyGlass {
         }
     }
 
-    /** Whether the floating glass keyboard is on (the "klavye" place in Loxy UI, and the system has the flag). */
+    /** The colour inside [v]'s glass, 0 = neutral. */
+    private static void setTint(final View v, final int color) {
+        if (setPlaceMethod() == null || sSetTint == null) return;
+        try {
+            sSetTint.invoke(v, color);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            android.util.Log.w("LoxyKeyGlass", "No colour in the glass", e);
+        }
+    }
+
+    /** Whether this keyboard is the floating glass: Android's own look never is. */
     public static boolean on(final Context c) {
+        final com.loxy.drawing.typing.KeyboardLook look = LoxyKbSettings.look();
+        return look != null && look.glass;
+    }
+
+    /** Whether the "klavye" place in Loxy UI is glass (and the system has the flag). */
+    static boolean placed(final Context c) {
         try {
             return setPlaceMethod() != null
                     && LoxyMaterial.camKind(c.getContentResolver(), PANEL_PLACE) > 0;
@@ -83,7 +101,9 @@ public final class LoxyKeyGlass {
         final float d = frame.getResources().getDisplayMetrics().density;
         final float inset = INSET_DP * d;
         final float corner = Math.max(inset * 2f, displayCorner(frame, d) - inset);
-        frame.setBackground(null);
+        final com.loxy.drawing.typing.KeyboardLook look = LoxyKbSettings.look();
+        frame.setBackground(look.veil == 0 ? null : new LoxyKbStyler.Veil(frame, look.veil));
+        setTint(frame, look.tint);
         frame.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(final View v, final Outline o) {

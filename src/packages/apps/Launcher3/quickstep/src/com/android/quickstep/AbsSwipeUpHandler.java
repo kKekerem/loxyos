@@ -3665,10 +3665,16 @@ public abstract class AbsSwipeUpHandler<
         return true;
     }
 
+    /** Loxy 303: zoom of the wallpaper behind an open app, read once a gesture. */
+    private float mLoxyWallBehind = Float.NaN;
+
     /**
      * Applies the transform on the recents animation
      */
     protected void applyScrollAndTransform() {
+        if (Float.isNaN(mLoxyWallBehind)) {
+            mLoxyWallBehind = com.android.launcher3.loxy.LoxyWindows.tuning(mContext).wall;
+        }
         // No need to apply any transform if there is ongoing swipe-to-home animator
         //    swipe-to-pip handles the leash solely
         //    swipe-to-icon animation is handled by RectFSpringAnim anim
@@ -3699,6 +3705,8 @@ public abstract class AbsSwipeUpHandler<
                         transformParams, taskViewSimulator, progress)) {
                     continue;
                 }
+                // Loxy 303: behind the app the wallpaper is zoomed; it comes back while the finger pulls the window away
+                transformParams.setLoxyWall(1f + (mLoxyWallBehind - 1f) * (1f - Math.max(0f, Math.min(1f, progress))));
                 taskViewSimulator.apply(transformParams);
             }
         }

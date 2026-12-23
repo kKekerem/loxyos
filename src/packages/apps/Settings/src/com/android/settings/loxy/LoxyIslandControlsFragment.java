@@ -243,27 +243,6 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
                 LoxyIslandControls.DEFAULT_FULL, LoxyIslandControls.MAX_FULL);
     }
 
-    /**
-     * The user's controls of a stage for the "Canlı kapsül" preview: the icon (white tile
-     * glyph or the app's icon) and whether the island would show it switched on.
-     */
-    static List<android.util.Pair<Drawable, Boolean>> previewIcons(Context ctx, boolean full) {
-        List<Item> half = new ArrayList<>();
-        List<Item> fullItems = new ArrayList<>();
-        load(ctx, half, fullItems);
-        Resolver r = new Resolver(ctx);
-        List<android.util.Pair<Drawable, Boolean>> out = new ArrayList<>();
-        for (Item it : full ? fullItems : half) {
-            r.resolve(it);
-            if (it.icon == null) continue;
-            boolean tile = LoxyIslandControls.TYPE_TILE.equals(it.type);
-            // Wi-Fi and Bluetooth are usually on; the preview shows them in the accent.
-            out.add(new android.util.Pair<>(it.icon,
-                    tile && ("wifi".equals(it.id) || "bluetooth".equals(it.id))));
-        }
-        return out;
-    }
-
     private static void fill(List<Item> out, JSONArray arr, String[] defaults, int max) {
         if (arr == null) {
             for (String id : defaults) out.add(Item.tile(id));

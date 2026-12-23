@@ -132,10 +132,11 @@ import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.desktop.DesktopAppLaunchTransition.AppLaunchType;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.graphics.ThemeManager;
-import com.android.launcher3.loxy.LoxyAppTransition;
+import com.android.launcher3.loxy.LoxyHomeBehind;
 import com.android.launcher3.loxy.LoxyLaunchHandoff;
-import com.android.launcher3.loxy.LoxyMotion;
+import com.android.launcher3.loxy.LoxyReturn;
 import com.android.launcher3.loxy.LoxyUnlockEffects;
+import com.android.launcher3.loxy.LoxyWindows;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.remoteanimations.AnimOpenProperties;
 import com.android.launcher3.remoteanimations.ContainerAnimationRunner;
@@ -182,6 +183,9 @@ import com.android.systemui.shared.system.QuickStepContract;
 import com.android.wm.shell.shared.compat.AnimatedSurface;
 import com.android.wm.shell.shared.compat.AnimatedSurfaceUtils;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
+
+import com.loxy.drawing.window.WindowFrame;
+import com.loxy.drawing.window.WindowPlan;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -309,6 +313,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     private final SystemUiProxy mSystemUiProxy;
 
     private HomeVisibilityState.VisibilityChangeListener mHomeVisibilityChangeListener;
+    // Loxy 309: the home screen behind the app that is being opened (set by getOpeningWindowAnimators).
+    private LoxyHomeBehind mLoxyHome;
     // Loxy: unlock zoom / pressure ripple.
     private LoxyUnlockEffects mLoxyUnlockEffects;
 
@@ -640,7 +646,28 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 v, appSurfaces, wallpaperSurfaces, nonAppSurfaces, launcherClosing);
         windowAnimator.setStartDelay(startDelay);
         anim.play(windowAnimator);
-        if (launcherClosing) {
+        final LoxyHomeBehind loxyHome = mLoxyHome;
+        mLoxyHome = null;
+        if (loxyHome != null) {
+            // Loxy 309: home moves out of the window's own plan, in the same frame as the window.
+            mLauncher.pauseExpensiveViewUpdates();
+            View[] sheets = {mLauncher.getWorkspace(), mLauncher.getHotseat()};
+            for (View sheet : sheets) {
+                Animations.Companion.cancelOngoingAnimation(sheet);
+                Animations.Companion.setOngoingAnimation(sheet, anim);
+            }
+            loxyHome.begin();
+            anim.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    loxyHome.end();
+                    for (View sheet : sheets) {
+                        Animations.Companion.setOngoingAnimation(sheet, null /* animation */);
+                    }
+                    mLauncher.resumeExpensiveViewUpdates();
+                }
+            });
+        } else if (launcherClosing) {
             // Delay animation by a frame to avoid jank.
             Pair<AnimatorSet, Runnable> launcherContentAnimator =
                     getLauncherContentAnimator(true /* isAppOpening */, startDelay, false);
@@ -724,13 +751,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         float[] scales = isAppOpening
                 ? new float[]{1, mDeviceProfile.getWorkspaceProfile().getWorkspaceContentScale()}
                 : new float[]{mDeviceProfile.getWorkspaceProfile().getWorkspaceContentScale(), 1};
-        // Loxy: depth push (3) / massive zoom (9) move home further back / towards the user.
-        try {
-            LoxyAppTransition.adjustContentScales(mLauncher, isAppOpening, scales);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Loxy content scale unavailable", e);
-        }
-
         // Pause expensive view updates as they can lead to layer thrashing and skipped frames.
         mLauncher.pauseExpensiveViewUpdates();
 
@@ -778,15 +798,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         } else if (mLauncher.isInState(OVERVIEW)) {
             endListener = composeViewContentAnimator(launcherAnimator, alphas, scales);
         } else {
-            // Loxy: home shrinks on the tuned scale spring (loxy_motion_home_scale) instead of
-            // the eased fixed-length AOSP scale.
-            LoxyAppTransition.SpringClock loxyClock = null;
-            try {
-                loxyClock = LoxyAppTransition.contentScaleClock(mLauncher, isAppOpening);
-            } catch (RuntimeException e) {
-                Log.w(TAG, "Loxy content scale spring unavailable", e);
-            }
-            final LoxyAppTransition.SpringClock loxyScaleClock = loxyClock;
             List<View> viewsToAnimate = new ArrayList<>();
             viewsToAnimate.add(mLauncher.getWorkspace());
 
@@ -821,11 +832,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 ObjectAnimator scaleAnim = ObjectAnimator.ofFloat(view, SCALE_PROPERTY, scale)
                         .setDuration(CONTENT_SCALE_DURATION);
                 scaleAnim.setInterpolator(DECELERATE_1_5);
-                if (loxyScaleClock != null) {
-                    scaleAnim.setDuration(LoxyAppTransition.realTimeMs(
-                            loxyScaleClock.durationMs));
-                    scaleAnim.setInterpolator(loxyScaleClock);
-                }
                 launcherAnimator.play(scaleAnim);
             });
 
@@ -944,16 +950,18 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         RectF tmpRectF = new RectF();
         Point tmpPos = new Point();
 
-        final SurfaceControl scrimLayer = addScrimLayer(surfaceApplier, openingSurfaces);
+        // Loxy 309: how the app opens is one plan of springs (LoxyDrawing, shared with the choice
+        // page); the animator below is only its clock. Rotated and inset-cropped launches keep the
+        // AOSP path.
+        final WindowPlan loxyOpen = rotationChange == 0 && !cropToInset
+                ? LoxyWindows.plan(mLauncher, true) : null;
+        final SurfaceControl scrimLayer = addScrimLayer(surfaceApplier, openingSurfaces, loxyOpen != null);
         final float scrimAlpha = getScrimAlpha();
-        // Loxy (item 119): "Duvar kağıdı bulanıklığı" / "Bulanıklık düzeyi" set the launch blur.
-        final float loxyLaunchBlur = LoxyAppTransition.launchBlurScale(mLauncher);
 
         AnimatorSet animatorSet = new AnimatorSet();
         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
-        // Loxy: the launch progress follows the Motion Studio open spring speed. All the
-        // sub-animations are expressed relative to APP_LAUNCH_DURATION so they scale together.
-        appAnimator.setDuration(LoxyMotion.openDurationMs(mLauncher, APP_LAUNCH_DURATION));
+        appAnimator.setDuration(loxyOpen == null
+                ? APP_LAUNCH_DURATION : Math.round(loxyOpen.length * 1000f));
         appAnimator.setInterpolator(LINEAR);
         appAnimator.addListener(floatingView);
         appAnimator.addListener(new AnimatorListenerAdapter() {
@@ -977,9 +985,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 if (taskbarInteractor != null) {
                     taskbarInteractor.showEduOnAppLaunch();
                 }
-                if (mIsAppLaunchBlurEnabled) {
-                    resetScrim(surfaceApplier, scrimLayer);
-                }
+                resetScrim(surfaceApplier, scrimLayer);
                 openingSurfaces.release();
             }
 
@@ -988,23 +994,19 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             }
         });
 
-        // Loxy: Motion Studio open variants 0..9 with the move / scale tuning. The animator
-        // above is then only a clock whose length is the springs' settle time; every geometric
-        // value follows a spring. Rotated / inset-cropped launches keep the AOSP path.
-        final RectF loxyIconScreenBounds = new RectF(launcherIconBounds);
-        loxyIconScreenBounds.offset(dragLayerBounds[0], dragLayerBounds[1]);
-        final LoxyAppTransition loxyOpen = (rotationChange == 0 && !cropToInset)
-                ? LoxyAppTransition.forOpen(mLauncher, loxyIconScreenBounds,
-                        getWindowCornerRadius(mLauncher))
-                : null;
-        if (loxyOpen != null) {
-            // Item 119: the spring clock runs in real time (not squeezed by the 0.7 scale).
-            appAnimator.setDuration(LoxyAppTransition.realTimeMs(loxyOpen.durationMs()));
-        }
-        final RectF loxyIconBounds = new RectF(launcherIconBounds);
-        final float loxyIconRadius =
-                launcherIconBounds.width() * LoxyMotion.SQUIRCLE_ICON_RADIUS_RATIO;
-        final LoxyAppTransition.Frame loxyFrame = new LoxyAppTransition.Frame();
+        final WindowFrame loxyFrame = new WindowFrame();
+        final RectF loxyIcon = new RectF(launcherIconBounds);
+        loxyIcon.offset(dragLayerBounds[0], dragLayerBounds[1]);
+        final RectF loxyScreen = new RectF(windowTargetBounds);
+        final RectF loxyContent = new RectF(0f, 0f, loxyScreen.width(), loxyScreen.height());
+        final float loxyIconRadius = loxyIcon.width() * LoxyWindows.ICON_RADIUS;
+        final float loxyScreenRadius = getWindowCornerRadius(mLauncher);
+        // the icon the system puts in the middle of a starting app (0 = the app shows itself at once)
+        final float loxyMark = hasSplashScreen && !floatingView.isDifferentFromAppIcon() ? prop.cropWidthStart : 0f;
+        final LoxyHomeBehind loxyHome = loxyOpen != null && launcherClosing && !appTargetsAreTranslucent
+                && !mLauncher.isInState(ALL_APPS) && !mLauncher.isInState(OVERVIEW)
+                ? new LoxyHomeBehind(mLauncher) : null;
+        mLoxyHome = loxyHome;
         // Loxy (item 89): this launch cut another app's swipe-home landing: open from where
         // that window was instead of from the icon.
         final LoxyLaunchHandoff.Residual loxyFromClose = (rotationChange == 0 && !cropToInset)
@@ -1012,17 +1014,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         final RectF loxyTmpCrop = new RectF();
         final RectF loxyTmpScreen = new RectF();
 
-        // Loxy: the window crop starts with the corner radius of a G2 squircle icon instead of
-        // a circle (all variants, unless the icon shape itself is a circle), then relaxes to the
-        // display radius.
-        final boolean loxySquircleBloom =
-                !ThemeManager.INSTANCE.get(mLauncher).getIconState().isCircle();
         final float initialWindowRadius = supportsRoundedCornersOnWindows(mLauncher.getResources())
-                ? (loxySquircleBloom
-                        ? Math.max(crop.width(), crop.height())
-                                * LoxyMotion.SQUIRCLE_ICON_RADIUS_RATIO
-                        : Math.max(crop.width(), crop.height()) / 2f)
-                : 0f;
+                ? Math.max(crop.width(), crop.height()) / 2f : 0f;
         final float finalShadowRadius = appTargetsAreTranslucent ? 0 : mMaxShadowRadius;
 
         MultiValueUpdateListener listener = new MultiValueUpdateListener(mOpeningInterpolator) {
@@ -1051,12 +1044,14 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     NAV_FADE_IN_INTERPOLATOR, ANIMATION_DELAY_NAV_FADE_IN,
                     ANIMATION_NAV_FADE_IN_DURATION, APP_LAUNCH_DURATION));
 
-            FloatProp mBlurRadius = new FloatProp(0f, mMaxBlurRadius * loxyLaunchBlur,
-                    DECELERATE_1_5);
             FloatProp mBlurScrimAlpha = new FloatProp(0f, scrimAlpha, DECELERATE_1_5);
 
             @Override
             public void onUpdate(float percent, boolean initOnly) {
+                if (loxyOpen != null) {
+                    loxyUpdate(percent, initOnly);
+                    return;
+                }
                 if (cropToInset && bottomInsetPos[0] != mSystemUiProxy.getHomeVisibilityState()
                         .getNavbarInsetPosition()) {
                     final AnimatedSurface surface = openingSurfaces.getFirstAppSurface();
@@ -1085,29 +1080,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     mDy.value = Utilities.mapRange(interpolatedPercent, 0, prop.dY);
                     mIconScaleToFitScreen.value = Utilities.mapRange(interpolatedPercent,
                             prop.initialAppIconScale, prop.finalAppIconScale);
-                }
-
-                if (loxyOpen != null) {
-                    // Loxy: spring driven geometry of the selected open variant: position on
-                    // the move spring, size / crop / corners on the scale spring (detached
-                    // variants start from the resting placement and transform it below).
-                    float g = loxyOpen.geometryProgress(percent);
-                    mDx.value = prop.dX * loxyOpen.xProgress(percent);
-                    mDy.value = prop.dY * loxyOpen.yProgress(percent);
-                    mIconScaleToFitScreen.value = Utilities.mapRange(g,
-                            prop.initialAppIconScale, prop.finalAppIconScale);
-                    mCropRectCenterX.value = Utilities.mapRange(g,
-                            prop.cropCenterXStart, prop.cropCenterXEnd);
-                    mCropRectCenterY.value = Utilities.mapRange(g,
-                            prop.cropCenterYStart, prop.cropCenterYEnd);
-                    mCropRectWidth.value = Utilities.mapRange(g,
-                            prop.cropWidthStart, prop.cropWidthEnd);
-                    mCropRectHeight.value = Utilities.mapRange(g,
-                            prop.cropHeightStart, prop.cropHeightEnd);
-                    mWindowRadius.value = loxyOpen.windowRadius(percent,
-                            initialWindowRadius, getWindowCornerRadius(mLauncher));
-                    // The icon fades over the window in the first 30 % of the path.
-                    mIconAlpha.value = loxyOpen.iconAlpha(percent, prop.iconAlphaStart);
                 }
 
                 // Calculate the size of the scaled icon.
@@ -1154,12 +1126,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 floatingIconBounds.right += offsetX;
                 floatingIconBounds.bottom += offsetY;
 
-                if (initOnly && loxyOpen != null && loxyOpen.isDetached()) {
-                    // Loxy: detached variants keep the icon in place while the window appears.
-                    floatingView.update(1f, loxyIconBounds, 0f, 0f, loxyIconRadius,
-                            true /* isOpening */);
-                    return;
-                }
                 if (initOnly) {
                     // For the init pass, we want full alpha since the window is not yet ready.
                     floatingView.update(1f, floatingIconBounds, percent, 0f,
@@ -1190,56 +1156,13 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                             matrix.postTranslate(windowTransX0, windowTransY0);
                         }
 
-                        if (loxyOpen != null && loxyOpen.isDetached()) {
-                            // Loxy: centre / sheet / side / grid / zoom variants.
-                            loxyOpen.applyDetached(percent, matrix, crop, loxyFrame);
-                            floatingView.update(loxyFrame.iconAlpha, loxyIconBounds, 0f, 0f,
-                                    loxyIconRadius, true /* isOpening */);
-                            builder.setMatrix(matrix)
-                                    .setWindowCrop(crop)
-                                    .setAlpha(loxyFrame.windowAlpha)
-                                    .setCornerRadius(loxyFrame.cornerRadius)
-                                    .setShadowRadius(mShadowRadius.value);
-                            if (rotationChange == 0 && percent < 0.995f) {
-                                LoxyLaunchHandoff.recordFrame(surface.taskId, matrix, crop,
-                                        loxyFrame.cornerRadius, loxyFrame.windowAlpha);
-                            }
-                            continue;
-                        }
-                        if (loxyOpen != null) {
-                            // Loxy: variant 2 grows past the screen and settles.
-                            loxyOpen.applyOvershoot(percent, matrix, crop);
-                        }
-
-                        float loxyIconAlpha = mIconAlpha.value;
-                        float loxyWindowAlpha = 1f - mIconAlpha.value;
-                        float loxyRadius = mWindowRadius.value;
-                        float loxyP = loxyFromClose == null ? 0f
-                                : loxyFromClose.progress(android.os.SystemClock.uptimeMillis());
-                        if (loxyP > 0f) {
-                            float openScale = matrix.mapRadius(1f);
-                            float s = loxyFromClose.applyToOpen(loxyP, matrix, crop,
-                                    loxyTmpCrop, loxyTmpScreen);
-                            if (s > 0f) {
-                                loxyRadius = loxyFromClose.radius(loxyP,
-                                        mWindowRadius.value * openScale) / s;
-                                // The window is already there: no icon cross-fade.
-                                loxyIconAlpha *= 1f - loxyP;
-                                loxyWindowAlpha += (1f - loxyWindowAlpha) * loxyP;
-                            }
-                        }
-                        floatingView.update(loxyIconAlpha, floatingIconBounds, percent, 0f,
+                        floatingView.update(mIconAlpha.value, floatingIconBounds, percent, 0f,
                                 mWindowRadius.value * scale, true /* isOpening */);
                         builder.setMatrix(matrix)
                                 .setWindowCrop(crop)
-                                .setAlpha(loxyWindowAlpha)
-                                .setCornerRadius(loxyRadius)
+                                .setAlpha(1f - mIconAlpha.value)
+                                .setCornerRadius(mWindowRadius.value)
                                 .setShadowRadius(mShadowRadius.value);
-                        if (rotationChange == 0 && !cropToInset && percent < 0.995f) {
-                            // Loxy: an interrupted launch hands this frame to the gesture.
-                            LoxyLaunchHandoff.recordFrame(surface.taskId, matrix, crop,
-                                    mWindowRadius.value, 1f - mIconAlpha.value);
-                        }
                     } else if (AnimatedSurfaceUtils.isClosing(surface)) {
                         if (surface.localBounds != null) {
                             tmpPos.set(surface.localBounds.left, surface.localBounds.top);
@@ -1278,11 +1201,103 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 }
 
                 if (mIsAppLaunchBlurEnabled && scrimLayer != null && scrimLayer.isValid()) {
-                    SurfaceProperties builder = transaction.forSurface(scrimLayer);
-                    builder.setAlpha(mBlurScrimAlpha.value);
-                    builder.setBackgroundBlurRadius((int) mBlurRadius.value);
+                    transaction.forSurface(scrimLayer).setAlpha(mBlurScrimAlpha.value);
                 }
 
+                surfaceApplier.scheduleApply(transaction);
+            }
+
+            /** Loxy 309: one frame of the plan: window, icon, home screen, shade and wallpaper together. */
+            private void loxyUpdate(float percent, boolean initOnly) {
+                loxyOpen.open(percent * loxyOpen.length, loxyIcon, loxyIconRadius, loxyScreen,
+                        loxyScreenRadius, loxyFrame);
+                if (loxyHome != null && !initOnly) loxyHome.apply(loxyFrame);
+                final float picture = loxyFrame.scale(loxyScreen.width(), loxyScreen.height(), loxyIcon.width(),
+                        loxyMark);
+                if (loxyFrame.rides && loxyMark > 0f) {
+                    // exactly under the icon in the window: one icon is seen, not two
+                    float side = loxyMark * picture / 2f;
+                    floatingIconBounds.set(loxyFrame.window.centerX() - side, loxyFrame.window.centerY() - side,
+                            loxyFrame.window.centerX() + side, loxyFrame.window.centerY() + side);
+                } else if (loxyFrame.rides) {
+                    floatingIconBounds.set(loxyFrame.window);
+                } else {
+                    // the icon stays on the home screen and moves with it
+                    floatingIconBounds.set(loxyIcon);
+                    floatingIconBounds.offset(
+                            (loxyIcon.centerX() - loxyScreen.centerX()) * (loxyFrame.home - 1f) + loxyFrame.homeX,
+                            (loxyIcon.centerY() - loxyScreen.centerY()) * (loxyFrame.home - 1f) + loxyFrame.homeY);
+                }
+                floatingIconBounds.offset(-dragLayerBounds[0], -dragLayerBounds[1]);
+                final float iconRadius = loxyFrame.rides && loxyMark <= 0f
+                        ? loxyFrame.radius : floatingIconBounds.width() * LoxyWindows.ICON_RADIUS;
+                if (initOnly) {
+                    // For the init pass, we want full alpha since the window is not yet ready.
+                    floatingView.update(1f, floatingIconBounds, 0f, 0f, iconRadius, true /* isOpening */);
+                    return;
+                }
+                float left = loxyFromClose == null ? 0f
+                        : loxyFromClose.progress(android.os.SystemClock.uptimeMillis());
+                // The window fades in over its icon: under it the icon stays whole, or both would let home through.
+                float iconAlpha = !loxyFrame.rides ? loxyFrame.icon : loxyFrame.icon > 0f ? 1f - left : 0f;
+                floatingView.update(iconAlpha, floatingIconBounds, loxyFrame.rides ? percent : 0f, 0f, iconRadius,
+                        true /* isOpening */);
+
+                SurfaceTransaction transaction = new SurfaceTransaction();
+                for (int i = appSurfaces.length - 1; i >= 0; i--) {
+                    AnimatedSurface surface = appSurfaces[i];
+                    SurfaceProperties builder = transaction.forSurface(surface.leash);
+                    if (AnimatedSurfaceUtils.isOpening(surface)) {
+                        float scale = LoxyWindows.picture(loxyFrame.window, loxyContent, picture, hasSplashScreen ? 0.5f : 0f,
+                                matrix, crop);
+                        float radius = loxyFrame.radius / scale;
+                        float alpha = LoxyWindows.alpha(loxyFrame);
+                        if (left > 0f) {
+                            // Item 89: another app's landing was cut for this launch; go on from where that window was.
+                            float s = loxyFromClose.applyToOpen(left, matrix, crop, loxyTmpCrop, loxyTmpScreen);
+                            if (s > 0f) {
+                                radius = loxyFromClose.radius(left, loxyFrame.radius) / s;
+                                alpha += (1f - alpha) * left;
+                            }
+                        }
+                        builder.setMatrix(matrix)
+                                .setWindowCrop(crop)
+                                .setAlpha(alpha)
+                                .setCornerRadius(radius)
+                                .setShadowRadius(finalShadowRadius * loxyFrame.front);
+                        if (navBarSurface != null) {
+                            if (loxyFrame.front > 0.5f) {
+                                transaction.forSurface(navBarSurface.leash).setMatrix(matrix).setWindowCrop(crop)
+                                        .setAlpha(loxyFrame.front * 2f - 1f);
+                            } else {
+                                transaction.forSurface(navBarSurface.leash).setAlpha(1f - loxyFrame.front * 2f);
+                            }
+                        }
+                        if (percent < 0.995f) {
+                            // An interrupted launch hands this frame to the gesture.
+                            LoxyLaunchHandoff.recordFrame(surface.taskId, matrix, crop, radius, alpha);
+                        }
+                    } else if (AnimatedSurfaceUtils.isClosing(surface)) {
+                        if (surface.localBounds != null) {
+                            tmpPos.set(surface.localBounds.left, surface.localBounds.top);
+                        } else {
+                            tmpPos.set(surface.position.x, surface.position.y);
+                        }
+                        final Rect whole = new Rect(surface.screenSpaceBounds);
+                        whole.offsetTo(0, 0);
+                        matrix.setTranslate(tmpPos.x, tmpPos.y);
+                        builder.setMatrix(matrix).setWindowCrop(whole).setAlpha(1f);
+                    }
+                }
+                if (launcherClosing) {
+                    for (AnimatedSurface wall : wallpaperSurfaces) {
+                        LoxyWindows.wallpaper(transaction, wall.leash, wall.position.x, wall.position.y, loxyFrame.wall,
+                                loxyScreen.centerX(), loxyScreen.centerY());
+                    }
+                }
+                if (scrimLayer != null && scrimLayer.isValid()) {
+                    transaction.forSurface(scrimLayer).setAlpha(loxyFrame.dim);
+                }
                 surfaceApplier.scheduleApply(transaction);
             }
         };
@@ -1292,7 +1307,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         // If app targets are translucent, do not animate the background as it causes a visible
         // flicker when it resets itself at the end of its animation.
-        if (appTargetsAreTranslucent || !launcherClosing) {
+        if (appTargetsAreTranslucent || !launcherClosing || loxyOpen != null) {
             animatorSet.play(appAnimator);
         } else {
             animatorSet.playTogether(appAnimator, getBackgroundAnimator());
@@ -1341,10 +1356,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         openingSurfaces.addReleaseCheck(surfaceApplier);
 
         AnimatedSurface navBarSurface = openingSurfaces.getNavBarAnimatedSurface();
-        final SurfaceControl scrimLayer = addScrimLayer(surfaceApplier, openingSurfaces);
+        final SurfaceControl scrimLayer = addScrimLayer(surfaceApplier, openingSurfaces, false);
         final float scrimAlpha = getScrimAlpha();
-        // Loxy (item 119): "Duvar kağıdı bulanıklığı" / "Bulanıklık düzeyi" set the launch blur.
-        final float loxyLaunchBlur = LoxyAppTransition.launchBlurScale(mLauncher);
 
         AnimatorSet animatorSet = new AnimatorSet();
         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
@@ -1439,8 +1452,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 if (mIsAppLaunchBlurEnabled && scrimLayer != null && scrimLayer.isValid()) {
                     SurfaceProperties builder = transaction.forSurface(scrimLayer);
                     builder.setAlpha(percent * scrimAlpha);
-                    builder.setBackgroundBlurRadius(
-                            (int) (percent * mMaxBlurRadius * loxyLaunchBlur));
                 }
 
                 surfaceApplier.scheduleApply(transaction);
@@ -1458,8 +1469,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     }
 
     private SurfaceControl addScrimLayer(SurfaceTransactionApplier applier,
-            AnimatedSurfaces surfaces) {
-        if (!mIsAppLaunchBlurEnabled) {
+            AnimatedSurfaces surfaces, boolean loxyShade) {
+        if (!mIsAppLaunchBlurEnabled && !loxyShade) {
             return null;
         }
 
@@ -1527,17 +1538,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         boolean allowBlurringLauncher =
                 launcherState != OVERVIEW && BlurUtils.supportsBlursOnWindows();
 
-        // Loxy: loxy_motion_wall_scale sets how far the wallpaper zooms (1.06 = AOSP depth).
-        float loxyDepth = BACKGROUND_APP.getDepth(mLauncher);
-        try {
-            loxyDepth = Math.max(0f, Math.min(1f,
-                    loxyDepth * LoxyAppTransition.wallpaperDepthFactor(mLauncher)));
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Loxy wallpaper depth unavailable", e);
-        }
         ObjectAnimator backgroundRadiusAnim = ObjectAnimator.ofFloat(
                         mLauncher.getDepthController().stateDepth, MULTI_PROPERTY_VALUE,
-                        loxyDepth)
+                        BACKGROUND_APP.getDepth(mLauncher))
                 .setDuration(APP_LAUNCH_DURATION);
         // Loxy (item 119): no second full-screen blur (of the launcher surface) while the app
         // opens: with it every open lost ~15 of 55 frames on begonia, without it none. The
@@ -1870,7 +1873,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
      */
     protected RectFSpringAnim getClosingWindowAnimators(AnimatorSet animation,
             RemoteAnimationTarget[] targets, View launcherView, PointF velocityPxPerS,
-            RectF closingWindowStartRectF, float startWindowCornerRadius) {
+            RectF closingWindowStartRectF, float startWindowCornerRadius,
+            RemoteAnimationTarget[] loxyWallpapers) {
         FloatingIconView floatingIconView = null;
         FloatingWidgetView floatingWidget = null;
         RectF targetRect = new RectF();
@@ -1885,28 +1889,19 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             }
         }
 
-        // Loxy: close variants 4 (centre), 5 (sheet) and 6 (side) do not return into the icon.
-        int loxyCloseVariant = LoxyAppTransition.V_SQUIRCLE_BLOOM;
-        try {
-            loxyCloseVariant = LoxyAppTransition.closeVariant(mLauncher);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Loxy close variant unavailable", e);
-        }
-        final boolean loxyDetachedClose = LoxyAppTransition.isDetachedClose(loxyCloseVariant)
+        // Loxy 309: some ways of closing do not go back into the icon.
+        final WindowPlan loxyClose = LoxyWindows.plan(mLauncher, false);
+        final boolean loxyDetachedClose = loxyClose.getApart()
                 && !(launcherView instanceof LauncherAppWidgetHostView);
+        final RectF loxyIcon = getDefaultWindowTargetRect();
+        if (launcherView != null) {
+            LoxyWindows.iconOnScreen(launcherView, loxyIcon);
+        }
 
         // Get floating view and target rect.
         if (loxyDetachedClose) {
-            float anchorX = Float.NaN;
-            if (launcherView != null) {
-                int[] loc = new int[2];
-                launcherView.getLocationOnScreen(loc);
-                anchorX = loc[0] + launcherView.getWidth() / 2f;
-            }
-            targetRect.set(LoxyAppTransition.detachedCloseTarget(loxyCloseVariant,
-                    mDeviceProfile.getDeviceProperties().getWidthPx(),
-                    mDeviceProfile.getDeviceProperties().getHeightPx(),
-                    mDeviceProfile.getWorkspaceProfile().getIconSizePx(), anchorX));
+            loxyClose.target(loxyIcon, new RectF(0f, 0f, mDeviceProfile.getDeviceProperties().getWidthPx(),
+                    mDeviceProfile.getDeviceProperties().getHeightPx()), targetRect);
         } else if (launcherView instanceof LauncherAppWidgetHostView) {
             Size windowSize = new Size(mDeviceProfile.getDeviceProperties().getWidthPx(),
                     mDeviceProfile.getDeviceProperties().getHeightPx());
@@ -1934,6 +1929,13 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 : new DefaultSpringConfig(
                         mLauncher, mDeviceProfile, closingWindowStartRectF, targetRect));
 
+        final LoxyReturn loxyReturn = anim.loxy;
+        if (loxyReturn != null) {
+            loxyReturn.fromRadius = startWindowCornerRadius;
+            loxyReturn.fromWall = LoxyWindows.tuning(mLauncher).wall;
+            if (loxyDetachedClose) loxyReturn.icon(loxyIcon);
+        }
+
         // Hook up floating views to the closing window animators.
         // note the coordinate of closingWindowStartRect is based on launcher
         if (floatingIconView != null) {
@@ -1946,21 +1948,25 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             // FloatingIconView can be seen morphing into the icon shape.
             final float windowAlphaThreshold = 1f - SHAPE_PROGRESS_DURATION;
 
-            RectFSpringAnim.OnUpdateListener runner = new SpringAnimRunner(targets, targetRect,
+            SpringAnimRunner runner = new SpringAnimRunner(targets, targetRect,
                     closingWindowStartRectF, mLauncher, startWindowCornerRadius) {
                 @Override
                 public void onUpdate(RectF currentRectF, float progress) {
                     // We want the icon alpha to be 1 once this threshold is met, so that it can be
                     // seen morphing into the icon shape. But before the threshold, we want to limit
                     // the alpha to reduce the blur effect behind the window.
-                    float iconAlpha =
-                            Interpolators.clampToProgress(progress, 0f, windowAlphaThreshold);
+                    // Loxy: whole before the window lets it through, so home never shines through both.
+                    float iconAlpha = loxyReturn != null
+                            ? Interpolators.clampToProgress(progress, 0.2f, 0.5f)
+                            : Interpolators.clampToProgress(progress, 0f, windowAlphaThreshold);
                     finalFloatingIconView.update(iconAlpha, currentRectF, progress,
-                            windowAlphaThreshold, getCornerRadius(progress), false);
+                            windowAlphaThreshold,
+                            loxyReturn != null ? loxyReturn.frame.radius : getCornerRadius(progress), false);
 
                     super.onUpdate(currentRectF, progress);
                 }
             };
+            runner.setLoxy(loxyReturn, loxyWallpapers);
             anim.addOnUpdateListener(runner);
         } else if (floatingWidget != null) {
             anim.addAnimatorListener(floatingWidget);
@@ -2024,11 +2030,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     targets, targetRect, closingWindowStartRectF,
                     mLauncher,
                     startWindowCornerRadius);
-            if (loxyDetachedClose
-                    && LoxyAppTransition.keepsWindowRadiusOnClose(loxyCloseVariant)) {
-                // Loxy: the sheet / panel keeps the window corners while it leaves the screen.
-                runner.setWindowCornerRadius(startWindowCornerRadius);
-            }
+            runner.setLoxy(loxyReturn, loxyWallpapers);
             anim.addOnUpdateListener(runner);
         }
 
@@ -2243,7 +2245,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         } else if (!playFallBackAnimation) {
             rectFSpringAnim = getClosingWindowAnimators(
                     anim, appTargets, launcherView, new PointF(), startRect,
-                    startWindowCornerRadius);
+                    startWindowCornerRadius, wallpapers);
             if (mLauncher.isInState(LauncherState.ALL_APPS)) {
                 // Skip scaling all apps, otherwise FloatingIconView will get wrong
                 // layout bounds.

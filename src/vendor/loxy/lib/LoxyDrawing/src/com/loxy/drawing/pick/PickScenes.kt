@@ -52,7 +52,7 @@ object PickScenes {
             "fade_rise" to "Yükselerek", "flip" to "Kapak", "aosp" to "Android")
         add("loxy_kb_anim", ::TypingScene, emptyList(), "particles" to "Kıvılcım", "pop" to "Yükselen tuş", "ripple" to "Işık dalgası",
             "none" to "Kapalı")
-        add("loxy_kb_theme", ::KeyboardThemeScene, emptyList(), "auto" to "Sistem", "loxy_glass" to "Sıvı cam", "dark" to "Koyu",
+        add("loxy_kb_theme", ::KeyboardThemeScene, emptyList(), "auto" to "Sistem", "dark" to "Koyu",
             "light" to "Açık", "amoled" to "Siyah", "accent" to "Vurgu", "aosp" to "Android")
         add("loxy_kb_bg", ::KeyboardGroundScene, emptyList(), "theme" to "Tema", "solid" to "Düz renk", "gradient" to "Geçişli")
         add("loxy_island_mode", ::IslandScene, emptyList(), "auto" to "Otomatik", "island" to "Dinamik ada", "notch" to "Çentik",
@@ -76,6 +76,10 @@ object PickScenes {
             "kapsul" to "Kapsül", "damla" to "Damla", "sesler" to "Bütün sesler")
         add(LoxyKeys.POWER_MENU_STYLE, ::PowerScene, emptyList(), "slide" to "Kaydır", "cek" to "Yukarı / aşağı", "daire" to "Daireler",
             "side" to "Tuşun yanında", "pills" to "Android")
+        for ((key, on) in listOf(LoxyKeys.MOTION_APP_OPEN to true, LoxyKeys.MOTION_APP_CLOSE to false)) {
+            add(key, { AppWindowScene(on) }, emptyList(), "0" to "Simgeden", "1" to "Kavisli", "2" to "Esnek", "3" to "Derinlik",
+                "4" to "Ortadan", "5" to "Alttan", "6" to "Yandan", "7" to "Damla", "8" to "Yalın", "9" to "İçine dal")
+        }
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
     }
 
@@ -88,6 +92,9 @@ object PickScenes {
     fun of(key: String): PickScene? = all[key]?.scene?.invoke()
 
     fun related(key: String): List<String> = all[key]?.related ?: emptyList()
+
+    /** What the phone does as long as nobody has chosen. */
+    fun first(key: String): String = all[key]?.names?.keys?.firstOrNull() ?: ""
 
     /** A short name for a card; the list's own [name] when it is short enough already. */
     fun name(key: String, value: String, name: String): String = all[key]?.names?.get(value) ?: name

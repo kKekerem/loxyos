@@ -61,7 +61,7 @@ final class LoxyScenes {
     // motion tuning (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §2.2)
     private float mSpeed = 1.15f, mBounce = 50;
     private float mMoveZeta = 1f, mMoveK = 224f, mScaleZeta = 0.93f, mScaleK = 300f;
-    private float mWallScale = 1.06f, mHomeScale = 0.92f, mCorner = 1f, mBlurLevel = 0.4f;
+    private float mWallScale = 1.12f, mHomeScale = 0.92f, mCorner = 1f, mBlurLevel = 0.4f;
     private boolean mIconBlur, mWallBlur = true;
 
     // navigation / multi-window / status icons / capsule
@@ -114,7 +114,7 @@ final class LoxyScenes {
         mMoveK = flt(cr, LoxyKeys.MOTION_MOVE_STIFFNESS, 300f);
         mScaleZeta = flt(cr, LoxyKeys.MOTION_SCALE_DAMPING, 0.95f);
         mScaleK = flt(cr, LoxyKeys.MOTION_SCALE_STIFFNESS, 340f);
-        mWallScale = flt(cr, LoxyKeys.MOTION_WALL_SCALE, 1.06f);
+        mWallScale = flt(cr, LoxyKeys.MOTION_WALL_SCALE, 1.12f);
         mHomeScale = flt(cr, LoxyKeys.MOTION_HOME_SCALE, 0.92f);
         mCorner = num(cr, LoxyKeys.MOTION_CORNER, 100) / 100f;
         mIconBlur = num(cr, LoxyKeys.MOTION_ICON_BLUR, 0) != 0;

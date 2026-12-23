@@ -47,11 +47,8 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
     // Loxy themes. Selected through Settings.Secure loxy_kb_theme (LoxyKeys.KB_THEME), never
     // through LatinIME's own theme preference, so they are not listed in keyboard_theme_ids.
     // Their Keyboard style keeps the LXX themeId, so keyboard XML <case> branches still match.
-    public static final int THEME_ID_LOXY_GLASS = 101;
     public static final int THEME_ID_LOXY_DARK = 102;
     public static final int THEME_ID_LOXY_LIGHT = 103;
-    public static final int THEME_ID_LOXY_AMOLED = 104;
-    public static final int THEME_ID_LOXY_ACCENT = 105;
 
     private static KeyboardTheme[] AVAILABLE_KEYBOARD_THEMES;
 
@@ -69,15 +66,9 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
         new KeyboardTheme(THEME_ID_LXX_DARK, "LXXDark", R.style.KeyboardTheme_LXX_Dark,
                 // This has never been selected as default theme.
                 VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_LOXY_GLASS, "LoxyGlass", R.style.KeyboardTheme_Loxy_Glass,
-                VERSION_CODES.BASE),
         new KeyboardTheme(THEME_ID_LOXY_DARK, "LoxyDark", R.style.KeyboardTheme_Loxy_Dark,
                 VERSION_CODES.BASE),
         new KeyboardTheme(THEME_ID_LOXY_LIGHT, "LoxyLight", R.style.KeyboardTheme_Loxy_Light,
-                VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_LOXY_AMOLED, "LoxyAmoled", R.style.KeyboardTheme_Loxy_Amoled,
-                VERSION_CODES.BASE),
-        new KeyboardTheme(THEME_ID_LOXY_ACCENT, "LoxyAccent", R.style.KeyboardTheme_Loxy_Accent,
                 VERSION_CODES.BASE),
     };
 
@@ -204,11 +195,8 @@ public final class KeyboardTheme implements Comparable<KeyboardTheme> {
 
     private static int loxyThemeIdForStyle(final int loxyStyle) {
         switch (loxyStyle) {
-            case LoxyKbTokens.STYLE_GLASS: return THEME_ID_LOXY_GLASS;
             case LoxyKbTokens.STYLE_DARK: return THEME_ID_LOXY_DARK;
             case LoxyKbTokens.STYLE_LIGHT: return THEME_ID_LOXY_LIGHT;
-            case LoxyKbTokens.STYLE_AMOLED: return THEME_ID_LOXY_AMOLED;
-            case LoxyKbTokens.STYLE_ACCENT: return THEME_ID_LOXY_ACCENT;
             default: return -1;
         }
     }

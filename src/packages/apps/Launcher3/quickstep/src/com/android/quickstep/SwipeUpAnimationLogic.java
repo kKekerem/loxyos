@@ -408,6 +408,11 @@ public abstract class SwipeUpAnimationLogic implements
                         : new DefaultSpringConfig(mContext, mDp, startRect, targetRect)));
 
         homeAnimationFactory.setAnimation(anim);
+        if (anim.loxy != null) {
+            anim.loxy.fromRadius = taskViewSimulator.getCurrentCornerRadius()
+                    * startRect.width() / Math.max(1f, cropRectF.width());
+            anim.loxy.fromWall = transformParams.getLoxyWall();
+        }
 
         SpringAnimationRunner runner = new SpringAnimationRunner(
                 homeAnimationFactory,
@@ -416,6 +421,7 @@ public abstract class SwipeUpAnimationLogic implements
                 transformParams,
                 taskViewSimulator,
                 invariantStartRect);
+        runner.mLoxy = targetTaskView == null ? anim.loxy : null;
         anim.addAnimatorListener(runner);
         anim.addOnUpdateListener(runner);
         return anim;
@@ -428,6 +434,8 @@ public abstract class SwipeUpAnimationLogic implements
 
         final Rect mCropRect = new Rect();
         final Matrix mMatrix = new Matrix();
+        /** Loxy 309: null = the AOSP look of the return. */
+        @Nullable com.android.launcher3.loxy.LoxyReturn mLoxy;
 
         final RectF mWindowCurrentRect = new RectF();
         final Matrix mHomeToWindowPositionMap;
@@ -529,6 +537,13 @@ public abstract class SwipeUpAnimationLogic implements
                         mMatrix.invert(inverse);
                         cornerRadius = inverse.mapRadius(windowRadius);
                     }
+                } else if (mLoxy != null) {
+                    // Loxy: the window is cut to the shape it has now; AOSP squashed its picture into it.
+                    float scale = com.android.launcher3.loxy.LoxyWindows.picture(mWindowCurrentRect, mCropRectF,
+                            0f, 0f, mMatrix, mCropRect);
+                    cornerRadius = mLoxy.frame.radius / scale;
+                    alpha = com.android.launcher3.loxy.LoxyWindows.alpha(mLoxy.frame);
+                    mLocalTransformParams.setLoxyWall(mLoxy.frame.wall);
                 } else {
                     mMatrix.setRectToRect(mCropRectF, mWindowCurrentRect, ScaleToFit.FILL);
                 }

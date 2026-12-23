@@ -129,11 +129,8 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
     protected final float mDampingX;
     protected final float mDampingY;
     protected final float mRectStiffness;
-    // Loxy: digital (stepped) close path, see SpringConfig#loxyStepPx.
-    private final float mLoxyStepPx;
-    // Loxy: tuned damping of the rect scale spring, NaN = AOSP.
-    private final float mLoxyScaleDamping;
-    private final RectF mLoxyHeldRect = new RectF();
+    /** Loxy 309: what goes with this window (null for widgets and the taskbar: AOSP springs). */
+    @Nullable public final com.android.launcher3.loxy.LoxyReturn loxy;
 
     public RectFSpringAnim(SpringConfig config) {
         mStartRect = config.startRect;
@@ -148,8 +145,7 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         mDampingX = config.dampingX;
         mDampingY = config.dampingY;
         mRectStiffness = config.rectStiffness;
-        mLoxyStepPx = config.loxyStepPx;
-        mLoxyScaleDamping = config.loxyScaleDamping;
+        loxy = config.loxy;
 
         mCurrentY = getTrackedYFromRect(mStartRect);
     }
@@ -266,9 +262,9 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
 
         // Loxy: the tuned scale damping; the max value of 1 keeps the window from growing past
         // the icon, so a bouncy scale spring still lands exactly on it.
-        float dampingZ = Float.isNaN(mLoxyScaleDamping)
+        float dampingZ = loxy == null
                 ? rp.getFloat(R.dimen.swipe_up_rect_scale_damping_ratio_v2)
-                : mLoxyScaleDamping;
+                : loxy.plan.getSizeSpring().damping;
         mRectScaleAnim =
                 new SpringAnimation(this, RECT_SCALE_PROGRESS)
                         .setSpring(
@@ -361,9 +357,16 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         }
 
         if (!mOnUpdateListeners.isEmpty()) {
-            float currentWidth = Utilities.mapRange(mCurrentScaleProgress, mStartRect.width(),
+            float widthProgress = mCurrentScaleProgress;
+            float heightProgress = mCurrentScaleProgress;
+            if (loxy != null) {
+                float[] shape = loxy.shape(mCurrentScaleProgress);
+                widthProgress = shape[0];
+                heightProgress = shape[1];
+            }
+            float currentWidth = Utilities.mapRange(widthProgress, mStartRect.width(),
                     mTargetRect.width());
-            float currentHeight = Utilities.mapRange(mCurrentScaleProgress, mStartRect.height(),
+            float currentHeight = Utilities.mapRange(heightProgress, mStartRect.height(),
                     mTargetRect.height());
             switch (mTracking) {
                 case TRACKING_TOP:
@@ -385,19 +388,7 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
                             mCurrentY + currentHeight / 2);
                     break;
             }
-            if (mLoxyStepPx > 0f) {
-                // Loxy: hold the rect until it moved a whole step (stop motion "digital" path),
-                // continuous again for the final morph into the icon.
-                float moved = Math.abs(mCurrentRect.centerX() - mLoxyHeldRect.centerX())
-                        + Math.abs(mCurrentRect.centerY() - mLoxyHeldRect.centerY())
-                        + Math.abs(mCurrentRect.width() - mLoxyHeldRect.width());
-                if (mLoxyHeldRect.isEmpty() || mCurrentScaleProgress >= 0.97f
-                        || moved >= mLoxyStepPx) {
-                    mLoxyHeldRect.set(mCurrentRect);
-                } else {
-                    mCurrentRect.set(mLoxyHeldRect);
-                }
-            }
+            if (loxy != null) loxy.update(mCurrentRect, mCurrentScaleProgress);
             for (OnUpdateListener onUpdateListener : mOnUpdateListeners) {
                 onUpdateListener.onUpdate(mCurrentRect, mCurrentScaleProgress);
             }
@@ -503,10 +494,8 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         protected float rectStiffness;
         protected float minVisChange;
         protected int maxVelocityPxPerS;
-        /** Loxy close variant 7: path quantisation step in px, 0 = continuous (AOSP). */
-        protected float loxyStepPx;
-        /** Loxy tuned damping ratio of the rect scale spring, NaN = AOSP resource value. */
-        protected float loxyScaleDamping = Float.NaN;
+        /** Loxy 309: the plan of this return, null = the AOSP springs. */
+        @Nullable protected com.android.launcher3.loxy.LoxyReturn loxy;
 
         private SpringConfig(Context context, RectF start, RectF target) {
             startRect = start;
@@ -535,23 +524,19 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
             dampingY = rp.getFloat(R.dimen.swipe_up_rect_y_damping_ratio);
             rectStiffness = rp.getFloat(R.dimen.swipe_up_rect_scale_stiffness_v2);
 
-            // Loxy: Motion Studio close variant (loxy_motion_close + the move / scale tuning).
-            // x / y take the tuned move spring, the rect scale the tuned scale spring, shaped
-            // per variant (parabolic: slow x / fast y, overshoot: low damping, clean: critical).
-            try {
-                float[] loxy = {stiffnessX, dampingX, stiffnessY, dampingY, rectStiffness,
-                        Float.NaN};
-                com.android.launcher3.loxy.LoxyAppTransition.tuneCloseSprings(context, loxy);
-                stiffnessX = loxy[0];
-                dampingX = loxy[1];
-                stiffnessY = loxy[2];
-                dampingY = loxy[3];
-                rectStiffness = loxy[4];
-                loxyScaleDamping = loxy[5];
-                loxyStepPx = com.android.launcher3.loxy.LoxyAppTransition.closeStepPx(
-                        context, startRect);
-            } catch (RuntimeException e) {
-                // Keep the AOSP springs.
+            if (deviceProfile != null && getClass() == DefaultSpringConfig.class) {
+                // Loxy 309: position, size and shape follow the chosen way of closing.
+                com.loxy.drawing.window.WindowPlan plan =
+                        com.android.launcher3.loxy.LoxyWindows.plan(context, false /* opening */);
+                loxy = new com.android.launcher3.loxy.LoxyReturn(context, plan, targetRect,
+                        deviceProfile.getDeviceProperties().getWidthPx(),
+                        deviceProfile.getDeviceProperties().getHeightPx());
+                tracking = TRACKING_CENTER;
+                stiffnessX = plan.x.stiffness;
+                dampingX = plan.x.damping;
+                stiffnessY = plan.y.stiffness;
+                dampingY = plan.y.damping;
+                rectStiffness = plan.getSizeSpring().stiffness;
             }
 
             this.startRect = startRect;

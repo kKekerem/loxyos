@@ -108,14 +108,33 @@ public final class KeyboardSwitcher implements KeyboardState.SwitchActions {
         final String loxyStyleSignature = LoxyKbSettings.styleSignature();
         if (mThemeContext == null || !keyboardTheme.equals(mKeyboardTheme)
                 || !loxyStyleSignature.equals(mLoxyStyleSignature)
-                || !mThemeContext.getResources().equals(context.getResources())) {
+                || !context.getResources().equals(mLoxyBaseResources)) {
             mKeyboardTheme = keyboardTheme;
             mLoxyStyleSignature = loxyStyleSignature;
+            mLoxyBaseResources = context.getResources();
             mThemeContext = new ContextThemeWrapper(context, keyboardTheme.mStyleId);
+            loxyFollowKeyboardLook(context);
             KeyboardLayoutSet.onKeyboardThemeChanged();
             return true;
         }
         return false;
+    }
+
+    /** Loxy: the resources {@link #mThemeContext} was made from (it has its own when the keyboard is not as dark as the system). */
+    private Resources mLoxyBaseResources;
+
+    /** Loxy: a dark keyboard in a light system (or the other way round) is dark as a whole, its glass included. */
+    private void loxyFollowKeyboardLook(final Context context) {
+        final com.loxy.drawing.typing.KeyboardLook look = LoxyKbSettings.look();
+        if (look == null) return;
+        final int mask = android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        final int night = look.night ? android.content.res.Configuration.UI_MODE_NIGHT_YES
+                : android.content.res.Configuration.UI_MODE_NIGHT_NO;
+        final int now = context.getResources().getConfiguration().uiMode;
+        if ((now & mask) == night) return;
+        final android.content.res.Configuration own = new android.content.res.Configuration();
+        own.uiMode = (now & ~mask) | night;
+        ((ContextThemeWrapper) mThemeContext).applyOverrideConfiguration(own);
     }
 
     public void loadKeyboard(final EditorInfo editorInfo, final SettingsValues settingsValues,

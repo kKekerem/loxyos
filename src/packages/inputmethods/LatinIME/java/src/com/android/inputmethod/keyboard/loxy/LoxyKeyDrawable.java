@@ -36,7 +36,6 @@ public final class LoxyKeyDrawable extends Drawable {
     private final float mN;
     private final int mIntrinsicSize;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mEdgePaint;
 
     private final int[] mCacheW = new int[CACHE_SIZE];
     private final int[] mCacheH = new int[CACHE_SIZE];
@@ -51,11 +50,10 @@ public final class LoxyKeyDrawable extends Drawable {
     /**
      * @param fill normal colour, @param pressed pressed colour, @param activeFill action key,
      * @param activePressed pressed action key, @param stickyOnFill checked sticky key,
-     * @param edge specular edge colour (0 = none). Colours with alpha 0 are not drawn.
+     * Colours with alpha 0 are not drawn.
      */
     public LoxyKeyDrawable(int fill, int pressed, int activeFill, int activePressed,
-            int stickyOnFill, int edge, float radiusPx, float n, float edgeWidthPx,
-            int intrinsicSizePx) {
+            int stickyOnFill, float radiusPx, float n, int intrinsicSizePx) {
         mFill = fill;
         mPressed = pressed;
         mActiveFill = activeFill;
@@ -65,14 +63,6 @@ public final class LoxyKeyDrawable extends Drawable {
         mN = n;
         mIntrinsicSize = intrinsicSizePx;
         mCurrentColor = fill;
-        if (edge != 0) {
-            mEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            mEdgePaint.setStyle(Paint.Style.STROKE);
-            mEdgePaint.setStrokeWidth(edgeWidthPx);
-            mEdgePaint.setColor(edge);
-        } else {
-            mEdgePaint = null;
-        }
     }
 
     @Override
@@ -153,9 +143,6 @@ public final class LoxyKeyDrawable extends Drawable {
         mPaint.setColor(mCurrentColor);
         if (mAlpha != 255) mPaint.setAlpha((mPaint.getAlpha() * mAlpha) / 255);
         canvas.drawPath(path, mPaint);
-        if (mEdgePaint != null) {
-            canvas.drawPath(path, mEdgePaint);
-        }
         if (b.left != 0 || b.top != 0) {
             canvas.restore();
         }

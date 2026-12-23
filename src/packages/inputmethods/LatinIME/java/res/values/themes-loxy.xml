@@ -5,24 +5,15 @@
 
      Loxy keyboard themes. They inherit the Material (LXX) themes so keyboard layouts, icons
      and the Keyboard.themeId used by <case keyboardTheme=...> stay identical; the Loxy look
-     (Loxy Design Language colours, G2 squircle keys, gaps) is applied in code by
-     com.android.inputmethod.keyboard.loxy.LoxyKbStyler from the loxyKeyboardStyle id below.
+     (colours, key shapes, gaps, glass) is applied in code by
+     com.android.inputmethod.keyboard.loxy.LoxyKbStyler; a style only says light or dark signs.
      The ids must match LoxyKbTokens.STYLE_*.
 -->
 <resources>
-    <style name="KeyboardTheme.Loxy_Glass" parent="KeyboardTheme.LXX_Dark">
-        <item name="loxyKeyboardStyle">1</item>
-    </style>
     <style name="KeyboardTheme.Loxy_Dark" parent="KeyboardTheme.LXX_Dark">
         <item name="loxyKeyboardStyle">2</item>
     </style>
     <style name="KeyboardTheme.Loxy_Light" parent="KeyboardTheme.LXX_Light">
         <item name="loxyKeyboardStyle">3</item>
-    </style>
-    <style name="KeyboardTheme.Loxy_Amoled" parent="KeyboardTheme.LXX_Dark">
-        <item name="loxyKeyboardStyle">4</item>
-    </style>
-    <style name="KeyboardTheme.Loxy_Accent" parent="KeyboardTheme.LXX_Dark">
-        <item name="loxyKeyboardStyle">5</item>
     </style>
 </resources>

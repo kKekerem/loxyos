@@ -25,16 +25,14 @@
     </string-array>
     <string-array name="loxy_kb_theme_entries" translatable="false">
         <item>Sistemi izle</item>
-        <item>Sıvı cam</item>
         <item>Koyu</item>
         <item>Açık</item>
-        <item>AMOLED siyah</item>
+        <item>Siyah</item>
         <item>Vurgu rengi</item>
-        <item>AOSP</item>
+        <item>Android</item>
     </string-array>
     <string-array name="loxy_kb_theme_values" translatable="false">
         <item>auto</item>
-        <item>loxy_glass</item>
         <item>dark</item>
         <item>light</item>
         <item>amoled</item>
@@ -42,9 +40,9 @@
         <item>aosp</item>
     </string-array>
     <string-array name="loxy_kb_anim_entries" translatable="false">
-        <item>Parçacık</item>
-        <item>Yaylı büyüme</item>
-        <item>Dalga</item>
+        <item>Kıvılcım</item>
+        <item>Yükselen tuş</item>
+        <item>Işık dalgası</item>
         <item>Yok</item>
     </string-array>
     <string-array name="loxy_kb_anim_values" translatable="false">
@@ -804,16 +802,16 @@
         <item>alpha</item>
     </string-array>
     <string-array name="loxy_motion_variant_entries" translatable="false">
-        <item>Simgeden genişleyen squircle</item>
-        <item>Parabolik yükseliş</item>
-        <item>Yaylı taşma</item>
-        <item>Derinlik itişi</item>
-        <item>Manyetik merkez</item>
-        <item>Akışkan sayfa</item>
-        <item>Yandan kayan pano</item>
-        <item>Dijital ızgara</item>
-        <item>Temiz (sekmesiz)</item>
-        <item>Masif zoom</item>
+        <item>Simgeden</item>
+        <item>Kavisli</item>
+        <item>Esnek</item>
+        <item>Derinlik</item>
+        <item>Ortadan</item>
+        <item>Alttan</item>
+        <item>Yandan</item>
+        <item>Damla</item>
+        <item>Yalın</item>
+        <item>İçine dal</item>
     </string-array>
     <string-array name="loxy_motion_variant_values" translatable="false">
         <item>0</item>

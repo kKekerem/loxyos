@@ -28,33 +28,6 @@ public final class LoxyLauncherStyle {
     /** Corner radius / size ratio of a G2 squircle icon. */
     public static final float ICON_RADIUS_RATIO = 0.5f; // item 269: the whole n 2.6 superellipse, as the mask
 
-    // ------------------------------------------------------------------ app transitions
-
-    /** Variant 3 "depth push": home content scale while an app is in front. */
-    public static final float MOTION_DEPTH_HOME_SCALE = 0.80f;
-    /** Variant 9 "massive zoom": home content scale while an app is in front. */
-    public static final float MOTION_ZOOM_HOME_SCALE = 1.10f;
-    /** Variant 9: the app window starts at this scale and zooms down to 1. */
-    public static final float MOTION_ZOOM_WINDOW_START_SCALE = 1.32f;
-    /** Variant 4: the app window starts at this scale of the screen centre square. */
-    public static final float MOTION_MAGNETIC_START_SCALE = 0.14f;
-    /** Variant 5: start scale of the rising sheet. */
-    public static final float MOTION_SHEET_START_SCALE = 0.94f;
-    /** Variant 5: start corner radius as a multiple of the display corner radius. */
-    public static final float MOTION_SHEET_RADIUS_FACTOR = 2.2f;
-    /** Variant 6: start scale of the sliding panel. */
-    public static final float MOTION_SIDE_START_SCALE = 0.92f;
-    /** Variant 6: start corner radius as a multiple of the display corner radius. */
-    public static final float MOTION_SIDE_RADIUS_FACTOR = 1.6f;
-    /** Variant 2: visible share of the spring overshoot (spring overshoot ~7 % -> ~3 %). */
-    public static final float MOTION_OVERSHOOT_GAIN = 0.4f;
-    /** Variant 7: number of grid columns of the block reveal. */
-    public static final int MOTION_GRID_COLUMNS = 6;
-    /** Variant 7: block corner radius as a share of the block size. */
-    public static final float MOTION_GRID_BLOCK_RADIUS = 0.42f; // item 269: roundish blocks
-    /** Variant 7 close: steps the closing window path is quantised into. */
-    public static final int MOTION_GRID_CLOSE_STEPS = 14;
-
     // ------------------------------------------------------------------ press feedback
 
     /** LTD press feedback: spring to 0.97. */

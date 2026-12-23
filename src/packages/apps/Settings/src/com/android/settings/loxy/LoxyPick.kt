@@ -31,6 +31,7 @@ import androidx.preference.PreferenceScreen
 import androidx.preference.PreferenceViewHolder
 import com.android.settings.R
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyIconColors
 import com.loxy.common.LoxyKeys
 import com.loxy.drawing.pick.PickIcon
 import com.loxy.drawing.pick.PickKit
@@ -112,10 +113,9 @@ class LoxyPickPreference(context: Context, private val list: ListPreference) : P
 
 /** Shows a [PickPainter] and gives it touches, frames and names for TalkBack. */
 class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
-    private val kit = PickKit(resources.displayMetrics.density)
+    private val source = LoxyPickSource(this)
     private var painter: PickPainter? = null
     private var key = ""
-    private var lock = false
     private var onChosen: (String) -> Unit = {}
     private var last = 0L
     private var down = -1
@@ -124,12 +124,9 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private val seen = Rect()
     private val touch = Names()
-    private val iconsReady = Runnable { loadIcons() }
 
     init {
         ViewCompat.setAccessibilityDelegate(this, touch)
-        kit.values = { read(it) }
-        kit.iconPainter = { c, r, i, key, value -> drawIcon(c, r, i, key, value) }
     }
 
     fun show(key: String, names: Array<CharSequence>, values: Array<CharSequence>, chosen: String, onChosen: (String) -> Unit) {
@@ -138,92 +135,20 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
         if (painter != null && this.key == key) return
         this.key = key
         val scene = PickScenes.of(key) ?: return
-        lock = scene.lock
-        if (isAttachedToWindow) loadWallpaper()
-        readLock()
-        painter = PickPainter(kit, scene, values.indices.map { PickOption(values[it].toString(), PickScenes.name(key, values[it].toString(), names[it].toString())) }, chosen)
+        source.lock = scene.lock
+        painter = PickPainter(source.kit, scene, values.indices.map { PickOption(values[it].toString(), PickScenes.name(key, values[it].toString(), names[it].toString())) }, chosen)
         requestLayout()
     }
 
-    fun refresh() {
-        val c = context
-        val m = resources.displayMetrics
-        kit.screenWidth = m.widthPixels / m.density
-        kit.screenHeight = m.heightPixels / m.density
-        kit.camera(c.display?.cutout)
-        kit.theme = LoxyDesign.theme(c)
-        kit.accent = LoxyDesign.accent(c)
-        kit.card = if (kit.theme == LoxyDesign.THEME_LIGHT) LoxyDesign.card(c) else 0xFF161618.toInt()
-        kit.ink = LoxyDesign.textPrimary(c)
-        kit.ink2 = LoxyDesign.textSecondary(c)
-        kit.time = DateFormat.getTimeFormat(c).format(Date())
-        c.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            ?.takeIf { it in 0..100 }?.let { kit.level = it }
-        iconLooks.clear()
-        kit.forget()
-        readLock()
-        invalidate()
-    }
-
-    private fun read(key: String): String? {
-        val r = context.contentResolver
-        return if (key.startsWith("status_bar_")) Settings.System.getString(r, key) else Settings.Secure.getString(r, key)
-    }
+    fun refresh() = source.refresh()
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        loadWallpaper()
-        LoxyIconAssets.ensure(context, iconsListener)
-        loadIcons()
-    }
-
-    private fun loadWallpaper() {
-        val of = if (lock) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
-        wallpaper(context, of) {
-            if (lock == (of == WallpaperManager.FLAG_LOCK)) {
-                kit.wallpaper = it
-                invalidate()
-            }
-        }
-    }
-
-    private fun readLock() {
-        if (!lock) return
-        kit.lock = LoxyLockClockPick.document(context.contentResolver)
-        kit.hours24 = DateFormat.is24HourFormat(context)
-        // the colours the lock screen's clock theme uses
-        kit.wallInkDark = context.getColor(android.R.color.system_accent1_100)
-        kit.wallInkLight = context.getColor(android.R.color.system_accent2_600)
-        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-        if (id != 0) kit.barsTop = resources.getDimension(id) / kit.density
-    }
-
-    private val iconsListener = LoxyIconAssets.Listener { post(iconsReady) }
-
-    private val iconRenderer = LoxyIconRenderer(context)
-    private val iconLooks = HashMap<String, LoxyIconRenderer.Params>()
-    private var iconList: List<LoxyIconAssets.Icon> = emptyList()
-    private val iconScreen = android.graphics.RectF()
-
-    /** Item 307: the icon as the home screen draws it with [key] set to [value]. */
-    private fun drawIcon(c: Canvas, r: android.graphics.RectF, i: Int, key: String?, value: String?) {
-        val icon = iconList.getOrNull(i) ?: return
-        val look = iconLooks.getOrPut("$key=$value") {
-            LoxyIconRenderer.read(context, if (key == null) null else mapOf<String, Any?>(key to value))
-        }
-        // the piece of the wallpaper behind a small picture is not the screen's: the glass modes take the middle of it
-        iconScreen.set(r.centerX() - 4f * r.width(), r.centerY() - 8f * r.width(), r.centerX() + 4f * r.width(), r.centerY() + 8f * r.width())
-        iconRenderer.draw(c, r, icon, look, iconScreen, 0f, 0f)
-    }
-
-    private fun loadIcons() {
-        iconList = LoxyIconAssets.icons().filter { it.flat != null }
-        kit.icons = iconList.map { PickIcon(it.label ?: "", it.flat, it.color) }
-        invalidate()
+        source.attach()
     }
 
     override fun onDetachedFromWindow() {
-        LoxyIconAssets.remove(iconsListener)
+        source.detach()
         last = 0L
         super.onDetachedFromWindow()
     }
@@ -314,6 +239,117 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
             return true
         }
     }
+}
+
+/** What the shared drawings need from the phone: settings, wallpaper, icons, time and charge, for one scene in [view]. */
+internal class LoxyPickSource(private val view: View) {
+    private val context = view.context
+    val kit = PickKit(context.resources.displayMetrics.density)
+
+    /** Values that were chosen but are not stored yet. */
+    var staged: Map<String, Any?> = emptyMap()
+
+    /** True for a scene of the lock screen: over that one's wallpaper. */
+    var lock = false
+        set(on) {
+            field = on
+            if (attached) loadWallpaper()
+            readLock()
+        }
+    private var attached = false
+    private val iconsReady = Runnable { loadIcons() }
+    private val iconsListener = LoxyIconAssets.Listener { view.post(iconsReady) }
+    private val iconRenderer = LoxyIconRenderer(context)
+    private val iconLooks = HashMap<String, LoxyIconRenderer.Params>()
+    private var iconList: List<LoxyIconAssets.Icon> = emptyList()
+    private val iconScreen = android.graphics.RectF()
+
+    init {
+        kit.values = { read(it) }
+        kit.colors = { LoxyIconColors.resolve(context, it, true) }
+        kit.iconPainter = { c, r, i, key, value -> drawIcon(c, r, i, key, value) }
+    }
+
+    fun attach() {
+        if (attached) return
+        attached = true
+        loadWallpaper()
+        LoxyIconAssets.ensure(context, iconsListener)
+        loadIcons()
+    }
+
+    fun detach() {
+        attached = false
+        LoxyIconAssets.remove(iconsListener)
+    }
+
+    fun refresh() {
+        val c = context
+        val m = c.resources.displayMetrics
+        kit.screenWidth = m.widthPixels / m.density
+        kit.screenHeight = m.heightPixels / m.density
+        kit.camera(c.display?.cutout)
+        kit.theme = LoxyDesign.theme(c)
+        kit.accent = LoxyDesign.accent(c)
+        kit.card = if (kit.theme == LoxyDesign.THEME_LIGHT) LoxyDesign.card(c) else 0xFF161618.toInt()
+        kit.ink = LoxyDesign.textPrimary(c)
+        kit.ink2 = LoxyDesign.textSecondary(c)
+        kit.time = DateFormat.getTimeFormat(c).format(Date())
+        c.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            ?.takeIf { it in 0..100 }?.let { kit.level = it }
+        iconLooks.clear()
+        kit.forget()
+        readLock()
+        view.invalidate()
+    }
+
+    fun read(key: String): String? {
+        when (val v = staged[key]) {
+            null -> Unit
+            is Boolean -> return if (v) "1" else "0"
+            else -> return v.toString()
+        }
+        val r = context.contentResolver
+        return if (key.startsWith("status_bar_")) Settings.System.getString(r, key) else Settings.Secure.getString(r, key)
+    }
+
+    private fun loadWallpaper() {
+        val of = if (lock) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
+        wallpaper(context, of) {
+            if (lock == (of == WallpaperManager.FLAG_LOCK)) {
+                kit.wallpaper = it
+                view.invalidate()
+            }
+        }
+    }
+
+    private fun readLock() {
+        if (!lock) return
+        kit.lock = LoxyLockClockPick.document(context.contentResolver)
+        kit.hours24 = DateFormat.is24HourFormat(context)
+        // the colours the lock screen's clock theme uses
+        kit.wallInkDark = context.getColor(android.R.color.system_accent1_100)
+        kit.wallInkLight = context.getColor(android.R.color.system_accent2_600)
+        val id = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id != 0) kit.barsTop = context.resources.getDimension(id) / kit.density
+    }
+
+    /** Item 307: the icon as the home screen draws it with [key] set to [value]. */
+    private fun drawIcon(c: Canvas, r: android.graphics.RectF, i: Int, key: String?, value: String?) {
+        val icon = iconList.getOrNull(i) ?: return
+        val look = iconLooks.getOrPut("$key=$value") {
+            LoxyIconRenderer.read(context, if (key == null) null else mapOf<String, Any?>(key to value))
+        }
+        // the piece of the wallpaper behind a small picture is not the screen's: the glass modes take the middle of it
+        iconScreen.set(r.centerX() - 4f * r.width(), r.centerY() - 8f * r.width(), r.centerX() + 4f * r.width(), r.centerY() + 8f * r.width())
+        iconRenderer.draw(c, r, icon, look, iconScreen, 0f, 0f)
+    }
+
+    private fun loadIcons() {
+        iconList = LoxyIconAssets.icons().filter { it.flat != null }
+        kit.icons = iconList.map { PickIcon(it.label ?: "", it.flat, it.color) }
+        view.invalidate()
+    }
 
     private companion object {
         private class Wall(val id: Int, val bitmap: Bitmap)
@@ -344,5 +380,79 @@ class LoxyPickView(context: Context, attrs: AttributeSet?) : View(context, attrs
                 }
             }, "LoxyPickWallpaper").start()
         }
+    }
+}
+
+/**
+ * The picture at the top of a page of Loxy UI: the same scenes the choices are made on, with what is set now, so that the
+ * page, the choice and the phone show one thing (item 317).
+ */
+class LoxyPickHero(private val view: View) {
+    private class Part(val key: String, val scene: PickScene, val source: LoxyPickSource)
+
+    private var page = ""
+    private var parts: List<Part> = emptyList()
+    private var attached = false
+    private var since = SystemClock.uptimeMillis()
+    private val r = android.graphics.RectF()
+
+    /** False when [page] has a picture of its own kind. */
+    fun show(page: String): Boolean {
+        if (page != this.page) {
+            parts.forEach { it.source.detach() }
+            this.page = page
+            parts = (PAGES[page] ?: emptyList()).mapNotNull { key ->
+                PickScenes.of(key)?.let { scene -> Part(key, scene, LoxyPickSource(view).also { it.lock = scene.lock }) }
+            }
+            if (attached) parts.forEach { it.source.attach() }
+        }
+        return parts.isNotEmpty()
+    }
+
+    fun attach() {
+        attached = true
+        parts.forEach { it.source.attach() }
+    }
+
+    fun detach() {
+        attached = false
+        parts.forEach { it.source.detach() }
+    }
+
+    fun refresh(staged: Map<String, Any?>) = parts.forEach {
+        it.source.staged = staged
+        it.source.refresh()
+    }
+
+    /** From the beginning (the page's "Test"). */
+    fun restart() {
+        since = SystemClock.uptimeMillis()
+        view.invalidate()
+    }
+
+    fun draw(c: Canvas, w: Float, h: Float) {
+        val t = (SystemClock.uptimeMillis() - since) / 1000f
+        val wide = w / parts.size
+        for ((i, part) in parts.withIndex()) {
+            val k = part.source.kit
+            k.glass.frame()
+            k.sheets.frame()
+            r.set(i * wide, 0f, (i + 1) * wide, h)
+            part.scene.cell(c, r, part.source.read(part.key) ?: PickScenes.first(part.key), t % part.scene.cycle, k)
+        }
+    }
+
+    private companion object {
+        val PAGES = mapOf(
+            "loxy_page_keyboard" to listOf(LoxyKeys.KB_ANIM),
+            "loxy_page_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),
+            "loxy_cat_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),
+            "loxy_page_home" to listOf(LoxyKeys.HOME_GRID, LoxyKeys.DRAWER_LAYOUT),
+            "loxy_page_notifications" to listOf("loxy_notif_anim", "loxy_edge_style"),
+            "loxy_cat_panels" to listOf("loxy_notif_anim", LoxyKeys.ISLAND_MODE),
+            "loxy_page_island" to listOf(LoxyKeys.ISLAND_MODE),
+            "loxy_page_volume_power" to listOf(LoxyKeys.VOLUME_POSITION, LoxyKeys.POWER_MENU_STYLE),
+            "loxy_cat_system" to listOf(LoxyKeys.VOLUME_POSITION, LoxyKeys.POWER_MENU_STYLE),
+        )
     }
 }

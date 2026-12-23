@@ -115,6 +115,9 @@ class PickKit(val density: Float) {
 
     /** Other values of the same page that the scenes follow (key -> stored value). */
     var values: (String) -> String? = { null }
+
+    /** What a colour setting's value is on this phone: "#RRGGBB", or a role of the wallpaper's colours. */
+    var colors: (String) -> Int = { runCatching { Color.parseColor(it) }.getOrDefault(0) }
     var typeface: (Int) -> Typeface = { w ->
         Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY, Typeface.NORMAL), w, false)
     }
@@ -154,6 +157,9 @@ class PickKit(val density: Float) {
         }
 
     fun number(key: String, def: Int): Int = values(key)?.toFloatOrNull()?.toInt() ?: def
+
+    /** A colour setting, 0 = none chosen. */
+    fun color(key: String): Int = values(key)?.takeIf { it.isNotEmpty() }?.let(colors) ?: 0
 
     fun choice(key: String, def: String): String = values(key)?.ifEmpty { null } ?: def
 
@@ -314,14 +320,15 @@ class PickKit(val density: Float) {
 
     /**
      * A body of the system's glass ([LoxyGlassShape.CLEAR], LIGHT or HEAVY) over what [behind] drew. [tint]: a colour
-     * inside it ([PickGlass.inside]). [toScene]: how [c] was moved since [behind], null = not at all.
+     * inside it ([PickGlass.inside]). [toScene]: how [c] was moved since [behind], null = not at all. [dark]: for a thing
+     * that is dark or light by its own setting.
      */
     fun glass(
         c: Canvas, r: RectF, radius: Float, kind: Int, alpha: Float = 1f, tint: Int = 0,
-        n: Float = LoxySquircle.N_CARD, toScene: Matrix? = null,
+        n: Float = LoxySquircle.N_CARD, toScene: Matrix? = null, dark: Boolean = theme != LoxyDesign.THEME_LIGHT,
     ) {
         if (alpha <= 0.01f) return
-        if (glass.draw(c, r, radius, kind, unit, theme != LoxyDesign.THEME_LIGHT, tint, alpha, n, toScene)) return
+        if (glass.draw(c, r, radius, kind, unit, dark, tint, alpha, n, toScene)) return
         body(c, r, radius, LoxyDesign.withAlpha(if (tint != 0) tint or (0xFF shl 24) else ink, (if (tint != 0) 0.72f else 0.13f) * alpha), n)
     }
 

@@ -46,41 +46,39 @@ abstract class KeyboardScene : ScreenScene(1f) {
     abstract fun effect(value: String, k: PickKit): String
 
     protected fun look(theme: String, bg: String, k: PickKit): KeyboardLook =
-        KeyboardLook.of(theme, k.theme, k.accent, bg, own("loxy_kb_bg_color", k), own("loxy_kb_key_color", k), own("loxy_kb_text_color", k))
-
-    private fun own(key: String, k: PickKit): Int {
-        val v = k.values(key) ?: return 0
-        return if (v.startsWith("#")) runCatching { Color.parseColor(v) }.getOrDefault(0) else 0
-    }
+        KeyboardLook.of(theme, k.theme, k.accent, bg, k.color("loxy_kb_bg_color"), k.color("loxy_kb_key_color"), k.color("loxy_kb_text_color"),
+            k.number(PLACE, LoxyGlassShape.HEAVY) != 0)
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val look = look(to, k)
-        val glass = k.number("loxy_cam_yer_klavye", LoxyGlassShape.HEAVY)
         val effect = effect(to, k)
-        lay(s, glass != 0, k)
+        lay(s, look.glass, k)
         val typed = TIMES.count { t > it }
-        if (glass != 0) k.behind(c, s) { app(it, s, typed, k) } else app(c, s, typed, k)
-        val radius = if (glass != 0) k.dp(30f) else 0f
-        if (glass != 0) k.glass(c, panel, radius, glass)
-        else {
-            k.fill.shader = LinearGradient(0f, panel.top, 0f, panel.bottom, look.ground or OPAQUE, look.groundEnd or OPAQUE, Shader.TileMode.CLAMP)
+        if (look.glass) {
+            k.behind(c, s) { app(it, s, typed, k) }
+            k.glass(c, panel, k.dp(30f), k.number(PLACE, LoxyGlassShape.HEAVY), 1f, if (look.tint != 0) PickGlass.inside(look.tint) else 0, dark = look.night)
+            if (look.veil != 0) {
+                k.fill.shader = LinearGradient(0f, panel.top, 0f, panel.bottom, look.veil and 0xFFFFFF, look.veil, Shader.TileMode.CLAMP)
+                k.fill.color = Color.BLACK
+                c.drawPath(k.outline(panel, k.dp(30f), LoxySquircle.N_CARD), k.fill)
+            }
+        } else {
+            app(c, s, typed, k)
+            k.fill.shader = LinearGradient(0f, panel.top, 0f, panel.bottom, look.ground, look.groundEnd, Shader.TileMode.CLAMP)
             k.fill.color = Color.BLACK
             c.drawRect(panel, k.fill)
-            k.fill.shader = null
         }
+        k.fill.shader = null
         for (row in rows) for (key in row) {
             val i = WORD.indexOf(key.label)
-            val down = i >= 0 && key.label.isNotEmpty() && t > TIMES[i] && t < TIMES[i] + HELD
-            plate(c, key, look, glass != 0, down, k)
+            plate(c, key, look, i >= 0 && key.label.isNotEmpty() && t > TIMES[i] && t < TIMES[i] + HELD, k)
         }
-        if (glass != 0) for (i in WORD.indices) {
+        if (look.glass && effect != TypingPainter.LIFT) for (i in WORD.indices) {
             // on the glass keyboard the key under the finger is glass itself
             val on = Springs.at(t - TIMES[i], 900f, 0.62f) - Springs.at(t - TIMES[i] - HELD, 900f, 0.9f)
-            if (on > 0.02f && effect != TypingPainter.LIFT) {
-                r.set(find(WORD[i]).plate)
-                k.glass(c, r, round(r), LoxyGlassShape.LIGHT, PickKit.clamp(on))
-            }
+            if (on > 0.02f) k.glass(c, find(WORD[i]).plate, round(find(WORD[i]).plate), LoxyGlassShape.LIGHT, PickKit.clamp(on), dark = look.night)
         }
+        for (row in rows) for (key in row) sign(c, key, look, k)
         for (i in WORD.indices) {
             val at = t - TIMES[i]
             if (at < 0f) continue
@@ -89,7 +87,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
             press.radius = round(key.plate)
             press.touchX = key.plate.centerX() + key.plate.width() * 0.1f
             press.touchY = key.plate.centerY() + key.plate.height() * 0.08f
-            press.cap = cap(look, glass != 0)
+            press.cap = look.cap
             press.ink = look.ink
             press.label = key.label
             press.size = k.dp(LETTER)
@@ -100,31 +98,25 @@ abstract class KeyboardScene : ScreenScene(1f) {
         }
     }
 
-    /** The pressed key's colour without what shines through it. */
-    private fun cap(look: KeyboardLook, glass: Boolean): Int {
-        val a = Color.alpha(look.keyPressed) / 255f
-        val under = if (glass) LoxyDesign.tint(look.ground or OPAQUE, look.ink, 0.12f) else look.ground or OPAQUE
-        return LoxyDesign.tint(under, look.keyPressed or OPAQUE, a) or OPAQUE
-    }
-
     private fun find(label: String): Key = rows.firstNotNullOf { row -> row.firstOrNull { it.label == label } }
 
     private fun round(r: RectF) = min(r.width(), r.height()) * 0.42f
 
-    private fun plate(c: Canvas, key: Key, look: KeyboardLook, bare: Boolean, down: Boolean, k: PickKit) {
-        val enter = key.label == ENTER
+    private fun plate(c: Canvas, key: Key, look: KeyboardLook, down: Boolean, k: PickKit) {
         val color = when {
-            enter && down -> look.actionPressed
-            enter -> look.action
-            key.function -> if (down) look.functionPressed else look.function
+            key.label == ENTER -> look.action
+            key.label.isEmpty() -> look.space
+            key.function -> look.function
             else -> if (down) look.keyPressed else look.key
         }
-        // the space bar shows itself on glass too
-        if (bare && key.label.isEmpty()) k.body(c, key.plate, round(key.plate), LoxyDesign.withAlpha(look.ink, 0.10f), LoxySquircle.N_CARD)
-        else if (!bare && Color.alpha(color) != 0) k.body(c, key.plate, round(key.plate), color, LoxySquircle.N_CARD)
+        if (Color.alpha(color) != 0) k.body(c, key.plate, round(key.plate), color, LoxySquircle.N_CARD)
+    }
+
+    private fun sign(c: Canvas, key: Key, look: KeyboardLook, k: PickKit) {
         if (key.label.isEmpty()) return
         val size = if (key.label.length > 1) 14f else if (key.function) SIGN else LETTER
-        k.label(c, key.label, key.plate.centerX(), key.plate.centerY() + k.dp(size * 0.35f), size, 500, look.ink)
+        k.label(c, key.label, key.plate.centerX(), key.plate.centerY() + k.dp(size * 0.35f), size, 500,
+            if (key.label == ENTER) look.inkOnAction else look.ink)
     }
 
     /** What is behind: a conversation (no words of anybody, only lines) and the field with what was typed. */
@@ -183,7 +175,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
         const val SHIFT = "⇧"
         const val DELETE = "⌫"
         const val ENTER = "⏎"
-        const val OPAQUE = 0xFF shl 24
+        const val PLACE = "loxy_cam_yer_klavye"
         const val LETTER = 21f
         const val SIGN = 25f
         const val HELD = 0.11f

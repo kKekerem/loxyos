@@ -16,6 +16,9 @@ import androidx.annotation.Nullable;
 
 import java.util.function.Predicate;
 
+import com.loxy.drawing.window.WindowFrame;
+import com.loxy.drawing.window.WindowPlan;
+
 /**
  * Hands an interrupted app launch over to the swipe gesture (LOXY_YAPILACAKLAR_1111 item 89).
  *
@@ -183,7 +186,7 @@ public final class LoxyLaunchHandoff {
     private static float omega(@NonNull Context context) {
         float k = 900f;
         try {
-            k = LoxyMotionTuning.read(context, 0, true).move[0];
+            k = LoxyWindows.tuning(context).move.stiffness;
         } catch (RuntimeException e) {
             Log.w(TAG, "move spring unavailable, baseline stiffness", e);
         }
@@ -418,15 +421,12 @@ public final class LoxyLaunchHandoff {
         /** Secure setting: 0 turns item 124 off (taps during a swipe home are held again). */
         public static final String SETTING = "loxy_merge_launch";
 
-        /** Share of the clock over which the window fades in over its icon. */
-        private static final float FADE_IN = 0.12f;
-        /** Icon corner radius as a share of the icon size (Loxy squircle icons). */
-        private static final float ICON_RADIUS_RATIO = 0.5f; // item 269: near-circle icon
-
         private final android.view.RemoteAnimationTarget mTarget;
-        private final LoxyAppTransition mTransition;
+        private final WindowPlan mPlan;
+        private final WindowFrame mFrame = new WindowFrame();
         private final RectF mIcon;
-        private final Rect mWindow;
+        private final RectF mScreen;
+        private final RectF mContent;
         private final float mScreenRadius;
         private final float mIconRadius;
         /** Item 125: window alpha at the start (0 out of an icon, the close's alpha flying back). */
@@ -434,7 +434,6 @@ public final class LoxyLaunchHandoff {
         private final android.animation.ValueAnimator mClock = android.animation.ValueAnimator.ofFloat(0f, 1f);
         private final Matrix mMatrix = new Matrix();
         private final Rect mCrop = new Rect();
-        private final RectF mRect = new RectF();
         private final float[] mTmp9 = new float[9];
         private boolean mCancelled;
         private boolean mEnded;
@@ -444,15 +443,16 @@ public final class LoxyLaunchHandoff {
         @Nullable private android.animation.ValueAnimator mBack;
 
         private MergedLaunch(@NonNull android.view.RemoteAnimationTarget target,
-                @NonNull LoxyAppTransition transition, @NonNull RectF icon, @NonNull Rect window,
+                @NonNull WindowPlan plan, @NonNull RectF icon, @NonNull Rect window,
                 float screenRadius, float startAlpha, float startRadius) {
             mTarget = target;
-            mTransition = transition;
+            mPlan = plan;
             mIcon = new RectF(icon);
-            mWindow = new Rect(window);
+            mScreen = new RectF(window);
+            mContent = new RectF(0f, 0f, window.width(), window.height());
             mScreenRadius = screenRadius;
             mIconRadius = startRadius >= 0f
-                    ? startRadius : Math.min(icon.width(), icon.height()) * ICON_RADIUS_RATIO;
+                    ? startRadius : Math.min(icon.width(), icon.height()) * LoxyWindows.ICON_RADIUS;
             mStartAlpha = Math.max(0f, Math.min(1f, startAlpha));
         }
 
@@ -492,12 +492,9 @@ public final class LoxyLaunchHandoff {
                     || !target.leash.isValid() || iconScreen.isEmpty()) {
                 return null;
             }
-            LoxyAppTransition transition = LoxyAppTransition.forOpen(context, iconScreen,
-                    screenRadius);
-            if (transition == null) {
-                return null;
-            }
-            MergedLaunch launch = new MergedLaunch(target, transition, iconScreen, window,
+            // out of an icon the chosen way of opening; back from the air always straight
+            WindowPlan plan = startRadius < 0f ? LoxyWindows.plan(context, true) : LoxyWindows.straight(context);
+            MergedLaunch launch = new MergedLaunch(target, plan, iconScreen, window,
                     screenRadius, startAlpha, startRadius);
             launch.run(onEnd);
             return launch;
@@ -538,7 +535,7 @@ public final class LoxyLaunchHandoff {
             // (1 + wt) e^-wt is below 0.3 % at wt = 8.
             final long ms = Math.max(120L, Math.round(8000f / Math.max(1f, w)));
             mBack = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            mBack.setDuration(LoxyAppTransition.realTimeMs(ms));
+            mBack.setDuration(ms);
             mBack.setInterpolator(x -> x);
             mBack.addUpdateListener(a -> {
                 float wt = w * a.getAnimatedFraction() * ms / 1000f;
@@ -558,7 +555,7 @@ public final class LoxyLaunchHandoff {
         }
 
         private void run(@NonNull Runnable onEnd) {
-            mClock.setDuration(LoxyAppTransition.realTimeMs(mTransition.durationMs()));
+            mClock.setDuration(Math.round(mPlan.length * 1000f));
             mClock.setInterpolator(x -> x);
             mClock.addUpdateListener(a -> apply((float) a.getAnimatedValue()));
             mClock.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -573,40 +570,16 @@ public final class LoxyLaunchHandoff {
             apply(0f);
             mClock.start();
             Log.d(TAG, "task " + mTarget.taskId + " grows from " + mIcon + " in "
-                    + mTransition.durationMs() + " ms (variant " + mTransition.variant() + ")");
+                    + mPlan.length + " s (way " + mPlan.style + ")");
         }
 
         private void apply(float f) {
             if (mCancelled || mTarget.leash == null || !mTarget.leash.isValid()) return;
             mLastF = f;
-            float g = mTransition.geometryProgress(f);
-            float px = mTransition.xProgress(f);
-            float py = mTransition.yProgress(f);
-            float w = lerp(mIcon.width(), mWindow.width(), g);
-            float h = lerp(mIcon.height(), mWindow.height(), g);
-            float cx = lerp(mIcon.centerX(), mWindow.exactCenterX(), px);
-            float cy = lerp(mIcon.centerY(), mWindow.exactCenterY(), py);
-            mRect.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
-
-            // The part of the window with the rect's aspect, centred, shown at the rect's size.
-            float ww = mWindow.width();
-            float wh = mWindow.height();
-            float aspect = h / Math.max(1f, w);
-            float cw = ww;
-            float ch = ww * aspect;
-            if (ch > wh) {
-                ch = wh;
-                cw = wh / Math.max(0.01f, aspect);
-            }
-            int left = Math.round((ww - cw) / 2f);
-            int top = Math.round((wh - ch) / 2f);
-            mCrop.set(left, top, Math.round(left + cw), Math.round(top + ch));
-            float s = w / Math.max(1f, mCrop.width());
-            mMatrix.setScale(s, s);
-            mMatrix.postTranslate(mRect.left - mCrop.left * s, mRect.top - mCrop.top * s);
-            float radius = mTransition.windowRadius(f, mIconRadius, mScreenRadius);
-            float localRadius = radius / Math.max(0.01f, s);
-            float alpha = mStartAlpha + (1f - mStartAlpha) * Math.min(1f, f / FADE_IN);
+            mPlan.open(f * mPlan.length, mIcon, mIconRadius, mScreen, mScreenRadius, mFrame);
+            float s = LoxyWindows.picture(mFrame.window, mContent, 0f, 0.5f, mMatrix, mCrop);
+            float localRadius = mFrame.radius / s;
+            float alpha = mStartAlpha + (1f - mStartAlpha) * LoxyWindows.alpha(mFrame);
 
             android.view.SurfaceControl.Transaction t = new android.view.SurfaceControl.Transaction();
             t.setMatrix(mTarget.leash, mMatrix, mTmp9);
@@ -616,10 +589,6 @@ public final class LoxyLaunchHandoff {
             t.show(mTarget.leash);
             t.apply();
             recordFrame(mTarget.taskId, mMatrix, mCrop, localRadius, alpha);
-        }
-
-        private static float lerp(float a, float b, float t) {
-            return a + (b - a) * t;
         }
     }
 }

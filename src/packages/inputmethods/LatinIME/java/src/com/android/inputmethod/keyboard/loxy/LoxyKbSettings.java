@@ -12,6 +12,8 @@ import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyIconColors;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
+import com.loxy.drawing.typing.KeyboardLook;
+import com.loxy.drawing.typing.TypingPainter;
 
 /**
  * Snapshot of the Loxy keyboard settings (Settings.Secure, contract in {@link LoxyKeys}).
@@ -20,43 +22,29 @@ import com.loxy.common.LoxyMaterial;
  * Any failure falls back to stock AOSP behaviour.
  *
  * Defaults (user decisions, LOXY_TASARIM_DILI.md 8b): theme "auto" follows the system theme
- * (light / dark / AMOLED when extra dark is active), key animation "particles".
+ * (light / dark / AMOLED when extra dark is active), key animation "particles". Whether the
+ * keyboard is glass is not a theme: it is the glass place "klavye" in Loxy UI (item 322).
  */
 public final class LoxyKbSettings {
     private static final String TAG = "LoxyKbSettings";
 
     private LoxyKbSettings() {}
 
-    public static final String THEME_AUTO = "auto";
-    public static final String THEME_AOSP = "aosp";
-    public static final String THEME_GLASS = "loxy_glass";
-    public static final String THEME_DARK = "dark";
-    public static final String THEME_LIGHT = "light";
-    public static final String THEME_AMOLED = "amoled";
-    public static final String THEME_ACCENT = "accent";
-    public static final String THEME_DEFAULT = THEME_AUTO;
+    public static final String ANIM_DEFAULT = TypingPainter.SPARKS;
 
-    public static final int ANIM_NONE = 0;
-    public static final int ANIM_POP = 1;
-    public static final int ANIM_RIPPLE = 2;
-    public static final int ANIM_PARTICLES = 3;
-    public static final String ANIM_DEFAULT = "particles";
-
-    private static volatile String sTheme = THEME_AOSP;
+    private static volatile String sTheme = KeyboardLook.STOCK;
+    /** The colours, null for Android's own keyboard. */
+    private static volatile KeyboardLook sLook;
     private static volatile int sSystemTheme = LoxyDesign.THEME_DARK;
-    private static volatile int sAnim = ANIM_NONE;
+    private static volatile String sAnim = TypingPainter.NONE;
     private static volatile boolean sTrail = false;
     private static volatile boolean sEmojiAnim = true;
     private static volatile int sAccent = LoxyDesign.ACCENT_FALLBACK;
     private static volatile int sTier = 0;
-    private static volatile int sKbMaterial = LoxyMaterial.OPAQUE;
     /** Keyboard height factor (loxy_kb_height / 100). */
     private static volatile float sHeight = 1f;
-    public static final String BG_THEME = "theme";
-    public static final String BG_SOLID = "solid";
-    public static final String BG_GRADIENT = "gradient";
     /** Background: "theme", "solid" (sBgColor) or "gradient" (sBgColor into the accent). */
-    private static volatile String sBg = BG_THEME;
+    private static volatile String sBg = KeyboardLook.BG_THEME;
     /** Custom colours, 0 = the theme's. */
     private static volatile int sBgColor;
     private static volatile int sKeyColor;
@@ -64,26 +52,20 @@ public final class LoxyKbSettings {
     private static volatile String sKeyMapRaw = "";
     private static volatile LoxyKeyOverrides.KeyMap sKeyMap = new LoxyKeyOverrides.KeyMap();
 
-    private static volatile int sKbFillAlpha = 255;
-
     /** Re-reads all keys. Cheap: Settings.Secure is cached client side. */
     public static void refresh(final Context context) {
         try {
             final ContentResolver cr = context.getContentResolver();
-            sTheme = LoxyKeys.getString(cr, LoxyKeys.KB_THEME, THEME_DEFAULT);
-            sAnim = parseAnim(LoxyKeys.getString(cr, LoxyKeys.KB_ANIM, ANIM_DEFAULT));
+            sTheme = LoxyKeys.getString(cr, LoxyKeys.KB_THEME, KeyboardLook.AUTO);
+            sAnim = LoxyKeys.getString(cr, LoxyKeys.KB_ANIM, ANIM_DEFAULT);
             sTrail = LoxyKeys.getBool(cr, LoxyKeys.KB_TRAIL, false);
             sEmojiAnim = LoxyKeys.getBool(cr, LoxyKeys.KB_EMOJI_ANIM, true);
             sTier = LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0);
             sSystemTheme = LoxyDesign.theme(context);
             sAccent = LoxyDesign.accent(context);
-            final LoxyMaterial.Spec spec = LoxyMaterial.resolve(cr, LoxyMaterial.KEYBOARD,
-                    context.getResources().getDisplayMetrics().density);
-            sKbMaterial = spec.material;
-            sKbFillAlpha = spec.fillAlpha;
             sHeight = Math.max(60, Math.min(140, LoxyKeys.getInt(cr, LoxyKeys.KB_HEIGHT, 100)))
                     / 100f;
-            sBg = LoxyKeys.getString(cr, LoxyKeys.KB_BG, BG_THEME);
+            sBg = LoxyKeys.getString(cr, LoxyKeys.KB_BG, KeyboardLook.BG_THEME);
             // "#RRGGBB", Monet or wallpaper roles (Settings colour picker).
             sBgColor = LoxyIconColors.resolve(context,
                     LoxyKeys.getString(cr, LoxyKeys.KB_BG_COLOR, ""), true);
@@ -96,62 +78,38 @@ public final class LoxyKbSettings {
                 sKeyMap = LoxyKeyOverrides.parse(raw);
                 sKeyMapRaw = raw;
             }
+            sLook = KeyboardLook.STOCK.equals(sTheme) ? null
+                    : KeyboardLook.of(sTheme, sSystemTheme, accentColor(), sBg, sBgColor, sKeyColor,
+                            sTextColor, LoxyKeyGlass.placed(context));
         } catch (Throwable t) {
             Log.w(TAG, "Cannot read Loxy keyboard settings, using AOSP keyboard", t);
-            sTheme = THEME_AOSP;
-            sAnim = ANIM_NONE;
+            sTheme = KeyboardLook.STOCK;
+            sLook = null;
+            sAnim = TypingPainter.NONE;
             sTrail = false;
             sEmojiAnim = true;
             sAccent = LoxyDesign.ACCENT_FALLBACK;
             sTier = 0;
-            sKbMaterial = LoxyMaterial.OPAQUE;
-            sKbFillAlpha = 255;
         }
     }
 
-    private static int parseAnim(final String value) {
-        switch (value) {
-            case "pop": return ANIM_POP;
-            case "ripple": return ANIM_RIPPLE;
-            case "particles": return ANIM_PARTICLES;
-            default: return ANIM_NONE;
-        }
+    /** The keyboard's colours, null for Android's own keyboard. */
+    public static KeyboardLook look() {
+        return sLook;
     }
 
-    /**
-     * Loxy theme style id ({@link LoxyKbTokens#STYLE_GLASS}...) or STYLE_NONE for the stock AOSP
-     * keyboard. "auto" resolves to light / dark / AMOLED from the system theme.
-     */
+    /** The theme the views are inflated with ({@link LoxyKbTokens}#STYLE_*): it brings the signs of the keys. */
     public static int themeStyle() {
-        switch (sTheme) {
-            case THEME_AOSP: return LoxyKbTokens.STYLE_NONE;
-            case THEME_GLASS: return LoxyKbTokens.STYLE_GLASS;
-            case THEME_DARK: return LoxyKbTokens.STYLE_DARK;
-            case THEME_LIGHT: return LoxyKbTokens.STYLE_LIGHT;
-            case THEME_AMOLED: return LoxyKbTokens.STYLE_AMOLED;
-            case THEME_ACCENT: return LoxyKbTokens.STYLE_ACCENT;
-            case THEME_AUTO:
-            default:
-                switch (sSystemTheme) {
-                    case LoxyDesign.THEME_LIGHT: return LoxyKbTokens.STYLE_LIGHT;
-                    case LoxyDesign.THEME_EXTRA_DARK: return LoxyKbTokens.STYLE_AMOLED;
-                    default: return LoxyKbTokens.STYLE_DARK;
-                }
-        }
+        final KeyboardLook look = sLook;
+        if (look == null) return LoxyKbTokens.STYLE_NONE;
+        return look.night ? LoxyKbTokens.STYLE_DARK : LoxyKbTokens.STYLE_LIGHT;
     }
 
-    /**
-     * Changes of this string require re-inflating the keyboard views (theme context): values
-     * baked into drawables (resolved style, accent tint, GPU tier, keyboard material).
-     */
+    /** Changes of this string require re-inflating the keyboard views: what drawables and views were built with. */
     public static String styleSignature() {
-        final int style = themeStyle();
-        // Height, colours and the key map change the layout or the drawables too.
-        final String loxy = "|" + sHeight + "|" + sBg + "|" + sBgColor + "|" + sKeyColor + "|"
-                + sTextColor + "|" + sKeyMapRaw.hashCode();
-        if (style == LoxyKbTokens.STYLE_NONE) return THEME_AOSP + loxy;
-        return style + "|" + sAccent + "|" + sTier + "|" + sKbMaterial + "|" + sKbFillAlpha
-                + loxy;
+        final KeyboardLook look = sLook;
+        return sTheme + "|" + sSystemTheme + "|" + sAccent + "|" + sBg + "|" + sBgColor + "|" + sKeyColor + "|" + sTextColor
+                + "|" + (look != null && look.glass) + "|" + sHeight + "|" + sKeyMapRaw.hashCode();
     }
 
     /** Keyboard height factor, 1 = stock. */
@@ -159,30 +117,12 @@ public final class LoxyKbSettings {
         return sHeight;
     }
 
-    public static String background() {
-        return sBg;
-    }
-
-    /** Custom keyboard background colour, 0 = the theme's. */
-    public static int backgroundColor() {
-        return sBgColor;
-    }
-
-    /** Custom letter key colour, 0 = the theme's. */
-    public static int keyColor() {
-        return sKeyColor;
-    }
-
-    /** Custom key text colour, 0 = the theme's. */
-    public static int textColor() {
-        return sTextColor;
-    }
-
     static LoxyKeyOverrides.KeyMap keyMap() {
         return sKeyMap;
     }
 
-    public static int anim() {
+    /** What a pressed key does: a value of {@link TypingPainter}. */
+    public static String anim() {
         return sAnim;
     }
 
@@ -209,12 +149,4 @@ public final class LoxyKbSettings {
         return accentColor();
     }
 
-    /** LoxyMaterial of the keyboard surface (used by the glass theme). */
-    public static int keyboardMaterial() {
-        return sKbMaterial;
-    }
-
-    public static int keyboardFillAlpha() {
-        return sKbFillAlpha;
-    }
 }

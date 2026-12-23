@@ -40,7 +40,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAnimUtils;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.anim.AnimatorPlaybackController;
-import com.android.launcher3.loxy.LoxyAppTransition;
+import com.android.launcher3.loxy.LoxyWindows;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.states.StateAnimationConfig;
@@ -144,35 +144,37 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                 }
             };
         }
-        // Loxy: close variants 4 (centre), 5 (sheet) and 6 (side) leave towards the screen
-        // centre, the bottom edge or the side instead of returning into the icon.
-        int loxyClose = LoxyAppTransition.V_SQUIRCLE_BLOOM;
-        try {
-            loxyClose = LoxyAppTransition.closeVariant(mContainer);
-        } catch (RuntimeException e) {
-            // AOSP behaviour.
-        }
-        if (LoxyAppTransition.isDetachedClose(loxyClose) && targetTaskView == null
+        // Loxy 309: some ways of closing do not go back into the icon.
+        final com.loxy.drawing.window.WindowPlan loxyClose = LoxyWindows.plan(mContainer, false);
+        if (loxyClose.getApart() && targetTaskView == null
                 && !(workspaceView instanceof LauncherAppWidgetHostView)) {
-            final int loxyVariant = loxyClose;
-            int[] loc = new int[2];
-            workspaceView.getLocationOnScreen(loc);
-            final float anchorX = loc[0] + workspaceView.getWidth() / 2f;
+            final RectF icon = new RectF();
+            LoxyWindows.iconOnScreen(workspaceView, icon);
+            final RectF target = new RectF();
+            loxyClose.target(icon, new RectF(0f, 0f, mDp.getDeviceProperties().getWidthPx(),
+                    mDp.getDeviceProperties().getHeightPx()), target);
             return new LauncherHomeAnimationFactory() {
+                private RectFSpringAnim mFlight;
+
                 @NonNull
                 @Override
                 public RectF getWindowTargetRect() {
-                    return LoxyAppTransition.detachedCloseTarget(loxyVariant,
-                            mDp.getDeviceProperties().getWidthPx(),
-                            mDp.getDeviceProperties().getHeightPx(),
-                            mDp.getWorkspaceProfile().getIconSizePx(), anchorX);
+                    return target;
                 }
 
                 @Override
-                public float getEndRadius(RectF cropRectF) {
-                    return LoxyAppTransition.keepsWindowRadiusOnClose(loxyVariant)
-                            ? QuickStepContract.getWindowCornerRadius(mContainer)
-                            : super.getEndRadius(cropRectF);
+                public void setAnimation(RectFSpringAnim anim) {
+                    super.setAnimation(anim);
+                    mFlight = anim;
+                    if (anim.loxy != null) anim.loxy.icon(icon);
+                }
+
+                @Override
+                protected void playScalingRevealAnimation() {
+                    if (mContainer != null) {
+                        new ScalingWorkspaceRevealAnim(mContainer, mFlight, target,
+                                true /* playAlphaReveal */, true /* playBlur */).start();
+                    }
                 }
             };
         }
@@ -245,7 +247,10 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                 // We want the icon alpha to be 1 once this threshold is met, so that it can be
                 // seen morphing into the icon shape. But before the threshold, we want to limit
                 // the alpha to reduce the blur effect behind the window.
-                float iconAlpha = Interpolators.clampToProgress(progress, 0f, windowAlphaThreshold);
+                // Loxy: whole before the window lets it through, so home never shines through both.
+                float iconAlpha = mSiblingAnimation != null && mSiblingAnimation.loxy != null
+                        ? Interpolators.clampToProgress(progress, 0.2f, 0.5f)
+                        : Interpolators.clampToProgress(progress, 0f, windowAlphaThreshold);
                 floatingIconView.update(iconAlpha, currentRect, progress, windowAlphaThreshold,
                         radius, false, overlayAlpha);
             }

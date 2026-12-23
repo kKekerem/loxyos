@@ -128,25 +128,32 @@ internal object Home {
         k.body(c, r, k.dp(3f), if (dark) 0xE6FFFFFF.toInt() else 0xCC000000.toInt())
     }
 
-    /** The home screen as set: two rows of apps above the dock; leaves room under [dockTop]. */
-    fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f) {
+    /** The home screen as set: rows of apps above the dock; the icon of app [away] is in the air. */
+    fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f, away: Int = -1) {
         if (k.icons.isEmpty()) return
-        if (!c.isHardwareAccelerated) return apps(c, s, k, rows, alpha)
-        k.sheets.still(c, s, "grid$rows", alpha) { on, at -> apps(on, at, k, rows, 1f) }
+        if (!c.isHardwareAccelerated) return apps(c, s, k, rows, alpha, away)
+        k.sheets.still(c, s, "grid$rows/$away", alpha) { on, at -> apps(on, at, k, rows, 1f, away) }
     }
 
-    private fun apps(c: Canvas, s: RectF, k: PickKit, rows: Int, alpha: Float) {
+    private fun apps(c: Canvas, s: RectF, k: PickKit, rows: Int, alpha: Float, away: Int) {
         val size = iconSize(s, k)
         val cw = s.width() / COLUMNS
-        val top = s.top + k.dp(70f)
-        val pitch = (s.bottom - k.dp(150f) - top) / rows
-        for (y in 0 until rows) for (x in 0 until COLUMNS) {
-            val cx = s.left + cw * (x + 0.5f)
-            val cy = top + pitch * y + size / 2f
-            icon(c, cx, cy, size, y * COLUMNS + x + COLUMNS, k, alpha)
-            label(c, cx, cy + size / 2f + k.dp(4f), cw - k.dp(8f), y * COLUMNS + x + COLUMNS, k, alpha)
+        for (i in 0 until (rows + 1) * COLUMNS) {
+            place(s, k, i, at, rows)
+            if (i != away) icon(c, at.centerX(), at.centerY(), size, i, k, alpha)
+            if (i >= COLUMNS) label(c, at.centerX(), at.bottom + k.dp(4f), cw - k.dp(8f), i, k, alpha)
         }
-        for (x in 0 until COLUMNS) icon(c, s.left + cw * (x + 0.5f), s.bottom - k.dp(92f), size, x, k, alpha)
+    }
+
+    private val at = RectF()
+
+    /** Where the icon of app [i] is: the first [COLUMNS] stand in the dock, the others above it from the top. */
+    fun place(s: RectF, k: PickKit, i: Int, out: RectF, rows: Int = 5) {
+        val half = iconSize(s, k) / 2f
+        val cx = s.left + s.width() / COLUMNS * (i % COLUMNS + 0.5f)
+        val top = s.top + k.dp(70f)
+        val cy = if (i < COLUMNS) s.bottom - k.dp(92f) else top + (s.bottom - k.dp(150f) - top) / rows * (i / COLUMNS - 1) + half
+        out.set(cx - half, cy - half, cx + half, cy + half)
     }
 
     fun mix(p: Float) = max(0f, min(1f, clamp(p)))

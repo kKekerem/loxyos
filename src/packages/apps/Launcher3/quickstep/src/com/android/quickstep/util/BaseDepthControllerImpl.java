@@ -115,6 +115,9 @@ public class BaseDepthControllerImpl<
     /** Pause blur but allow transparent, can be used when launch something behind the container. */
     protected boolean mPauseBlurs;
 
+    /** What the window manager was told last; NaN = nothing yet. */
+    private float mLoxyZoomOut = Float.NaN;
+
     /** Loxy (item 119): see {@link #setLoxyLaunchBlurOff}. */
     private boolean mLoxyLaunchBlurOff;
 
@@ -249,7 +252,12 @@ public class BaseDepthControllerImpl<
         }
 
         if (windowToken != null) {
-            mWallpaperManager.setWallpaperZoomOut(windowToken, wallpaperZoom);
+            // Loxy 303: an app that opens or closes zooms the wallpaper on its own surface, in the window's own
+            // transaction (LoxyWindows#wallpaper); through the window manager it came late and cost a call a frame.
+            if (mLoxyZoomOut != 0f) {
+                mLoxyZoomOut = 0f;
+                mWallpaperManager.setWallpaperZoomOut(windowToken, 0f);
+            }
         }
 
         if (!BlurUtils.supportsBlursOnWindows()) {

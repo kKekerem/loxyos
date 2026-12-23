@@ -33,6 +33,9 @@ import com.android.app.animation.Animations
 import com.android.app.animation.Interpolators
 import com.android.app.animation.Interpolators.EMPHASIZED
 import com.android.app.animation.Interpolators.LINEAR
+import com.android.launcher3.loxy.LoxyHomeBehind
+import com.android.launcher3.loxy.LoxyReturn
+import com.android.launcher3.loxy.LoxyWindows
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherAnimUtils.HOTSEAT_SCALE_PROPERTY_FACTORY
 import com.android.launcher3.LauncherAnimUtils.SCALE_INDEX_WORKSPACE_STATE
@@ -89,7 +92,11 @@ class ScalingWorkspaceRevealAnim(
         val BLUR_INTERPOLATOR = Interpolators.clampToProgress(EMPHASIZED, 0f, 0.666f)
     }
 
-    private val animation = PendingAnimation(SCALE_DURATION_MS)
+    /** Loxy 309: the window that goes home moves the home screen too; null = the AOSP reveal on its own clock. */
+    private val loxy: LoxyReturn? = siblingAnimation?.loxy
+    private val loxyHome = loxy?.let { LoxyHomeBehind(launcher) }
+    private val lengthMs = loxy?.let { (it.plan.length * 1000f).toLong() + 100L } ?: SCALE_DURATION_MS
+    private val animation = PendingAnimation(lengthMs)
     private var blurLayer: SurfaceControl? = null
     private var surfaceTransactionApplier: SurfaceTransactionApplier =
         SurfaceTransactionApplier(launcher.dragLayer)
@@ -116,67 +123,17 @@ class ScalingWorkspaceRevealAnim(
             LauncherState.BACKGROUND_APP,
             setupConfig,
         )
-        if (playBlur) {
-            addBlurLayer()
-        }
+        // Loxy: no blur in animations (user, 9 Dec)
 
-        val fromSize =
-            if (workspace.scaleX != MAX_SIZE) {
-                workspace.scaleX
-            } else {
-                // Loxy: depth push (3) starts further back, massive zoom (9) starts large.
-                try {
-                    com.android.launcher3.loxy.LoxyAppTransition.homeRevealFromSize(
-                        launcher,
-                        MIN_SIZE,
-                    )
-                } catch (e: RuntimeException) {
-                    MIN_SIZE
-                }
-            }
-
-        // Scale the Workspace and Hotseat around the same pivot.
-        workspace.setPivotToScaleWithSelf(hotseat)
-        animation.addFloat(
-            workspace,
-            WORKSPACE_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
-            fromSize,
-            MAX_SIZE,
-            SCALE_INTERPOLATOR,
-        )
-        animation.addFloat(
-            hotseat,
-            HOTSEAT_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
-            fromSize,
-            MAX_SIZE,
-            SCALE_INTERPOLATOR,
-        )
-
-        if (playAlphaReveal) {
-            // Fade in quickly at the beginning of the animation, so the content doesn't look like
-            // it's popping into existence out of nowhere.
-            val fadeClamp = FADE_DURATION_MS.toFloat() / SCALE_DURATION_MS
-            workspace.alpha = MIN_ALPHA
-            animation.setFloat(
-                workspace,
-                VIEW_ALPHA,
-                MAX_ALPHA,
-                Interpolators.clampToProgress(LINEAR, 0f, fadeClamp),
-            )
-            hotseat.alpha = MIN_ALPHA
-            // This needs to use setViewAlpha instead of setFloat (like workspace).
-            // This is because hotseat visibility can also be changed based off of alpha in
-            // WorkspaceRevealAnim which also calls setViewAlpha.
-            // b/428257480 Ideally we should be settings MultiValueAlpha with 2 channels instead.
-            animation.setViewAlpha(
-                hotseat,
-                MAX_ALPHA,
-                Interpolators.clampToProgress(LINEAR, 0f, fadeClamp),
-            )
+        if (loxyHome != null) {
+            loxyHome.begin()
+            loxy?.home(loxyHome)
+        } else {
+            loxyReveal(playAlphaReveal)
         }
 
         val transitionConfig = StateAnimationConfig()
-        transitionConfig.duration = SCALE_DURATION_MS
+        transitionConfig.duration = lengthMs
 
         var depthController: LauncherDepthController? = null
         if (playBlur) {
@@ -184,22 +141,8 @@ class ScalingWorkspaceRevealAnim(
             depthController = (launcher as? QuickstepLauncher)?.depthController
             transitionConfig.setInterpolator(StateAnimationConfig.ANIM_DEPTH, SCALE_INTERPOLATOR)
             depthController?.pauseBlursOnWindows(true) // Blurring is handled by the scrim layer.
-            depthController?.stateDepth?.value = LauncherState.BACKGROUND_APP.getDepth(launcher)
-            depthController?.setStateWithAnimation(
-                LauncherState.NORMAL,
-                transitionConfig,
-                animation,
-            )
-
-            // Add a blur animation to the scrim layer.
-            val maxBlurRadius =
-                launcher.resources.getDimensionPixelSize(R.dimen.max_depth_blur_radius_enhanced)
-            val blurAnimator = ValueAnimator.ofFloat(1f, 0f)
-            blurAnimator.interpolator = BLUR_INTERPOLATOR
-            blurAnimator.addUpdateListener {
-                applyBlur(maxBlurRadius * blurAnimator.animatedValue as Float)
-            }
-            animation.add(blurAnimator)
+            // Loxy 303: the wallpaper zooms on its own surface with the window, not through the window manager
+            depthController?.stateDepth?.value = LauncherState.NORMAL.getDepth(launcher)
 
             // Make sure that the contrast scrim animates correctly (alongside the blur) if needed.
             transitionConfig.setInterpolator(
@@ -211,41 +154,6 @@ class ScalingWorkspaceRevealAnim(
                 LauncherState.NORMAL,
                 transitionConfig,
             )
-        }
-
-        // To avoid awkward jumps in icon position, we want the sibling animation to always be
-        // targeting the current position. Since we can't easily access this, instead we calculate
-        // it using the animation of the whole of home.
-        // We start by caching the final target position, as this is the base for the transforms.
-        val originalTarget = RectF(windowTargetRect)
-        animation.addOnFrameListener {
-            val transformed = RectF(originalTarget)
-
-            // First we scale down using the same pivot as the workspace scale, so we find the
-            // correct position AND size.
-            transformed.transform(
-                Matrix().apply {
-                    setScale(workspace.scaleX, workspace.scaleY, workspace.pivotX, workspace.pivotY)
-                }
-            )
-            // Then we scale back up around the center of the current position. This is because the
-            // icon animation behaves poorly if it is given a target that is smaller than the size
-            // of the icon.
-            transformed.transform(
-                Matrix().apply {
-                    setScale(
-                        1 / workspace.scaleX,
-                        1 / workspace.scaleY,
-                        transformed.centerX(),
-                        transformed.centerY(),
-                    )
-                }
-            )
-
-            if (transformed != windowTargetRect) {
-                windowTargetRect?.set(transformed)
-                siblingAnimation?.onTargetPositionChanged()
-            }
         }
 
         // Needed to avoid text artefacts during the scale animation.
@@ -289,6 +197,11 @@ class ScalingWorkspaceRevealAnim(
                     workspace.setLayerType(View.LAYER_TYPE_NONE, null)
                     hotseat.setLayerType(View.LAYER_TYPE_NONE, null)
 
+                    loxyHome?.let {
+                        loxy?.home(null)
+                        it.end()
+                    }
+
                     // Reset the cached animations.
                     Animations.setOngoingAnimation(workspace, animation = null)
                     Animations.setOngoingAnimation(hotseat, animation = null)
@@ -297,6 +210,43 @@ class ScalingWorkspaceRevealAnim(
                 }
             )
         )
+    }
+
+    /** Home comes forward on its own: no window goes into it. A spring, like everything else. */
+    private fun loxyReveal(fade: Boolean) {
+        val workspace = launcher.workspace
+        val hotseat = launcher.hotseat
+        val plan = LoxyWindows.plan(launcher, false)
+        val seconds = lengthMs / 1000f
+        val spring = android.animation.TimeInterpolator { if (it >= 1f) 1f else plan.sizeSpring.at(it * seconds) }
+        val fromSize = if (workspace.scaleX != MAX_SIZE) workspace.scaleX else LoxyWindows.tuning(launcher).home
+        // Scale the Workspace and Hotseat around the same pivot.
+        workspace.setPivotToScaleWithSelf(hotseat)
+        animation.addFloat(
+            workspace,
+            WORKSPACE_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
+            fromSize,
+            MAX_SIZE,
+            spring,
+        )
+        animation.addFloat(
+            hotseat,
+            HOTSEAT_SCALE_PROPERTY_FACTORY[SCALE_INDEX_WORKSPACE_STATE],
+            fromSize,
+            MAX_SIZE,
+            spring,
+        )
+        if (!fade) return
+        // Fade in quickly at the beginning of the animation, so the content doesn't look like
+        // it's popping into existence out of nowhere.
+        val fadeClamp = FADE_DURATION_MS.toFloat() / lengthMs
+        workspace.alpha = MIN_ALPHA
+        animation.setFloat(workspace, VIEW_ALPHA, MAX_ALPHA, Interpolators.clampToProgress(LINEAR, 0f, fadeClamp))
+        hotseat.alpha = MIN_ALPHA
+        // This needs to use setViewAlpha instead of setFloat (like workspace).
+        // This is because hotseat visibility can also be changed based off of alpha in
+        // WorkspaceRevealAnim which also calls setViewAlpha.
+        animation.setViewAlpha(hotseat, MAX_ALPHA, Interpolators.clampToProgress(LINEAR, 0f, fadeClamp))
     }
 
     fun getAnimators(): AnimatorSet {

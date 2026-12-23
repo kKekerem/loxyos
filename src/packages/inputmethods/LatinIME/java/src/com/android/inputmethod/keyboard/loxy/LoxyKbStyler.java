@@ -5,296 +5,166 @@
 package com.android.inputmethod.keyboard.loxy;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.util.Log;
 import android.util.TypedValue;
-import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
 
 import com.android.inputmethod.keyboard.internal.KeyDrawParams;
 import com.android.inputmethod.latin.R;
-import com.loxy.common.LoxyDesign;
-import com.loxy.common.LoxyMaterial;
 import com.loxy.common.LoxySquircleDrawable;
+import com.loxy.drawing.typing.KeyboardLook;
 
 /**
- * Applies the Loxy keyboard themes (Loxy Design Language tokens) to LatinIME views. The active
- * Loxy style is a theme attribute ({@code loxyKeyboardStyle}) of the keyboard theme context, so
- * it always matches the {@link com.android.inputmethod.keyboard.KeyboardTheme} the views were
- * inflated with.
+ * Applies the Loxy keyboard's look ({@link KeyboardLook}, shared with the choice pages in Settings) to LatinIME's
+ * views. Whether a view belongs to a Loxy keyboard is a theme attribute ({@code loxyKeyboardStyle}) of the context it
+ * was inflated with; the colours come from {@link LoxyKbSettings#look()}, whose every change inflates the views anew.
  */
 public final class LoxyKbStyler {
     private static final String TAG = "LoxyKbStyler";
 
     private LoxyKbStyler() {}
 
-    /** Resolved colours of one Loxy keyboard theme. */
-    public static final class Palette {
-        public int keyboardBg;
-        public int stripBg;
-        public int panelBg;
-        public int keyFill;
-        public int keyPressed;
-        public int functionalFill;
-        public int functionalPressed;
-        public int actionFill;
-        public int actionPressed;
-        public int stickyOnFill;
-        /** Specular edge colour, 0 = no edge. */
-        public int edge;
-        public int textPrimary;
-        public int textSecondary;
-    }
-
-    /** Everything a KeyboardView needs to draw a Loxy theme. */
+    /** Everything a KeyboardView needs to draw a Loxy keyboard. */
     public static final class ViewStyle {
         public final Drawable normal;
         public final Drawable functional;
         public final Drawable spacebar;
         /** Visible key gap in px. */
         public final int keyGapPx;
-        private final int mTextPrimary;
-        private final int mTextSecondary;
+        private final KeyboardLook mLook;
 
-        ViewStyle(Drawable normal, Drawable functional, Drawable spacebar, int keyGapPx,
-                int textPrimary, int textSecondary) {
+        ViewStyle(Drawable normal, Drawable functional, Drawable spacebar, int keyGapPx, KeyboardLook look) {
             this.normal = normal;
             this.functional = functional;
             this.spacebar = spacebar;
             this.keyGapPx = keyGapPx;
-            mTextPrimary = textPrimary;
-            mTextSecondary = textSecondary;
+            mLook = look;
         }
 
-        /** Key text colours: LTD text (primary) and text2 (secondary alpha). */
         public void applyTextColors(final KeyDrawParams p) {
-            p.mTextColor = mTextPrimary;
-            p.mFunctionalTextColor = mTextPrimary;
-            p.mTextInactivatedColor = mTextSecondary;
-            p.mHintLetterColor = mTextSecondary;
-            p.mHintLabelColor = mTextSecondary;
-            p.mShiftedLetterHintInactivatedColor = mTextSecondary;
-            p.mShiftedLetterHintActivatedColor = mTextPrimary;
-            p.mPreviewTextColor = mTextPrimary;
+            p.mTextColor = mLook.ink;
+            p.mFunctionalTextColor = mLook.ink;
+            p.mTextInactivatedColor = mLook.ink2;
+            p.mHintLetterColor = mLook.ink2;
+            p.mHintLabelColor = mLook.ink2;
+            p.mShiftedLetterHintInactivatedColor = mLook.ink2;
+            p.mShiftedLetterHintActivatedColor = mLook.ink;
+            p.mPreviewTextColor = mLook.ink;
+        }
+
+        /** The letters and signs on a key; the enter key may have a plate of its own colour. */
+        public int ink(final boolean action) {
+            return action ? mLook.inkOnAction : mLook.ink;
         }
     }
 
-    /** Loxy style id of the theme {@code context} was created with, STYLE_NONE for AOSP. */
-    public static int styleOf(final Context context) {
+    /** The look [context]'s views have, null for Android's own keyboard. */
+    static KeyboardLook lookOf(final Context context) {
         try {
             final TypedValue tv = new TypedValue();
-            if (context.getTheme().resolveAttribute(R.attr.loxyKeyboardStyle, tv, true)
-                    && tv.type >= TypedValue.TYPE_FIRST_INT
-                    && tv.type <= TypedValue.TYPE_LAST_INT) {
-                return tv.data;
+            if (context.getTheme().resolveAttribute(R.attr.loxyKeyboardStyle, tv, true) && tv.data != LoxyKbTokens.STYLE_NONE) {
+                return LoxyKbSettings.look();
             }
         } catch (Throwable t) {
             Log.w(TAG, "Cannot resolve loxyKeyboardStyle", t);
         }
-        return LoxyKbTokens.STYLE_NONE;
-    }
-
-    /** Builds the palette of {@code style} from the LTD tokens, null for AOSP. */
-    public static Palette paletteFor(final int style) {
-        if (style == LoxyKbTokens.STYLE_NONE) return null;
-        final int accent = LoxyKbSettings.accentColor();
-        final Palette p = new Palette();
-        final int t = (style == LoxyKbTokens.STYLE_LIGHT)
-                ? LoxyDesign.THEME_LIGHT : LoxyDesign.THEME_DARK;
-        // Neutral surfaces take 6-8 % of the accent (LTD).
-        final float tintAmount = LoxyDesign.SURFACE_TINT[t];
-        p.keyboardBg = LoxyDesign.tint(LoxyDesign.BG[t], accent, tintAmount * 0.5f);
-        p.keyFill = LoxyDesign.tint(LoxyDesign.CARD[t], accent, tintAmount);
-        p.keyPressed = LoxyDesign.tint(LoxyDesign.CARD_PRESSED[t], accent, tintAmount);
-        p.textPrimary = LoxyDesign.TEXT_PRIMARY[t];
-        p.textSecondary = LoxyDesign.withAlpha(LoxyDesign.TEXT_PRIMARY[t],
-                LoxyDesign.TEXT_SECONDARY_ALPHA[t]);
-        p.edge = 0;
-        switch (style) {
-            case LoxyKbTokens.STYLE_AMOLED: {
-                final int x = LoxyDesign.THEME_EXTRA_DARK;
-                p.keyboardBg = LoxyKbTokens.AMOLED_BG;
-                p.keyFill = LoxyKbTokens.AMOLED_KEY;
-                p.keyPressed = LoxyKbTokens.AMOLED_KEY_PRESSED;
-                p.textPrimary = LoxyDesign.TEXT_PRIMARY[x];
-                p.textSecondary = LoxyDesign.withAlpha(LoxyDesign.TEXT_PRIMARY[x],
-                        LoxyDesign.TEXT_SECONDARY_ALPHA[x]);
-                break;
-            }
-            case LoxyKbTokens.STYLE_GLASS:
-                p.keyboardBg = glassBackground(p.keyboardBg);
-                p.keyFill = LoxyDesign.withAlpha(p.keyFill, LoxyKbTokens.GLASS_KEY_ALPHA);
-                p.keyPressed = LoxyDesign.withAlpha(p.keyPressed,
-                        LoxyKbTokens.GLASS_KEY_PRESSED_ALPHA);
-                p.edge = LoxyKbTokens.GLASS_EDGE_COLOR;
-                break;
-            default:
-                break;
-        }
-        // Functional keys sit one step off the letter keys: the card pressed tone.
-        p.functionalFill = p.keyPressed;
-        p.functionalPressed = LoxyDesign.tint(p.keyPressed, p.textPrimary,
-                LoxyKbTokens.FUNCTIONAL_PRESSED_TEXT_MIX);
-        if (style == LoxyKbTokens.STYLE_AMOLED) {
-            p.functionalFill = LoxyKbTokens.AMOLED_FUNCTIONAL;
-            p.functionalPressed = LoxyKbTokens.AMOLED_FUNCTIONAL_PRESSED;
-        } else if (t == LoxyDesign.THEME_DARK && style != LoxyKbTokens.STYLE_GLASS) {
-            // 244a: #0F0F0F letter keys on black were invisible; same family as AMOLED, a touch of accent
-            p.keyFill = LoxyDesign.tint(0xFF2E2E30, accent, tintAmount);
-            p.keyPressed = LoxyDesign.tint(0xFF555558, accent, tintAmount);
-            p.functionalFill = LoxyDesign.tint(0xFF19191A, accent, tintAmount);
-            p.functionalPressed = LoxyDesign.tint(0xFF3C3C3F, accent, tintAmount);
-        }
-        if (style == LoxyKbTokens.STYLE_ACCENT) {
-            p.actionFill = accent;
-            p.actionPressed = LoxyDesign.withAlpha(accent, LoxyKbTokens.ACCENT_PRESSED_ALPHA);
-            p.stickyOnFill = accent;
-        } else {
-            p.actionFill = p.functionalFill;
-            p.actionPressed = p.functionalPressed;
-            p.stickyOnFill = p.functionalPressed;
-        }
-        // The user's own colours (Settings > Klavye > Renkler) over the theme.
-        final int bg = LoxyKbSettings.backgroundColor();
-        final int key = LoxyKbSettings.keyColor();
-        final int text = LoxyKbSettings.textColor();
-        if (bg != 0 && !LoxyKbSettings.BG_THEME.equals(LoxyKbSettings.background())) {
-            p.keyboardBg = bg;
-        }
-        if (key != 0) {
-            p.keyFill = key;
-            p.keyPressed = LoxyDesign.tint(key, p.textPrimary, 0.12f);
-            p.functionalFill = LoxyDesign.tint(key, p.textPrimary, 0.08f);
-            p.functionalPressed = LoxyDesign.tint(key, p.textPrimary, 0.18f);
-        }
-        if (text != 0) {
-            p.textPrimary = text;
-            p.textSecondary = LoxyDesign.withAlpha(text, 0.6f);
-        }
-        p.panelBg = (style == LoxyKbTokens.STYLE_GLASS)
-                ? (p.keyboardBg | 0xFF000000) : p.keyFill;
-        p.stripBg = 0; // the keyboard background shows through the suggestion strip
-        return p;
+        return null;
     }
 
     /**
-     * Glass background from LoxyMaterial.KEYBOARD. A real backdrop blur is not possible here:
-     * LatinIME's IME window is full height (room for key previews), so a window background blur
-     * would blur the whole app. Glass therefore falls back to opaque acrylic (constitution: weak
-     * GPU / no blur fallback); a user selected translucent or transparent material is honoured.
-     */
-    private static int glassBackground(final int darkBg) {
-        switch (LoxyKbSettings.keyboardMaterial()) {
-            case LoxyMaterial.TRANSLUCENT:
-            case LoxyMaterial.TRANSPARENT:
-                return LoxyDesign.withAlpha(darkBg, LoxyKbSettings.keyboardFillAlpha() / 255f);
-            default:
-                return darkBg | 0xFF000000;
-        }
-    }
-
-    /**
-     * Returns the Loxy style for a keyboard view created with {@code context}, or null when the
-     * theme is not a Loxy theme (stock AOSP drawables are used then).
+     * Returns the Loxy style for a keyboard view created with {@code context}, or null when the theme is not a Loxy
+     * theme (stock AOSP drawables are used then).
      *
      * @param panel true for popup panels (more keys): keys are transparent until pressed.
      */
     public static ViewStyle viewStyleFor(final Context context, final boolean panel) {
         try {
-            final Palette p = paletteFor(styleOf(context));
+            final KeyboardLook p = lookOf(context);
             if (p == null) return null;
             final float d = context.getResources().getDisplayMetrics().density;
-            final float radius = LoxyKbTokens.KEY_RADIUS_DP * d;
-            final float n = LoxyKbTokens.KEY_SQUIRCLE_N;
-            final float edgeW = LoxyKbTokens.GLASS_EDGE_WIDTH_PX;
-            final int intrinsic = Math.round(LoxyKbTokens.KEY_INTRINSIC_DP * d);
-            // Stüdyo klavye B (floating glass): no key plates on the glass panel; the pressed key turns into glass
-            final boolean floatingGlass = !panel && LoxyKeyGlass.on(context);
-            final int edge = panel || floatingGlass ? 0 : p.edge;
-            final int normalFill = panel || floatingGlass ? 0 : p.keyFill;
-            final int functionalFill = panel || floatingGlass ? 0 : p.functionalFill;
-            final Drawable normal = new LoxyKeyDrawable(normalFill, p.keyPressed, p.actionFill,
-                    p.actionPressed, p.stickyOnFill, edge, radius, n, edgeW, intrinsic);
-            final Drawable functional = new LoxyKeyDrawable(functionalFill, p.functionalPressed,
-                    p.actionFill, p.actionPressed, p.stickyOnFill, edge, radius, n, edgeW,
-                    intrinsic);
-            final Drawable spacebar = new LoxyKeyDrawable(normalFill, p.keyPressed, p.actionFill,
-                    p.actionPressed, p.stickyOnFill, edge, radius, n, edgeW, intrinsic);
+            final Drawable normal = plate(d, panel ? 0 : p.key, panel ? p.panelPressed : p.keyPressed, p);
+            final Drawable functional = plate(d, panel ? 0 : p.function, panel ? p.panelPressed : p.functionPressed, p);
+            final Drawable spacebar = plate(d, panel ? 0 : p.space, p.glass ? p.space : p.keyPressed, p);
             final int gap = panel ? -1 : Math.round(LoxyKbTokens.KEY_GAP_DP * d);
-            return new ViewStyle(normal, functional, spacebar, gap, p.textPrimary,
-                    p.textSecondary);
+            return new ViewStyle(normal, functional, spacebar, gap, p);
         } catch (Throwable t) {
             Log.w(TAG, "Loxy key style failed, using AOSP", t);
             return null;
         }
     }
 
-    /** Opaque keyboard colour for the IME navigation bar, {@code fallback} for AOSP. */
-    public static int navigationBarColor(final int fallback) {
-        return navigationBarColor(null, fallback);
+    private static Drawable plate(final float d, final int fill, final int pressed, final KeyboardLook p) {
+        return new LoxyKeyDrawable(fill, pressed, p.action, p.actionPressed, p.stickyOn, LoxyKbTokens.KEY_RADIUS_DP * d,
+                LoxyKbTokens.KEY_SQUIRCLE_N, Math.round(LoxyKbTokens.KEY_INTRINSIC_DP * d));
     }
 
-    /** As above; the floating glass keyboard (Stüdyo B) leaves the bar see-through under the floating panel. */
+    /** Colour of the IME navigation bar, {@code fallback} for AOSP; see-through under the floating glass. */
     public static int navigationBarColor(final Context context, final int fallback) {
-        if (context != null && LoxyKeyGlass.on(context)) return android.graphics.Color.TRANSPARENT;
-        try {
-            final Palette p = paletteFor(LoxyKbSettings.themeStyle());
-            return p == null ? fallback : (p.keyboardBg | 0xFF000000);
-        } catch (Throwable t) {
-            return fallback;
-        }
+        if (LoxyKeyGlass.on(context)) return android.graphics.Color.TRANSPARENT;
+        final KeyboardLook p = LoxyKbSettings.look();
+        return p == null ? fallback : (p.groundEnd | 0xFF000000);
     }
 
-    /** Dark navigation buttons over the light Loxy keyboard. */
+    /** Dark navigation buttons over a light keyboard. */
     public static void applyNavigationBarAppearance(final Window window, final boolean visible) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || window == null) return;
         try {
             final WindowInsetsController controller = window.getInsetsController();
             if (controller == null) return;
-            final boolean light = visible
-                    && LoxyKbSettings.themeStyle() == LoxyKbTokens.STYLE_LIGHT;
-            controller.setSystemBarsAppearance(
-                    light ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
+            final KeyboardLook p = LoxyKbSettings.look();
+            final boolean light = visible && p != null && p.inkOnGround == android.graphics.Color.BLACK;
+            controller.setSystemBarsAppearance(light ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0,
                     WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         } catch (Throwable t) {
             Log.w(TAG, "Cannot set navigation bar appearance", t);
         }
     }
 
-    /** Main keyboard / emoji palette container background. */
+    /** Main keyboard / emoji palette container background; the floating glass behind them shows through. */
     public static void applyKeyboardBackground(final View view) {
-        final Palette p = paletteFor(styleOf(view.getContext()));
+        final KeyboardLook p = lookOf(view.getContext());
         if (p == null) return;
-        // Stüdyo klavye B: the floating glass panel behind (the frame) shows through
-        if (LoxyKeyGlass.on(view.getContext())) {
+        if (p.glass) {
             view.setBackground(null);
-            return;
+        } else if (p.groundEnd != p.ground) {
+            view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {p.ground, p.groundEnd}));
+        } else {
+            view.setBackground(new ColorDrawable(p.ground));
         }
-        if (LoxyKbSettings.BG_GRADIENT.equals(LoxyKbSettings.background())) {
-            // From the background colour at the top into a deep tone of the accent at the bottom.
-            final int bottom = LoxyDesign.tint(p.keyboardBg, LoxyKbSettings.accentColor(), 0.35f);
-            view.setBackground(new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[] {p.keyboardBg, bottom}));
-            return;
-        }
-        view.setBackground(new ColorDrawable(p.keyboardBg));
     }
 
-    /** Suggestion strip background (transparent: the keyboard background shows through). */
+    /** The suggestions stand on the keyboard's ground: no background of their own. */
     public static void applyStripBackground(final View view) {
-        final Palette p = paletteFor(styleOf(view.getContext()));
+        final KeyboardLook p = lookOf(view.getContext());
         if (p == null) return;
-        view.setBackground(p.stripBg == 0 ? null : new ColorDrawable(p.stripBg));
+        view.setBackground(p.glass ? null : new ColorDrawable(p.ground));
+    }
+
+    /** Colour of a suggestion, {@code fallback} for AOSP. */
+    public static int suggestionColor(final Context context, final int fallback) {
+        final KeyboardLook p = lookOf(context);
+        return p == null ? fallback : p.inkOnGround;
     }
 
     /** Popup panel (more keys) background; transparent panels (action popups) stay as is. */
     public static void applyPanelBackground(final View view) {
-        final Palette p = paletteFor(styleOf(view.getContext()));
+        final KeyboardLook p = lookOf(view.getContext());
         if (p == null) return;
         final Drawable current = view.getBackground();
         if (current == null
@@ -302,20 +172,17 @@ public final class LoxyKbStyler {
             return;
         }
         final float d = view.getResources().getDisplayMetrics().density;
-        final LoxySquircleDrawable panel = new LoxySquircleDrawable(
-                p.panelBg, LoxyKbTokens.PANEL_RADIUS_DP * d)
-                .setExponent(LoxyKbTokens.KEY_SQUIRCLE_N)
-                .setSpecularEdge(p.edge != 0);
-        view.setBackground(panel);
+        view.setBackground(new LoxySquircleDrawable(p.panel, LoxyKbTokens.PANEL_RADIUS_DP * d)
+                .setExponent(LoxyKbTokens.KEY_SQUIRCLE_N));
     }
 
     /**
-     * Key preview popup: G2 squircle with LTD radius "m" in the key colour. Keeps the stock
-     * background's intrinsic size and padding because KeyPreviewView measures with them.
+     * Key preview popup in the pressed key's colour. Keeps the stock background's intrinsic size and padding because
+     * KeyPreviewView measures with them.
      */
     public static void applyPreviewBackground(final View view) {
         try {
-            final Palette p = paletteFor(styleOf(view.getContext()));
+            final KeyboardLook p = lookOf(view.getContext());
             if (p == null) return;
             final Drawable old = view.getBackground();
             final int w = old != null ? old.getIntrinsicWidth() : -1;
@@ -323,10 +190,7 @@ public final class LoxyKbStyler {
             final Rect pad = new Rect();
             if (old != null) old.getPadding(pad);
             final float d = view.getResources().getDisplayMetrics().density;
-            // Previews float above other keys: always opaque (glass keys are 70 % alpha).
-            final int fill = p.keyFill | 0xFF000000;
-            view.setBackground(new PreviewDrawable(fill, LoxyKbTokens.PREVIEW_RADIUS_DP * d,
-                    w, h, pad, p.edge != 0));
+            view.setBackground(new PreviewDrawable(p.cap, LoxyKbTokens.PREVIEW_RADIUS_DP * d, w, h, pad));
         } catch (Throwable t) {
             Log.w(TAG, "Loxy key preview background failed", t);
         }
@@ -337,13 +201,12 @@ public final class LoxyKbStyler {
         private final int mH;
         private final Rect mPad;
 
-        PreviewDrawable(int color, float radius, int w, int h, Rect pad, boolean edge) {
+        PreviewDrawable(int color, float radius, int w, int h, Rect pad) {
             super(color, radius);
             mW = w;
             mH = h;
             mPad = pad;
             setExponent(LoxyKbTokens.KEY_SQUIRCLE_N);
-            setSpecularEdge(edge);
         }
 
         @Override
@@ -360,6 +223,52 @@ public final class LoxyKbStyler {
         public boolean getPadding(Rect padding) {
             padding.set(mPad);
             return mPad.left != 0 || mPad.top != 0 || mPad.right != 0 || mPad.bottom != 0;
+        }
+    }
+
+    /** A colour that comes up from the lower end of the glass, inside the glass's shape (the view's outline). */
+    static final class Veil extends Drawable {
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path mPath = new Path();
+        private final Outline mOutline = new Outline();
+        private final Rect mRect = new Rect();
+        private final View mView;
+        private final int mColor;
+
+        Veil(final View view, final int color) {
+            mView = view;
+            mColor = color;
+        }
+
+        @Override
+        public void draw(final Canvas canvas) {
+            if (mView.getOutlineProvider() == null) return;
+            mView.getOutlineProvider().getOutline(mView, mOutline);
+            if (!mOutline.getRect(mRect) || mRect.isEmpty()) return;
+            final Rect b = getBounds();
+            mPaint.setShader(new LinearGradient(0f, mRect.top, 0f, mRect.bottom, mColor & 0xFFFFFF, mColor, Shader.TileMode.CLAMP));
+            mPath.rewind();
+            final float r = Math.max(0f, mOutline.getRadius());
+            mPath.addRoundRect(new RectF(mRect), r, r, Path.Direction.CW);
+            canvas.save();
+            canvas.translate(b.left, b.top);
+            canvas.drawPath(mPath, mPaint);
+            canvas.restore();
+        }
+
+        @Override
+        public void setAlpha(final int alpha) {
+            mPaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(final ColorFilter filter) {
+            mPaint.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 }

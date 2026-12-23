@@ -25,7 +25,6 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RadialGradient;
-import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
@@ -43,12 +42,10 @@ import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.util.AttributeSet;
 import android.view.Display;
-import android.view.DisplayCutout;
 import android.view.View;
 
 import com.android.settings.R;
 import com.loxy.common.LoxyDesign;
-import com.loxy.common.LoxyIslandControls;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
 import com.loxy.common.LoxySpringValue;
@@ -110,6 +107,8 @@ public class LoxyPreviewView extends View {
     /** The lock screen itself is shown live by SystemUI next to this view (LoxyLockLivePreview). */
     private boolean mLockLive;
     private Map<String, Object> mStaged = Collections.emptyMap();
+    /** Item 317: the scenes of the choice pages, for the pages that have some. */
+    private final LoxyPickHero mHero = new LoxyPickHero(this);
 
     // ------------------------------------------------------------------ settings values
     private int mThemeIdx;
@@ -120,8 +119,7 @@ public class LoxyPreviewView extends View {
     private int mUiScale = LoxyKeys.UI_SCALE_DEFAULT;
     private String mResolution = "native";
     private String mIconTint = com.android.settings.loxy.ltd.LoxyHomepageIcons.DEFAULT_MODE;
-    private int mMatShade, mMatDock, mMatFolder, mMatDrawer, mMatVolume, mMatPower, mMatNotif,
-            mMatIsland;
+    private int mMatShade, mMatDock, mMatFolder, mMatVolume, mMatPower, mMatNotif;
     private int mGlassBlur = 28, mGlassTint = 45, mTranslucent = 72;
     private String mClockFace = "LOXY_GLASS";
     private boolean mClockGlass = true;
@@ -155,21 +153,12 @@ public class LoxyPreviewView extends View {
     private boolean mQsConnectivity = true;
     private String mQsMedia = "large";
     private int mQsColumns = 4;
-    private String mIsland = "auto";
-    private String mVolumePos = "right";
-    private boolean mVolumeMixer;
     private String mPowerStyle = "pills";
-    private String mMotionOpen = "0", mMotionClose = "0";
-    private int mMotionSpeed = 115, mMotionBounce = 50;
-    private String mScreenOff = "fade";
     private int mPbaMs = 500;
     private String mPowerAnim = "crystal";
     private String mWallEffect = "rain";
     private String mSoundTheme = "kristal";
     private String mHaptic = "soft";
-    private String mKbTheme = "auto";
-    private String mKbAnim = "particles";
-    private boolean mKbTrail;
     private String mQuality = "auto";
     private int mQualityTier = 1;
 
@@ -229,6 +218,7 @@ public class LoxyPreviewView extends View {
 
     public void setPage(String page) {
         mPage = page != null ? page : "";
+        mHero.show(mPage);
         invalidate();
     }
 
@@ -239,21 +229,16 @@ public class LoxyPreviewView extends View {
 
     /** Plays the page's test inside the preview (never on the real screen). */
     public void playTest() {
+        mHero.restart();
         mTestSpring.snapTo(0f);
         mTestSpring.animateTo(1f);
     }
 
     /** The user's island controls (LoxyIslandControlsFragment): icon, shown as switched on. */
-    private java.util.List<android.util.Pair<Drawable, Boolean>> mIslandHalf =
-            new java.util.ArrayList<>();
-    private java.util.List<android.util.Pair<Drawable, Boolean>> mIslandFull =
-            new java.util.ArrayList<>();
 
     /** Re-reads every key and the live data, redraws with a small spring "pop". */
     public void refresh() {
         ContentResolver cr = getContext().getContentResolver();
-        mIslandHalf = LoxyIslandControlsFragment.previewIcons(getContext(), false);
-        mIslandFull = LoxyIslandControlsFragment.previewIcons(getContext(), true);
         String mode = str(cr, LoxyKeys.THEME_MODE, LoxyKeys.THEME_MODE_DEFAULT);
         if ("solar".equals(mode)) {
             // Follow what the solar engine applies right now.
@@ -294,11 +279,9 @@ public class LoxyPreviewView extends View {
         mMatShade = material(cr, LoxyMaterial.SHADE);
         mMatDock = material(cr, LoxyMaterial.DOCK);
         mMatFolder = material(cr, LoxyMaterial.FOLDER);
-        mMatDrawer = material(cr, LoxyMaterial.DRAWER);
         mMatVolume = material(cr, LoxyMaterial.VOLUME);
         mMatPower = material(cr, LoxyMaterial.POWER);
         mMatNotif = material(cr, LoxyMaterial.NOTIF_CARD);
-        mMatIsland = material(cr, LoxyMaterial.ISLAND);
         mGlassBlur = num(cr, LoxyKeys.GLASS_BLUR_RADIUS, 28);
         mGlassTint = num(cr, LoxyKeys.GLASS_TINT_ALPHA, 45);
         mTranslucent = num(cr, LoxyKeys.TRANSLUCENT_ALPHA, 72);
@@ -342,24 +325,13 @@ public class LoxyPreviewView extends View {
         mQsConnectivity = bool(cr, LoxyKeys.QS_CONNECTIVITY, true);
         mQsMedia = str(cr, LoxyKeys.QS_MEDIA_SIZE, "large");
         mQsColumns = Math.max(2, Math.min(6, num(cr, LoxyKeys.QS_COLUMNS, 4)));
-        mIsland = str(cr, LoxyKeys.ISLAND_MODE, "auto");
-        mVolumePos = str(cr, LoxyKeys.VOLUME_POSITION, "right");
-        mVolumeMixer = bool(cr, LoxyKeys.VOLUME_MIXER, false);
         mPowerStyle = str(cr, LoxyKeys.POWER_MENU_STYLE, "pills");
 
-        mMotionOpen = str(cr, LoxyKeys.MOTION_APP_OPEN, "0");
-        mMotionClose = str(cr, LoxyKeys.MOTION_APP_CLOSE, "0");
-        mMotionSpeed = num(cr, LoxyKeys.MOTION_SPEED, com.loxy.common.LoxySprings.MOTION_SPEED_DEFAULT);
-        mMotionBounce = num(cr, LoxyKeys.MOTION_BOUNCE, 50);
-        mScreenOff = str(cr, LoxyKeys.SCREEN_OFF_ANIM, "fade");
         mPbaMs = num(cr, LoxyKeys.PBA_MS, 500);
         mPowerAnim = str(cr, "loxy_power_anim", "crystal");
         mWallEffect = str(cr, LoxyKeys.WALL_EFFECT, "rain");
         mSoundTheme = str(cr, LoxyKeys.SOUND_THEME, "kristal");
         mHaptic = str(cr, LoxyKeys.HAPTIC_PROFILE, "soft");
-        mKbTheme = str(cr, LoxyKeys.KB_THEME, "auto");
-        mKbAnim = str(cr, LoxyKeys.KB_ANIM, "particles");
-        mKbTrail = bool(cr, LoxyKeys.KB_TRAIL, false);
         mQuality = str(cr, LoxyKeys.QUALITY_MODE, "auto");
         mQualityTier = LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 1);
 
@@ -369,6 +341,7 @@ public class LoxyPreviewView extends View {
             LoxyIconAssets.ensure(getContext(), mAssetsListener);
         }
 
+        mHero.refresh(mStaged);
         readLiveData();
         ensureAssets();
         mAppear.snapTo(0.97f);
@@ -380,6 +353,7 @@ public class LoxyPreviewView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        mHero.attach();
         mHandler.post(mTick);
     }
 
@@ -390,22 +364,17 @@ public class LoxyPreviewView extends View {
             sWaiting.remove(this);
         }
         LoxyIconAssets.remove(mAssetsListener);
+        mHero.detach();
         super.onDetachedFromWindow();
     }
 
     /** Pages whose scene moves all the time (otherwise the 1 s tick is enough). */
     private boolean animatedPage() {
         switch (mPage) {
-            case "loxy_page_motion":
-            case "loxy_cat_motion":
             case "loxy_page_wallpaper":
-            case "loxy_page_keyboard":
             case "loxy_cat_sound":
             case "loxy_page_sound":
                 return true;
-            case "loxy_page_notifications":
-            case "loxy_cat_panels":
-                return mEdgeLight;
             default:
                 return false;
         }
@@ -419,6 +388,11 @@ public class LoxyPreviewView extends View {
         if (LoxyScenes.handles(mPage)) {
             mScenes.draw(mPage, c, w, h);
             if (mScenes.animating(mPage)) postInvalidateOnAnimation();
+            return;
+        }
+        if (mHero.show(mPage)) {
+            mHero.draw(c, w, h);
+            if (isShown() && hasWindowFocus()) postInvalidateOnAnimation();
             return;
         }
         switch (mPage) {
@@ -452,33 +426,11 @@ public class LoxyPreviewView extends View {
                     drawLedPanel(c, w * 0.70f, h);
                 }
                 break;
-            case "loxy_page_home":
-                drawHomePhone(c, w * 0.30f, h, true);
-                drawDrawerPhone(c, w * 0.70f, h);
-                break;
             case "loxy_page_icons":
                 drawIconShowcase(c, w, h);
                 break;
-            case "loxy_page_notifications":
-            case "loxy_cat_panels":
-                drawNotifPhone(c, w * 0.30f, h);
-                drawIslandPhone(c, w * 0.70f, h);
-                break;
             case "loxy_page_statusbar":
                 drawStatusbarPage(c, w, h);
-                break;
-            case "loxy_page_island":
-                drawIslandStages(c, w, h);
-                break;
-            case "loxy_page_volume_power":
-            case "loxy_cat_system":
-                drawVolumePhone(c, w * 0.30f, h);
-                drawPowerPhone(c, w * 0.70f, h);
-                break;
-            case "loxy_page_motion":
-            case "loxy_cat_motion":
-                drawMotionPhone(c, w * 0.30f, h);
-                drawBootPhone(c, w * 0.70f, h);
                 break;
             case "loxy_page_boot":
                 drawBootPhone(c, w * 0.30f, h);
@@ -491,9 +443,6 @@ public class LoxyPreviewView extends View {
             case "loxy_page_sound":
             case "loxy_cat_sound":
                 drawSound(c, w, h);
-                break;
-            case "loxy_page_keyboard":
-                drawKeyboard(c, w, h);
                 break;
             case "loxy_page_performance":
                 drawPerformance(c, w, h);
@@ -917,78 +866,6 @@ public class LoxyPreviewView extends View {
             c.drawCircle(r.left + r.width() * (0.25f + 0.25f * (i % 3)),
                     r.top + r.height() * (0.25f + 0.25f * (i / 3)), d, mPaint);
         }
-    }
-
-    /** App drawer in its layout (vertical / paged / alphabetical) with the drawer material. */
-    private void drawDrawerPhone(Canvas c, float cx, float h) {
-        RectF s = phone(c, cx, h);
-        int save = clip(c, s);
-        wallpaper(c, s, false);
-        RectF panel = new RectF(s.left, s.top + s.height() * 0.07f, s.right, s.bottom);
-        glass(c, s, panel, s.width() * 0.12f, mMatDrawer, false);
-        statusBar(c, s, Color.WHITE);
-        // search pill
-        RectF sb = new RectF(s.left + s.width() * 0.08f, panel.top + s.height() * 0.04f,
-                s.right - s.width() * 0.08f, panel.top + s.height() * 0.09f);
-        mPaint.setColor(LoxyDesign.withAlpha(Color.WHITE, 0.22f));
-        squircle(c, sb, sb.height() / 2f, mPaint);
-        List<AppIcon> icons = sIcons;
-        if (icons == null || icons.isEmpty()) {
-            c.restoreToCount(save);
-            return;
-        }
-        String layout = str(getContext().getContentResolver(), LoxyKeys.DRAWER_LAYOUT,
-                "vertical");
-        float top = sb.bottom + s.height() * 0.04f;
-        float cellW = s.width() * 0.9f / 4f;
-        float icon = cellW * 0.6f;
-        float rowH = cellW * 1.25f;
-        int n = 0;
-        char lastLetter = 0;
-        for (int row = 0; row < 7 && n < icons.size(); row++) {
-            float y = top + rowH * row;
-            if ("alpha".equals(layout)) {
-                char letter = Character.toUpperCase(icons.get(n).label.isEmpty() ? '#'
-                        : icons.get(n).label.charAt(0));
-                if (letter != lastLetter) {
-                    mText.setTypeface(typeface(700));
-                    mText.setTextSize(cellW * 0.22f);
-                    mText.setColor(mAccent);
-                    mText.setTextAlign(Paint.Align.LEFT);
-                    c.drawText(String.valueOf(letter), s.left + s.width() * 0.06f,
-                            y + cellW * 0.18f, mText);
-                    mText.setTextAlign(Paint.Align.CENTER);
-                    lastLetter = letter;
-                    top += cellW * 0.3f;
-                    y += cellW * 0.3f;
-                }
-            }
-            for (int col = 0; col < 4 && n < icons.size(); col++, n++) {
-                if ("alpha".equals(layout) && col > 0 && n < icons.size()
-                        && !icons.get(n).label.isEmpty() && Character.toUpperCase(
-                        icons.get(n).label.charAt(0)) != lastLetter) {
-                    break;
-                }
-                float x = s.left + s.width() * 0.05f + cellW * (col + 0.5f);
-                RectF r = new RectF(x - icon / 2f, y, x + icon / 2f, y + icon);
-                drawIcon(c, r, icons.get(n));
-                if (!"hide".equals(mIconLabels)) {
-                    mText.setTypeface(typeface(400));
-                    mText.setTextSize(cellW * 0.13f);
-                    mText.setColor(Color.WHITE);
-                    c.drawText(ellipsize(icons.get(n).label, cellW * 0.95f), x,
-                            r.bottom + mText.getTextSize() * 1.2f, mText);
-                }
-            }
-        }
-        if ("paged".equals(layout)) {
-            for (int i = 0; i < 3; i++) {
-                mPaint.setColor(LoxyDesign.withAlpha(Color.WHITE, i == 0 ? 0.95f : 0.4f));
-                c.drawCircle(s.centerX() + (i - 1) * 7 * mD, s.bottom - s.height() * 0.04f,
-                        2 * mD, mPaint);
-            }
-        }
-        c.restoreToCount(save);
     }
 
     /** Lock screen: real time / date in the clock style, notifications, shortcuts. */
@@ -1630,180 +1507,6 @@ public class LoxyPreviewView extends View {
         }
     }
 
-    /** Capsule types on a phone (test = rest, half, full stages). */
-    private void drawIslandPhone(Canvas c, float cx, float h) {
-        RectF s = phone(c, cx, h);
-        int save = clip(c, s);
-        wallpaper(c, s, false);
-        statusBar(c, s, Color.WHITE);
-        drawCapsule(c, s, mTest, true);
-        c.restoreToCount(save);
-    }
-
-    private void drawIslandStages(Canvas c, float w, float h) {
-        float[] stage = {0f, 0.5f, 1f};
-        for (int i = 0; i < 3; i++) {
-            float cx = w * (0.18f + 0.32f * i);
-            RectF s = phone(c, cx, h);
-            int save = clip(c, s);
-            wallpaper(c, s, false);
-            statusBar(c, s, Color.WHITE);
-            drawCapsule(c, s, i == 0 ? mTest * 0.5f : stage[i], false);
-            c.restoreToCount(save);
-        }
-    }
-
-    private String resolvedIsland() {
-        if (!"auto".equals(mIsland)) return mIsland;
-        Display d = getDisplay();
-        DisplayCutout cut = d != null ? d.getCutout() : null;
-        if (cut != null && !cut.getBoundingRects().isEmpty()) {
-            Rect b = cut.getBoundingRects().get(0);
-            return b.top <= 0 && b.width() > b.height() * 3 ? "notch" : "island";
-        }
-        return "pill";
-    }
-
-    /** stage 0 = plain, 0.5 = half (+30 %, summary), 1 = full (controls). */
-    private void drawCapsule(Canvas c, RectF s, float stage, boolean single) {
-        String mode = resolvedIsland();
-        if ("off".equals(mode)) return;
-        mPaint.setColor(Color.BLACK);
-        if ("nowbar".equals(mode)) {
-            float bh = s.height() * (0.06f + 0.12f * stage);
-            RectF bar = new RectF(s.left + s.width() * 0.08f, s.bottom - s.height() * 0.05f - bh,
-                    s.right - s.width() * 0.08f, s.bottom - s.height() * 0.05f);
-            if (mMatIsland == LoxyMaterial.OPAQUE) {
-                squircle(c, bar, Math.min(bh / 2f, s.width() * 0.1f), mPaint);
-            } else {
-                glass(c, s, bar, Math.min(bh / 2f, s.width() * 0.1f), mMatIsland, false);
-            }
-            capsuleControls(c, bar, stage);
-            return;
-        }
-        float baseW = s.width() * ("notch".equals(mode) ? 0.42f : 0.3f);
-        float baseH = s.height() * 0.035f;
-        float w = baseW * (1f + 0.3f * Math.min(1f, stage * 2f))
-                + (s.width() * 0.9f - baseW * 1.3f) * Math.max(0f, stage * 2f - 1f);
-        float hh = baseH + (s.height() * 0.2f - baseH) * Math.max(0f, stage * 2f - 1f)
-                + baseH * 0.6f * Math.min(1f, stage * 2f);
-        float top = "notch".equals(mode) ? s.top : s.top + s.height() * 0.012f;
-        RectF cap = new RectF(s.centerX() - w / 2f, top, s.centerX() + w / 2f, top + hh);
-        float radius = "notch".equals(mode) ? Math.min(hh, w) * 0.35f : Math.min(hh / 2f,
-                s.width() * 0.1f);
-        mPaint.setColor(Color.BLACK);
-        squircle(c, cap, radius, mPaint);
-        if ("notch".equals(mode)) {
-            c.drawRect(cap.left, cap.top, cap.right, cap.top + radius, mPaint);
-        }
-        capsuleControls(c, cap, stage);
-    }
-
-    /**
-     * Controls inside the capsule: phone basics when nothing is active (§8d), as the real island
-     * draws them. Half stage: one row of small white glyphs. Full stage: two rows of round tonal
-     * buttons (the active ones in the accent colour). Everything stays inside the capsule.
-     * Plain single-colour glyphs only (the homepage icons carry their own coloured plates).
-     */
-    private void capsuleControls(Canvas c, RectF cap, float stage) {
-        if (stage < 0.25f) return;
-        int save = c.save();
-        c.clipRect(cap);
-        RectF box = new RectF();
-        if (stage < 0.75f) {
-            // Half: the user's half controls in one row (on the phone they sit around the camera).
-            int n = mIslandHalf.size();
-            float pad = cap.height() * 0.55f;
-            float span = cap.width() - 2 * pad;
-            float size = n == 0 ? 0 : Math.min(cap.height() * 0.46f, span / n * 0.7f);
-            for (int i = 0; i < n; i++) {
-                float x = cap.left + pad + span * (i + 0.5f) / n;
-                box.set(x - size / 2f, cap.centerY() - size / 2f, x + size / 2f,
-                        cap.centerY() + size / 2f);
-                LoxyEditorUi.drawFit(c, mIslandHalf.get(i).first, box);
-            }
-        } else {
-            // Full: rows of five round tonal buttons (those usually on in the accent colour).
-            int n = mIslandFull.size();
-            int cols = LoxyIslandControls.FULL_COLUMNS;
-            int rows = Math.max(1, (n + cols - 1) / cols);
-            float pad = cap.width() * 0.06f;
-            float span = cap.width() - 2 * pad;
-            float r = Math.min(cap.height() * 0.17f, span / cols * 0.36f);
-            for (int i = 0; i < n; i++) {
-                float x = cap.left + pad + span * (i % cols + 0.5f) / cols;
-                float y = cap.top + cap.height() * (rows == 1 ? 0.40f
-                        : i < cols ? 0.30f : 0.72f);
-                mPaint.setColor(mIslandFull.get(i).second ? mAccent : 0x33FFFFFF);
-                c.drawCircle(x, y, r, mPaint);
-                float g = r * 0.6f;
-                box.set(x - g, y - g, x + g, y + g);
-                LoxyEditorUi.drawFit(c, mIslandFull.get(i).first, box);
-            }
-        }
-        c.restoreToCount(save);
-    }
-
-    private void drawGlyph(Canvas c, int res, float cx, float cy, float size, int tint) {
-        Drawable d = getContext().getDrawable(res);
-        if (d == null) return;
-        d = d.mutate();
-        d.setTint(tint);
-        d.setBounds(Math.round(cx - size / 2f), Math.round(cy - size / 2f),
-                Math.round(cx + size / 2f), Math.round(cy + size / 2f));
-        d.draw(c);
-    }
-
-    /** Volume panel at its edge, real music level; mixer adds an app column. */
-    private void drawVolumePhone(Canvas c, float cx, float h) {
-        RectF s = phone(c, cx, h);
-        int save = clip(c, s);
-        wallpaper(c, s, false);
-        statusBar(c, s, Color.WHITE);
-        drawHomeIconsOnly(c, s);
-        float pw = s.width() * 0.14f, ph = s.height() * 0.36f;
-        int count = mVolumeMixer ? 2 : 1;
-        for (int i = 0; i < count; i++) {
-            RectF p;
-            float off = i * (pw + 4 * mD);
-            switch (mVolumePos) {
-                case "left":
-                    p = new RectF(s.left + s.width() * 0.04f + off, s.centerY() - ph / 2f,
-                            s.left + s.width() * 0.04f + pw + off, s.centerY() + ph / 2f);
-                    break;
-                case "bottom":
-                    p = new RectF(s.left + s.width() * 0.12f, s.bottom - s.height() * 0.12f
-                            - (pw + 4 * mD) * i, s.right - s.width() * 0.12f,
-                            s.bottom - s.height() * 0.12f - (pw + 4 * mD) * i + pw);
-                    break;
-                case "island":
-                    p = new RectF(s.centerX() - s.width() * 0.32f, s.top + s.height() * 0.015f
-                            + (pw * 0.9f + 4 * mD) * i, s.centerX() + s.width() * 0.32f,
-                            s.top + s.height() * 0.015f + (pw * 0.9f + 4 * mD) * i + pw * 0.9f);
-                    break;
-                default:
-                    p = new RectF(s.right - s.width() * 0.04f - pw - off, s.centerY() - ph / 2f,
-                            s.right - s.width() * 0.04f - off, s.centerY() + ph / 2f);
-            }
-            boolean horizontal = "bottom".equals(mVolumePos) || "island".equals(mVolumePos);
-            if ("island".equals(mVolumePos)) {
-                mPaint.setColor(Color.BLACK);
-                squircle(c, p, p.height() / 2f, mPaint);
-            } else {
-                glass(c, s, p, Math.min(p.width(), p.height()) / 2f, mMatVolume, false);
-            }
-            float lvl = i == 0 ? mMusicVolume : mMusicVolume * 0.6f;
-            RectF fill = new RectF(p);
-            fill.inset(Math.min(p.width(), p.height()) * 0.18f,
-                    Math.min(p.width(), p.height()) * 0.18f);
-            if (horizontal) fill.right = fill.left + Math.max(fill.height(), fill.width() * lvl);
-            else fill.top = fill.bottom - Math.max(fill.width(), fill.height() * lvl);
-            mPaint.setColor(i == 0 ? Color.WHITE : mAccent);
-            squircle(c, fill, Math.min(fill.width(), fill.height()) / 2f, mPaint);
-        }
-        c.restoreToCount(save);
-    }
-
     /** Power menu in its style over a dimmed wallpaper (power material). */
     private void drawPowerPhone(Canvas c, float cx, float h) {
         RectF s = phone(c, cx, h);
@@ -1862,125 +1565,6 @@ public class LoxyPreviewView extends View {
     }
 
     // ------------------------------------------------------------------ motion
-    /**
-     * Unit step response of a damped spring with the page's speed (stiffness) and bounce
-     * (damping) after {@code t} seconds: the same physics the launcher uses.
-     */
-    private float spring(float t) {
-        float k = 220f * (mMotionSpeed / 100f) * (mMotionSpeed / 100f);
-        float zeta = Math.max(0.35f, 1f - 0.6f * mMotionBounce / 100f);
-        float w0 = (float) Math.sqrt(k);
-        if (zeta < 1f) {
-            float wd = w0 * (float) Math.sqrt(1 - zeta * zeta);
-            return 1f - (float) Math.exp(-zeta * w0 * t) * ((float) Math.cos(wd * t)
-                    + zeta * w0 / wd * (float) Math.sin(wd * t));
-        }
-        return 1f - (float) Math.exp(-w0 * t) * (1 + w0 * t);
-    }
-
-    /** App open / close loop with the chosen variants, driven by the spring above. */
-    private void drawMotionPhone(Canvas c, float cx, float h) {
-        RectF s = phone(c, cx, h);
-        int save = clip(c, s);
-        wallpaper(c, s, false);
-        statusBar(c, s, Color.WHITE);
-        drawHomeIconsOnly(c, s);
-        float cycle = 3.2f;
-        float t = ((SystemClock.uptimeMillis() - mStart) / 1000f) % cycle;
-        boolean opening = t < cycle / 2f;
-        float local = opening ? t : t - cycle / 2f;
-        float p = spring(local);
-        float v = opening ? p : 1f - p;
-        String variant = opening ? mMotionOpen : mMotionClose;
-        float cellW = s.width() * 0.9f / 4f;
-        RectF icon = new RectF(s.left + s.width() * 0.05f + cellW * 0.2f,
-                s.top + s.height() * 0.52f - cellW * 0.3f,
-                s.left + s.width() * 0.05f + cellW * 0.8f, s.top + s.height() * 0.52f + cellW * 0.3f);
-        RectF from = new RectF(icon);
-        switch (variant) {
-            case "1": from.offset(0, s.height() * 0.25f); break;              // parabolic rise
-            case "4": from.offsetTo(s.centerX() - from.width() / 2f,          // magnetic centre
-                    s.centerY() - from.height() / 2f); break;
-            case "5": from.set(s.left, s.bottom, s.right, s.bottom + 4 * mD); break; // sheet
-            case "6": from.set(s.right, s.top, s.right + 4 * mD, s.bottom); break;   // side panel
-            case "9": from.set(s.centerX() - 2, s.centerY() - 2, s.centerX() + 2,
-                    s.centerY() + 2); break;                                   // massive zoom
-            default: break;
-        }
-        RectF win = new RectF(lerp(from.left, s.left, v), lerp(from.top, s.top, v),
-                lerp(from.right, s.right, v), lerp(from.bottom, s.bottom, v));
-        if ("1".equals(variant)) win.offset(0, -(float) Math.sin(v * Math.PI) * s.height() * 0.08f);
-        if ("3".equals(variant)) {
-            mPaint.setColor(LoxyDesign.withAlpha(Color.BLACK, 0.4f * v));
-            c.drawRect(s, mPaint);
-        }
-        float radius = lerp(icon.width() * 0.3f, s.width() * 0.14f, Math.min(1f, Math.max(0f, v)));
-        if (win.width() > 1 && win.height() > 1) {
-            mPaint.setColor(mBg);
-            if ("8".equals(variant)) mPaint.setAlpha(Math.round(255 * Math.min(1f, Math.max(0f, v))));
-            squircle(c, win, radius, mPaint);
-            mPaint.setAlpha(255);
-            if ("7".equals(variant)) {
-                // digital grid reveal
-                mPaint.setColor(mAccent);
-                int n = 6;
-                for (int i = 0; i < n * n; i++) {
-                    float cellX = win.width() / n, cellY = win.height() / n;
-                    float a = Math.max(0f, Math.min(1f, v * 2f - (i % n + i / n) / (2f * n)));
-                    mPaint.setAlpha(Math.round(80 * (1f - a)));
-                    c.drawRect(win.left + cellX * (i % n), win.top + cellY * (i / n),
-                            win.left + cellX * (i % n + 1) - mD, win.top + cellY * (i / n + 1) - mD,
-                            mPaint);
-                }
-                mPaint.setAlpha(255);
-            }
-            if (sIcons != null && !sIcons.isEmpty()) {
-                float is = Math.min(win.width(), win.height()) * 0.28f;
-                drawIcon(c, new RectF(win.centerX() - is / 2f, win.centerY() - is / 2f,
-                        win.centerX() + is / 2f, win.centerY() + is / 2f), sIcons.get(0));
-            }
-        }
-        drawScreenOffTest(c, s);
-        c.restoreToCount(save);
-    }
-
-    private void drawScreenOffTest(Canvas c, RectF screen) {
-        if (mTest <= 0.001f) return;
-        float t = mTest;
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(Color.BLACK);
-        switch (mScreenOff) {
-            case "crt": {
-                float half = screen.height() / 2f * (1f - Math.min(1f, t * 1.4f)) + mD;
-                float halfW = screen.width() / 2f * (t > 0.7f ? 1f - (t - 0.7f) / 0.3f : 1f);
-                c.drawRect(screen.left, screen.top, screen.right, screen.centerY() - half, p);
-                c.drawRect(screen.left, screen.centerY() + half, screen.right, screen.bottom, p);
-                c.drawRect(screen.left, screen.top, screen.centerX() - halfW, screen.bottom, p);
-                c.drawRect(screen.centerX() + halfW, screen.top, screen.right, screen.bottom, p);
-                break;
-            }
-            case "sweep":
-                c.drawRect(screen.left, screen.top, screen.right,
-                        screen.top + screen.height() * t, p);
-                break;
-            case "crystal":
-            case "notch": {
-                float cy = "notch".equals(mScreenOff) ? screen.top + 8 * mD : screen.centerY();
-                float r = (float) Math.hypot(screen.width(), screen.height()) * (1f - t);
-                Path hole = new Path();
-                hole.addCircle(screen.centerX(), cy, Math.max(0f, r), Path.Direction.CW);
-                hole.setFillType(Path.FillType.INVERSE_WINDING);
-                c.drawPath(hole, p);
-                break;
-            }
-            case "off":
-                break;
-            default:
-                p.setAlpha(Math.round(255 * t));
-                c.drawRect(screen, p);
-        }
-    }
-
     /** Boot: the real boot animation frame; test = power-menu transition (crystal collapse). */
     private void drawBootPhone(Canvas c, float cx, float h) {
         RectF s = phone(c, cx, h);
@@ -2154,126 +1738,6 @@ public class LoxyPreviewView extends View {
         mStroke.setStrokeWidth(2 * mD);
         mStroke.setStrokeJoin(Paint.Join.ROUND);
         c.drawPath(p, mStroke);
-    }
-
-    /** Keyboard in the selected theme with the key animation and trail. */
-    private void drawKeyboard(Canvas c, float w, float h) {
-        RectF kb = new RectF(10 * mD, 8 * mD, w - 10 * mD, h - 8 * mD);
-        int save = c.save();
-        mPath.reset();
-        LoxySquircle.addRect(mPath, kb, LoxyDesign.RADIUS_CARD * mD, LoxySquircle.N_CARD);
-        c.clipPath(mPath);
-        int bg, key, keyText;
-        int sysTheme = LoxyDesign.theme(getContext());
-        String theme = mKbTheme;
-        if ("auto".equals(theme)) {
-            theme = sysTheme == LoxyDesign.THEME_LIGHT ? "light"
-                    : sysTheme == LoxyDesign.THEME_EXTRA_DARK ? "amoled" : "dark";
-        }
-        switch (theme) {
-            case "light":
-                bg = LoxyDesign.BG[0]; key = LoxyDesign.CARD[0]; keyText = LoxyDesign.TEXT_PRIMARY[0];
-                break;
-            case "amoled":
-                bg = LoxyDesign.BG[2]; key = LoxyDesign.CARD[2]; keyText = LoxyDesign.TEXT_PRIMARY[2];
-                break;
-            case "accent":
-                bg = LoxyDesign.tint(LoxyDesign.BG[1], mAccent, 0.35f);
-                key = LoxyDesign.tint(LoxyDesign.CARD[1], mAccent, 0.25f);
-                keyText = Color.WHITE;
-                break;
-            case "loxy_glass":
-                bg = Color.TRANSPARENT; key = LoxyDesign.withAlpha(Color.WHITE, 0.22f);
-                keyText = Color.WHITE;
-                break;
-            case "aosp":
-                bg = getContext().getColor(com.android.internal.R.color.materialColorSurfaceContainer);
-                key = getContext().getColor(com.android.internal.R.color.materialColorSurfaceBright);
-                keyText = getContext().getColor(com.android.internal.R.color.materialColorOnSurface);
-                break;
-            default:
-                bg = LoxyDesign.BG[1]; key = LoxyDesign.CARD[1]; keyText = LoxyDesign.TEXT_PRIMARY[1];
-        }
-        if ("loxy_glass".equals(theme)) {
-            Bitmap b = sWall;
-            if (b != null) drawCover(c, blurred(b, mGlassBlur), kb, 255);
-            else wallpaper(c, kb, false);
-            mPaint.setColor(LoxyDesign.withAlpha(LoxyDesign.CARD[1], 0.35f));
-            c.drawRect(kb, mPaint);
-        } else {
-            mPaint.setColor(bg);
-            c.drawRect(kb, mPaint);
-        }
-        String[] rows = {"qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"};
-        float gap = 4 * mD;
-        float top = kb.top + 10 * mD;
-        float keyH = (kb.height() - 20 * mD - gap * 3) / 4f;
-        float keyW = (kb.width() - 12 * mD - gap * 11) / 12f;
-        long now = SystemClock.uptimeMillis() - mStart;
-        int active = (int) ((now / 700) % 30);
-        float phase = (now % 700) / 700f;
-        int k = 0;
-        RectF activeKey = null;
-        for (int r = 0; r < rows.length; r++) {
-            String row = rows[r];
-            float rowW = row.length() * keyW + (row.length() - 1) * gap;
-            float x = kb.centerX() - rowW / 2f;
-            float y = top + r * (keyH + gap);
-            for (int i = 0; i < row.length(); i++, k++) {
-                RectF kr = new RectF(x + i * (keyW + gap), y, x + i * (keyW + gap) + keyW,
-                        y + keyH);
-                if (k == active) activeKey = new RectF(kr);
-                float pop = k == active && "pop".equals(mKbAnim)
-                        ? (float) Math.sin(phase * Math.PI) * 0.18f : 0f;
-                RectF dr = new RectF(kr);
-                dr.inset(-kr.width() * pop / 2f, -kr.height() * pop / 2f);
-                mPaint.setColor(k == active && !"none".equals(mKbAnim)
-                        ? LoxyDesign.tint(key, mAccent, 0.5f * (1f - phase)) : key);
-                squircle(c, dr, keyW * 0.28f, mPaint);
-                mText.setTypeface(typeface(500));
-                mText.setTextSize(keyH * 0.42f);
-                mText.setColor(keyText);
-                c.drawText(String.valueOf(row.charAt(i)), dr.centerX(),
-                        dr.centerY() + keyH * 0.15f, mText);
-            }
-        }
-        // space bar
-        RectF space = new RectF(kb.centerX() - kb.width() * 0.25f, top + 3 * (keyH + gap),
-                kb.centerX() + kb.width() * 0.25f, top + 3 * (keyH + gap) + keyH);
-        mPaint.setColor(key);
-        squircle(c, space, keyW * 0.28f, mPaint);
-        if (activeKey != null) {
-            if ("ripple".equals(mKbAnim)) {
-                mStroke.setShader(null);
-                mStroke.setColor(LoxyDesign.withAlpha(mAccent, 1f - phase));
-                mStroke.setStrokeWidth(2 * mD);
-                c.drawCircle(activeKey.centerX(), activeKey.centerY(), keyW * (0.5f + phase * 1.5f),
-                        mStroke);
-            } else if ("particles".equals(mKbAnim)) {
-                for (int i = 0; i < 8; i++) {
-                    double a = i * Math.PI / 4 + 0.3;
-                    float d = keyW * (0.3f + phase * 1.4f);
-                    mPaint.setColor(LoxyDesign.withAlpha(mAccent, 1f - phase));
-                    c.drawCircle(activeKey.centerX() + (float) Math.cos(a) * d,
-                            activeKey.centerY() + (float) Math.sin(a) * d, 1.6f * mD, mPaint);
-                }
-            }
-        }
-        if (mKbTrail) {
-            Path trail = new Path();
-            float tt = (now % 2600) / 2600f;
-            for (int i = 0; i <= 40; i++) {
-                float x = i / 40f * tt;
-                float px = kb.left + kb.width() * (0.1f + 0.8f * x);
-                float py = top + keyH * 1.5f + (float) Math.sin(x * 9) * keyH;
-                if (i == 0) trail.moveTo(px, py); else trail.lineTo(px, py);
-            }
-            mStroke.setColor(LoxyDesign.withAlpha(mAccent, 0.85f));
-            mStroke.setStrokeWidth(3 * mD);
-            mStroke.setStrokeCap(Paint.Cap.ROUND);
-            c.drawPath(trail, mStroke);
-        }
-        c.restoreToCount(save);
     }
 
     /** Performance: glass blur / tint sample and the quality tier in use. */
@@ -2703,10 +2167,6 @@ public class LoxyPreviewView extends View {
         int n = s.length();
         while (n > 1 && mText.measureText(s, 0, n) + mText.measureText(e) > max) n--;
         return s.substring(0, n) + e;
-    }
-
-    private static float lerp(float a, float b, float t) {
-        return a + (b - a) * t;
     }
 
     private static float luminance(int c) {

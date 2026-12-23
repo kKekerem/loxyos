@@ -106,7 +106,7 @@ public final class LoxyKeys {
     public static final String NOTIF_ANIM = "loxy_notif_anim";
 
     // ---------------------------------------------------------------- keyboard
-    public static final String KB_THEME = "loxy_kb_theme";      // auto|aosp|loxy_glass|dark|light|amoled|accent (default auto)
+    public static final String KB_THEME = "loxy_kb_theme";      // auto|dark|light|amoled|accent|aosp (default auto); glass = place "klavye"
     public static final String KB_ANIM = "loxy_kb_anim";        // none|pop|ripple|particles
     public static final String KB_TRAIL = "loxy_kb_trail";      // 0/1 gesture glow trail
     public static final String KB_EMOJI_ANIM = "loxy_kb_emoji_anim"; // 0/1 animated emoji
@@ -212,7 +212,7 @@ public final class LoxyKeys {
     public static final String MOTION_MOVE_STIFFNESS = "loxy_motion_move_stiffness"; // 100..1500 (300)
     public static final String MOTION_SCALE_DAMPING = "loxy_motion_scale_damping";   // 0.50..1.00 (0.95)
     public static final String MOTION_SCALE_STIFFNESS = "loxy_motion_scale_stiffness"; // 100..1500 (340)
-    public static final String MOTION_WALL_SCALE = "loxy_motion_wall_scale";         // 1.00..1.40 (1.06)
+    public static final String MOTION_WALL_SCALE = "loxy_motion_wall_scale";         // 1.00..1.40 (1.12)
     public static final String MOTION_HOME_SCALE = "loxy_motion_home_scale";         // 0.80..1.00 (0.92)
     public static final String MOTION_CORNER = "loxy_motion_corner";                 // 0..100 (100)
     public static final String MOTION_ICON_BLUR = "loxy_motion_icon_blur";           // 0/1 (0)
