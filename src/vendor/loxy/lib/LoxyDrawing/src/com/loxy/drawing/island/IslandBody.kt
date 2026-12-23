@@ -65,8 +65,15 @@ class IslandBody {
         @JvmField val CLOSE = floatArrayOf(360f, 0.90f)
         @JvmField val SPLIT = floatArrayOf(210f, 0.72f)
 
-        /** Reach of the shoulders of a notch, in dp. */
-        const val SHOULDERS = 20f
+        /**
+         * Reach of the shoulders of a notch, in dp (343, user: "çentik yuvarlat kenarları, şuanki iyi"): short enough
+         * that the sides still go straight down like the camera's own, longer ones turn the notch into a trapeze.
+         */
+        const val SHOULDERS = 8f
+
+        /** Corners of a body [height] px tall, at most [most]: a floating one is a capsule, a notch swings wider below. */
+        @JvmStatic
+        fun corner(height: Float, hangs: Boolean, most: Float): Float = min(height * if (hangs) 0.62f else 0.48f, most)
 
         /**
          * Places the second body of [size] for a split at [p] (0 = inside the capsule, 1 = beside it with [gap] between
@@ -118,7 +125,10 @@ class IslandBody {
 
             float box(float2 p, float2 size, float r) {
               float2 q = abs(p) - size + r;
-              return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+              float2 m = max(q, 0.0);
+              // the corners of a notch bend in gently instead of starting as an arc
+              float far = uHang > 0.0 ? pow(pow(m.x, 2.3) + pow(m.y, 2.3), 1.0 / 2.3) : length(m);
+              return far + min(max(q.x, q.y), 0.0) - r;
             }
             float join(float a, float b, float k) {
               float h = max(k - abs(a - b), 0.0) / k;

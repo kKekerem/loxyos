@@ -522,6 +522,16 @@ public class ImageWallpaper extends WallpaperService {
             android.view.Choreographer.getInstance().postFrameCallback(mLoxyTick);
         }
 
+        private int mLoxyDay;
+
+        /** The picture is drawn through the weather's light: no second full screen of blending (356.4). */
+        private void loxyDay(int color) {
+            if (color == mLoxyDay) return;
+            mLoxyDay = color;
+            mLoxyPaint.setColorFilter(color == 0 ? null : new android.graphics.PorterDuffColorFilter(
+                    color, android.graphics.PorterDuff.Mode.SRC_ATOP));
+        }
+
         private void loxyDoFrame(long now) {
             if (!mLoxyVisible || mLoxyFrame == null) return;
             if (mLoxyZoom > LOXY_ZOOM_PAUSE) {
@@ -563,20 +573,23 @@ public class ImageWallpaper extends WallpaperService {
                     if (loxyOnLock()) {
                         com.loxy.common.LoxyWallMotion.surface(dest.width(), dest.height());
                     }
-                    canvas.drawBitmap(frame, null, dest, mLoxyPaint);
+                    com.loxy.drawing.weather.WeatherPainter painter = weather ? mLoxyWeather : null;
+                    if (weather && painter == null) painter = loxyWeather(frame);
+                    loxyDay(painter == null ? 0 : painter.day(effect));
+                    if (painter == null || !painter.covers(effect)) {
+                        canvas.drawBitmap(frame, null, dest, mLoxyPaint);
+                    }
                     if (weather) {
                         // Inside the tilt transform: the drops / flakes and the depth mask that
                         // keeps them on the objects move with the picture. Drawn after the
                         // restore, the rain stayed where the object had been (user, 12 Nov).
-                        com.loxy.drawing.weather.WeatherPainter painter = mLoxyWeather;
-                        if (painter == null) painter = loxyWeather(frame);
                         mLoxyTime += dt;
                         mLoxyArea.set(dest);
                         mLoxyUnit = mLoxyDensity / Math.max(1e-3f,
                                 Math.max(mLoxyScreenWidth / (float) dest.width(),
                                         mLoxyScreenHeight / (float) dest.height()));
                         painter.setLean(tilt ? mLoxyTiltPos[0] : 0f);
-                        painter.draw(canvas, mLoxyArea, mLoxyArea, effect, mLoxyTime, mLoxyUnit);
+                        painter.draw(canvas, mLoxyArea, mLoxyArea, effect, mLoxyTime, mLoxyUnit, true);
                     }
                     canvas.restoreToCount(save);
                     if (!weather && !moving) {

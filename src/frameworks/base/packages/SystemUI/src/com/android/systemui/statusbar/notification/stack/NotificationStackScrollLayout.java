@@ -57,9 +57,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
-import android.graphics.Shader;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.os.Trace;
@@ -547,12 +545,15 @@ public class NotificationStackScrollLayout
     /** The clip path defining where we are NOT allowed to draw. */
     private final Path mNegativeRoundedClipPath = new Path();
 
-    /** RenderNode to blur notifications which will be reused (redrawn) whenever NSSL is drawn. */
-    private final RenderNode mBlurNode = new RenderNode("BlurNode");
+    /**
+     * Loxy (356.5): the notifications under the control panel step back by fading, not by a blur of the whole
+     * screen that had to be made again on every frame of the opening. The node hands its alpha to each drawing,
+     * so no layer is needed either.
+     */
+    private final RenderNode mRecedeNode = new RenderNode("LoxyRecedeNode");
 
-    /** Radius of the blur effect applied to the content of the NSSL. */
-    private float mBlurRadius = 0f;
-    @Nullable private RenderEffect mBlurEffect = null;
+    /** 0: the notifications are here, 1: gone under the control panel. */
+    private float mRecede = 0f;
 
     /**
      * The clip Path used to clip the launching notification. This may be different
@@ -6711,22 +6712,11 @@ public class NotificationStackScrollLayout
     }
 
     @Override
-    public void setBlurRadius(float blurRadius) {
-        if (mBlurRadius != blurRadius) {
-            mBlurRadius = blurRadius;
-            updateBlurEffect();
+    public void setLoxyRecede(float fraction) {
+        float recede = Math.max(0f, Math.min(1f, fraction));
+        if (mRecede != recede) {
+            mRecede = recede;
             invalidate();
-        }
-    }
-
-    private void updateBlurEffect() {
-        if (mBlurRadius > 0) {
-            mBlurEffect =
-                    RenderEffect.createBlurEffect(mBlurRadius, mBlurRadius, Shader.TileMode.CLAMP);
-            spewLog("Setting up blur RenderEffect for NotificationStackScrollLayout");
-        } else {
-            spewLog("Clearing the blur RenderEffect setup for NotificationStackScrollLayout");
-            mBlurEffect = null;
         }
     }
 
@@ -6906,22 +6896,19 @@ public class NotificationStackScrollLayout
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (mBlurEffect != null) {
-            spewLog("Applying blur RenderEffect to NotificationStackScrollLayout");
-            // reuse the cached RenderNode to blur
-            mBlurNode.setPosition(0, 0, canvas.getWidth(), canvas.getHeight());
-            mBlurNode.setRenderEffect(mBlurEffect);
-            Canvas blurCanvas = mBlurNode.beginRecording();
-            // draw all the children (except HUNs) on the blurred canvas
-            super.dispatchDraw(blurCanvas);
-            mBlurNode.endRecording();
-            // apply clipping to the canvas
-            int saveCount = canvas.save();
-            applyClipToCanvas(canvas);
-            // draw the blurred content to the clipped canvas
-            canvas.drawRenderNode(mBlurNode);
-            // restore the canvas, so it doesn't clip anymore
-            canvas.restoreToCount(saveCount);
+        if (mRecede > 0f) {
+            if (mRecede < 1f) {
+                mRecedeNode.setPosition(0, 0, canvas.getWidth(), canvas.getHeight());
+                mRecedeNode.setHasOverlappingRendering(false);
+                mRecedeNode.setAlpha(1f - mRecede);
+                // all the children (except HUNs) fade together
+                super.dispatchDraw(mRecedeNode.beginRecording());
+                mRecedeNode.endRecording();
+                int saveCount = canvas.save();
+                applyClipToCanvas(canvas);
+                canvas.drawRenderNode(mRecedeNode);
+                canvas.restoreToCount(saveCount);
+            }
             // draw the children that were left out during the dispatchDraw phase
             for (int i = 0; i < getChildCount(); i++) {
                 // TODO(b/388469101) draw these children in z-order
@@ -6955,7 +6942,7 @@ public class NotificationStackScrollLayout
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         boolean shouldUseClipping =
                 mShouldUseRoundedRectClipping || mShouldUseNegativeRoundedRectClipping;
-        if (mBlurEffect != null) {
+        if (mRecede > 0f) {
             if (shouldSkipBlurForChild(child)) {
                 // skip drawing this child during the regular dispatchDraw pass
                 return false;
@@ -7680,11 +7667,5 @@ public class NotificationStackScrollLayout
     public void setMaxTopPadding(int maxTopPadding) {
         SceneContainerFlag.assertInLegacyMode();
         mMaxTopPadding = maxTopPadding;
-    }
-
-    private void spewLog(String logMsg) {
-        if (SPEW) {
-            Log.v(TAG, logMsg);
-        }
     }
 }

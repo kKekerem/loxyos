@@ -310,6 +310,11 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
     private void klavyeyeGore(WindowInsets i) {
         if (!mKlavyeyleKay || !isAttachedToWindow()) return;
         int ime = i.getInsets(WindowInsets.Type.ime()).bottom;
+        // no keyboard, or insets that come before the first layout (no height yet): the field stays where the host put it
+        if (ime <= 0 || !isLaidOut()) {
+            setTranslationY(0f);
+            return;
+        }
         int[] k = new int[2];
         getLocationInWindow(k);
         float altKenar = k[1] - getTranslationY() + ALAN_DP * d;

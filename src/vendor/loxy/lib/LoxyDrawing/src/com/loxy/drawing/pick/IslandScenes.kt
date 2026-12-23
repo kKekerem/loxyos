@@ -41,14 +41,21 @@ class IslandScene : ScreenScene(0f) {
         k.wall(c, s)
         Home.grid(c, s, k)
         if (mode == "nowbar") Home.bar(c, s, k)
-        else {
-            val ink = if (k.wallDark) Color.WHITE else Color.BLACK
-            k.label(c, k.time, s.left + k.dp(30f), s.top + k.dp(25f), 14f, 600, ink, Paint.Align.LEFT)
-            k.camera(c, s)
-        }
+        else k.camera(c, s)
+        r.setEmpty()
         if (mode != "off" && k.icons.size > 1) island(c, s, mode, t, k)
+        if (mode != "nowbar") clock(c, s, k)
         if (mode != "nowbar") k.camera(c, s)
         c.restoreToCount(n)
+    }
+
+    /** The status bar's clock makes room for the island (359): it draws aside and is gone before the body reaches it. */
+    private fun clock(c: Canvas, s: RectF, k: PickKit) {
+        val x = s.left + k.dp(30f)
+        val room = if (r.isEmpty) 1f else clamp((r.left - x - k.textWidth(k.time, 14f, 600)) / k.dp(16f))
+        if (room <= 0.01f) return
+        val ink = LoxyDesign.withAlpha(if (k.wallDark) Color.WHITE else Color.BLACK, room)
+        k.label(c, k.time, x - k.dp(10f) * (1f - room), s.top + k.dp(25f), 14f, 600, ink, Paint.Align.LEFT)
     }
 
     /** What a value does that is sent to [to] at each of the [TIMES]: springs add up. */
@@ -95,22 +102,31 @@ class IslandScene : ScreenScene(0f) {
         c.translate(0f, s.top)
         r.offset(0f, -s.top)
         side.offset(0f, -s.top)
-        val radius = min(h * 0.48f, k.dp(34f))
+        val radius = IslandBody.corner(h, mode == "notch", k.dp(34f))
         body.draw(c, r, radius, if (mode == "notch") k.dp(IslandBody.SHOULDERS) else 0f, side, neck, 0.1f + 0.12f * open, k.unit)
         val seen = Springs.smooth(0.72f, 0.98f, (w - bare) / max(1f, compact - bare))
-        small(c, seen * (1f - Springs.smooth(0f, 0.22f, open)), low, t, k)
-        large(c, Springs.smooth(0.7f, 0.98f, open), head, t, k)
+        large(c, Springs.smooth(0.12f, 0.6f, open), clamp(w / full), head, t, k)
+        both(c, seen, open, low, head, t, k)
         val on = Springs.smooth(0.4f, 0.85f, apart)
         if (on > 0.01f) Home.icon(c, side.centerX(), side.centerY(), side.width() * 0.68f, 6, k, on)
         c.restoreToCount(n)
     }
 
-    /** The app on the left of the camera, its sound on the right. */
-    private fun small(c: Canvas, on: Float, h: Float, t: Float, k: PickKit) {
+    /**
+     * The app and its sound are the same two things in both sizes: from the two sides of the camera they travel to
+     * their place in the open island, with the body, and back.
+     */
+    private fun both(c: Canvas, on: Float, open: Float, h: Float, head: Float, t: Float, k: PickKit) {
         if (on <= 0.01f) return
-        val y = r.centerY()
-        Home.icon(c, r.left + h * 0.6f, y, h * 0.64f, 4, k, on)
-        sound(c, r.right - h * 0.62f, y, h * 0.42f, on, t, k)
+        val n = c.save()
+        c.clipRect(r)
+        val o = Springs.smooth(0f, 1f, open)
+        val pad = k.dp(20f)
+        val d = k.dp(46f)
+        val y = PickKit.lerp(min(r.centerY(), r.top + h / 2f), r.top + head + d / 2f, o)
+        Home.icon(c, r.left + PickKit.lerp(h * 0.6f, pad + d / 2f, o), y, PickKit.lerp(h * 0.64f, d, o), 4, k, on)
+        sound(c, r.right - PickKit.lerp(h * 0.62f, pad + k.dp(10f), o), y, PickKit.lerp(h * 0.42f, k.dp(20f), o), on, t, k)
+        c.restoreToCount(n)
     }
 
     private fun sound(c: Canvas, cx: Float, cy: Float, size: Float, on: Float, t: Float, k: PickKit) {
@@ -124,21 +140,19 @@ class IslandScene : ScreenScene(0f) {
         }
     }
 
-    /** Open: the app, its lines as bars, how far it is and its three buttons. */
-    private fun large(c: Canvas, on: Float, head: Float, t: Float, k: PickKit) {
+    /** Open: the app's lines as bars, how far it is and its three buttons. They grow with the body ([size], 0..1). */
+    private fun large(c: Canvas, on: Float, size: Float, head: Float, t: Float, k: PickKit) {
         if (on <= 0.01f) return
         val n = c.save()
         c.clipRect(r)
-        val z = 0.94f + 0.06f * on
+        val z = max(0.7f, size)
         c.scale(z, z, r.centerX(), r.top)
         val pad = k.dp(20f)
         val y = r.top + head
         val d = k.dp(46f)
-        Home.icon(c, r.left + pad + d / 2f, y + d / 2f, d, 4, k, on)
         val x = r.left + pad + d + k.dp(12f)
         k.label(c, k.icons[4].label, x, y + k.dp(20f), 15f, 600, LoxyDesign.withAlpha(Color.WHITE, on), Paint.Align.LEFT, k.dp(150f))
         bar(c, x, y + k.dp(30f), x + k.dp(96f), k.dp(8f), 0.32f * on, k)
-        sound(c, r.right - pad - k.dp(10f), y + d / 2f, k.dp(20f), on, t, k)
         val at = y + d + k.dp(14f)
         val end = r.right - pad
         bar(c, r.left + pad, at, end, k.dp(6f), 0.26f * on, k)

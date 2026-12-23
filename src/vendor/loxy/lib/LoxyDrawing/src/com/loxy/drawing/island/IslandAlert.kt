@@ -43,7 +43,7 @@ class IslandAlert {
         val mid = if (none) 6f * u + low / 2f else camera.centerY()
         val top = if (notch) 0f else mid - h / 2f
         r.set(x - w / 2f, top, x + w / 2f, top + h)
-        body.draw(c, r, h * 0.48f, if (notch) IslandBody.SHOULDERS * u else 0f, null, 0f, 0.1f, u)
+        body.draw(c, r, IslandBody.corner(h, notch, h), if (notch) IslandBody.SHOULDERS * u else 0f, null, 0f, 0.1f, u)
         seen = Springs.smooth(0.68f, 0.96f, wide)
         val cy = r.centerY()
         icon.set(r.left + 10f * u, cy - 9f * u, r.left + 28f * u, cy + 9f * u)

@@ -105,12 +105,14 @@ class WeatherPainter {
 
     /**
      * Draws [effect] on [s] at [t] seconds, over the picture that lies on [at] (whole). [unit] = pixels in a dp.
-     * The picture itself has been drawn already.
+     * The picture itself has been drawn already, [dimmed]: through the colour of [day].
      */
-    fun draw(c: Canvas, s: RectF, at: RectF, effect: String?, t: Float, unit: Float) {
+    @JvmOverloads
+    fun draw(c: Canvas, s: RectF, at: RectF, effect: String?, t: Float, unit: Float, dimmed: Boolean = false) {
         if (s.isEmpty) return
         dst.set(at)
         quads = 0
+        daylight = !dimmed
         when (effect) {
             RAIN -> rain(c, s, t, unit)
             SNOW -> snow(c, s, t, unit)
@@ -118,6 +120,9 @@ class WeatherPainter {
             WINDOW -> window(c, s, t, unit)
         }
     }
+
+    /** [effect] draws the picture itself (its glass bends it), there is no need to draw it under it. */
+    fun covers(effect: String?): Boolean = effect == WINDOW && sharp != null && veil != null
 
     /** Where the whole of a picture lies when it fills [s] from its centre. */
     fun fill(s: RectF, b: Bitmap, out: RectF) {
@@ -130,7 +135,7 @@ class WeatherPainter {
     // ------------------------------------------------------------------ rain
 
     private fun rain(c: Canvas, s: RectF, t: Float, u: Float) {
-        overcast(c, s, 26, 88)
+        overcast(c, s, RAIN)
         val see = 1f + 0.75f * bright
         val slope = sqrt(1f + WIND * WIND)
         var id = 0
@@ -161,10 +166,25 @@ class WeatherPainter {
         flush(c)
     }
 
+    /**
+     * The colour the day of [effect] lays over the picture, 0 = none. Who draws the picture on every frame puts it into
+     * that drawing (a SRC_ATOP colour filter): it then costs nothing instead of one more full screen of blending.
+     */
+    fun day(effect: String?): Int = when (effect) {
+        RAIN -> overcast(26, 88)
+        SNOW -> overcast(12, 76)
+        else -> 0
+    }
+
     /** An overcast day: a little darker and cooler, more so over a bright picture. */
-    private fun overcast(c: Canvas, s: RectF, dark: Int, bright: Int) {
+    private fun overcast(dark: Int, bright: Int): Int = tint(0x101C2C, (dark + (bright - dark) * this.bright).toInt())
+
+    private var daylight = true
+
+    private fun overcast(c: Canvas, s: RectF, effect: String) {
+        if (!daylight) return
         shade.shader = null
-        shade.color = tint(0x101C2C, (dark + (bright - dark) * this.bright).toInt())
+        shade.color = day(effect)
         c.drawRect(s, shade)
     }
 
@@ -189,7 +209,7 @@ class WeatherPainter {
     // ------------------------------------------------------------------ snow
 
     private fun snow(c: Canvas, s: RectF, t: Float, u: Float) {
-        overcast(c, s, 12, 76)
+        overcast(c, s, SNOW)
         // the air moves all of it, now this way, now that way
         val air = 15f * sin(t * 0.23f) + 9f * sin(t * 0.41f + 1.3f) + 6f * sin(t * 0.83f)
         var id = 0

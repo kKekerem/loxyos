@@ -495,8 +495,9 @@ public class ParcaSatir extends ViewGroup {
             float col = 30 * mDensity;
             float cx = r2l ? w - x - col / 2f : x + col / 2f;
             mKutu.setKoyu(koyu);
-            mKutu.setBounds(Math.round(cx - col / 2f), Math.round(cy - col / 2f), Math.round(cx + col / 2f),
-                    Math.round(cy + col / 2f));
+            float g = mKutu.yalin() ? 26 * mDensity : col;
+            mKutu.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
+                    Math.round(cy + g / 2f));
             mKutu.draw(c);
             x += col + 14 * mDensity;
         } else if (mSembol != null) {

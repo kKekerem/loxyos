@@ -177,6 +177,11 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
         }
     }
 
+    /** No plate: the symbol fills the bounds, so the host gives it the symbol's size. */
+    boolean yalin() {
+        return stil() == Stil.YALIN;
+    }
+
     @Override
     public void draw(Canvas c) {
         if (getBounds().isEmpty()) return;

@@ -105,6 +105,31 @@ public final class LoxyMaterial {
         return KIND_LIGHT;
     }
 
+    /**
+     * 356.3: places that lie straight on what is behind their window. Nothing of the window itself is ever drawn
+     * under them, so when SurfaceFlinger makes their glass there is nothing left for a second one in the window.
+     * Only in the system's own two windows: an app's part of the same name may well lie on that app's content.
+     * Kill switch, also for measuring one against the other: setprop persist.loxy.cam.tek false → both passes.
+     */
+    private boolean nothingBehind() {
+        if (mPlace == null || !SystemProperties.getBoolean("persist.loxy.cam.tek", true)) return false;
+        String pkg = mView.getContext().getPackageName();
+        if (!"com.android.systemui".equals(pkg) && !"com.android.launcher3".equals(pkg)) return false;
+        switch (mPlace) {
+            case "dock":
+            case "widget":
+            case "simge":
+            case "denetim_merkezi":
+            case "ses_paneli":
+            case "kilit_saat":
+            case "kilit_dugme":
+            case "medya_kontrol":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     // ------------------------------------------------------------------ shaders
 
     /** The glass body: applied to the backdrop snapshot (device pixels, origin at the view's top left). */
@@ -1113,7 +1138,10 @@ public final class LoxyMaterial {
                 }
             }
             // stamps lie behind the whole content of their window: only SurfaceFlinger's part shows
-            RenderEffect e = mStamped ? null : RenderEffect.createRuntimeShaderEffect(s, "backdrop");
+            // 356.3: nor does a glass that has none of its own window behind it need the second pass. It bent an empty
+            // picture on every frame (a snapshot of the window, a flush and a blur for each of them).
+            boolean outside = mStamped || (sf && nothingBehind());
+            RenderEffect e = outside ? null : RenderEffect.createRuntimeShaderEffect(s, "backdrop");
             float blur = p.kindBlurDp[kind] * d;
             if (e != null && blur >= 0.5f) {
                 e = RenderEffect.createChainEffect(e,

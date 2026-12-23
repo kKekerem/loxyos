@@ -127,6 +127,7 @@ public class ParcaOlcer extends View {
     public ParcaOlcer uclar(String min, String max) {
         mMinYazi = min;
         mMaxYazi = max;
+        requestLayout();
         invalidate();
         return this;
     }
@@ -230,7 +231,7 @@ public class ParcaOlcer extends View {
             }
             default: {
                 w = resolveSize(Math.round(240 * d), wSpec);
-                float ic = 8 * d + 14 * d;
+                float ic = 8 * d + (mMinYazi != null || mMaxYazi != null ? 14 * d : 0f);
                 if (mBaslikYazi != null) ic += 20 * d;
                 h = resolveSize(Math.round(ic) + getPaddingTop() + getPaddingBottom(), hSpec);
                 break;

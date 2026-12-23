@@ -83,6 +83,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     private Runnable mUzun;
     private boolean mUzunOldu;
     private Boolean mKoyuZorla;
+    private boolean mKartta;
     private Dinleyici mDinleyici;
     private final Runnable mUzunBasis = this::uzunBasildi;
 
@@ -111,7 +112,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         setClickable(true);
         setFocusable(true);
         // Apple's functional layer is glass by default (Anayasa Madde 71, LOXY_SIVI_CAM_YERLERI D1)
-        ParcaCam.varsayilan(this, () -> true);
+        ParcaCam.varsayilan(this, () -> !mKartta);
     }
 
     private void uzunBasildi() {
@@ -196,6 +197,17 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         return this;
     }
 
+    /**
+     * On a solid card (a settings board, not the Control Center's glass): never glass, the off body is the card's own
+     * control fill and the symbol takes the text colour, so it reads in both themes.
+     */
+    public ParcaDenetimKontrolu kartta(boolean k) {
+        mKartta = k;
+        ParcaCam.varsayilaniYenile(this);
+        invalidate();
+        return this;
+    }
+
     public ParcaDenetimKontrolu dinleyici(Dinleyici l) {
         mDinleyici = l;
         return this;
@@ -247,10 +259,10 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         float r = mR.height() / 2f;
         // off: the glass (or a dark translucent body without glass)
         if (!cam) {
-            mBoya.setColor(koyu() ? 0x66787880 : 0x5C3C3C43);
+            mBoya.setColor(mKartta ? LoxyColors.ramp(koyu()).fill : koyu() ? 0x66787880 : 0x5C3C3C43);
             LoxySquircle.draw(c, mR, r, mBoya);
         }
-        int dolgu = mBaglanti && mBicim == Bicim.DAIRE ? mRenk : 0xFFFFFFFF;
+        int dolgu = (mBaglanti || mKartta) && mBicim == Bicim.DAIRE ? mRenk : 0xFFFFFFFF;
         if (f > 0.001f) {
             // the fill spreads from the touch point to cover the shape
             float uzak = (float) Math.max(Math.max(Math.hypot(mDolumX - mR.left, mDolumY - mR.top),
@@ -282,6 +294,9 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     }
 
     private int sembolRengi(float f) {
+        if (mKartta && mBicim == Bicim.DAIRE) {
+            return LoxyColors.mix(LoxyColors.ramp(koyu()).labelPrimary, 0xFFFFFFFF, f);
+        }
         if (mBaglanti && mBicim == Bicim.DAIRE) return 0xFFFFFFFF;
         return LoxyColors.mix(0xFFFFFFFF, mRenk, f);
     }
@@ -298,22 +313,23 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     }
 
     private void genisIcerik(Canvas c, float f) {
+        LoxyColors.Ramp ramp = LoxyColors.ramp(koyu());
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         float cy = mR.centerY();
         // the symbol disc at the start: white glass off, the colour on
         float dr = mR.height() * 0.36f;
         float dcx = rtl ? mR.right - 8 * d - dr : mR.left + 8 * d + dr;
-        mBoya.setColor(LoxyColors.mix(0x33FFFFFF, mRenk, f));
+        mBoya.setColor(LoxyColors.mix(mKartta ? ramp.fill : 0x33FFFFFF, mRenk, f));
         c.drawCircle(dcx, cy, dr, mBoya);
         if (mSembol != null) {
             int g = Math.round(dr * 1.1f);
             mSembol.setBounds(Math.round(dcx - g / 2f), Math.round(cy - g / 2f), Math.round(dcx + g / 2f),
                     Math.round(cy + g / 2f));
-            mSembol.setTint(0xFFFFFFFF);
+            mSembol.setTint(mKartta ? LoxyColors.mix(ramp.labelPrimary, 0xFFFFFFFF, f) : 0xFFFFFFFF);
             mSembol.draw(c);
         }
-        int yazi = LoxyColors.mix(0xFFFFFFFF, 0xFF000000, f);
-        int ikincil = LoxyColors.mix(0xB3FFFFFF, 0x99000000, f);
+        int yazi = LoxyColors.mix(mKartta ? ramp.labelPrimary : 0xFFFFFFFF, 0xFF000000, f);
+        int ikincil = LoxyColors.mix(mKartta ? ramp.labelSecondary : 0xB3FFFFFF, 0x99000000, f);
         float x = rtl ? dcx - dr - 8 * d : dcx + dr + 8 * d;
         float son = rtl ? mR.left + 12 * d : mR.right - 12 * d;
         if (mBicim == Bicim.SECENEK) {

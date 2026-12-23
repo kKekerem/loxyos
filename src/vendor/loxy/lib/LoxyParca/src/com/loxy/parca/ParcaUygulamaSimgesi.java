@@ -64,8 +64,8 @@ public class ParcaUygulamaSimgesi extends Drawable {
         return sSistem;
     }
 
-    /** Icon corner radius as a fraction of the side (the Loxy app icon squircle). */
-    public static final float KOSE = 0.2237f;
+    /** The Loxy app icon is one superellipse without a straight side (item 269: 0.2237 read as a square). */
+    public static final float KOSE = 0.5f;
 
     private final Drawable mIkon;
     private final Drawable mOn;

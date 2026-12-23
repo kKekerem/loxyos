@@ -1393,6 +1393,16 @@ final class IslandController implements LiveActivityListener.Callback,
         private Picture mLeaving;
         private float mLeavingX;
         private float mLeavingY;
+        private float mLeavingW;
+        /**
+         * The same activity in another size: its picture travels from its old place to the new one with the body
+         * (0..1), it is not swapped for a second picture.
+         */
+        private final LoxySpringValue mFly;
+        private final RectF mFlyFrom = new RectF();
+        private final RectF mFlyTo = new RectF();
+        private View mFlying;
+        private int mPanelContent = -1;
         private final float[] mWiden = LoxySprings.tuned(mResolver, IslandBody.WIDEN);
         private final float[] mDeepen = LoxySprings.tuned(mResolver, IslandBody.DEEPEN);
         private final float[] mClose = LoxySprings.tuned(mResolver, IslandBody.CLOSE);
@@ -1427,6 +1437,10 @@ final class IslandController implements LiveActivityListener.Callback,
             mCenterX = new LoxySpringValue(0f, mWiden, (v, vel, settled) -> onGeometryFrame(settled));
             mLeave = new LoxySpringValue(0f, LEAVE_SPRING, (v, vel, settled) -> {
                 if (settled) mLeaving = null;
+                invalidate();
+            });
+            mFly = new LoxySpringValue(1f, mWiden, (v, vel, settled) -> {
+                if (settled) land();
                 invalidate();
             });
             mReveal = new LoxySpringValue(0f, REVEAL_SPRING, (v, vel, settled) -> updatePanelAlpha());
@@ -1491,6 +1505,8 @@ final class IslandController implements LiveActivityListener.Callback,
             mHeight.stop();
             mCenterX.stop();
             mReveal.stop();
+            mFly.stop();
+            land();
             mScrim.stop();
             mBubble.stop();
             mPress.stop();
@@ -1565,7 +1581,13 @@ final class IslandController implements LiveActivityListener.Callback,
                 mPanel.bind(mC);
                 return;
             }
+            boolean fly = false;
             if (mPanel != null) {
+                // the same activity, only its size changes
+                View lead = mPanelContent == mC.kind && mStage != mPanelStage ? mPanel.lead() : null;
+                fly = lead != null && place(lead, mFlying == lead, mFlyFrom);
+                land();
+                if (fly) lead.setVisibility(INVISIBLE);
                 keepLeaving(mPanel.root);
                 mPanel.detach();
                 removeView(mPanel.root);
@@ -1573,6 +1595,7 @@ final class IslandController implements LiveActivityListener.Callback,
             }
             mPanelKind = kind;
             mPanelStage = mStage;
+            mPanelContent = mC.kind;
             if (kind == KIND_NONE) return;
             try {
                 mPanel = IslandPanel.create(ui(), kind, mStage, IslandController.this);
@@ -1585,7 +1608,58 @@ final class IslandController implements LiveActivityListener.Callback,
             mPanel.bind(mC);
             mReveal.snapTo(0f);
             mReveal.animateTo(1f);
+            View lead = fly ? mPanel.lead() : null;
+            if (lead != null) {
+                mFlying = lead;
+                lead.setAlpha(0f);
+                mFly.setSpring(mStage == STAGE_IDLE ? mClose : mWiden);
+                mFly.snapTo(0f);
+                mFly.animateTo(1f);
+            }
             updatePanelAlpha();
+        }
+
+        /** The travelling picture has arrived: it is an ordinary part of the content again. */
+        private void land() {
+            if (mFlying == null) return;
+            mFlying.setAlpha(1f);
+            mFlying = null;
+        }
+
+        /** Where the picture stands on the view now ([out]); on its way it is where it is drawn. */
+        private boolean place(View lead, boolean flying, RectF out) {
+            if (lead.getWidth() <= 0 || lead.getHeight() <= 0) return false;
+            float x = 0f;
+            float y = 0f;
+            for (View v = lead; v != this; v = (View) v.getParent()) {
+                x += v.getLeft();
+                y += v.getTop();
+                if (!(v.getParent() instanceof View)) return false;
+            }
+            RectF at = flying ? mTmpLead : out;
+            at.set(x, y, x + lead.getWidth(), y + lead.getHeight());
+            if (flying) {
+                float f = mFly.value();
+                out.set(lerp(mFlyFrom.left, at.left, f), lerp(mFlyFrom.top, at.top, f),
+                        lerp(mFlyFrom.right, at.right, f), lerp(mFlyFrom.bottom, at.bottom, f));
+            }
+            return true;
+        }
+
+        private final RectF mTmpLead = new RectF();
+
+        private float lerp(float a, float b, float f) {
+            return a + (b - a) * f;
+        }
+
+        private void drawFlying(Canvas c) {
+            View lead = mFlying;
+            if (lead == null || !place(lead, true, mFlyTo) || mFlyTo.width() <= 0f) return;
+            c.save();
+            c.translate(mFlyTo.left, mFlyTo.top);
+            c.scale(mFlyTo.width() / lead.getWidth(), mFlyTo.height() / lead.getHeight());
+            lead.draw(c);
+            c.restore();
         }
 
         /** Records what the capsule shows, so that it fades out while the new content comes. */
@@ -1603,6 +1677,7 @@ final class IslandController implements LiveActivityListener.Callback,
             mLeaving = p;
             mLeavingX = old.getLeft();
             mLeavingY = old.getTop();
+            mLeavingW = old.getWidth();
             mLeave.snapTo(1f);
             mLeave.animateTo(0f);
         }
@@ -2087,7 +2162,7 @@ final class IslandController implements LiveActivityListener.Callback,
             relayoutBubble();
         }
 
-        /** Content shows once the capsule has mostly reached its new size. */
+        /** The content comes with the body: it grows as the body grows and is never a late guest in an empty one. */
         private void updatePanelAlpha() {
             IslandPanel p = mPanel;
             if (p == null) {
@@ -2095,16 +2170,16 @@ final class IslandController implements LiveActivityListener.Callback,
                 return;
             }
             float r = clamp01(mReveal.value());
-            float gw = mTarget.width() > 0 ? clamp01((mRect.width() / mTarget.width() - 0.6f)
-                    / 0.35f) : 1f;
-            float gh = mTarget.height() > 0 ? clamp01((mRect.height() / mTarget.height() - 0.5f)
-                    / 0.4f) : 1f;
+            float wide = mTarget.width() > 0 ? mRect.width() / mTarget.width() : 1f;
+            float gw = clamp01((wide - 0.35f) / 0.35f);
+            float gh = mTarget.height() > 0 ? clamp01((mRect.height() / mTarget.height() - 0.28f)
+                    / 0.42f) : 1f;
             // on the way back the capsule is still big: its small content waits
-            float over = Math.max(mTarget.width() > 0 ? mRect.width() / mTarget.width() : 1f,
+            float over = Math.max(wide,
                     mTarget.height() > 0 ? mRect.height() / mTarget.height() : 1f);
             float gb = clamp01((1.6f - over) / 0.4f);
             p.root.setAlpha(r * gb * Math.min(gw, gh));
-            float s = 0.94f + 0.06f * r;
+            float s = Math.min(0.94f + 0.06f * r, Math.max(0.7f, wide));
             p.root.setPivotX(p.root.getWidth() / 2f);
             p.root.setPivotY(0f);
             p.root.setScaleX(s);
@@ -2174,7 +2249,7 @@ final class IslandController implements LiveActivityListener.Callback,
             // with the camera.
             boolean notch = "notch".equals(shape());
             boolean bare = mC.kind == KIND_NONE && mStage == STAGE_IDLE;
-            float radius = Math.min(h * 0.48f, FULL_RADIUS * d);
+            float radius = IslandBody.corner(h, notch, FULL_RADIUS * d);
             float open = clamp01((h - idleHeight()) / (64 * d));
             mBody.draw(c, mRect, radius, notch ? IslandBody.SHOULDERS * d : 0f, mBubbleRect.isEmpty() ? null : mBubbleRect,
                     mNeck, bare ? 0f : 0.1f + 0.12f * open, d);
@@ -2196,11 +2271,14 @@ final class IslandController implements LiveActivityListener.Callback,
                 c.clipPath(mClip);
                 if (mLeaving != null) {
                     int n = c.saveLayerAlpha(mRect, Math.round(255 * clamp01(mLeave.value())));
+                    float z = mLeavingW > 0f ? Math.max(0.7f, Math.min(1f, mRect.width() / mLeavingW)) : 1f;
+                    c.scale(z, z, mRect.centerX(), mRect.top);
                     c.translate(mLeavingX, mLeavingY);
                     c.drawPicture(mLeaving);
                     c.restoreToCount(n);
                 }
                 if (mPanel != null) drawChild(c, mPanel.root, time);
+                drawFlying(c);
                 c.restore();
             }
             if (mBubbleIcon != null && !mBubbleRect.isEmpty()) {

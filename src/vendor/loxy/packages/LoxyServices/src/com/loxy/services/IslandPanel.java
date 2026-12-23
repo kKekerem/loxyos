@@ -464,6 +464,13 @@ final class IslandPanel {
         }
     }
 
+    /** What the content is led by (the cover, the app's picture), or null. */
+    View lead() {
+        if (mArt != null && mArt.getVisibility() == View.VISIBLE) return mArt;
+        if (mIcon != null && mIcon.getVisibility() == View.VISIBLE) return mIcon;
+        return null;
+    }
+
     void detach() {
         mAttached = false;
         mHandler.removeCallbacksAndMessages(null);
