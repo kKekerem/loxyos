@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: a colour in one row (item 341); the list draws the card behind it. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingVertical="12dp"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+    <com.loxy.parca.ParcaRenkSatiri
+        android:id="@+id/loxy_pick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</FrameLayout>

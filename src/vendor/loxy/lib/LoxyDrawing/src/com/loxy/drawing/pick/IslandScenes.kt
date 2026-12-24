@@ -7,12 +7,12 @@ package com.loxy.drawing.pick
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
 import com.loxy.drawing.Springs
 import com.loxy.drawing.island.IslandBody
 import com.loxy.drawing.pick.PickKit.Companion.clamp
+import com.loxy.parca.ParcaSembol
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -31,7 +31,6 @@ class IslandScene : ScreenScene(0f) {
     private val side = RectF()
     private val card = RectF()
     private val box = RectF()
-    private val path = Path()
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val mode = if (to != "auto") to else if (!k.hasCamera) "pill" else if (k.cameraOnEdge) "notch" else "island"
@@ -136,7 +135,7 @@ class IslandScene : ScreenScene(0f) {
         for (i in 0 until 4) {
             val v = 0.36f + 0.32f * (1f + sin(t * (7.1f + 1.7f * i) + i * 1.9f))
             val x = cx + (i - 1.5f) * w * 2f
-            c.drawRoundRect(x - w / 2f, cy - size * v / 2f, x + w / 2f, cy + size * v / 2f, w / 2f, w / 2f, k.fill)
+            c.drawRoundRect(x - w / 2f, cy - size * v / 2f, x + w / 2f, cy + size * v / 2f, w / 2f, w / 2f, k.fill) // parca: ses dalgası
         }
     }
 
@@ -159,12 +158,10 @@ class IslandScene : ScreenScene(0f) {
         bar(c, r.left + pad, at, PickKit.lerp(r.left + pad, end, 0.3f + 0.012f * t), k.dp(6f), on, k)
         val cy = at + k.dp(32f)
         val cx = r.centerX()
-        skip(c, cx - k.dp(64f), cy, -1f, on, k)
-        skip(c, cx + k.dp(64f), cy, 1f, on, k)
-        k.fill.color = LoxyDesign.withAlpha(Color.WHITE, on)
-        for (i in intArrayOf(-1, 1)) {
-            c.drawRoundRect(cx + i * k.dp(6f) - k.dp(3.2f), cy - k.dp(11f), cx + i * k.dp(6f) + k.dp(3.2f), cy + k.dp(11f), k.dp(2.4f), k.dp(2.4f), k.fill)
-        }
+        val white = LoxyDesign.withAlpha(Color.WHITE, on)
+        k.symbol(c, ParcaSembol.GERI_SAR, cx - k.dp(64f), cy, 26f, white)
+        k.symbol(c, ParcaSembol.DURAKLAT, cx, cy, 30f, white)
+        k.symbol(c, ParcaSembol.ILERI, cx + k.dp(64f), cy, 26f, white)
         c.restoreToCount(n)
     }
 
@@ -172,27 +169,7 @@ class IslandScene : ScreenScene(0f) {
         k.fill.shader = null
         k.fill.color = LoxyDesign.withAlpha(Color.WHITE, on)
         card.set(x0, y, max(x0 + h, x1), y + h)
-        c.drawRoundRect(card, h / 2f, h / 2f, k.fill)
-    }
-
-    /** Two rounded triangles one behind the other. */
-    private fun skip(c: Canvas, cx: Float, cy: Float, dir: Float, on: Float, k: PickKit) {
-        val a = k.dp(8f)
-        path.rewind()
-        for (i in 0..1) {
-            val x = cx + dir * (i * 2f - 1f) * a * 0.92f
-            path.moveTo(x - dir * a * 0.7f, cy - a * 0.9f)
-            path.lineTo(x + dir * a * 0.75f, cy)
-            path.lineTo(x - dir * a * 0.7f, cy + a * 0.9f)
-            path.close()
-        }
-        k.fill.shader = null
-        k.fill.color = LoxyDesign.withAlpha(Color.WHITE, on)
-        k.fill.style = Paint.Style.FILL_AND_STROKE
-        k.fill.strokeJoin = Paint.Join.ROUND
-        k.fill.strokeWidth = k.dp(3f)
-        c.drawPath(path, k.fill)
-        k.fill.style = Paint.Style.FILL
+        c.drawRoundRect(card, h / 2f, h / 2f, k.fill) // parca: yazının yeri
     }
 
     private companion object {

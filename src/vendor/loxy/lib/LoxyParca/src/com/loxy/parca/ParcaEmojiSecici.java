@@ -532,7 +532,7 @@ public class ParcaEmojiSecici extends LinearLayout {
                 for (int i = 0; i < mTenler.size(); i++) {
                     float cx = mTenKutusu.left + tw * i + tw / 2f;
                     if (i == mTenSecili) {
-                        mBoya.setColor(LoxyColors.pick(LoxyColors.BLUE, koyu));
+                        mBoya.setColor(ParcaVurgu.renk(getContext()));
                         mBoya.setAlpha(70);
                         mR.set(cx - tw * 0.45f, mTenKutusu.top + 4 * d, cx + tw * 0.45f, mTenKutusu.bottom - 4 * d);
                         LoxySquircle.draw(c, mR, mR.height() / 2f, mBoya);

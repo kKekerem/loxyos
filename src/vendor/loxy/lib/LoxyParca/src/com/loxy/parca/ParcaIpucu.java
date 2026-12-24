@@ -54,7 +54,7 @@ public class ParcaIpucu extends View {
     private String mBaslikYazi;
     private String mMetinYazi;
     private ParcaSembol mSembol;
-    private int[] mRenk = LoxyColors.BLUE;
+    private int[] mRenk = ParcaVurgu.cift(getContext());
     private StaticLayout mMetinDuzen;
     private boolean mUstte;
     private boolean mKapaniyor;
@@ -331,7 +331,7 @@ public class ParcaIpucu extends View {
         private final ParcaSembol mSembol;
         private StaticLayout mDuzen;
         private int mTamYukseklik;
-        private int[] mRenk = LoxyColors.BLUE;
+        private int[] mRenk = ParcaVurgu.cift(getContext());
         private Boolean mKoyu;
 
         public SatirIci(Context c, String anahtar, int sembol, String baslik, String metin) {

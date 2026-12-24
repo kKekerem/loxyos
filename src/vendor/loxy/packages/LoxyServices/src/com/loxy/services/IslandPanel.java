@@ -27,6 +27,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
 
 import java.util.ArrayList;
@@ -1187,6 +1188,6 @@ final class IslandPanel {
 
     /** Text / icon colour on top of {@code bg}. */
     static int onColor(int bg) {
-        return Color.luminance(bg) > 0.45f ? 0xFF101114 : 0xFFFFFFFF;
+        return LoxyColors.onColor(bg);
     }
 }

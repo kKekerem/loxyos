@@ -81,6 +81,7 @@ import com.android.systemui.loxy.LoxyTheme
 import com.android.systemui.loxy.rememberLoxyBool
 import com.android.systemui.loxy.rememberLoxyMaterialGeneration
 import com.android.systemui.loxy.rememberLoxyString
+import com.loxy.common.LoxyColors as Palette
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
@@ -479,7 +480,7 @@ fun LoxyLineSlider(
                     val thin = 4.dp.toPx()
                     val w = if (vertical) long else thin
                     val h = if (vertical) thin else long
-                    drawRoundRect(
+                    drawRoundRect( // parca: Android seçilince Material'in kolu
                         colors.accent,
                         Offset(knobCenter.x - w / 2f, knobCenter.y - h / 2f),
                         Size(w, h),
@@ -575,7 +576,7 @@ fun LoxyColumnSlider(
                 drawRect(Color.White.copy(alpha = 0.92f), Offset(0f, size.height - h), Size(size.width, h))
             }
         )
-        val tint = if (shown > 0.12f) Color(0xFF1C1C1E) else colors.text1
+        val tint = if (shown > 0.12f) Color(Palette.INK) else colors.text1
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) { icon(tint) }
     }
 }

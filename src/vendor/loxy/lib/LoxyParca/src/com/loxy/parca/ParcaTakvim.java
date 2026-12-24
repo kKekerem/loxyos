@@ -410,7 +410,7 @@ public class ParcaTakvim extends View {
     }
 
     private int vurguRengi(boolean koyu) {
-        return mVurgu != null ? mVurgu : LoxyColors.pick(LoxyColors.BLUE, koyu);
+        return mVurgu != null ? mVurgu : ParcaVurgu.renk(getContext());
     }
 
     /** Where the selection disc should be (only when the chosen day is in the shown month). */

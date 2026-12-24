@@ -99,7 +99,7 @@ public class ParcaRenkPaneli extends LinearLayout {
     private final float d;
     private final ParcaRenkNoktasi.Fircalar mFircalar;
     private final LinearLayout mRoller;
-    private final List<Nokta> mRolNoktalari = new ArrayList<>();
+    private final List<ParcaRenkDugmesi> mRolNoktalari = new ArrayList<>();
     private final ParcaSegment mSegment;
     private final Sahne mSahne;
     private final Izgara mIzgara;
@@ -111,7 +111,7 @@ public class ParcaRenkPaneli extends LinearLayout {
     private final LinearLayout mOpaklikSatiri;
     private final ParcaKaydirici mOpaklik;
     private final TextView mOpaklikDeger;
-    private final Nokta mBuyuk;
+    private final ParcaRenkDugmesi mBuyuk;
     private final Kayitlar mKayitlar;
     private final List<TextView> mEtiketler = new ArrayList<>();
     private final List<TextView> mDegerler = new ArrayList<>();
@@ -196,7 +196,7 @@ public class ParcaRenkPaneli extends LinearLayout {
         LinearLayout alt = new LinearLayout(c);
         alt.setGravity(Gravity.CENTER_VERTICAL);
         alt.setClipChildren(false);
-        mBuyuk = new Nokta(c, 72f);
+        mBuyuk = yeniNokta(72f);
         mBuyuk.setClickable(false);
         mBuyuk.setFocusable(true);
         alt.addView(mBuyuk, new LayoutParams(px(72), px(72)));
@@ -215,6 +215,10 @@ public class ParcaRenkPaneli extends LinearLayout {
 
     private int px(float dp) {
         return Math.round(dp * d);
+    }
+
+    private ParcaRenkDugmesi yeniNokta(float cap) {
+        return new ParcaRenkDugmesi(getContext(), cap, mFircalar, this::koyu);
     }
 
     private interface Kayma {
@@ -275,7 +279,7 @@ public class ParcaRenkPaneli extends LinearLayout {
         mRoller.removeAllViews();
         mRolNoktalari.clear();
         for (Rol r : roller) {
-            Nokta n = new Nokta(getContext(), 44f);
+            ParcaRenkDugmesi n = yeniNokta(44f);
             n.rol(r);
             n.setOnClickListener(v -> {
                 LoxyHaptics.tick(v);
@@ -372,7 +376,7 @@ public class ParcaRenkPaneli extends LinearLayout {
         for (int i = 0; i < mRoller.getChildCount(); i++) {
             ((TextView) ((ViewGroup) mRoller.getChildAt(i)).getChildAt(1)).setTextColor(r.labelSecondary);
         }
-        for (Nokta n : mRolNoktalari) n.invalidate();
+        for (ParcaRenkDugmesi n : mRolNoktalari) n.invalidate();
         mIzgara.yenile();
         mTayf.invalidate();
         mBuyuk.invalidate();
@@ -414,8 +418,8 @@ public class ParcaRenkPaneli extends LinearLayout {
         if (!mOpaklik.surukleniyor()) mOpaklik.setDeger(Color.alpha(mRenk) / 2.55f, yayla);
         mOpaklikDeger.setText("%" + Math.round(Color.alpha(mRenk) / 2.55f));
         boolean rol = false;
-        for (Nokta n : mRolNoktalari) {
-            boolean bu = n.mRol.deger.equalsIgnoreCase(mDeger);
+        for (ParcaRenkDugmesi n : mRolNoktalari) {
+            boolean bu = n.deger().equalsIgnoreCase(mDeger);
             rol |= bu;
             n.secili(bu, yayla);
         }
@@ -876,84 +880,6 @@ public class ParcaRenkPaneli extends LinearLayout {
 
     // ------------------------------------------------------------------ one round colour
 
-    /** A colour as a round thing: a colour of the phone, one the user keeps, or the chosen one itself. */
-    private final class Nokta extends View {
-        private final float mCap;
-        private final Paint mBoya = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final LoxySpringValue mHalka;
-        private final LoxySpringValue mBasma;
-        private final LoxySpringValue mGiris;
-        private Rol mRol;
-        private int mBu;
-
-        Nokta(Context c, float cap) {
-            super(c);
-            mCap = cap;
-            mHalka = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.ONAY), (v, h, s) -> invalidate());
-            mBasma = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.BASMA), (v, h, s) -> invalidate());
-            mGiris = new LoxySpringValue(1f, ParcaYay.uygun(c, ParcaYay.SISME), (v, h, s) -> invalidate());
-            mBoya.setStyle(Paint.Style.STROKE);
-            setClickable(true);
-            setFocusable(true);
-        }
-
-        void rol(Rol r) {
-            mRol = r;
-            mBu = r.renk | 0xFF000000;
-            setContentDescription(r.tamAd);
-        }
-
-        void renk(int argb) {
-            mBu = argb;
-            invalidate();
-        }
-
-        /** It has just come: it grows out of its place. */
-        void gir() {
-            mGiris.snapTo(0f);
-            mGiris.animateTo(1f);
-        }
-
-        void secili(boolean s, boolean yayla) {
-            setSelected(s);
-            if (yayla) mHalka.animateTo(s ? 1f : 0f);
-            else mHalka.snapTo(s ? 1f : 0f);
-        }
-
-        @Override
-        protected void dispatchSetPressed(boolean basili) {
-            super.dispatchSetPressed(basili);
-            if (isClickable()) mBasma.animateTo(basili ? 1f : 0f);
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float x = getWidth() / 2f;
-            float y = getHeight() / 2f;
-            float tam = mCap / 2f * d * Math.max(0f, mGiris.value()) * (1f - 0.1f * mBasma.value());
-            float halka = Math.max(0f, Math.min(1f, mHalka.value()));
-            // the chosen one makes room for its ring
-            float r = tam - 5f * d * halka;
-            boolean koyu = koyu();
-            LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-            ParcaRenkNoktasi.ciz(c, mFircalar, x, y, r, mBu, mRol != null && mRol.deger.isEmpty(), koyu, d);
-            if (halka > 0.01f) {
-                mBoya.setStrokeWidth(2.5f * d);
-                mBoya.setColor(ramp.labelPrimary);
-                mBoya.setAlpha(Math.round(Color.alpha(ramp.labelPrimary) * halka));
-                c.drawCircle(x, y, tam - 1.25f * d, mBoya);
-            }
-        }
-
-        @Override
-        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
-            super.onInitializeAccessibilityNodeInfo(info);
-            info.setClassName((isClickable() ? android.widget.RadioButton.class : android.widget.ImageView.class).getName());
-            info.setCheckable(isClickable());
-            info.setChecked(isSelected());
-        }
-    }
-
     // ------------------------------------------------------------------ the colours the user keeps
 
     private final class Kayitlar extends ViewGroup {
@@ -1023,7 +949,7 @@ public class ParcaRenkPaneli extends LinearLayout {
             removeAllViews();
             for (int i = 0; i < mRenkler.size(); i++) {
                 final int renk = mRenkler.get(i);
-                Nokta n = new Nokta(getContext(), NOKTA);
+                ParcaRenkDugmesi n = yeniNokta(NOKTA);
                 n.renk(renk);
                 n.setContentDescription("Kayıtlı renk " + hex(renk));
                 n.setOnClickListener(v -> {
@@ -1049,13 +975,13 @@ public class ParcaRenkPaneli extends LinearLayout {
         }
 
         private boolean rolSecili() {
-            for (Nokta n : mRolNoktalari) if (n.isSelected()) return true;
+            for (ParcaRenkDugmesi n : mRolNoktalari) if (n.isSelected()) return true;
             return false;
         }
 
         void isaretle(Integer renk, boolean yayla) {
             for (int i = 0; i < mRenkler.size() && i < getChildCount() - 1; i++) {
-                ((Nokta) getChildAt(i)).secili(renk != null && mRenkler.get(i).equals(renk), yayla);
+                ((ParcaRenkDugmesi) getChildAt(i)).secili(renk != null && mRenkler.get(i).equals(renk), yayla);
             }
         }
 

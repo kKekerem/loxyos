@@ -320,7 +320,7 @@ public class ParcaJetonAlani extends ViewGroup {
         LoxyColors.Ramp r = LoxyColors.ramp(koyu());
         mAlan.setTextColor(r.labelPrimary);
         mAlan.setHintTextColor(r.labelTertiary);
-        mAlan.setHighlightColor(LoxyColors.pick(LoxyColors.BLUE, koyu()) & 0x55FFFFFF);
+        mAlan.setHighlightColor(ParcaVurgu.renk(getContext()) & 0x55FFFFFF);
     }
 
     /** Backspace on an empty field: select the last capsule, or remove the selected one. */
@@ -555,7 +555,7 @@ public class ParcaJetonAlani extends ViewGroup {
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-        int vurgu = LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = ParcaVurgu.renk(getContext());
         float acik = Math.max(0f, Math.min(1f, mAcik.value()));
         float sol = getPaddingLeft() + 16 * d;
         float satir = SATIR_DP * d;

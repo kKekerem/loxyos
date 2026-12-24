@@ -65,7 +65,7 @@ constructor(
 internal class LaunchableControl(context: Context) : ParcaDenetimKontrolu(context), LaunchableView {
     private val delegate = LaunchableViewDelegate(this) { super.setVisibility(it) }
     /** Nothing to see: the launch animation reads the corner it starts with from here. */
-    private val shape = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
+    private val shape = GradientDrawable().apply { setColor(Color.TRANSPARENT) } // parca: görünmez, açılış köşeyi buradan okur
     val expandable = Expandable.fromView(this)
 
     init {

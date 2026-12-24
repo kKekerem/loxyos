@@ -496,7 +496,7 @@ public class ParcaSatir extends ViewGroup {
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-        int vurgu = LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = ParcaVurgu.renk(getContext());
         float w = getWidth();
         float h = getHeight();
         float basili = Math.max(0f, Math.min(1f, mBasili.value()));

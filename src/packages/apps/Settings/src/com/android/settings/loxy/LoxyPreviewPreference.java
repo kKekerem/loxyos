@@ -19,10 +19,10 @@ import androidx.preference.PreferenceViewHolder;
 
 import com.android.settings.R;
 import com.android.settings.loxy.ltd.LoxyComponentStyle;
-import com.google.android.material.shape.MaterialShapeDrawable;
-import com.google.android.material.shape.ShapeAppearanceModel;
+import com.android.settings.loxy.ltd.LoxySliderLook;
 import com.google.android.material.slider.Slider;
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxyKeys;
 
 import java.util.Map;
@@ -113,7 +113,7 @@ public class LoxyPreviewPreference extends Preference {
         mComponents.setVisibility(show ? View.VISIBLE : View.GONE);
         if (!show) return;
         String sw = value(LoxyKeys.SWITCH_STYLE, "standart") + "/" + value(LoxyKeys.SWITCH_COLOR, "yesil");
-        String sl = value(LoxyKeys.SLIDER_STYLE, LoxyDesign.SLIDER_STYLE_M3);
+        String sl = value(LoxyKeys.SLIDER_STYLE, LoxyComponentStyle.SLIDER_STYLE_LOXY);
         if (sw.equals(mBuiltSwitch) && sl.equals(mBuiltSlider)
                 && mComponents.getChildCount() > 0) {
             return;
@@ -124,10 +124,7 @@ public class LoxyPreviewPreference extends Preference {
         Context ctx = getContext();
         int pad = LoxyDesign.dpi(ctx, 4);
         mComponents.setPadding(pad, pad, pad, pad);
-        MaterialShapeDrawable bg = new MaterialShapeDrawable(ShapeAppearanceModel.builder()
-                .setAllCornerSizes(LoxyDesign.dp(ctx, LoxyDesign.RADIUS_CARD)).build());
-        bg.setFillColor(android.content.res.ColorStateList.valueOf(LoxyDesign.card(ctx)));
-        mComponents.setBackground(bg);
+        mComponents.setBackground(new LoxyEdge.Card(ctx, LoxyDesign.card(ctx), LoxyDesign.RADIUS_CARD));
 
         // Two SettingsLib switches (one on, one off): the system switch in the selected style (item 273).
         com.android.settings.loxy.ltd.LoxyComponentStyle.syncSwitchProps(ctx.getContentResolver());
@@ -159,7 +156,7 @@ public class LoxyPreviewPreference extends Preference {
             mComponents.addView(row);
         }
 
-        // SettingsLib's Material Slider in the selected variant (+ spring touch reaction).
+        // SettingsLib's Material Slider in the selected look.
         View sliderRoot = LayoutInflater.from(ctx).inflate(
                 com.android.settingslib.widget.preference.slider.R.layout
                         .settingslib_expressive_layout_slider, mComponents, false);
@@ -171,11 +168,7 @@ public class LoxyPreviewPreference extends Preference {
             slider.setValue(60f);
             slider.setContentDescription(ctx.getString(R.string.loxy_preview_slider));
             LoxyComponentStyle.applyExpressive(ctx, slider);
-            LoxyComponentStyle.styleSlider(ctx, slider, sl, 0f);
-            LoxyComponentStyle.SliderTouchSpring spring =
-                    new LoxyComponentStyle.SliderTouchSpring(ctx);
-            spring.attach(slider, sl);
-            slider.addOnSliderTouchListener(spring);
+            LoxySliderLook.bind(slider, sl);
         }
         int h = LoxyDesign.dpi(ctx, 8);
         sliderRoot.setPadding(h, 0, h, LoxyDesign.dpi(ctx, 8));

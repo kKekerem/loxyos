@@ -51,7 +51,7 @@ public class ParcaBaglanti extends TextView {
     private final LoxySpringValue mVurgu;
     private Isaret mBasilan;
     private Isaret mSonBasilan;
-    private int[] mRenk = LoxyColors.BLUE;
+    private int[] mRenk = ParcaVurgu.cift(getContext());
     private Boolean mKoyu;
 
     public ParcaBaglanti(Context c) {

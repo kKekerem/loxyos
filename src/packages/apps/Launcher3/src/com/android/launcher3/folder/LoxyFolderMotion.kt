@@ -13,7 +13,7 @@ import android.graphics.Color
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.view.View
-import android.view.animation.LinearInterpolator
+import android.view.animation.LinearInterpolator // parca: yalnız saat, hareket yayın
 import com.android.launcher3.LauncherAnimUtils.HOTSEAT_SCALE_PROPERTY_FACTORY
 import com.android.launcher3.LauncherAnimUtils.SCALE_INDEX_FOLDER_ANIM
 import com.android.launcher3.LauncherAnimUtils.WORKSPACE_SCALE_PROPERTY_FACTORY
@@ -77,8 +77,8 @@ class LoxyFolderMotion(private val folder: Folder, private val launcherDelegate:
         val curve = tuning.size.times(if (isOpening) 1.1f else 1.2f, tuning.size.damping - (if (isOpening) LIVELY_OPEN else LIVELY_CLOSE))
         val length = rest(curve, start, goal, push)
         // only the clock: the motion itself is the spring's, whatever moment the frame comes at
-        val clock = ValueAnimator.ofFloat(0f, length)
-        clock.interpolator = LinearInterpolator()
+        val clock = ValueAnimator.ofFloat(0f, length) // parca: yalnız saat, hareket yayın
+        clock.interpolator = LinearInterpolator() // parca: yalnız saat, hareket yayın
         clock.duration = (length * 1000f).toLong()
         clock.addUpdateListener {
             val t = it.animatedValue as Float

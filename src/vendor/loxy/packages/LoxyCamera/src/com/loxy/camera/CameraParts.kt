@@ -39,13 +39,13 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /** Apple's camera yellow: whatever is chosen or changed by hand. */
-internal const val YELLOW = 0xFFFFD60A.toInt()
+internal val YELLOW = LoxyColors.YELLOW[1]
 
 /** The red of a recording. */
-internal const val RED = 0xFFFF453A.toInt()
+internal val RED = LoxyColors.RED[1]
 
 /** The solid body of a round control that stands on the black screen or on a video (the other camera). */
-internal const val BODY = 0xFF1D1D20.toInt()
+internal const val BODY = LoxyColors.CELL_DARK
 
 /** The razor-thin lit line inside the edge of what is drawn here, which has the colour [ground]. */
 internal fun Modifier.edge(ground: Tone, corner: Dp): Modifier = drawWithContent {
@@ -375,8 +375,7 @@ internal class RecordTime(context: Context) : View(context) {
 
     override fun onDraw(c: Canvas) {
         box.set(0f, 0f, width.toFloat(), height.toFloat())
-        c.drawRoundRect(box, height / 2f, height / 2f, body)
-        LoxyEdge.draw(c, box, height / 2f, body.color, 1f, d)
+        LoxyEdge.body(c, box, height / 2f, body, d)
         val base = height / 2f - (text.ascent() + text.descent()) / 2f
         rolling.draw(c, text, (width - text.measureText(shown)) / 2f, base, System.nanoTime())
         if (rolling.isRolling) postInvalidateOnAnimation()

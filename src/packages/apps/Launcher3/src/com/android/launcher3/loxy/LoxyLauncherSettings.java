@@ -599,7 +599,7 @@ public final class LoxyLauncherSettings {
     /** Graphite for a dark AOSP colour, frost for a light one (black in Ekstra koyu). */
     private int neutralVeil(int aospColor) {
         boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(aospColor | 0xFF000000) < 0.5;
-        if (!dark) return 0xFFF2F2F7;
+        if (!dark) return com.loxy.common.LoxyColors.ramp(false).groupedBackground;
         return LoxyKeys.getBool(mResolver, LoxyKeys.EXTRA_DARK_ACTIVE, false) ? 0xFF000000
                 : com.loxy.common.LoxyColors.TILE_DARK;
     }
@@ -635,7 +635,7 @@ public final class LoxyLauncherSettings {
         boolean night = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         // neutral1 carries a little of the wallpaper hue (blue on a blue wallpaper): plain graphite / frost
-        return night ? com.loxy.common.LoxyColors.CELL_DARK : 0xFFF2F2F7;
+        return night ? com.loxy.common.LoxyColors.CELL_DARK : com.loxy.common.LoxyColors.ramp(false).groupedBackground;
     }
 
     // ------------------------------------------------------------------------- helpers

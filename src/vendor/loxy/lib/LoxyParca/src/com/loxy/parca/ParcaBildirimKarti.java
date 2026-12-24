@@ -435,7 +435,7 @@ public class ParcaBildirimKarti extends View implements CamliParca {
             float f = mVeri.belirsiz ? 0.35f : Math.max(0f, Math.min(1f, mVeri.ilerleme));
             if (f > 0f) {
                 mR.right = mR.left + Math.max(mR.height(), mR.width() * f);
-                mBoya.setColor(LoxyColors.pick(LoxyColors.BLUE, koyu));
+                mBoya.setColor(ParcaVurgu.renk(getContext()));
                 LoxySquircle.draw(c, mR, 2 * d, mBoya);
             }
         }

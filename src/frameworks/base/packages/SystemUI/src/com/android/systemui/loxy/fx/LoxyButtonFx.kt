@@ -248,7 +248,7 @@ constructor(
             val v = View(root.context)
             if (!LoxyMaterial.dress(v, "dugme", across / 2f, null, 0)) {
                 // buttons are not glass in Loxy UI: the same body, matte
-                v.background = GradientDrawable().apply {
+                v.background = GradientDrawable().apply { // parca: ortak kart rengi + setLoxyEdge
                     cornerRadius = across / 2f
                     setColor(LoxyDesign.card(context))
                 }

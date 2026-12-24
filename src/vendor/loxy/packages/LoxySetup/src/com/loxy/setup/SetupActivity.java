@@ -12,7 +12,6 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Insets;
-import android.graphics.Typeface;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -23,7 +22,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -42,6 +40,7 @@ import androidx.dynamicanimation.animation.SpringForce;
 
 import com.android.internal.app.LocalePicker;
 import com.loxy.common.LoxyDesign;
+import com.loxy.parca.ParcaYazi;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -274,11 +273,11 @@ public class SetupActivity extends Activity {
             case PAGE_WELCOME: {
                 p.setPadding(dp(28), dp(64), dp(28), 0);
                 String title = getString(R.string.setup_welcome_title);
-                mGreeting = centered(title, 40, true);
+                mGreeting = centered(title, ParcaYazi.Stil.BUYUK_BASLIK);
                 mGreetingIndex = Math.max(0, java.util.Arrays.asList(GREETINGS).indexOf(title));
                 p.addView(mGreeting, matchWrap());
                 mStagger.add(mGreeting);
-                TextView sub = centered(getString(R.string.setup_welcome_subtitle), 17, false);
+                TextView sub = centered(getString(R.string.setup_welcome_subtitle), ParcaYazi.Stil.GOVDE);
                 sub.setTextColor(mSecondaryText);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
@@ -312,7 +311,7 @@ public class SetupActivity extends Activity {
                 mWifiDot = new View(this);
                 mWifiDot.setBackground(new Squircle(0x4DFFFFFF, dp(5)));
                 card.addView(mWifiDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
-                mWifiStatus = text("", 17, false);
+                mWifiStatus = text("", ParcaYazi.Stil.GOVDE);
                 LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
                 tl.setMarginStart(dp(14));
                 card.addView(mWifiStatus, tl);
@@ -345,10 +344,10 @@ public class SetupActivity extends Activity {
             }
             case PAGE_DONE: {
                 p.setPadding(dp(28), dp(64), dp(28), 0);
-                TextView title = centered(getString(R.string.setup_done_title), 36, true);
+                TextView title = centered(getString(R.string.setup_done_title), ParcaYazi.Stil.BUYUK_BASLIK);
                 p.addView(title, matchWrap());
                 mStagger.add(title);
-                TextView sub = centered(getString(R.string.setup_done_subtitle), 17, false);
+                TextView sub = centered(getString(R.string.setup_done_subtitle), ParcaYazi.Stil.GOVDE);
                 sub.setTextColor(mSecondaryText);
                 LinearLayout.LayoutParams sl = matchWrap();
                 sl.topMargin = dp(12);
@@ -457,7 +456,7 @@ public class SetupActivity extends Activity {
     }
 
     private View languageRow(Locale locale, String name, boolean selected) {
-        TextView row = text(name, 18, selected);
+        TextView row = text(name, selected ? ParcaYazi.Stil.GOVDE_KALIN : ParcaYazi.Stil.GOVDE);
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         row.setPadding(dp(20), 0, dp(20), 0);
         row.setBackground(selected ? capsule(mAccentContainer)
@@ -536,12 +535,12 @@ public class SetupActivity extends Activity {
     // Views ------------------------------------------------------------------------------
 
     private void header(LinearLayout page, int title, int subtitle) {
-        TextView t = text(getString(title), 34, true);
+        TextView t = text(getString(title), ParcaYazi.Stil.BUYUK_BASLIK);
         t.setLetterSpacing(-0.01f);
         page.addView(t, matchWrap());
         mStagger.add(t);
         if (subtitle != 0) {
-            TextView s = text(getString(subtitle), 15, false);
+            TextView s = text(getString(subtitle), ParcaYazi.Stil.ALT_BASLIK);
             s.setTextColor(mSecondaryText);
             LinearLayout.LayoutParams lp = matchWrap();
             lp.topMargin = dp(8);
@@ -560,8 +559,8 @@ public class SetupActivity extends Activity {
         iv.setImageTintList(ColorStateList.valueOf(mAccent));
         row.addView(iv, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout texts = column();
-        texts.addView(text(getString(title), 17, true), matchWrap());
-        TextView b = text(getString(body), 14.5f, false);
+        texts.addView(text(getString(title), ParcaYazi.Stil.GOVDE_KALIN), matchWrap());
+        TextView b = text(getString(body), ParcaYazi.Stil.ALT_BASLIK);
         b.setTextColor(mSecondaryText);
         LinearLayout.LayoutParams bl = matchWrap();
         bl.topMargin = dp(4);
@@ -577,7 +576,6 @@ public class SetupActivity extends Activity {
         // item 263 (16 Dec): THE system button. The main one carries the accent inside the glass (Apple's prominent
         // glass button); the secondary is a plain text button, as Apple's "Not Now". Its own spring press.
         com.android.internal.loxy.LoxyButton b = new com.android.internal.loxy.LoxyButton(this).setKind(primary ? com.android.internal.loxy.LoxyButton.KIND_PRIMARY : com.android.internal.loxy.LoxyButton.KIND_PLAIN);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         if (primary) {
             b.setLoxyGlassTint((mAccent & 0x00FFFFFF) | 0xB8000000);
             b.setTextColor(0xFFFFFFFF);
@@ -607,19 +605,16 @@ public class SetupActivity extends Activity {
         });
     }
 
-    private TextView text(CharSequence s, float sp, boolean strong) {
-        TextView t = new TextView(this);
+    private TextView text(CharSequence s, ParcaYazi.Stil style) {
+        TextView t = ParcaYazi.uygula(new TextView(this), style);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(0xFFFFFFFF);
-        t.setTypeface(Typeface.create(strong ? "sans-serif-medium" : "sans-serif",
-                Typeface.NORMAL));
         t.setLineSpacing(0, 1.12f);
         return t;
     }
 
-    private TextView centered(CharSequence s, float sp, boolean strong) {
-        TextView t = text(s, sp, strong);
+    private TextView centered(CharSequence s, ParcaYazi.Stil style) {
+        TextView t = text(s, style);
         t.setGravity(Gravity.CENTER);
         return t;
     }

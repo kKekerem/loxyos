@@ -27,11 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PriorityHigh
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +43,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,10 +60,12 @@ import com.loxy.common.LoxyDesign
 import com.loxy.kit.Ink
 import com.loxy.kit.LoxyKitSwitch
 import com.loxy.kit.Swap
+import com.loxy.parca.ParcaSembol
+import com.loxy.kit.Sign
 
 /** A phone or a computer: a circle with its ring, its name, and how it stands with it. */
 @Composable
-internal fun Device(ink: Ink, name: String, icon: ImageVector, out: NearOut?, dim: Boolean, onTap: () -> Unit) {
+internal fun Device(ink: Ink, name: String, icon: Int, out: NearOut?, dim: Boolean, onTap: () -> Unit) {
     val born = remember { Animatable(0.4f) }
     LaunchedEffect(Unit) { born.animateTo(1f, spring(0.6f, 420f)) }
     val touch = remember { MutableInteractionSource() }
@@ -92,11 +88,11 @@ internal fun Device(ink: Ink, name: String, icon: ImageVector, out: NearOut?, di
                 Alignment.Center
             ) {
                 val sign = when (step) {
-                    NearOut.Step.DONE -> Icons.Rounded.Check
-                    NearOut.Step.FAILED -> Icons.Rounded.PriorityHigh
+                    NearOut.Step.DONE -> ParcaSembol.ONAY
+                    NearOut.Step.FAILED -> ParcaSembol.UYARI
                     else -> icon
                 }
-                Swap(sign) { Icon(it, null, Modifier.size(30.dp), tint = if (step == NearOut.Step.DONE) ink.onAccent else ink.text) }
+                Swap(sign) { Sign(it, 30.dp, if (step == NearOut.Step.DONE) ink.onAccent else ink.text) }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -140,7 +136,7 @@ private fun Ring(ink: Ink, out: NearOut?, modifier: Modifier) {
 
 /** Nobody is near yet: this phone calls. */
 @Composable
-internal fun Calling(ink: Ink, modifier: Modifier = Modifier, icon: ImageVector = Icons.Rounded.Smartphone) {
+internal fun Calling(ink: Ink, modifier: Modifier = Modifier, icon: Int = ParcaSembol.AKILLI_TELEFON) {
     val waves = remember { List(2) { Animatable(0f) } }
     waves.forEachIndexed { i, w ->
         LaunchedEffect(w) {
@@ -159,7 +155,7 @@ internal fun Calling(ink: Ink, modifier: Modifier = Modifier, icon: ImageVector 
             }
         }
         Box(Modifier.size(64.dp).background(ink.plate, CircleShape), Alignment.Center) {
-            Icon(icon, null, Modifier.size(30.dp), tint = ink.text)
+            Sign(icon, 30.dp, ink.text)
         }
     }
 }

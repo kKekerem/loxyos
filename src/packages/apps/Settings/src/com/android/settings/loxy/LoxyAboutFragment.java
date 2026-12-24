@@ -11,17 +11,8 @@ import android.app.usage.StorageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.Outline;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -50,9 +41,10 @@ import com.android.settings.R;
 import com.android.settings.core.InstrumentedFragment;
 import com.android.settings.core.SubSettingLauncher;
 import com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment;
-import com.android.settings.loxy.ltd.LoxyCardDrawable;
 import com.loxy.common.LoxyDesign;
-import com.loxy.common.LoxySquircle;
+import com.loxy.common.LoxyEdge;
+import com.loxy.parca.ParcaBolum;
+import com.loxy.parca.ParcaSatir;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -118,7 +110,7 @@ public class LoxyAboutFragment extends InstrumentedFragment {
         col.addView(mLogo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(ctx, 260)));
 
-        TextView title = text(ctx, "Loxy OS", 34, Typeface.create(Typeface.DEFAULT, 600, false),
+        TextView title = text(ctx, "Loxy OS", LoxyDesign.TYPE_LARGE_TITLE, Typeface.create(Typeface.DEFAULT, 600, false),
                 LoxyDesign.textPrimary(ctx));
         title.setGravity(Gravity.CENTER);
         col.addView(title);
@@ -127,7 +119,7 @@ public class LoxyAboutFragment extends InstrumentedFragment {
         String badge = TextUtils.isEmpty(code) ? version
                 : TextUtils.isEmpty(version) ? code : version + " · " + code;
         if (!badge.isEmpty()) {
-            TextView v = text(ctx, badge, 15, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx));
+            TextView v = text(ctx, badge, LoxyDesign.TYPE_VIEWING_SUBTITLE, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx));
             v.setGravity(Gravity.CENTER);
             col.addView(v);
         }
@@ -181,15 +173,14 @@ public class LoxyAboutFragment extends InstrumentedFragment {
 
         // ---------------- AOSP's full device information
         col.addView(spacer(ctx, 14));
-        LinearLayout all = LoxyEditorUi.row(ctx, null, getString(R.string.loxy_about_all_info),
-                null, null);
-        LoxyEditorUi.card(all, LoxyCardDrawable.SINGLE);
-        all.setOnClickListener(v -> new SubSettingLauncher(ctx)
-                .setDestination(MyDeviceInfoFragment.class.getName())
-                .setSourceMetricsCategory(getMetricsCategory())
-                .setTitleRes(R.string.about_settings)
-                .launch());
-        // The list card brings the page margin itself (the column has it too): line its
+        ParcaBolum all = new ParcaBolum(ctx).koyu(LoxyDesign.theme(ctx) != LoxyDesign.THEME_LIGHT);
+        all.satir(getString(R.string.loxy_about_all_info)).aksesuar(ParcaSatir.Aksesuar.OK)
+                .setOnClickListener(v -> new SubSettingLauncher(ctx)
+                        .setDestination(MyDeviceInfoFragment.class.getName())
+                        .setSourceMetricsCategory(getMetricsCategory())
+                        .setTitleRes(R.string.about_settings)
+                        .launch());
+        // The section brings the page margin itself (the column has it too): line its
         // edges up with the cards above.
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -427,17 +418,17 @@ public class LoxyAboutFragment extends InstrumentedFragment {
         c.setOrientation(LinearLayout.VERTICAL);
         int p = dp(ctx, LoxyDesign.CARD_PADDING);
         c.setPadding(p, dp(ctx, 14), p, dp(ctx, 14));
-        c.setBackground(new CardBackground(ctx));
-        c.addView(text(ctx, label, 14, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
-        c.addView(text(ctx, value, 17, Typeface.create(Typeface.DEFAULT, 600, false),
+        c.setBackground(new LoxyEdge.Card(ctx, LoxyDesign.card(ctx), LoxyDesign.RADIUS_CARD));
+        c.addView(text(ctx, label, LoxyDesign.TYPE_ROW_SUMMARY, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
+        c.addView(text(ctx, value, LoxyDesign.TYPE_ROW, Typeface.create(Typeface.DEFAULT, 600, false),
                 LoxyDesign.textPrimary(ctx)));
         if (!TextUtils.isEmpty(sub)) {
-            c.addView(text(ctx, sub, 14, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
+            c.addView(text(ctx, sub, LoxyDesign.TYPE_ROW_SUMMARY, Typeface.DEFAULT, LoxyDesign.textSecondary(ctx)));
         }
         return c;
     }
 
-    private static TextView text(Context ctx, CharSequence s, int sp, Typeface face, int color) {
+    private static TextView text(Context ctx, CharSequence s, float sp, Typeface face, int color) {
         TextView t = new TextView(ctx);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
@@ -454,61 +445,5 @@ public class LoxyAboutFragment extends InstrumentedFragment {
 
     private static int dp(Context ctx, float v) {
         return LoxyDesign.dpi(ctx, v);
-    }
-
-    /**
-     * The same card as the Settings lists (LoxyCardDrawable): the palette's card colour in a
-     * G2 squircle with the same faint outline, so About matches every other page.
-     */
-    private static final class CardBackground extends Drawable {
-        private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mLine = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path mPath = new Path();
-        private final float mRadius;
-        private final float mStroke;
-
-        CardBackground(Context ctx) {
-            mFill.setColor(LoxyDesign.card(ctx));
-            mLine.setStyle(Paint.Style.STROKE);
-            mLine.setColor(LoxyDesign.theme(ctx) == LoxyDesign.THEME_LIGHT
-                    ? 0x0A000000 : 0x12FFFFFF);
-            mStroke = Math.max(1f, LoxyDesign.dp(ctx, 0.75f));
-            mLine.setStrokeWidth(mStroke);
-            mRadius = LoxyDesign.dp(ctx, LoxyDesign.RADIUS_M);
-        }
-
-        @Override
-        protected void onBoundsChange(Rect b) {
-            mPath.reset();
-            RectF r = new RectF(b);
-            r.inset(mStroke / 2f, mStroke / 2f);
-            LoxySquircle.addRect(mPath, r, mRadius, LoxySquircle.N_CARD);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            canvas.drawPath(mPath, mFill);
-            canvas.drawPath(mPath, mLine);
-        }
-
-        @Override
-        public void getOutline(Outline outline) {
-            outline.setRoundRect(getBounds(), mRadius);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            mFill.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter cf) {
-            mFill.setColorFilter(cf);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
     }
 }

@@ -23,6 +23,7 @@ import android.graphics.Shader;
 import android.provider.Settings;
 import android.text.TextUtils;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyIconColors;
 import com.loxy.common.LoxyIconTones;
@@ -160,7 +161,7 @@ final class LoxyIconRenderer {
         int plate = 0; // 0 = image, else plate colour (for auto specular)
         switch (p.mode) {
             case "dark":
-                plate = role("neutral1_900", 0xFF1B1B1F);
+                plate = role("neutral1_900", LoxyColors.CELL_DARK);
                 fill(c, r, plate);
                 break;
             case "tones":
@@ -168,7 +169,7 @@ final class LoxyIconRenderer {
                 fill(c, r, plate);
                 break;
             case "tinted":
-                plate = p.dark ? role("neutral1_900", 0xFF1B1B1F) : role("neutral1_10", 0xFFFCFCFF);
+                plate = p.dark ? role("neutral1_900", LoxyColors.CELL_DARK) : role("neutral1_10", Color.WHITE);
                 fill(c, r, plate);
                 break;
             case "duo":
@@ -183,7 +184,7 @@ final class LoxyIconRenderer {
             case "clear_light":
             case "clear_dark":
                 drawWallGlass(c, r, screen, p, liquid);
-                plate = "clear_dark".equals(p.mode) ? 0xFF202020 : 0xFFE0E0E0;
+                plate = "clear_dark".equals(p.mode) ? Color.BLACK : Color.WHITE;
                 break;
             default:
                 if (icon.back != null) {
@@ -225,8 +226,8 @@ final class LoxyIconRenderer {
                 drawBitmap(c, icon.toned(plate, p.strength / 100f), r, 255);
                 break;
             case "tinted":
-                tintGlyph(c, icon, fg, p.dark ? role("accent1_200", 0xFFB0C6FF)
-                        : role("accent1_600", 0xFF3E5F90));
+                tintGlyph(c, icon, fg, p.dark ? role("accent1_200", LoxyDesign.ACCENT_DEFAULT)
+                        : role("accent1_600", LoxyDesign.ACCENT_DEFAULT));
                 break;
             case "duo":
                 tintGlyph(c, icon, fg, iconColor(p.glyph, LoxyIconColors.DEFAULT_GLYPH, false));
@@ -309,12 +310,12 @@ final class LoxyIconRenderer {
             mStroke.setStrokeWidth(Math.max(1f, size * 0.02f));
             int s2 = c.save();
             c.translate(-d, 0);
-            mStroke.setColor(LoxyDesign.withAlpha(0xFFFF3B30, a));
+            mStroke.setColor(LoxyDesign.withAlpha(LoxyColors.RED[1], a));
             c.drawPath(shape, mStroke);
             c.restoreToCount(s2);
             s2 = c.save();
             c.translate(d, 0);
-            mStroke.setColor(LoxyDesign.withAlpha(0xFF0A84FF, a));
+            mStroke.setColor(LoxyDesign.withAlpha(LoxyColors.BLUE[1], a));
             c.drawPath(shape, mStroke);
             c.restoreToCount(s2);
         }
@@ -324,7 +325,7 @@ final class LoxyIconRenderer {
     private void drawWallGlass(Canvas c, RectF r, RectF screen, Params p, float liquid) {
         Bitmap sharp = LoxyIconAssets.wallpaper();
         if (sharp == null || screen == null || screen.width() < 1) {
-            fill(c, r, "clear_dark".equals(p.mode) ? 0xFF2A2A2A : 0xFFBDBDBD);
+            fill(c, r, "clear_dark".equals(p.mode) ? LoxyColors.RAISED_DARK : LoxyColors.GRAY[0]);
         } else {
             // Refraction: the icon acts like a lens; positive values magnify the centre,
             // negative values shrink it. refr_height decides how strong the lens is.
@@ -343,7 +344,7 @@ final class LoxyIconRenderer {
         }
         // Body tint: lower translucency = more of the tint, less of the wallpaper.
         float body = (1f - p.translucency / 100f) * 0.5f + 0.08f;
-        int tint = "clear_dark".equals(p.mode) ? LoxyDesign.withAlpha(0xFF101010, 0.30f + body)
+        int tint = "clear_dark".equals(p.mode) ? LoxyDesign.withAlpha(Color.BLACK, 0.30f + body)
                 : LoxyDesign.withAlpha(Color.BLACK, 0.06f + body * 0.35f);
         fill(c, r, tint);
     }
@@ -477,7 +478,7 @@ final class LoxyIconRenderer {
     /** "accent1_600" style Monet role or "#RRGGBB"; empty = {@code defRole}. */
     int resolve(String value, String defRole) {
         int v = parseRole(mContext, value);
-        return v != 0 ? v : role(defRole, 0xFF808080);
+        return v != 0 ? v : role(defRole, LoxyColors.GRAY[0]);
     }
 
     private int role(String role, int fallback) {
@@ -559,11 +560,11 @@ final class LoxyIconRenderer {
                 p.addOval(r, Path.Direction.CW);
                 break;
             case "rounded":
-                p.addRoundRect(r, w * 0.2f, w * 0.2f, Path.Direction.CW);
+                p.addRoundRect(r, w * 0.2f, w * 0.2f, Path.Direction.CW); // parca: Android'in simge maskesi
                 break;
             case "teardrop": {
                 float rad = w / 2f, small = w * 0.12f;
-                p.addRoundRect(r, new float[] {rad, rad, rad, rad, small, small, rad, rad},
+                p.addRoundRect(r, new float[] {rad, rad, rad, rad, small, small, rad, rad}, // parca: Android'in simge maskesi
                         Path.Direction.CW);
                 break;
             }

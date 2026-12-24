@@ -19,22 +19,27 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.android.settings.core.InstrumentedFragment;
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyEdge;
+import com.loxy.common.LoxyIconColors;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
-import com.loxy.common.LoxySquircle;
+import com.loxy.drawing.typing.KeyboardLook;
+import com.loxy.parca.ParcaAdimlayici;
+import com.loxy.parca.ParcaBolum;
+import com.loxy.parca.ParcaDugme;
+import com.loxy.parca.ParcaMetinAlani;
+import com.loxy.parca.ParcaSatir;
+import com.loxy.parca.ParcaSembol;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -68,7 +73,6 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
     private static final int KEYS_PER_ROW = 12;
     private static final float MIN_WIDTH = 0.5f;
     private static final float MAX_WIDTH = 2.5f;
-    private static final float WIDTH_STEP = 0.1f;
     private static final int MAX_OUTPUT = 16;
     private static final Locale TR = Locale.forLanguageTag("tr");
 
@@ -81,10 +85,13 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
     private String mSelected;
 
     private KeysView mKeys;
-    private TextView mSelectedTitle;
-    private EditText mOutput;
-    private TextView mWidthLabel;
-    private final List<View> mKeyControls = new ArrayList<>();
+    private ParcaMetinAlani mOutput;
+    private ParcaBolum mKey;
+    private ParcaSatir mWidthRow;
+    private ParcaAdimlayici mWidthStep;
+    private ParcaDugme mLeft;
+    private ParcaDugme mRight;
+    private ParcaSatir mResetRow;
     private boolean mBinding;
 
     @Override
@@ -128,17 +135,16 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         keysLp.setMargins(pad, LoxyEditorUi.dp(ctx, 8), pad, LoxyEditorUi.dp(ctx, 4));
         col.addView(mKeys, keysLp);
-        col.addView(LoxyEditorUi.body(ctx, "Değiştirmek istediğiniz tuşa dokunun."));
+        col.addView(LoxyEditorUi.body(ctx, "Değiştirmek istediğin tuşa dokun"));
 
-        // Selected key.
-        mSelectedTitle = LoxyEditorUi.header(ctx, "");
-        col.addView(mSelectedTitle);
-
-        mOutput = new EditText(ctx);
-        mOutput.setSingleLine();
-        mOutput.setFilters(new InputFilter[] {new InputFilter.LengthFilter(MAX_OUTPUT)});
-        mOutput.setTextColor(LoxyDesign.textPrimary(ctx));
-        mOutput.addTextChangedListener(new TextWatcher() {
+        // The selected key.
+        boolean dark = LoxyDesign.theme(ctx) != LoxyDesign.THEME_LIGHT;
+        LinearLayout.LayoutParams fieldLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fieldLp.setMargins(pad, LoxyEditorUi.dp(ctx, 16), pad, LoxyEditorUi.dp(ctx, 16));
+        mOutput = new ParcaMetinAlani(ctx).koyu(dark).yardim("Harf, işaret ya da kısa bir metin");
+        mOutput.alan().setFilters(new InputFilter[] {new InputFilter.LengthFilter(MAX_OUTPUT)});
+        mOutput.alan().addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
@@ -158,114 +164,86 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
                 mKeys.invalidate();
             }
         });
-        LinearLayout outRow = LoxyEditorUi.row(ctx, null, "Ne yazsın",
-                "Harf, işaret ya da kısa bir metin", null);
-        LoxyEditorUi.card(outRow, LoxyEditorUi.position(0, 3));
-        col.addView(outRow);
-        LinearLayout outField = new LinearLayout(ctx);
-        LoxyEditorUi.card(outField, LoxyEditorUi.position(1, 3));
-        outField.addView(mOutput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        col.addView(outField);
-        mKeyControls.add(mOutput);
+        col.addView(mOutput, fieldLp);
 
-        mWidthLabel = LoxyEditorUi.text(ctx, "", LoxyDesign.TYPE_ROW, LoxyDesign.WEIGHT_TITLE,
-                LoxyDesign.textPrimary(ctx));
-        mWidthLabel.setGravity(Gravity.CENTER);
-        mWidthLabel.setMinWidth(LoxyEditorUi.dp(ctx, 56));
-        LinearLayout widthCtl = new LinearLayout(ctx);
-        widthCtl.setGravity(Gravity.CENTER_VERTICAL);
-        TextView narrower = LoxyEditorUi.roundButton(ctx, "−", "Daralt", v -> stepWidth(ctx, -1));
-        TextView wider = LoxyEditorUi.roundButton(ctx, "+", "Genişlet", v -> stepWidth(ctx, 1));
-        widthCtl.addView(narrower);
-        widthCtl.addView(mWidthLabel);
-        widthCtl.addView(wider);
-        mKeyControls.add(narrower);
-        mKeyControls.add(wider);
-        LinearLayout widthRow = LoxyEditorUi.row(ctx, null, "Genişlik",
-                "Sıra toplam genişliğini korur", widthCtl);
-        LoxyEditorUi.card(widthRow, LoxyEditorUi.position(1, 3));
-        col.addView(widthRow);
-
-        LinearLayout moveCtl = new LinearLayout(ctx);
-        moveCtl.setGravity(Gravity.CENTER_VERTICAL);
-        TextView left = LoxyEditorUi.roundButton(ctx, "‹", "Sola taşı", v -> move(ctx, -1));
-        TextView right = LoxyEditorUi.roundButton(ctx, "›", "Sağa taşı", v -> move(ctx, 1));
-        moveCtl.addView(left);
-        moveCtl.addView(right);
-        mKeyControls.add(left);
-        mKeyControls.add(right);
-        LinearLayout moveRow = LoxyEditorUi.row(ctx, null, "Yeri", "Sırasında sola ya da sağa",
-                moveCtl);
-        LoxyEditorUi.card(moveRow, LoxyEditorUi.position(2, 3));
-        col.addView(moveRow);
-
-        LinearLayout actions = new LinearLayout(ctx);
-        actions.setGravity(Gravity.CENTER);
-        actions.setPadding(pad, LoxyEditorUi.dp(ctx, 14), pad, LoxyEditorUi.dp(ctx, 6));
-        TextView resetKey = LoxyEditorUi.button(ctx, "Bu tuşu sıfırla", false, v -> {
+        ParcaBolum key = new ParcaBolum(ctx).koyu(dark);
+        mWidthStep = new ParcaAdimlayici(ctx).koyu(dark)
+                .aralik(Math.round(MIN_WIDTH * 10f), Math.round(MAX_WIDTH * 10f))
+                .dinleyici((p, tenths) -> setWidth(ctx, tenths / 10f));
+        mWidthRow = key.satir("Genişlik").ozel(mWidthStep);
+        LinearLayout moves = new LinearLayout(ctx);
+        mLeft = mover(ctx, dark, ParcaSembol.GERI, "Sola taşı", v -> move(ctx, -1));
+        mRight = mover(ctx, dark, ParcaSembol.SAG, "Sağa taşı", v -> move(ctx, 1));
+        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rightLp.setMarginStart(LoxyEditorUi.dp(ctx, 8));
+        moves.addView(mLeft);
+        moves.addView(mRight, rightLp);
+        key.satir("Sıradaki yeri").ozel(moves);
+        mResetRow = key.satir("Bu tuşu sıfırla");
+        mResetRow.setOnClickListener(v -> {
             if (mSelected == null) return;
             mOut.remove(mSelected);
             mWidth.remove(mSelected);
             save(ctx);
             bind();
         });
-        mKeyControls.add(resetKey);
-        actions.addView(resetKey);
-        TextView resetAll = LoxyEditorUi.button(ctx, "Tümünü sıfırla", false, v -> {
+        mKey = key;
+        col.addView(key);
+
+        ParcaBolum all = new ParcaBolum(ctx).koyu(dark);
+        all.satir("Bütün tuşları sıfırla").yikici(true).setOnClickListener(v -> {
             Settings.Secure.putString(ctx.getContentResolver(), LoxyKeys.KB_KEYMAP, "");
             mSelected = null;
             load(ctx);
             bind();
         });
-        LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        resetLp.setMarginStart(LoxyEditorUi.dp(ctx, 8));
-        actions.addView(resetAll, resetLp);
-        col.addView(actions);
+        col.addView(all);
 
         // The real keyboard: opens with the saved key map.
-        col.addView(LoxyEditorUi.header(ctx, "Dene"));
-        EditText tryField = new EditText(ctx);
-        tryField.setHint("Buraya yazarak klavyeyi deneyin");
-        tryField.setTextColor(LoxyDesign.textPrimary(ctx));
-        LinearLayout tryRow = new LinearLayout(ctx);
-        LoxyEditorUi.card(tryRow, LoxyEditorUi.position(0, 1));
-        tryRow.addView(tryField, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        col.addView(tryRow);
+        ParcaMetinAlani tryField = new ParcaMetinAlani(ctx).koyu(dark).etiket("Burada dene")
+                .yardim("Klavye yeni tuşlarla açılır");
+        LinearLayout.LayoutParams tryLp = new LinearLayout.LayoutParams(fieldLp);
+        col.addView(tryField, tryLp);
 
         bind();
         return scroll;
+    }
+
+    private static ParcaDugme mover(Context ctx, boolean dark, int symbol, String says, View.OnClickListener l) {
+        ParcaDugme b = new ParcaDugme(ctx).tur(ParcaDugme.Tur.DAIRE).boy(ParcaDugme.Boy.ORTA).koyu(dark)
+                .sembol(symbol).aciklama(says);
+        b.setOnClickListener(l);
+        return b;
     }
 
     /** Shows the selected key in the controls. */
     private void bind() {
         mBinding = true;
         boolean has = mSelected != null;
-        mSelectedTitle.setText(has
-                ? "Seçili tuş: " + mSelected.toUpperCase(TR)
-                : "Tuş seçilmedi");
-        mOutput.setText(has ? mOut.getOrDefault(mSelected, "") : "");
-        mOutput.setHint(has ? mSelected + " (kendisi)" : "");
-        mWidthLabel.setText(String.format(Locale.ROOT, "%%%d",
-                Math.round(100 * (has ? mWidth.getOrDefault(mSelected, 1f) : 1f))));
-        for (View v : mKeyControls) LoxyEditorUi.setEnabled(v, has);
+        mOutput.etiket(has ? mSelected.toUpperCase(TR) + " tuşu ne yazsın" : "Önce yukarıdan bir tuş seç");
+        mOutput.metin(has ? mOut.getOrDefault(mSelected, mSelected) : "");
+        float width = has ? mWidth.getOrDefault(mSelected, 1f) : 1f;
+        mWidthStep.deger(Math.round(width * 10f));
+        mWidthRow.alt(String.format(TR, "%%%d", Math.round(100 * width)));
+        LoxyEditorUi.setEnabled(mOutput, has);
+        mOutput.alan().setEnabled(has);
+        LoxyEditorUi.setEnabled(mKey, has);
+        for (View v : new View[] {mWidthStep, mLeft, mRight, mResetRow}) v.setEnabled(has);
         mBinding = false;
         mKeys.invalidate();
     }
 
-    private void stepWidth(Context ctx, int dir) {
+    private void setWidth(Context ctx, float w) {
         if (mSelected == null) return;
-        float w = mWidth.getOrDefault(mSelected, 1f) + dir * WIDTH_STEP;
-        w = Math.round(LoxyEditorUi.clamp(w, MIN_WIDTH, MAX_WIDTH) * 10f) / 10f;
         if (Math.abs(w - 1f) < 0.01f) {
             mWidth.remove(mSelected);
         } else {
             mWidth.put(mSelected, w);
         }
+        mWidthRow.alt(String.format(TR, "%%%d", Math.round(100 * w)));
         save(ctx);
-        bind();
+        mKeys.invalidate();
     }
 
     private void move(Context ctx, int dir) {
@@ -383,6 +361,8 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
         private final RectF mRect = new RectF();
         private final List<RectF> mHitRects = new ArrayList<>();
         private final List<String> mHitLetters = new ArrayList<>();
+        private final ParcaSembol mShift = ParcaSembol.of(ParcaSembol.BUYUK_HARF, ParcaSembol.Agirlik.ORTA);
+        private final ParcaSembol mDelete = ParcaSembol.of(ParcaSembol.HARF_SIL, ParcaSembol.Agirlik.ORTA);
         private float mPop = 1f;
         private final LoxySpringValue mPopSpring;
 
@@ -413,20 +393,30 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
             setMeasuredDimension(w, h);
         }
 
+        private int own(String key) {
+            return LoxyIconColors.resolve(getContext(), LoxyKeys.getString(getContext().getContentResolver(), key, ""), true);
+        }
+
+        /** The keyboard's own look as it is set now; without its glass, for there is nothing behind it here. */
+        private KeyboardLook look(int accent) {
+            Context c = getContext();
+            ContentResolver r = c.getContentResolver();
+            return KeyboardLook.of(LoxyKeys.getString(r, LoxyKeys.KB_THEME, KeyboardLook.AUTO), LoxyDesign.theme(c), accent,
+                    LoxyKeys.getString(r, LoxyKeys.KB_BG, KeyboardLook.BG_THEME), own(LoxyKeys.KB_BG_COLOR),
+                    own(LoxyKeys.KB_KEY_COLOR), own(LoxyKeys.KB_TEXT_COLOR), false);
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             Context c = getContext();
             int accent = LoxyDesign.accent(c);
-            int keyFill = LoxyDesign.card(c);
-            int functional = LoxyDesign.cardPressed(c);
-            int ink = LoxyDesign.textPrimary(c);
+            KeyboardLook look = look(accent);
             float unit = getWidth() / (float) KEYS_PER_ROW;
             float gap = gap();
             float rh = rowHeight();
-            float radius = LoxyDesign.dp(c, 9);
-            mText.setTextSize(LoxyDesign.dp(c, 19));
-            mHint.setTextSize(LoxyDesign.dp(c, 10));
-            mHint.setColor(LoxyDesign.textSecondary(c));
+            mText.setTextSize(LoxyDesign.dp(c, 21));
+            mHint.setTextSize(LoxyDesign.dp(c, LoxyDesign.TYPE_LABEL));
+            mHint.setColor(look.ink2);
             mHitRects.clear();
             mHitLetters.clear();
 
@@ -444,7 +434,7 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
                 float top = r * (rh + gap);
                 float x = offset;
                 if (last) {
-                    drawKey(canvas, x, top, side, rh, gap, radius, functional, ink, "⇧", null);
+                    drawSign(canvas, x, top, side, rh, gap, look, mShift);
                     x += side;
                 }
                 for (String l : row) {
@@ -456,25 +446,42 @@ public class LoxyKeyboardEditorFragment extends InstrumentedFragment {
                         canvas.save();
                         canvas.scale(mPop, mPop, x + w / 2f, top + rh / 2f);
                     }
-                    drawKey(canvas, x, top, w, rh, gap, radius, sel ? accent : keyFill,
-                            sel ? Color.WHITE : ink, label, out != null ? l : null);
+                    drawKey(canvas, x, top, w, rh, gap, sel ? accent : look.key,
+                            sel ? KeyboardLook.inkOn(accent) : look.ink, label, out != null ? l : null);
                     if (sel && mPop != 1f) canvas.restore();
                     mHitRects.add(new RectF(x, top, x + w, top + rh));
                     mHitLetters.add(l);
                     x += w;
                 }
                 if (last) {
-                    drawKey(canvas, x, top, side, rh, gap, radius, functional, ink, "⌫", null);
+                    drawSign(canvas, x, top, side, rh, gap, look, mDelete);
                 }
             }
         }
 
-        private void drawKey(Canvas canvas, float x, float top, float w, float h, float gap,
-                float radius, int fill, int ink, String label, String original) {
+        /** Shift and delete: they show where the row ends, they are not edited. */
+        private void drawSign(Canvas canvas, float x, float top, float w, float h, float gap, KeyboardLook look,
+                ParcaSembol sign) {
+            plate(canvas, x, top, w, h, gap, look.function);
+            int s = LoxyDesign.dpi(getContext(), 22);
+            int l = Math.round(mRect.centerX() - s / 2f);
+            int t = Math.round(mRect.centerY() - s / 2f);
+            sign.setTint(look.ink);
+            sign.setBounds(l, t, l + s, t + s);
+            sign.draw(canvas);
+        }
+
+        private void plate(Canvas canvas, float x, float top, float w, float h, float gap, int fill) {
             mRect.set(x + gap / 2f, top, x + w - gap / 2f, top + h);
-            if (mRect.width() <= 0) return;
+            if (mRect.width() <= 0 || Color.alpha(fill) == 0) return;
             mFill.setColor(fill);
-            canvas.drawPath(LoxySquircle.rect(mRect, radius, LoxySquircle.N_TILE), mFill);
+            LoxyEdge.body(canvas, mRect, Math.min(mRect.width(), h) * 0.42f, mFill, LoxyDesign.dp(getContext(), 1));
+        }
+
+        private void drawKey(Canvas canvas, float x, float top, float w, float h, float gap,
+                int fill, int ink, String label, String original) {
+            plate(canvas, x, top, w, h, gap, fill);
+            if (mRect.width() <= 0) return;
             mText.setColor(ink);
             String shown = label;
             float max = mRect.width() - LoxyDesign.dp(getContext(), 6);

@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +38,8 @@ import com.cove.bridge.near.NearText
 import com.loxy.common.LoxySheetView
 import com.loxy.kit.LoxyGlassButton
 import com.loxy.kit.rememberInk
+import com.loxy.parca.ParcaSembol
+import com.loxy.kit.Sign
 
 /** Somebody wants to send something: who, what, the number to compare, yes or no. Opened from the notification. */
 class NearAskActivity : ComponentActivity() {
@@ -82,7 +81,7 @@ class NearAskActivity : ComponentActivity() {
         var keep by remember { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth().padding(24.dp, 10.dp, 24.dp, 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(76.dp).background(ink.plate, CircleShape), Alignment.Center) {
-                Icon(Icons.Rounded.Smartphone, null, Modifier.size(36.dp), tint = ink.text)
+                Sign(ParcaSembol.AKILLI_TELEFON, 36.dp, ink.text)
             }
             Spacer(Modifier.height(12.dp))
             Text(q.peer.name, color = ink.text, fontSize = com.loxy.common.LoxyDesign.TYPE_TITLE.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)

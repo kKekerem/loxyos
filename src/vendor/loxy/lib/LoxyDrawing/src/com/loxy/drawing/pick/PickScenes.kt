@@ -109,7 +109,7 @@ object PickScenes {
         add(ThemeScene.ACCENT, { ThemeScene(ThemeScene.ACCENT) }, listOf("loxy_v_accent_hex"), "auto" to "Duvar kağıdı", "#3E91FF" to "Mavi", "#38BDF8" to "Siyan",
             "#2563EB" to "Kobalt", "#8B5CF6" to "Ametist", "#EF4444" to "Kırmızı", "#F97316" to "Turuncu", "#FACC15" to "Sarı", "#10B981" to "Zümrüt",
             "#22C55E" to "Çimen", "#FFFFFF" to "Beyaz")
-        add(ThemeScene.ICONS, { ThemeScene(ThemeScene.ICONS) }, emptyList(), "accent" to "Vurgu", "category" to "Kategori", "mono" to "Siyah / beyaz",
+        add(ThemeScene.ICONS, { ThemeScene(ThemeScene.ICONS) }, emptyList(), "category" to "Kategori", "accent" to "Vurgu", "mono" to "Siyah / beyaz",
             "gray" to "Gri", "aosp" to "Android")
         add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.round" to "Google Sans",
             "com.loxy.overlay.font.plain" to "Google Sans", "default" to "Roboto",
@@ -151,15 +151,17 @@ object PickScenes {
 
     fun waits(key: String, value: String): Boolean = more[key]?.contains(value) == true
 
+    private val TURKISH = Locale("tr")
+
     /** What the list's own [text] says besides the [name]: the part in brackets, or a text that is clearly longer. */
     fun about(name: String, text: String): String? {
         val inside = text.substringAfter('(', "").substringBeforeLast(')', "")
         val rest = when {
-            inside.isNotEmpty() && !name.contains(inside) -> inside
-            '(' !in text && text.length > name.length + 8 -> text
+            inside.isNotEmpty() && inside.lowercase(TURKISH) !in name.lowercase(TURKISH) -> inside
+            '(' !in text && text.length > name.length + 8 && !text.startsWith(name, ignoreCase = true) -> text
             else -> return null
         }
-        return rest.replaceFirstChar { it.titlecase(Locale("tr")) }
+        return rest.replaceFirstChar { it.titlecase(TURKISH) }
     }
 
     /** A short name for a row; the list's own [name] when it is short enough already. */

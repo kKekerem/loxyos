@@ -24,9 +24,9 @@
     <string name="guncelleme_hepsini">Tümünü güncelle</string>
     <string name="guncelleme_ayarlar">Ayarlar</string>
     <string name="guncelleme_otomatik_denetle">Kendiliğinden denetle</string>
-    <string name="guncelleme_otomatik_denetle_ozet">Günde iki kez Loxy güncelleme sunucusuna bakar</string>
-    <string name="guncelleme_otomatik_uygulama">Uygulamaları ve özellikleri kendiliğinden güncelle</string>
-    <string name="guncelleme_otomatik_uygulama_ozet">Sistem paketleri ve yeni uygulamalar her zaman sana sorulur</string>
+    <string name="guncelleme_otomatik_denetle_ozet">Günde iki kez sunucuya bakar</string>
+    <string name="guncelleme_otomatik_uygulama">Kendiliğinden güncelle</string>
+    <string name="guncelleme_otomatik_uygulama_ozet">Sistem ve yeni uygulamalar sorulur</string>
     <string name="guncelleme_yalniz_wifi">Yalnız Wi‑Fi\'de indir</string>
     <string name="guncelleme_denetleniyor">Denetleniyor…</string>
     <string name="guncelleme_hazir">%1$d güncelleme hazır</string>

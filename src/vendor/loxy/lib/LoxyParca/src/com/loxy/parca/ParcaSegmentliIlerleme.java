@@ -36,7 +36,7 @@ public class ParcaSegmentliIlerleme extends View {
     private float mIcIlerleme;
     private String[] mAdlar;
     private boolean mEtiket;
-    private int[] mRenk = LoxyColors.BLUE;
+    private int[] mRenk = ParcaVurgu.cift(getContext());
     private Boolean mKoyu;
 
     public ParcaSegmentliIlerleme(Context c) {

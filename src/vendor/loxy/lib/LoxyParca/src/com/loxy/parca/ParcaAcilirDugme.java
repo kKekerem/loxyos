@@ -141,7 +141,7 @@ public class ParcaAcilirDugme extends View implements CamliParca {
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-        int vurgu = LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = ParcaVurgu.renk(getContext());
         float w = getWidth();
         float h = getHeight();
         float b = Math.max(0f, Math.min(1f, mBasili.value()));

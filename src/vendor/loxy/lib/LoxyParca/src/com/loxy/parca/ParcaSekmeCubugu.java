@@ -319,7 +319,7 @@ public class ParcaSekmeCubugu extends View implements CamliParca {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         boolean cam = ParcaCam.camli(this);
-        int vurgu = LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = ParcaVurgu.renk(getContext());
         int murekkep = cam ? (koyu ? 0xFFFFFFFF : 0xE6000000) : ramp.labelPrimary;
         RectF bar = cubukSimdi();
         if (!cam) {

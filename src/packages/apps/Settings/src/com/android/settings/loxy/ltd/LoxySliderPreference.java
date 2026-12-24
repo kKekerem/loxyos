@@ -25,15 +25,14 @@ import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxySpringValue;
 
 /**
- * SettingsLib's {@link SliderPreference} (the stock Material 3 {@link Slider}) with the Loxy
- * slider variant (loxy_slider_style) and its spring touch reaction applied after each bind.
+ * SettingsLib's {@link SliderPreference} (the stock Material 3 {@link Slider}) in the user's slider look
+ * (loxy_slider_style, {@link LoxySliderLook}).
  * Layout, persistence and accessibility stay SettingsLib's; the value stands at the end of the title line with its unit
  * ({@link LoxyUnits}) and follows the finger (item 337.2).
  */
 public class LoxySliderPreference extends SliderPreference {
     private static final float[] RUN = {520f, 1f};
 
-    private final LoxyComponentStyle.SliderTouchSpring mSpring;
     private TextView mNumber;
     private OnMove mOnMove;
     private boolean mInitializing;
@@ -54,8 +53,6 @@ public class LoxySliderPreference extends SliderPreference {
     public LoxySliderPreference(@NonNull Context context, @Nullable AttributeSet attrs,
             int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        mSpring = new LoxyComponentStyle.SliderTouchSpring(context);
-        setExtraTouchListener(mSpring);
         setExtraChangeListener((slider, value, fromUser) -> {
             if (mNumber != null) mNumber.setText(LoxyUnits.of(getKey(), value));
             // the glass on the screen changes with the finger; the setting is stored when it lets go
@@ -142,9 +139,7 @@ public class LoxySliderPreference extends SliderPreference {
         Slider slider = getSlider();
         if (slider == null) return;
         if (mOnRun) slider.setValue(onGrid(mRun.value()));
-        String style = LoxyComponentStyle.sliderStyle(getContext().getContentResolver());
-        LoxyComponentStyle.styleSlider(getContext(), slider, style, 0f);
-        mSpring.attach(slider, style);
+        LoxySliderLook.bind(slider);
         mNumber = number(holder);
         if (mNumber != null) {
             fit(mNumber);

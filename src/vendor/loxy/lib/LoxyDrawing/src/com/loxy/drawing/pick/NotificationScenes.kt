@@ -17,6 +17,7 @@ import com.loxy.drawing.notification.ArrivalPlan
 import com.loxy.drawing.notification.DropPainter
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import com.loxy.drawing.pick.PickKit.Companion.lerp
+import com.loxy.parca.ParcaBildirimKarti
 import kotlin.math.max
 
 /** Notification cards as LoxyNotifStyle measures them. */
@@ -53,26 +54,32 @@ internal object NotificationScenes {
         }
     }
 
-    /** A card: the app's icon and name, its lines as bars (nobody's words are made up). */
+    /** A card of the system's own ([ParcaBildirimKarti]) from one of the phone's apps; its words say that it is an example. */
     fun card(c: Canvas, r: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f, toScene: Matrix? = null) {
         if (alpha <= 0.01f) return
         k.placed(c, r, radius, "bildirim", alpha, toScene = toScene)
         says(c, r, i, k, alpha)
     }
 
-    /** What a card says, on a card of the place [r]. */
+    /** What a card says, on a card of the place [r] that the picture has painted. */
     fun says(c: Canvas, r: RectF, i: Int, k: PickKit, on: Float) {
         if (on <= 0.01f || k.icons.isEmpty()) return
-        val d = k.dp(40f)
-        val y = r.top + k.dp(HEIGHT) / 2f
-        Home.icon(c, r.left + k.dp(16f) + d / 2f, y, d, i + 3, k, on)
-        val x = r.left + k.dp(16f) + d + k.dp(14f)
-        k.label(c, k.icons[(i + 3) % k.icons.size].label, x, y - k.dp(5f), 15f, 600, LoxyDesign.withAlpha(k.ink, on), Paint.Align.LEFT, r.right - x - k.dp(20f))
-        k.fill.shader = null
-        k.fill.color = LoxyDesign.withAlpha(k.ink, 0.28f * on)
-        val w = max(0f, r.right - x - k.dp(20f)) * (0.86f - 0.17f * (i % 3))
-        c.drawRoundRect(x, y + k.dp(8f), x + w, y + k.dp(16f), k.dp(4f), k.dp(4f), k.fill)
+        val n = (i + 3) % k.icons.size
+        val v = k.parts.of("notification $n", glass = true) {
+            ParcaBildirimKarti(it).koyu(k.dark).veri(
+                ParcaBildirimKarti.Veri().apply {
+                    ikon = IconPicture(k, n)
+                    baslik = k.icons[n].label
+                    metin = "Örnek bildirim"
+                    zaman = "şimdi"
+                },
+            )
+        }
+        // the part keeps a margin around its card
+        k.parts.row(c, v, r.left - k.dp(MARGIN), r.top + k.dp(HEIGHT) / 2f, r.width() + k.dp(2f * MARGIN), on)
     }
+
+    private const val MARGIN = 6f
 }
 
 /** How the cards of the shade look. */
@@ -98,7 +105,7 @@ class NotificationCardScene : ScreenScene(0f) {
 class NotificationArrivalScene : ScreenScene(0f) {
     override val stageHeight = 236f
     override val cycle = 3.4f
-    override fun pose(value: String) = COMES + 0.16f
+    override fun pose(value: String) = COMES + 0.9f
     override val still = false
     private val place = ArrivalPlan.Place()
     private val pose = ArrivalPlan.Pose()

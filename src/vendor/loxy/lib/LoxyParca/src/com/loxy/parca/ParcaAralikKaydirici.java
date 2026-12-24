@@ -217,7 +217,7 @@ public class ParcaAralikKaydirici extends View implements CamliParca {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         boolean cam = ParcaCam.camli(this);
-        int vurgu = mVurgu != null ? mVurgu : LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = mVurgu != null ? mVurgu : ParcaVurgu.renk(getContext());
         float r = mRay.height() / 2f;
         if (!cam) {
             mBoya.setColor(ramp.fill | 0xFF000000 & ramp.fill);

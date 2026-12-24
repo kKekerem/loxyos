@@ -26,9 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Keyboard
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +54,8 @@ import com.loxy.kit.Ink
 import com.loxy.kit.edge
 import com.loxy.kit.rememberInk
 import com.loxy.kit.solid
+import com.loxy.parca.ParcaSembol
+import com.loxy.kit.Sign
 
 /** This phone as the touchpad and the keyboard of the computer (item 289.2). */
 class PadActivity : ComponentActivity() {
@@ -143,7 +141,7 @@ class PadActivity : ComponentActivity() {
                 Side(ink, 1, stringResource(R.string.pad_right), Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                Cap(ink, null, Icons.Rounded.Keyboard, stringResource(R.string.pad_type)) { type() }
+                Cap(ink, null, ParcaSembol.KLAVYE, stringResource(R.string.pad_type)) { type() }
                 Cap(ink, "Esc") { press(PadSurface.VK_ESCAPE) }
                 Cap(ink, "Tab") { press(PadSurface.VK_TAB) }
                 Cap(ink, "Ctrl", on = PadSurface.VK_CONTROL in held) { hold(PadSurface.VK_CONTROL) }
@@ -170,26 +168,26 @@ class PadActivity : ComponentActivity() {
         val light by animateFloatAsState(if (pressed) 1f else 0f, spring(1f, 900f), label = "side")
         Box(
             modifier.height(58.dp).solid(ink.card)
-                .drawBehind { drawRoundRect(ink.plate.copy(alpha = ink.plate.alpha * light), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+                .drawBehind { drawRoundRect(ink.plate.copy(alpha = ink.plate.alpha * light), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) } // parca: basılı ve seçili hali, gövde solid()
                 .clickable(touch, null, onClickLabel = says, role = Role.Button) {},
             Alignment.Center
         ) { Text(says, color = ink.soft, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp) }
     }
 
     @Composable
-    private fun Cap(ink: Ink, text: String?, icon: ImageVector? = null, says: String? = null, on: Boolean = false, onTap: () -> Unit) {
+    private fun Cap(ink: Ink, text: String?, icon: Int? = null, says: String? = null, on: Boolean = false, onTap: () -> Unit) {
         val touch = remember { MutableInteractionSource() }
         val pressed by touch.collectIsPressedAsState()
         val press by animateFloatAsState(if (pressed) 0.92f else 1f, spring(0.55f, 900f), label = "cap")
         val fill by animateFloatAsState(if (on) 1f else 0f, spring(1f, 700f), label = "on")
         Box(
             Modifier.graphicsLayer { scaleX = press; scaleY = press }.height(44.dp).widthIn(min = 52.dp).solid(ink.card)
-                .drawBehind { drawRoundRect(ink.accent.copy(alpha = fill), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+                .drawBehind { drawRoundRect(ink.accent.copy(alpha = fill), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)) } // parca: basılı ve seçili hali, gövde solid()
                 .clickable(touch, null, role = Role.Button, onClickLabel = says, onClick = onTap).padding(horizontal = 16.dp),
             Alignment.Center
         ) {
             val tint = if (on) ink.onAccent else ink.text
-            if (icon != null) Icon(icon, says, tint = tint) else Text(text.orEmpty(), color = tint, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp, fontWeight = FontWeight.Medium)
+            if (icon != null) Sign(icon, 24.dp, tint, says = says) else Text(text.orEmpty(), color = tint, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

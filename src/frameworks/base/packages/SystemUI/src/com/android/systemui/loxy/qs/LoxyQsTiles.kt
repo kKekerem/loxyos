@@ -36,6 +36,7 @@ import com.android.systemui.loxy.ui.LoxySquircleShape
 import com.android.systemui.loxy.ui.rememberLoxyColors
 import com.android.systemui.loxy.ui.rememberLoxyFillAlpha
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileColors
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
 import com.loxy.common.LoxySquircle
@@ -93,10 +94,10 @@ object LoxyQsTiles {
      */
     @JvmStatic
     fun transitionShape(shape: Shape): Shape {
-        if (shape === CenteredCircle) return RoundedCornerShape(50)
+        if (shape === CenteredCircle) return RoundedCornerShape(50) // parca: açılış geçişinin kırpması
         if (shape !is LoxySquircleShape) return shape
         val corner = shape.topStart
-        return RoundedCornerShape(
+        return RoundedCornerShape( // parca: açılış geçişinin kırpması
             object : CornerSize {
                 override fun toPx(shapeSize: Size, density: Density): Float =
                     corner.toPx(shapeSize, density) * 0.6f
@@ -152,12 +153,12 @@ object LoxyQsTiles {
         }
     }
 
-    private val BLUE = Color(0xFF0A84FF)
-    private val GREEN = Color(0xFF30D158)
-    private val INDIGO = Color(0xFF5E5CE6)
-    private val ORANGE = Color(0xFFFF9F0A)
-    private val YELLOW = Color(0xFFFFD60A)
-    private val RED = Color(0xFFFF453A)
+    private val BLUE = Color(LoxyColors.BLUE[1])
+    private val GREEN = Color(LoxyColors.GREEN[1])
+    private val INDIGO = Color(LoxyColors.INDIGO[1])
+    private val ORANGE = Color(LoxyColors.ORANGE[1])
+    private val YELLOW = Color(LoxyColors.YELLOW[1])
+    private val RED = Color(LoxyColors.RED[1])
     private val WHITE = Color(0xFFFFFFFF)
 
     /** Item 141: colour of an active control by its tile spec (null = the user's accent). */

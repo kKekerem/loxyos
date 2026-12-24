@@ -167,7 +167,8 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         onScreenInflated();
     }
 
-    private String pick() {
+    /** The setting whose choice page this is; null on a page of rows. */
+    String pick() {
         Bundle args = getArguments();
         return args != null ? args.getString(ARG_PICK) : null;
     }
@@ -408,7 +409,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         }
         if ((LoxyKeys.SWITCH_STYLE.equals(key) && !staged) || commit) {
             String now = LoxyKeys.getString(getContext().getContentResolver(),
-                    LoxyKeys.SWITCH_STYLE, com.loxy.common.LoxyDesign.SWITCH_STYLE_M3);
+                    LoxyKeys.SWITCH_STYLE, "standart");
             if (!now.equals(mAppliedSwitchStyle)) {
                 mAppliedSwitchStyle = now;
                 getActivity().recreate();
@@ -422,7 +423,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mAppliedSwitchStyle = LoxyKeys.getString(getContext().getContentResolver(),
-                LoxyKeys.SWITCH_STYLE, com.loxy.common.LoxyDesign.SWITCH_STYLE_M3);
+                LoxyKeys.SWITCH_STYLE, "standart");
     }
 
     /** "Uygula" only exists in button mode and is enabled while something waits. */

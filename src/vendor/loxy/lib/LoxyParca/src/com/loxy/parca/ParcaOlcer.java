@@ -62,7 +62,7 @@ public class ParcaOlcer extends View {
     private String mMinYazi;
     private String mMaxYazi;
     private String mBaslikYazi;
-    private int[] mRenk = LoxyColors.BLUE;
+    private int[] mRenk = ParcaVurgu.cift(getContext());
     private int[][] mGradyan;
     private int mSembol = -1;
     private ParcaSembol mSembolCizim;

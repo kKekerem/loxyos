@@ -39,7 +39,8 @@ import com.android.internal.dynamicanimation.animation.SpringForce;
  *
  * <p>{@link android.widget.AbsSeekBar} keeps everything else (touch mapping, keys, accessibility, listeners). An app
  * that brings its own thumb / progress drawable, or a style that sets them, keeps AOSP's drawing;
- * {@code persist.loxy.kaydirici=aosp} turns the Loxy slider off device-wide.
+ * {@code persist.loxy.kaydirici}: "aosp" turns the Loxy slider off device-wide, "thick" and "thin" are its other looks
+ * (a round thumb on a thick or a hairline rail).
  *
  * @hide
  */
@@ -63,9 +64,23 @@ public final class LoxySeekBar {
     public static final float HELD_LENGTH_DP = THUMB_W + GROW_W;
     public static final float HELD_THICKNESS_DP = THUMB_H + GROW_H;
 
+    /** The user's slider look (Loxy UI, "Kaydırıcı görünümü"), mirrored here by LoxyServices; "aosp" is not ours. */
+    private static final String PROP_LOOK = "persist.loxy.kaydirici";
+
     private final View mHost;
     private final float mD;
     private final int mAccent;
+    /** The measures (dp) of the look: the glass oval's, or a round thumb's on a thick or a hairline rail. */
+    private final float mTrackH;
+    private final float mTrackGrow;
+    private final float mThumbW;
+    private final float mThumbH;
+    private final float mGrowW;
+    private final float mGrowH;
+    /** From the end of the rail to the thumb's middle when it stands there. */
+    private final float mEnd;
+    /** The thin look's thumb has the colour of the rail's active part. */
+    private final boolean mTinted;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mTrack = new RectF();
     private final RectF mThumb = new RectF();
@@ -94,10 +109,21 @@ public final class LoxySeekBar {
     private final FloatValueHolder mTailValue = new FloatValueHolder(0f);
     private final SpringAnimation mTail;
 
-    private LoxySeekBar(View host) {
+    private LoxySeekBar(View host, String look) {
         mHost = host;
         mD = host.getResources().getDisplayMetrics().density;
         mAccent = accent(host.getContext());
+        boolean thick = "thick".equals(look);
+        boolean thin = "thin".equals(look);
+        boolean round = thick || thin;
+        mTrackH = thick ? 16f : thin ? 4f : TRACK_H;
+        mTrackGrow = thick ? 6f : 0f;
+        mThumbW = thick ? 24f : thin ? 20f : THUMB_W;
+        mThumbH = round ? mThumbW : THUMB_H;
+        mGrowW = round ? 4f : GROW_W;
+        mGrowH = round ? 4f : GROW_H;
+        mEnd = round ? mTrackH / 2f : THUMB_W / 2f;
+        mTinted = thin;
         mShown = new SpringAnimation(mShownValue);
         mShown.setSpring(new SpringForce(0f).setStiffness(900f).setDampingRatio(0.85f));
         mShown.setMinimumVisibleChange(0.0005f);
@@ -117,8 +143,12 @@ public final class LoxySeekBar {
 
     /** The Loxy slider for [host], or null when the device runs AOSP's slider. */
     public static LoxySeekBar create(View host) {
-        if ("aosp".equals(SystemProperties.get("persist.loxy.kaydirici", ""))) return null;
-        return new LoxySeekBar(host);
+        return create(host, SystemProperties.get(PROP_LOOK, ""));
+    }
+
+    /** The slider in one [look] ("aosp": none, "thick", "thin", anything else the glass oval), whatever is set. */
+    public static LoxySeekBar create(View host, String look) {
+        return "aosp".equals(look) ? null : new LoxySeekBar(host, look);
     }
 
     private static boolean canAnimate() {
@@ -237,15 +267,16 @@ public final class LoxySeekBar {
             boolean focused, float secondary, int tint, int ticks) {
         boolean dark = dark();
         int save = enabled ? -1 : c.saveLayerAlpha(null, 110);
-        float halfLens = (THUMB_W + GROW_W) / 2f * mD;
-        float half = THUMB_W / 2f * mD;
+        float halfLens = Math.max(mThumbW + mGrowW, 2f * mEnd) / 2f * mD;
+        float half = mEnd * mD;
+        float h1 = Math.max(0f, Math.min(1f, mPressValue.getValue()));
         float inset = Math.max(0f, halfLens - pl);
         float insetR = Math.max(0f, halfLens - pr);
         float start = pl + inset;
         float end = w - pr - insetR;
         if (end < start) end = start;
         float cy = pt + (h - pt - pb) / 2f;
-        float th = TRACK_H * mD;
+        float th = (mTrackH + mTrackGrow * h1) * mD;
         mTrack.set(start - half, cy - th / 2f, end + half, cy + th / 2f);
         float shown = Math.max(0f, Math.min(1f, mShownValue.getValue()));
         float x = mirror ? end - shown * (end - start) : start + shown * (end - start);
@@ -256,7 +287,6 @@ public final class LoxySeekBar {
         rail(dark, x, secX, mirror, active, inactive, false);
         if (ticks > 0) ticks(c, dark, start, end, ticks);
 
-        float h1 = Math.max(0f, Math.min(1f, mPressValue.getValue()));
         placeThumb(x, cy, h1, false);
         // a drop of glass is drawn out along its way and gets thinner for it
         float tail = (mTailValue.getValue() - shown) * (end - start) * (mirror ? -1f : 1f) * 0.6f * h1;
@@ -298,7 +328,7 @@ public final class LoxySeekBar {
             save = c.saveLayerAlpha(mTmp, 110);
         }
         // the rail under the lens, laid along the slider's own axis (turned inside the lens when vertical)
-        float th = TRACK_H * mD;
+        float th = mTrackH * mD;
         float reach = HELD_LENGTH_DP * mD;
         mTrack.set(cx - reach, cy - th / 2f, cx + reach, cy + th / 2f);
         rail(dark, cx, cx, mirror, active, inactive != 0 ? inactive : inactiveColor(dark), vertical);
@@ -333,8 +363,8 @@ public final class LoxySeekBar {
             len = end - start;
         }
         len = Math.max(0f, len);
-        float half = THUMB_W / 2f * mD;
-        float th = TRACK_H * mD;
+        float half = mEnd * mD;
+        float th = mTrackH * mD;
         mTrack.set(x0 - half, cy - th / 2f, x0 + len + half, cy + th / 2f);
         if (!enabled) {
             mTmp.set(mTrack);
@@ -352,8 +382,8 @@ public final class LoxySeekBar {
 
     /** The thumb's rectangle around ([x], [cy]) at hold [h1]: longer along the rail, swapped for a vertical one. */
     private void placeThumb(float x, float cy, float h1, boolean vertical) {
-        float along = (THUMB_W + GROW_W * h1) * mD;
-        float across = (THUMB_H + GROW_H * h1) * mD;
+        float along = (mThumbW + mGrowW * h1) * mD;
+        float across = (mThumbH + mGrowH * h1) * mD;
         float w = vertical ? across : along;
         float h = vertical ? along : across;
         mThumb.set(x - w / 2f, cy - h / 2f, x + w / 2f, cy + h / 2f);
@@ -403,14 +433,15 @@ public final class LoxySeekBar {
         float fill = 1f - h1;
         if (fill > 0.01f) {
             mPaint.setStyle(Paint.Style.FILL);
-            mPaint.setColor(0xFFFFFFFF);
+            int body = mTinted ? mActive | 0xFF000000 : 0xFFFFFFFF;
+            mPaint.setColor(body);
             mPaint.setAlpha(Math.round(255 * fill));
             int shadow = Math.round((dark ? 0x22 : 0x40) * fill);
             mPaint.setShadowLayer(4f * mD, 0f, 1.5f * mD, shadow << 24);
             c.drawRoundRect(mThumb, r, r, mPaint);
             mPaint.clearShadowLayer();
             mPaint.setAlpha(255);
-            LoxyEdge.draw(c, mHost.getContext(), mThumb, r, 0xFFFFFFFF, fill);
+            LoxyEdge.draw(c, mHost.getContext(), mThumb, r, body, fill);
         }
     }
 

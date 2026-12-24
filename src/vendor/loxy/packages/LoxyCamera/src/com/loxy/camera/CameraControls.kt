@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyHaptics
 import java.io.File
@@ -274,7 +275,7 @@ private fun Modes(controller: CameraController, there: Boolean, tall: () -> Floa
                         style =
                             TextStyle(
                                 color = mix(Color.White.copy(alpha = 0.8f), Color(YELLOW), near),
-                                fontSize = 15.sp,
+                                fontSize = LoxyDesign.TYPE_BODY.sp,
                                 fontWeight = FontWeight((500 + 200 * near).roundToInt()),
                                 // a video lies behind the words: they stay readable on a bright one
                                 shadow = Shadow(Color.Black.copy(alpha = 0.5f * tall().coerceIn(0f, 1f)), blurRadius = 10f),
@@ -350,7 +351,7 @@ private fun Shutter(controller: CameraController, modifier: Modifier) {
         val body = mix(Color.White, Color(RED), red.value.coerceIn(0f, 1f))
         val x = (size.width - s) / 2f
         val y = (size.height - s) / 2f
-        drawRoundRect(body, Offset(x, y), Size(s, s), CornerRadius(r, r))
+        drawRoundRect(body, Offset(x, y), Size(s, s), CornerRadius(r, r)) // parca: çekim düğmesi, kenarı LoxyEdge
         LoxyEdge.draw(drawContext.canvas.nativeCanvas, RectF(x, y, x + s, y + s), r, body.toArgb(), 1f, density)
     }
 }

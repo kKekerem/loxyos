@@ -17,6 +17,8 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.loxy.drawing.icon.LiveIconLayers;
+
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -139,8 +141,8 @@ final class LoxyIconAssets {
         }
     }
 
-    /** Icon pack the loaded glyphs come from ("" = none). */
-    private static String sPack = "";
+    /** Icon pack, theme and faces the loaded icons were made for. */
+    private static String sState = "";
 
     /**
      * Starts loading (once, or again when the icon pack changed) and calls {@code l} on the
@@ -148,8 +150,9 @@ final class LoxyIconAssets {
      */
     static void ensure(Context context, Listener l) {
         final String pack = currentPack(context);
+        final String state = state(context, pack);
         synchronized (LOCK) {
-            if (sIcons != null && pack.equals(sPack)) return;
+            if (sIcons != null && state.equals(sState)) return;
             if (l != null && !sWaiting.contains(l)) sWaiting.add(l);
             if (sLoading) return;
             sLoading = true;
@@ -164,7 +167,7 @@ final class LoxyIconAssets {
             synchronized (LOCK) {
                 sWall = wall;
                 sIcons = icons;
-                sPack = pack;
+                sState = state;
                 sLoading = false;
                 notify = new ArrayList<>(sWaiting);
                 sWaiting.clear();
@@ -184,6 +187,9 @@ final class LoxyIconAssets {
     // ------------------------------------------------------------------ loading
     private static List<Icon> load(Context ctx, int px) {
         List<Icon> out = new ArrayList<>();
+        final boolean live = liveFaces(ctx);
+        final boolean dark = dark(ctx);
+        final int accent = com.loxy.common.LoxyDesign.accent(ctx);
         try {
             PackageManager pm = ctx.getPackageManager();
             Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -207,6 +213,17 @@ final class LoxyIconAssets {
                 icon.pkg = ri.activityInfo.packageName;
                 icon.label = (String) o[0];
                 layers(icon, d, px);
+                int face = live ? LiveIconLayers.kindOf(icon.pkg) : LiveIconLayers.NONE;
+                if (face != LiveIconLayers.NONE) {
+                    // the home screen draws these two itself, with the time and the day
+                    LiveIconLayers.Layers l = LiveIconLayers.of(face, px, dark, accent);
+                    icon.back = l.back;
+                    icon.fore = l.fore;
+                    icon.glyph = l.glyph;
+                    icon.hasMono = true;
+                    icon.fullGlyph = false;
+                    merge(icon, px);
+                }
                 out.add(icon);
             }
         } catch (RuntimeException ignored) {
@@ -239,6 +256,11 @@ final class LoxyIconAssets {
             icon.fore = b;
         }
         if (icon.fore == null) icon.fore = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        merge(icon, px);
+    }
+
+    /** What follows from the layers: the whole icon, its glyph when it brings none, its colour. */
+    private static void merge(Icon icon, int px) {
         icon.flat = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(icon.flat);
         if (icon.back != null) {
@@ -258,7 +280,21 @@ final class LoxyIconAssets {
         icon.color = one.getPixel(0, 0) | 0xFF000000;
     }
 
+    /** Whether the home screen's clock and calendar show the time and the day (LoxyLauncherSettings). */
+    private static boolean liveFaces(Context ctx) {
+        return com.loxy.common.LoxyKeys.getBool(ctx.getContentResolver(), "loxy_icon_anim", true);
+    }
+
+    private static boolean dark(Context ctx) {
+        return com.loxy.common.LoxyDesign.theme(ctx) != com.loxy.common.LoxyDesign.THEME_LIGHT;
+    }
+
     // ------------------------------------------------------------------ icon pack
+    /** The state the loaded icons are for; another one loads them anew. */
+    private static String state(Context ctx, String pack) {
+        return pack + "|" + liveFaces(ctx) + "|" + dark(ctx) + "|" + com.loxy.common.LoxyDesign.accent(ctx);
+    }
+
     private static String currentPack(Context ctx) {
         try {
             String p = com.loxy.common.LoxyKeys.getString(ctx.getContentResolver(),

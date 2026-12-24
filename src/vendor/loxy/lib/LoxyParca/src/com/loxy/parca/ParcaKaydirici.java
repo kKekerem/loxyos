@@ -6,7 +6,6 @@ package com.loxy.parca;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -24,6 +23,7 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.loxy.common.LoxyColors;
+import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
@@ -57,7 +57,11 @@ public class ParcaKaydirici extends View implements CamliParca {
         /** Colour track (hue picker). */
         RENK,
         /** Round 28 dp thumb, 4 dp track (compact). */
-        YUVARLAK
+        YUVARLAK,
+        /** "Kalın" of the user's slider looks: a thick track that swells under the finger, a round white thumb on it. */
+        KALIN,
+        /** "İnce": a hairline track, a small round thumb in the accent. */
+        INCE
     }
 
     public interface Dinleyici {
@@ -74,6 +78,9 @@ public class ParcaKaydirici extends View implements CamliParca {
     private static final int[] RENK_RAYI = {0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00, 0xFF34C759, 0xFF007AFF, 0xFFAF52DE,
             0xFFFF2D55};
 
+    /** How much a round thumb grows while it is held (dp). */
+    private static final float YUVARLAK_BUYUME = LoxyDesign.SLIDER_KNOB_PRESSED - LoxyDesign.SLIDER_KNOB;
+
     private final float mDensity;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint mText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -84,7 +91,9 @@ public class ParcaKaydirici extends View implements CamliParca {
     private final ParcaMercek mMercek;
     private final LoxySpringValue mKonum;
     private final LoxySpringValue mBasili;
-    private Bicim mBicim = Bicim.STANDART;
+    private Bicim mBicim;
+    /** The page chose the look itself; otherwise it is the user's (Loxy UI, "Kaydırıcı görünümü"). */
+    private boolean mBicimOzel;
     private Boolean mKoyuZorla;
     private int mVurgu;
     private boolean mVurguOzel;
@@ -98,8 +107,6 @@ public class ParcaKaydirici extends View implements CamliParca {
     private ParcaSembol mSolSembol;
     private ParcaSembol mSagSembol;
     private Dinleyici mDinleyici;
-    private Bitmap mResim;
-    private Canvas mResimTuval;
     private Shader mRenkShader;
     private int[] mRenkRayi = RENK_RAYI;
     private boolean mSurukleniyor;
@@ -113,10 +120,11 @@ public class ParcaKaydirici extends View implements CamliParca {
         super(context, attrs);
         mDensity = getResources().getDisplayMetrics().density;
         mMercek = new ParcaMercek(this);
+        mBicim = ParcaVurgu.kaydirici(context);
         camSekli();
         mKonum = new LoxySpringValue(0.5f, ParcaYay.uygun(context, ParcaYay.KAYDIRICI), (v, vel, s) -> invalidate());
         mBasili = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.TOPUZ_CAM), (v, vel, s) -> invalidate());
-        mVurgu = LoxyColors.pick(LoxyColors.BLUE, koyu());
+        mVurgu = ParcaVurgu.renk(getContext());
         mText.setTextAlign(Paint.Align.CENTER);
         mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
         mText.setTextSize(15f * mDensity);
@@ -128,8 +136,23 @@ public class ParcaKaydirici extends View implements CamliParca {
     // ------------------------------------------------------------------ API
 
     public void setBicim(Bicim b) {
-        mBicim = b == null ? Bicim.STANDART : b;
+        mBicimOzel = b != null;
+        mBicim = b == null ? ParcaVurgu.kaydirici(getContext()) : b;
+        yerlestir();
         requestLayout();
+        invalidate();
+    }
+
+    /** Seen (again): the user may have chosen another look or accent meanwhile. */
+    @Override
+    public void onVisibilityAggregated(boolean gorunur) {
+        super.onVisibilityAggregated(gorunur);
+        if (!gorunur) return;
+        if (!mVurguOzel) mVurgu = ParcaVurgu.renk(getContext());
+        Bicim b = mBicimOzel ? mBicim : ParcaVurgu.kaydirici(getContext());
+        if (b == mBicim) return;
+        mBicim = b;
+        yerlestir();
         invalidate();
     }
 
@@ -180,7 +203,6 @@ public class ParcaKaydirici extends View implements CamliParca {
 
     public void setKoyu(Boolean koyu) {
         mKoyuZorla = koyu;
-        if (!mVurguOzel) mVurgu = LoxyColors.pick(LoxyColors.BLUE, koyu());
         invalidate();
     }
 
@@ -231,18 +253,41 @@ public class ParcaKaydirici extends View implements CamliParca {
             case RENK:
                 return 14f;
             case YUVARLAK:
-                return 4f;
+            case INCE:
+                return LoxyDesign.SLIDER_TRACK_THIN;
+            case KALIN:
+                return LoxyDesign.SLIDER_TRACK;
             default:
                 return 6f;
         }
     }
 
     private float topuzG() {
-        return mBicim == Bicim.YUVARLAK ? 28f : 38f;
+        switch (mBicim) {
+            case YUVARLAK:
+                return 28f;
+            case KALIN:
+                return LoxyDesign.SLIDER_KNOB;
+            case INCE:
+                return 20f;
+            default:
+                return 38f;
+        }
     }
 
     private float topuzY() {
-        return mBicim == Bicim.YUVARLAK ? 28f : 24f;
+        return mBicim == Bicim.STANDART || mBicim == Bicim.RENK ? 24f : topuzG();
+    }
+
+    /** "Kalın" and "İnce": a round thumb that stays round while it is held. */
+    private boolean yuvarlakTopuz() {
+        return mBicim == Bicim.KALIN || mBicim == Bicim.INCE;
+    }
+
+    /** From the end of the track to the thumb's middle when it stands there. */
+    private float ucPayi() {
+        if (mBicim == Bicim.SEVIYE) return 0f;
+        return (yuvarlakTopuz() ? rayY() / 2f : topuzG() / 2f - rayY() / 2f) * mDensity;
     }
 
     @Override
@@ -256,6 +301,13 @@ public class ParcaKaydirici extends View implements CamliParca {
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
+        yerlestir();
+    }
+
+    private void yerlestir() {
+        int w = getWidth();
+        int h = getHeight();
+        if (w == 0 || h == 0) return;
         // 34 dp for the end symbols; else 14 dp: the held thumb grows to 52 dp and must not cross the view edge
         float yan = (mUcSembol && mBicim != Bicim.SEVIYE) ? 34 * mDensity
                 : (mBicim == Bicim.SEVIYE ? 0f : 14 * mDensity);
@@ -263,20 +315,17 @@ public class ParcaKaydirici extends View implements CamliParca {
         float ust = getPaddingTop() + (mBalon ? 44 * mDensity : 0f);
         float alt = h - getPaddingBottom() - (mAdim > 0 ? 22 * mDensity : 0f);
         float cy = ust + (alt - ust) / 2f;
-        float tw2 = mBicim == Bicim.SEVIYE ? 0f : topuzG() * mDensity / 2f - th / 2f;
         mRay.set(getPaddingLeft() + yan, cy - th / 2f, w - getPaddingRight() - yan, cy + th / 2f);
-        mResim = Bitmap.createBitmap(Math.max(1, w), Math.max(1, Math.round(64 * mDensity)), Bitmap.Config.ARGB_8888);
-        mResimTuval = new Canvas(mResim);
         mRenkShader = new LinearGradient(mRay.left, 0, mRay.right, 0, mRenkRayi, null, Shader.TileMode.CLAMP);
         invalidateOutline();
     }
 
     private float solSinir() {
-        return mRay.left + (mBicim == Bicim.SEVIYE ? 0f : topuzG() * mDensity / 2f - mRay.height() / 2f);
+        return mRay.left + ucPayi();
     }
 
     private float sagSinir() {
-        return mRay.right - (mBicim == Bicim.SEVIYE ? 0f : topuzG() * mDensity / 2f - mRay.height() / 2f);
+        return mRay.right - ucPayi();
     }
 
     private float topuzX() {
@@ -293,6 +342,12 @@ public class ParcaKaydirici extends View implements CamliParca {
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         // glass: THE glass is behind (ParcaCamKatmani, shape = the track); the slider draws no body of its own
         boolean cam = ParcaCam.camli(this);
+        if (mBicim == Bicim.KALIN) {
+            // the thick track swells with the thumb
+            float y = (rayY() + (LoxyDesign.SLIDER_TRACK_PRESSED - LoxyDesign.SLIDER_TRACK) * Math.max(0f, mBasili.value()))
+                    * mDensity;
+            mRay.inset(0f, (mRay.height() - y) / 2f);
+        }
         if (!isEnabled() && !cam) c.saveLayerAlpha(null, 110);
         if (mUcSembol && mBicim != Bicim.SEVIYE) {
             int g = Math.round(22 * mDensity);
@@ -457,21 +512,20 @@ public class ParcaKaydirici extends View implements CamliParca {
         float b1 = Math.min(1f, basili);
         float x = topuzX();
         float cy = mRay.centerY();
-        float tw = topuzG() * mDensity + 14 * mDensity * b1;
-        float th = topuzY() * mDensity + 8 * mDensity * b1;
+        float tw = (topuzG() + (yuvarlakTopuz() ? YUVARLAK_BUYUME : 14f) * b1) * mDensity;
+        float th = (topuzY() + (yuvarlakTopuz() ? YUVARLAK_BUYUME : 8f) * b1) * mDensity;
         mTopuz.set(x - tw / 2f, cy - th / 2f, x + tw / 2f, cy + th / 2f);
         float kr = th / 2f;
-        if (b1 > 0.01f) {
-            mMercek.ciz(c, mTopuz, kr, mRay, cv -> rayCiz(cv, koyu, ramp), b1);
-        }
-        float dolu = 1f - b1;
+        boolean cambilye = b1 > 0.01f && mMercek.ciz(c, mTopuz, kr, mRay, cv -> rayCiz(cv, koyu, ramp), b1);
+        float dolu = cambilye ? 1f - b1 : 1f;
         if (dolu > 0.01f) {
-            mPaint.setColor(0xFFFFFFFF);
+            int govde = mBicim == Bicim.INCE ? mVurgu | 0xFF000000 : 0xFFFFFFFF;
+            mPaint.setColor(govde);
             mPaint.setAlpha(Math.round(255 * dolu));
             mPaint.setShadowLayer(4f * mDensity, 0f, 1.5f * mDensity, Math.round(0x40 * dolu) << 24);
             LoxySquircle.draw(c, mTopuz, kr, mPaint);
             mPaint.clearShadowLayer();
-            LoxyEdge.row(c, mTopuz, kr, true, true, 0xFFFFFFFF, dolu, mDensity);
+            LoxyEdge.row(c, mTopuz, kr, true, true, govde, dolu, mDensity);
             mPaint.setAlpha(255);
         }
         if (mBalon && b1 > 0.01f) {
@@ -490,6 +544,12 @@ public class ParcaKaydirici extends View implements CamliParca {
             c.drawText(v, x, b.centerY() - (fm.ascent + fm.descent) / 2f, mText);
             mText.setAlpha(255);
         }
+    }
+
+    /** In a picture ({@link ParcaResim}): the thumb at [konum] 0..1 of the way, held by [basili] 0..1. */
+    public void resimde(float konum, float basili) {
+        mKonum.snapTo(konum);
+        mBasili.snapTo(basili);
     }
 
     /** The value as text (bubble, accessibility): steps as integers, else a percentage of the range. */

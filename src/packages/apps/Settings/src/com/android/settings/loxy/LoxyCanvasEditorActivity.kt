@@ -575,7 +575,7 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
 
     /** A palette colour ("#RRGGBB"); ends "duvar kağıdından". */
     fun setLedColor(id: String, hex: String) {
-        editElement(id) { e ->
+        editElement(id, "color") { e ->
             e.props.put("color", hex)
             e.props.remove(COLOR_FROM)
         }

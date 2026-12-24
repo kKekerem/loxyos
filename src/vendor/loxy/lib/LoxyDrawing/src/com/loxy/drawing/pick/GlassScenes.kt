@@ -8,12 +8,19 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
+import com.loxy.parca.ParcaAramaAlani
+import com.loxy.parca.ParcaDugme
+import com.loxy.parca.ParcaSatir
+import com.loxy.parca.ParcaSekmeCubugu
+import com.loxy.parca.ParcaSembol
 import com.loxy.common.LoxyMaterial
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import com.loxy.drawing.volume.VolumePlan
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Item 318: which glass a thing is made of, chosen on the thing itself. [thing] is the scene that shows it, with [value] as
@@ -105,8 +112,10 @@ internal class GlassThing(private val place: String) : ScreenScene(
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         k.behind(c, s) {
             when (place) {
-                "kilit_dugme", "klasor", "simge", "medya_kontrol", "widget" -> k.wall(it, s)
-                else -> page(it, s, k, false)
+                "kilit_dugme", "klasor", "simge", "medya_kontrol", "widget", "arama", "dugme" -> k.wall(it, s)
+                // the long page: these stand at the bottom, over rows
+                "sekme_cubugu", "alt_sayfa" -> k.settings.show(it, s, SettingsPages.LIST, k.settings.own())
+                else -> k.settings.show(it, s, SettingsPages.APPS, k.settings.own())
             }
         }
         when (place) {
@@ -118,30 +127,38 @@ internal class GlassThing(private val place: String) : ScreenScene(
             "klasor" -> folder(c, s, k)
             "simge" -> clear(c, s, k)
             "sekme_cubugu" -> tabs(c, s, k)
-            "arama" -> {
-                r.set(s.left + k.dp(16f), s.top + k.dp(108f), s.right - k.dp(16f), s.top + k.dp(160f))
-                k.placed(c, r, r.height() / 2f, place)
-                lens(c, r.left + k.dp(28f), r.centerY(), k)
-                bar(c, r.left + k.dp(52f), r.centerY() - k.dp(4.5f), 116f, 9f, 0.45f, k)
-            }
+            "arama" -> drawer(c, s, k)
             "dugme" -> for (i in 0..1) {
                 val w = (s.width() - k.dp(44f)) / 2f
-                r.set(s.left + k.dp(16f) + i * (w + k.dp(12f)), s.bottom - k.dp(104f), 0f, s.bottom - k.dp(48f))
+                r.set(s.left + k.dp(16f) + i * (w + k.dp(12f)), s.bottom - k.dp(48f + BUTTON), 0f, s.bottom - k.dp(48f))
                 r.right = r.left + w
-                k.placed(c, r, r.height() / 2f, place, tint = if (i == 1) PickGlass.inside(k.accent) else 0)
-                bar(c, r.centerX() - k.dp(34f), r.centerY() - k.dp(4.5f), 68f, 9f, 0.85f, k, if (i == 1) Color.WHITE else k.ink)
+                button(c, r, BUTTONS[i], i == 1, k)
             }
             "widget" -> widget(c, s, k)
             "popover" -> {
                 r.set(s.right - k.dp(16f + 268f), s.top + k.dp(100f), s.right - k.dp(16f), s.top + k.dp(100f + 176f))
                 k.placed(c, r, k.dp(32f), place)
-                bar(c, r.left + k.dp(24f), r.top + k.dp(28f), 128f, 12f, 0.85f, k)
-                for (i in 0..2) bar(c, r.left + k.dp(24f), r.top + k.dp(56f + 17f * i), 220f - 46f * (i % 2), 8f, 0.42f, k)
-                at.set(r.left + k.dp(20f), r.bottom - k.dp(58f), r.right - k.dp(20f), r.bottom - k.dp(18f))
-                k.body(c, at, at.height() / 2f, LoxyDesign.withAlpha(k.accent, 0.92f))
-                bar(c, at.centerX() - k.dp(30f), at.centerY() - k.dp(4f), 60f, 8f, 1f, k, Color.WHITE)
+                words(c, r.left + k.dp(24f), r.top + k.dp(42f), "İpucu", "İpuçları böyle görünür.", k)
+                at.set(r.left + k.dp(20f), r.bottom - k.dp(20f + BUTTON), r.right - k.dp(20f), r.bottom - k.dp(20f))
+                button(c, at, "Tamam", true, k)
             }
             "alt_sayfa" -> sheet(c, s, k)
+        }
+    }
+
+    /** The top of the app list: the field over the wallpaper, the apps under it. */
+    private fun drawer(c: Canvas, s: RectF, k: PickKit) {
+        r.set(s.left + k.dp(20f), s.top + k.dp(60f), s.right - k.dp(20f), s.top + k.dp(60f + SEARCH))
+        k.placed(c, r, r.height() / 2f, place)
+        val v = k.parts.of("search ${k.wallDark}", glass = true) { ParcaAramaAlani(it).koyu(k.wallDark) }
+        k.parts.row(c, v, r.left - k.dp(4f), r.centerY(), r.width() + k.dp(8f))
+        val size = Home.iconSize(s, k)
+        val column = s.width() / Home.COLUMNS
+        for (i in 0 until 2 * Home.COLUMNS) {
+            val x = s.left + column * (i % Home.COLUMNS + 0.5f)
+            val y = r.bottom + k.dp(28f) + size / 2f + (size + k.dp(38f)) * (i / Home.COLUMNS)
+            Home.icon(c, x, y, size, i, k)
+            if (!Home.large(k)) Home.label(c, x, y + size / 2f + k.dp(4f), column - k.dp(8f), i, k)
         }
     }
 
@@ -158,44 +175,21 @@ internal class GlassThing(private val place: String) : ScreenScene(
         k.system(c, name, at, ink)
     }
 
-    /** The player on the lock screen: the cover is the wallpaper's own middle, the controls are the glass. */
+    /** The player on the lock screen: the cover is the player's own for a song without one, the controls are the glass. */
     private fun media(c: Canvas, s: RectF, k: PickKit) {
         val ink = if (k.wallDark) Color.WHITE else Color.BLACK
         at.set(s.left + k.dp(24f), s.top + k.dp(56f), s.left + k.dp(88f), s.top + k.dp(120f))
-        k.fill.color = Color.BLACK
-        k.fill.shader = k.wallShader(at, 3f)
-        c.drawPath(k.outline(at, k.dp(22f)), k.fill)
-        k.fill.shader = null
-        bar(c, at.right + k.dp(16f), at.top + k.dp(16f), 168f, 11f, 0.9f, k, ink)
-        bar(c, at.right + k.dp(16f), at.top + k.dp(38f), 104f, 8f, 0.5f, k, ink)
+        k.body(c, at, at.width() * 0.26f, LoxyDesign.withAlpha(ink, if (k.wallDark) 0.18f else 0.1f))
+        k.symbol(c, ParcaSembol.MUZIK, at.centerX(), at.centerY(), 29f, LoxyDesign.withAlpha(ink, 0.6f))
+        words(c, at.right + k.dp(16f), at.top + k.dp(29f), "Şarkı", "Sanatçı", k, ink)
         for (i in -1..1) {
             val d = k.dp(if (i == 0) 38f else 29f)
             val x = s.centerX() + i * k.dp(96f)
             val y = s.top + k.dp(182f)
             r.set(x - d, y - d, x + d, y + d)
             k.placed(c, r, d, place, n = 2f)
-            k.fill.color = ink
-            if (i == 0) {
-                for (j in intArrayOf(-1, 1)) c.drawRoundRect(x + k.dp(j * 7f - 3.4f), y - k.dp(13f), x + k.dp(j * 7f + 3.4f), y + k.dp(13f), k.dp(3f), k.dp(3f), k.fill)
-            } else {
-                for (j in 0..1) triangle(c, x + i * k.dp(-6f + 11f * j), y, i * k.dp(6.5f), k.dp(8f), k)
-            }
+            k.symbol(c, PLAYER[i + 1], x, y, if (i == 0) 34f else 26f, ink)
         }
-    }
-
-    private val path = android.graphics.Path()
-
-    private fun triangle(c: Canvas, x: Float, y: Float, w: Float, h: Float, k: PickKit) {
-        path.rewind()
-        path.moveTo(x - w * 0.7f, y - h)
-        path.lineTo(x + w * 0.7f, y)
-        path.lineTo(x - w * 0.7f, y + h)
-        path.close()
-        k.line.color = k.fill.color
-        k.line.strokeWidth = k.dp(3f)
-        k.line.strokeJoin = Paint.Join.ROUND
-        c.drawPath(path, k.fill)
-        c.drawPath(path, k.line)
     }
 
     /** An open folder: nine of the user's own apps. */
@@ -222,7 +216,7 @@ internal class GlassThing(private val place: String) : ScreenScene(
         val clarity = 1f - k.number(LoxyKeys.ICON_TRANSLUCENCY, 40).coerceIn(0, 100) / 100f
         val dark = k.values(LoxyKeys.ICON_MODE) == "clear_dark"
         val ink = if (dark || k.wallDark) Color.WHITE else ICON_DARK
-        val dye = if (dark) LoxyDesign.withAlpha(0xFF1B1B1F.toInt(), 0.32f + 0.48f * clarity)
+        val dye = if (dark) LoxyDesign.withAlpha(LoxyColors.CELL_DARK, 0.32f + 0.48f * clarity)
             else LoxyDesign.withAlpha(if (k.wallDark) Color.BLACK else Color.WHITE, 0.08f + 0.27f * clarity)
         for (i in GLYPHS.indices) {
             val x = s.left + s.width() * (i % 4 + 0.5f) / 4f
@@ -241,20 +235,36 @@ internal class GlassThing(private val place: String) : ScreenScene(
     }
 
     /** A tab bar over an app's page, the first tab chosen. */
+    /** The app's bar: the part draws its tabs and the glass under the chosen one, the picture the glass of the bar. */
     private fun tabs(c: Canvas, s: RectF, k: PickKit) {
-        val h = k.dp(66f)
-        r.set(s.left + k.dp(24f), s.bottom - k.dp(34f) - h, s.right - k.dp(24f), s.bottom - k.dp(34f))
-        k.placed(c, r, h / 2f, place)
-        val w = r.width() / 4f
-        at.set(r.left + k.dp(5f), r.top + k.dp(5f), r.left + w + k.dp(4f), r.bottom - k.dp(5f))
-        k.body(c, at, at.height() / 2f, LoxyDesign.withAlpha(k.ink, 0.13f), 2f)
-        val y = r.centerY() - k.dp(7f)
-        for (i in 0..3) {
-            val x = r.left + w * (i + 0.5f)
-            val ink = if (i == 0) k.accent else LoxyDesign.withAlpha(k.ink, 0.78f)
-            picture(c, TABS[i], x, y, 25f, ink, k)
-            bar(c, x - k.dp(15f), r.centerY() + k.dp(12f), 30f, 6f, if (i == 0) 1f else 0.5f, k, if (i == 0) k.accent else k.ink)
+        val v = k.parts.of("tabs", glass = true) {
+            ParcaSekmeCubugu(it).apply {
+                setKoyu(k.dark)
+                setSekmeler(TABS, TAB_SIGNS)
+            }
         }
+        val more = k.parts.more
+        k.parts.lay(v, (s.width() * more).roundToInt(), 0)
+        v.cubukAlani(r)
+        val top = s.bottom - k.dp(12f) - v.height / more
+        r.set(s.left + r.left / more, top + r.top / more, s.left + r.right / more, top + r.bottom / more)
+        k.placed(c, r, r.height() / 2f, place)
+        k.parts.column(c, v, s.left, top, s.width())
+    }
+
+    /** A button of the system, its body the picture's glass. */
+    private fun button(c: Canvas, at: RectF, text: String, main: Boolean, k: PickKit) {
+        k.placed(c, at, at.height() / 2f, "dugme", tint = if (main) PickGlass.inside(k.accent) else 0)
+        val v = k.parts.of("button $text $main", glass = true) {
+            ParcaDugme(it).tur(if (main) ParcaDugme.Tur.BIRINCIL else ParcaDugme.Tur.IKINCIL).boy(ParcaDugme.Boy.BUYUK)
+                .yazi(text).tamGenislik(true).koyu(k.dark)
+        }
+        k.parts.row(c, v, at.left - k.dp(AIR), at.centerY(), at.width() + k.dp(2f * AIR))
+    }
+
+    private fun words(c: Canvas, x: Float, y: Float, title: String, more: String, k: PickKit, ink: Int = k.ink) {
+        k.label(c, title, x, y, LoxyDesign.TYPE_ROW, 600, ink, Paint.Align.LEFT)
+        k.label(c, more, x, y + k.dp(22f), LoxyDesign.TYPE_BODY, 400, LoxyDesign.withAlpha(ink, 0.62f), Paint.Align.LEFT)
     }
 
     /** The clock and the battery, the two things a widget can tell without anybody's data. */
@@ -274,7 +284,7 @@ internal class GlassThing(private val place: String) : ScreenScene(
                 k.line.strokeWidth = k.dp(12f)
                 k.line.color = LoxyDesign.withAlpha(k.ink, 0.16f)
                 c.drawCircle(r.centerX(), r.centerY(), d, k.line)
-                k.line.color = 0xFF30D158.toInt()
+                k.line.color = LoxyColors.pick(LoxyColors.GREEN, k.dark)
                 at.set(r.centerX() - d, r.centerY() - d, r.centerX() + d, r.centerY() + d)
                 c.drawArc(at, -90f, 3.6f * k.level, false, k.line)
                 k.label(c, k.level.toString(), r.centerX(), r.centerY() + k.dp(10f), 28f, 620, k.ink)
@@ -287,33 +297,30 @@ internal class GlassThing(private val place: String) : ScreenScene(
     private fun sheet(c: Canvas, s: RectF, k: PickKit) {
         r.set(s.left + k.dp(8f), s.bottom - k.dp(276f), s.right - k.dp(8f), s.bottom - k.dp(8f))
         k.placed(c, r, k.dp(44f), place)
-        bar(c, r.centerX() - k.dp(19f), r.top + k.dp(9f), 38f, 5f, 0.3f, k)
-        bar(c, r.left + k.dp(28f), r.top + k.dp(36f), 150f, 14f, 0.85f, k)
-        for (i in 0..2) {
-            val y = r.top + k.dp(88f + 58f * i)
-            Home.icon(c, r.left + k.dp(50f), y, k.dp(42f), i + 8, k)
-            bar(c, r.left + k.dp(86f), y - k.dp(12f), 128f + 34f * (i % 2), 10f, 0.72f, k)
-            bar(c, r.left + k.dp(86f), y + k.dp(6f), 196f - 40f * (i % 2), 7f, 0.34f, k)
+        at.set(r.centerX() - k.dp(18f), r.top + k.dp(8f), r.centerX() + k.dp(18f), r.top + k.dp(13f))
+        k.body(c, at, at.height() / 2f, LoxyDesign.withAlpha(k.ink, 0.3f), 2f)
+        k.label(c, "Şununla aç", r.left + k.dp(24f), r.top + k.dp(50f), LoxyDesign.TYPE_TITLE, 700, k.ink, Paint.Align.LEFT)
+        var y = r.top + k.dp(70f)
+        for (i in 0 until min(3, k.icons.size)) {
+            val n = (i + 8) % k.icons.size
+            val v = k.parts.of("app row $n", glass = true) {
+                ParcaSatir(it).koyu(k.dark).baslik(k.icons[n].label).uygulamaSimgesi(IconPicture(k, n)).aksesuar(ParcaSatir.Aksesuar.OK)
+            }
+            y = k.parts.column(c, v, r.left + k.dp(8f), y, r.width() - k.dp(16f))
         }
     }
 
-    private fun lens(c: Canvas, x: Float, y: Float, k: PickKit) {
-        k.line.strokeWidth = k.dp(2.6f)
-        k.line.color = LoxyDesign.withAlpha(k.ink, 0.75f)
-        c.drawCircle(x, y - k.dp(1.5f), k.dp(7f), k.line)
-        c.drawLine(x + k.dp(5.2f), y + k.dp(3.7f), x + k.dp(9.5f), y + k.dp(8f), k.line)
-    }
-
-    private fun bar(c: Canvas, x: Float, y: Float, w: Float, h: Float, a: Float, k: PickKit, ink: Int = k.ink) {
-        k.fill.shader = null
-        k.fill.color = LoxyDesign.withAlpha(ink, a)
-        c.drawRoundRect(x, y, x + k.dp(w), y + k.dp(h), k.dp(h) / 2f, k.dp(h) / 2f, k.fill)
-    }
-
     private companion object {
-        const val ICON_DARK = 0xFF1C1C1E.toInt()
+        const val ICON_DARK = LoxyColors.INK
+        val PLAYER = intArrayOf(ParcaSembol.GERI_SAR, ParcaSembol.DURAKLAT, ParcaSembol.ILERI)
         val GLYPHS = arrayOf("ic_camera", "ic_audio_media", "ic_signal_location", "ic_audio_alarm",
             "ic_qs_flashlight", "ic_notifications", "ic_wifi_signal_4", "ic_qs_night_display_on")
-        val TABS = arrayOf("ic_audio_media", "ic_signal_location", "ic_qs_night_display_on", "ic_audio_alarm")
+        val TABS = arrayOf("Bugün", "Yerler", "Uyku", "Alarm")
+        val TAB_SIGNS = intArrayOf(ParcaSembol.TAKVIM, ParcaSembol.KONUM, ParcaSembol.AY, ParcaSembol.ALARM)
+        val BUTTONS = arrayOf("Vazgeç", "Kaydet")
+        const val SEARCH = 44f
+        const val BUTTON = 50f
+        /** What the button's part keeps free around its body. */
+        const val AIR = 8f
     }
 }

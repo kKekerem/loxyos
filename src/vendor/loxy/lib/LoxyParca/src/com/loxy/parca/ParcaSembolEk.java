@@ -95,6 +95,11 @@ final class ParcaSembolEk {
         return eksi(rr(l, t, r, b, rad), rr(l + k, t + k, r - k, b - k, Math.max(0.2f, rad - k)));
     }
 
+    /** The frame of a polygon, [k] thick, its corners round by [r] outside. */
+    private static Path cokgenCerceve(float r, float k, float... xy) {
+        return eksi(cokgen(r, xy), cokgen(Math.max(0.2f, r - k), xy));
+    }
+
     /** Shoulders of a person: a dome from ([cx] ± [yari], [alt]) up to [ust]. */
     private static Path omuz(float cx, float ust, float yari, float alt) {
         Path p = new Path();
@@ -177,6 +182,60 @@ final class ParcaSembolEk {
     /** The path of symbol [id] (null: not one of this set). */
     static Path yol(int id, float w) {
         switch (id) {
+            case ParcaSembol.SILGI: {
+                // a rubber lying aslant, its worn end cut off by a gap, on the line it rubs out
+                Path govde = rr(3.6f, 6.6f, 20.4f, 15.4f, 2.8f);
+                Path ara = rr(8.6f, 4f, 10.2f, 18f, 0.3f);
+                Path ic = rr(12.0f, 8.6f, 18.4f, 13.4f, 1.2f);
+                return bir(cevir(eksi(govde, ara, ic), -42f, 12f, 11f), cizgi(10.6f, 21.0f, 20.6f, 21.0f, w));
+            }
+            case ParcaSembol.YAPISTIR: {
+                Path tahta = eksi(rr(4.4f, 4.0f, 19.6f, 21.8f, 3.2f), rr(6.4f, 6.0f, 17.6f, 19.8f, 1.6f));
+                Path tutucu = rr(8.0f, 2.0f, 16.0f, 6.8f, 1.8f);
+                Path satirlar = bir(cizgi(9.2f, 11.2f, 14.8f, 11.2f, w * 0.9f), cizgi(9.2f, 15.2f, 13.0f, 15.2f, w * 0.9f));
+                return bir(eksi(tahta, rr(7.0f, 1.0f, 17.0f, 7.8f, 2.6f)), tutucu, satirlar);
+            }
+            case ParcaSembol.CEVIR_YATAY:
+            case ParcaSembol.CEVIR_DIKEY: {
+                // the shape, its axis, and its mirror image as an outline
+                Path dolu = cokgen(1.6f, 9.4f, 5.4f, 9.4f, 18.6f, 2.4f, 18.6f);
+                Path dis = cokgen(1.6f, 14.6f, 5.4f, 14.6f, 18.6f, 21.6f, 18.6f);
+                Path ic = cokgen(0.6f, 14.6f + w * 0.85f, 5.4f + w * 2.9f, 14.6f + w * 0.85f, 18.6f - w * 0.85f,
+                        21.6f - w * 1.5f, 18.6f - w * 0.85f);
+                Path eksen = bir(cizgi(12f, 3.2f, 12f, 5.4f, w), cizgi(12f, 10.9f, 12f, 13.1f, w), cizgi(12f, 18.6f, 12f, 20.8f, w));
+                Path s = bir(dolu, eksi(dis, ic), eksen);
+                return id == ParcaSembol.CEVIR_YATAY ? s : cevir(s, 90f, 12f, 12f);
+            }
+            case ParcaSembol.ONE_GETIR: {
+                Path arka = eksi(rr(2.6f, 2.6f, 15.0f, 15.0f, 3.2f), rr(2.6f + w, 2.6f + w, 15.0f - w, 15.0f - w, 1.8f));
+                return bir(eksi(arka, rr(7.4f, 7.4f, 24f, 24f, 4.4f)), rr(9.0f, 9.0f, 21.4f, 21.4f, 3.2f));
+            }
+            case ParcaSembol.MATRIS: {
+                Path m = new Path();
+                for (int y = 0; y < 4; y++) {
+                    for (int x = 0; x < 4; x++) {
+                        boolean yanar = y == 1 || y == 2 || x == 1 || x == 2;
+                        m = bir(m, c(3.9f + 5.4f * x, 3.9f + 5.4f * y, yanar ? 2.05f : 1.15f));
+                    }
+                }
+                return m;
+            }
+            case ParcaSembol.FARE:
+                return bir(cerceve(5.6f, 2.4f, 18.4f, 21.6f, 6.4f, w), cizgi(12f, 6.6f, 12f, 9.8f, w));
+            case ParcaSembol.DUR:
+                return rr(4.8f, 4.8f, 19.2f, 19.2f, 4.4f);
+            case ParcaSembol.GONDER:
+                return bir(cizgi(12f, 4.6f, 12f, 20.2f, w * 1.2f), kirik(w * 1.2f, 5.2f, 11f, 12f, 4.2f, 18.8f, 11f));
+            case ParcaSembol.DOSYA: {
+                // the folded corner stands apart from the page by a gap
+                Path sayfa = eksi(rr(4.8f, 2.4f, 19.2f, 21.6f, 3.2f), cokgen(0.2f, 12.6f, 1f, 21f, 1f, 21f, 9.8f, 12.6f, 9.8f));
+                return bir(sayfa, cokgen(1f, 14.2f, 3f, 18.8f, 8.2f, 14.2f, 8.2f));
+            }
+            case ParcaSembol.BUYUK_HARF:
+                return cokgenCerceve(2.4f, w, 12f, 5.8f, 18.4f, 12f, 14.8f, 12f, 14.8f, 18f, 9.2f, 18f, 9.2f, 12f, 5.6f, 12f);
+            case ParcaSembol.HARF_SIL:
+                return bir(cokgenCerceve(3.4f, w, 4.8f, 12f, 8.8f, 7.6f, 19.2f, 7.6f, 19.2f, 16.4f, 8.8f, 16.4f),
+                        cizgi(11.8f, 9.4f, 17f, 14.6f, w), cizgi(17f, 9.4f, 11.8f, 14.6f, w));
             case ParcaSembol.KALKAN:
                 return kalkanYolu();
             case ParcaSembol.ANAHTAR:
@@ -740,6 +799,18 @@ final class ParcaSembolEk {
             case ParcaSembol.HAKKINDA: return "Telefon hakkında";
             case ParcaSembol.GELISTIRICI: return "Geliştirici";
             case ParcaSembol.AILE: return "Aile";
+            case ParcaSembol.SILGI: return "Silgi";
+            case ParcaSembol.YAPISTIR: return "Yapıştır";
+            case ParcaSembol.CEVIR_YATAY: return "Yatay çevir";
+            case ParcaSembol.CEVIR_DIKEY: return "Dikey çevir";
+            case ParcaSembol.ONE_GETIR: return "Öne getir";
+            case ParcaSembol.MATRIS: return "Matris";
+            case ParcaSembol.FARE: return "Fare";
+            case ParcaSembol.DUR: return "Durdur";
+            case ParcaSembol.GONDER: return "Gönder";
+            case ParcaSembol.DOSYA: return "Dosya";
+            case ParcaSembol.BUYUK_HARF: return "Büyük harf";
+            case ParcaSembol.HARF_SIL: return "Sil";
             default: return null;
         }
     }

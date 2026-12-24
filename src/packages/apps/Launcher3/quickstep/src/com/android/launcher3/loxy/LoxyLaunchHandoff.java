@@ -431,7 +431,7 @@ public final class LoxyLaunchHandoff {
         private final float mIconRadius;
         /** Item 125: window alpha at the start (0 out of an icon, the close's alpha flying back). */
         private final float mStartAlpha;
-        private final android.animation.ValueAnimator mClock = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        private final android.animation.ValueAnimator mClock = android.animation.ValueAnimator.ofFloat(0f, 1f); // parca: yalnız saat, hareket yayın
         private final Matrix mMatrix = new Matrix();
         private final Rect mCrop = new Rect();
         private final float[] mTmp9 = new float[9];
@@ -440,7 +440,7 @@ public final class LoxyLaunchHandoff {
         /** Item 124e: the last fraction applied (where the window is now). */
         private float mLastF;
         /** Item 124e: the reverse animation, while it runs. */
-        @Nullable private android.animation.ValueAnimator mBack;
+        @Nullable private android.animation.ValueAnimator mBack; // parca: yalnız saat, hareket yayın
 
         private MergedLaunch(@NonNull android.view.RemoteAnimationTarget target,
                 @NonNull WindowPlan plan, @NonNull RectF icon, @NonNull Rect window,
@@ -534,8 +534,8 @@ public final class LoxyLaunchHandoff {
             final float w = omega(context);
             // (1 + wt) e^-wt is below 0.3 % at wt = 8.
             final long ms = Math.max(120L, Math.round(8000f / Math.max(1f, w)));
-            mBack = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            mBack.setDuration(ms);
+            mBack = android.animation.ValueAnimator.ofFloat(0f, 1f); // parca: yalnız saat, hareket yayın
+            mBack.setDuration(ms); // parca: yalnız saat, hareket yayın
             mBack.setInterpolator(x -> x);
             mBack.addUpdateListener(a -> {
                 float wt = w * a.getAnimatedFraction() * ms / 1000f;
@@ -555,7 +555,7 @@ public final class LoxyLaunchHandoff {
         }
 
         private void run(@NonNull Runnable onEnd) {
-            mClock.setDuration(Math.round(mPlan.length * 1000f));
+            mClock.setDuration(Math.round(mPlan.length * 1000f)); // parca: yalnız saat, hareket yayın
             mClock.setInterpolator(x -> x);
             mClock.addUpdateListener(a -> apply((float) a.getAnimatedValue()));
             mClock.addListener(new android.animation.AnimatorListenerAdapter() {

@@ -11,6 +11,7 @@ android_app {
     resource_dirs: ["res"],
     static_libs: [
         "LoxyCommon",
+        "LoxyKit",
         "LoxyParca",
         // MonochromeIconFactory: the same automatic glyph the launcher falls back to.
         "iconloader_base",

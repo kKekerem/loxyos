@@ -103,7 +103,7 @@ public final class LoxySettingsGlass {
     }
 
     private static boolean isSwitch(View v) {
-        return v instanceof android.widget.Switch || v instanceof androidx.appcompat.widget.SwitchCompat;
+        return v instanceof android.widget.Switch || v instanceof androidx.appcompat.widget.SwitchCompat; // parca: sistemin anahtarını tanır
     }
 
     // ------------------------------------------------------------------ navigation bar buttons
@@ -173,7 +173,7 @@ public final class LoxySettingsGlass {
             ripple = tv.resourceId != 0 ? bar.getContext().getColorStateList(tv.resourceId)
                     : ColorStateList.valueOf(tv.data);
         }
-        GradientDrawable mask = new GradientDrawable();
+        GradientDrawable mask = new GradientDrawable(); // parca: basış izinin maskesi
         mask.setColor(Color.WHITE);
         bar.setBackground(new RippleDrawable(ripple, null, mask));
         bar.setOutlineProvider(new ViewOutlineProvider() {
@@ -315,8 +315,8 @@ public final class LoxySettingsGlass {
             dy = b.getPaddingTop();
         } else if (v instanceof android.widget.Switch) {
             thumb = ((android.widget.Switch) v).getThumbDrawable();
-        } else if (v instanceof androidx.appcompat.widget.SwitchCompat) {
-            thumb = ((androidx.appcompat.widget.SwitchCompat) v).getThumbDrawable();
+        } else if (v instanceof androidx.appcompat.widget.SwitchCompat) { // parca: sistemin anahtarı
+            thumb = ((androidx.appcompat.widget.SwitchCompat) v).getThumbDrawable(); // parca: sistemin anahtarı
         }
         if (thumb == null) return false;
         Rect b = thumb.getBounds();
@@ -459,8 +459,8 @@ public final class LoxySettingsGlass {
             Drawable d = null;
             if (t instanceof AbsSeekBar) d = ((AbsSeekBar) t).getThumb();
             else if (t instanceof android.widget.Switch) d = ((android.widget.Switch) t).getThumbDrawable();
-            else if (t instanceof androidx.appcompat.widget.SwitchCompat) {
-                d = ((androidx.appcompat.widget.SwitchCompat) t).getThumbDrawable();
+            else if (t instanceof androidx.appcompat.widget.SwitchCompat) { // parca: sistemin anahtarı
+                d = ((androidx.appcompat.widget.SwitchCompat) t).getThumbDrawable(); // parca: sistemin anahtarı
             }
             if (d == null) return;
             if (!mHidden) {

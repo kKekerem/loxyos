@@ -67,7 +67,7 @@ public class ParcaEkmekKirintisi extends View {
     private float mKay0;
     private boolean mSurukle;
     private VelocityTracker mHiz;
-    private int[] mRenk = LoxyColors.BLUE;
+    private int[] mRenk = ParcaVurgu.cift(getContext());
     private Boolean mKoyu;
     private Dinleyici mDinleyici;
 

@@ -121,7 +121,7 @@ internal class PickGlass {
         rc.drawRenderNode(ground)
         g.endRecording()
         cut.rewind()
-        cut.addRoundRect(r, radius, radius, Path.Direction.CW)
+        cut.addRoundRect(r, radius, radius, Path.Direction.CW) // parca: camın kendisi
         val n = c.save()
         c.clipPath(cut)
         if (toScene != null && toScene.invert(back)) c.concat(back)
@@ -129,7 +129,7 @@ internal class PickGlass {
         c.restoreToCount(n)
         if (tint != 0) {
             body.color = (tint and 0xFFFFFF) or ((0.72f * Color.alpha(tint) * alpha).toInt() shl 24)
-            c.drawRoundRect(r, radius, radius, body)
+            c.drawRoundRect(r, radius, radius, body) // parca: camın kendisi
         }
         inner.set(r)
         inner.inset(0.5f, 0.5f)
@@ -142,7 +142,7 @@ internal class PickGlass {
             line.color = Color.BLACK
         }
         line.alpha = ((if (dark) 1f else LoxyGlassShape.EDGE_SHIFT) * 255 * alpha).toInt()
-        c.drawRoundRect(inner, max(0f, radius - 0.5f), max(0f, radius - 0.5f), line)
+        c.drawRoundRect(inner, max(0f, radius - 0.5f), max(0f, radius - 0.5f), line) // parca: camın kendisi
     }
 
     private fun rim(gain: Float) = ((LoxyGlassShape.EDGE_SHIFT + gain) * 255).toInt() shl 24 or 0xFFFFFF
@@ -236,7 +236,8 @@ internal class PickGlass {
         draw(rc)
         n.endRecording()
         c.drawRenderNode(n)
-        scene = n
+        // [draw] may have had a ground of its own
+        ground(n)
     }
 
     /** Draws [draw] as one layer with [effect] on it; false when this canvas cannot. */

@@ -24,7 +24,7 @@ public final class LoxyFolderSpring {
     private LoxyFolderSpring() {}
 
     /** A spring from 0 to 1; {@code onValue} gets where it is (a little past 1 while it swings). */
-    public static ValueAnimator progress(Context context, float[] spring, Consumer<Float> onValue) {
+    public static ValueAnimator progress(Context context, float[] spring, Consumer<Float> onValue) { // parca: yay kurucusu
         return new SpringAnimationBuilder(context)
                 .setStartValue(0f)
                 .setEndValue(1f)

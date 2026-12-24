@@ -8,12 +8,15 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.android.internal.loxy.LoxyButton;
 import com.loxy.common.LoxyColors;
+import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
 
@@ -42,6 +45,7 @@ public final class IslandButton extends LoxyButton {
     private int mSymbolSize;
     private boolean mOwnColours;
     private boolean mLeavingOwnColours;
+    private final RectF mBox = new RectF();
     private boolean mCheckable;
     private boolean mChecked;
 
@@ -58,7 +62,7 @@ public final class IslandButton extends LoxyButton {
         setMinWidth(0);
         setMinimumWidth(Math.round(40 * mDensity));
         setPadding(Math.round(16 * mDensity), 0, Math.round(16 * mDensity), 0);
-        setTextSize(15f);
+        setTextSize(LoxyDesign.TYPE_BUTTON_SMALL);
         mSymbolSize = Math.round(SYMBOL_DP * mDensity);
         mOn = new LoxySpringValue(0f, LoxySprings.BASELINE, (v, vel, settled) -> {
             tintText();
@@ -188,7 +192,11 @@ public final class IslandButton extends LoxyButton {
         final float w = getWidth();
         final float h = getHeight();
         mPaint.setColor(LoxyColors.mix(mBody, mBodyOn, on()));
-        if (mPaint.getAlpha() > 0) c.drawRoundRect(0f, 0f, w, h, h / 2f, h / 2f, mPaint);
+        if (mPaint.getAlpha() > 0) {
+            mBox.set(0f, 0f, w, h);
+            c.drawRoundRect(mBox, h / 2f, h / 2f, mPaint); // parca: düğmenin iki rengi yayla karışıyor
+            LoxyEdge.draw(c, mBox, h / 2f, mPaint.getColor(), 1f, mDensity);
+        }
         final float turn = mTurn.value();
         if (mLeaving != null) symbol(c, mLeaving, mLeavingOwnColours, 1f - turn);
         if (mSymbol != null) symbol(c, mSymbol, mOwnColours, mLeaving == null ? 1f : turn);

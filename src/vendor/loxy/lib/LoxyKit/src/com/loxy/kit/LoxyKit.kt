@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,8 +45,9 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxySquircle
+import com.loxy.parca.ParcaSembol
 
 /**
  * The system's card: the curve of the corner runs into the side instead of stopping at it. Only to fill with; as a clip it
@@ -94,6 +95,22 @@ fun Card(ink: Ink, modifier: Modifier = Modifier, first: Boolean = true, last: B
     Column(modifier.fillMaxWidth().background(ink.card, shape).edge(ink.card, first, last), content = content)
 }
 
+/** A symbol of the system's own set ([ParcaSembol]) of [size]; [says] null = the text beside it says it already. */
+@Composable
+fun Sign(id: Int, size: Dp, tint: Color, modifier: Modifier = Modifier, says: String? = null) {
+    val symbol = remember(id) { ParcaSembol.of(id).optik() }
+    Spacer(
+        modifier
+            .size(size)
+            .then(if (says == null) Modifier else Modifier.semantics { contentDescription = says })
+            .drawBehind {
+                symbol.setTint(tint.toArgb())
+                symbol.setBounds(0, 0, this.size.width.toInt(), this.size.height.toInt())
+                symbol.draw(drawContext.canvas.nativeCanvas)
+            }
+    )
+}
+
 @Composable
 fun GroupTitle(ink: Ink, text: String) {
     Text(
@@ -105,7 +122,7 @@ fun GroupTitle(ink: Ink, text: String) {
 /** A line of a card: a round sign, what it is, what to know about it, and what stands at its end. */
 @Composable
 fun Line(
-    ink: Ink, icon: ImageVector?, title: String, more: String?, onTap: (() -> Unit)?, end: (@Composable () -> Unit)? = null
+    ink: Ink, symbol: Int?, title: String, more: String?, onTap: (() -> Unit)?, end: (@Composable () -> Unit)? = null
 ) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
@@ -119,7 +136,7 @@ fun Line(
                     val x = 6.dp.toPx()
                     val y = 4.dp.toPx()
                     val r = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx())
-                    drawRoundRect(ink.text.copy(alpha = 0.08f * light), Offset(x, y), Size(size.width - 2 * x, size.height - 2 * y), r)
+                    drawRoundRect(ink.text.copy(alpha = 0.08f * light), Offset(x, y), Size(size.width - 2 * x, size.height - 2 * y), r) // parca: parmağın izi
                 }
             }
             .then(if (onTap != null) Modifier.clickable(touch, null, role = Role.Button, onClick = onTap) else Modifier)
@@ -127,9 +144,9 @@ fun Line(
             .padding(horizontal = 20.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) {
+        if (symbol != null) {
             Box(Modifier.size(42.dp).background(ink.plate, CircleShape), Alignment.Center) {
-                Icon(icon, null, Modifier.size(21.dp), tint = ink.text)
+                Sign(symbol, 23.dp, ink.text)
             }
             Spacer(Modifier.size(14.dp))
         }
@@ -148,7 +165,7 @@ fun Line(
 
 /** A round button with its name under it. */
 @Composable
-fun RoundAction(ink: Ink, icon: ImageVector, name: String, enabled: Boolean, modifier: Modifier = Modifier, strong: Boolean = false, onTap: () -> Unit) {
+fun RoundAction(ink: Ink, symbol: Int, name: String, enabled: Boolean, modifier: Modifier = Modifier, strong: Boolean = false, onTap: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.9f else 1f, spring(0.55f, 900f), label = "press")
@@ -163,7 +180,7 @@ fun RoundAction(ink: Ink, icon: ImageVector, name: String, enabled: Boolean, mod
                 .clickable(touch, null, enabled, role = Role.Button, onClick = onTap),
             Alignment.Center
         ) {
-            Icon(icon, null, Modifier.size(25.dp), tint = if (strong) ink.onAccent else ink.text)
+            Sign(symbol, 27.dp, if (strong) ink.onAccent else ink.text)
         }
         Spacer(Modifier.height(7.dp))
         Text(name, color = ink.text, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
@@ -172,7 +189,7 @@ fun RoundAction(ink: Ink, icon: ImageVector, name: String, enabled: Boolean, mod
 
 /** A bare round button inside a line. */
 @Composable
-fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 44.dp, filled: Boolean = false, enabled: Boolean = true, onTap: () -> Unit) {
+fun RoundIcon(ink: Ink, symbol: Int, says: String, size: Dp = 44.dp, filled: Boolean = false, enabled: Boolean = true, onTap: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.86f else 1f, spring(0.55f, 900f), label = "press")
@@ -185,7 +202,7 @@ fun RoundIcon(ink: Ink, icon: ImageVector, says: String, size: Dp = 44.dp, fille
             .solid(if (filled) ink.accent else ink.plate)
             .clickable(touch, null, enabled, says, Role.Button, onTap),
         Alignment.Center
-    ) { Icon(icon, says, Modifier.size(size * 0.5f), tint = if (filled) ink.onAccent else ink.text) }
+    ) { Sign(symbol, size * 0.54f, if (filled) ink.onAccent else ink.text) }
 }
 
 /** A capsule to write in. [secret]: the letters show as dots. */
@@ -220,7 +237,7 @@ fun Bar(ink: Ink, part: Float, modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxWidth().height(6.dp)) {
         val r = size.height / 2
         val round = androidx.compose.ui.geometry.CornerRadius(r, r)
-        drawRoundRect(ink.text.copy(alpha = 0.12f), cornerRadius = round)
-        drawRoundRect(ink.accent, size = Size((size.width * at).coerceAtLeast(size.height), size.height), cornerRadius = round)
+        drawRoundRect(ink.text.copy(alpha = 0.12f), cornerRadius = round) // parca: çubuğun oluğu
+        drawRoundRect(ink.accent, size = Size((size.width * at).coerceAtLeast(size.height), size.height), cornerRadius = round) // parca: çubuğun dolusu
     }
 }

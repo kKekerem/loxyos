@@ -22,6 +22,8 @@ import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.hardware.display.BrightnessInfo;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Process;
 import android.provider.Settings;
@@ -42,11 +44,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.android.settings.core.InstrumentedFragment;
+import com.android.settingslib.display.BrightnessUtils;
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxyIslandControls;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
-import com.loxy.common.LoxySquircle;
+import com.loxy.parca.ParcaDugme;
+import com.loxy.parca.ParcaSembol;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -69,13 +75,15 @@ import java.util.Map;
 public class LoxyIslandControlsFragment extends InstrumentedFragment {
     private static final String TAG = "LoxyIslandControls";
     private static final String SERVICES = "com.loxy.services";
+    /** The body of a control on the island (LoxyServices' island_control). */
+    private static final int CONTROL = 0xFF1F1F1F; // parca: adanın kendi rengi
 
     private final List<Item> mHalf = new ArrayList<>();
     private final List<Item> mFull = new ArrayList<>();
     private StageEditor mHalfEditor;
     private StageEditor mFullEditor;
-    private com.android.internal.loxy.LoxyButton mHalfAdd;
-    private com.android.internal.loxy.LoxyButton mFullAdd;
+    private ParcaDugme mHalfAdd;
+    private ParcaDugme mFullAdd;
     private TextView mHalfCount;
     private TextView mFullCount;
     private Resolver mResolver;
@@ -97,9 +105,8 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
         col.setPadding(0, LoxyEditorUi.dp(ctx, 8), 0, LoxyEditorUi.dp(ctx, 28));
         scroll.addView(col);
 
-        col.addView(LoxyEditorUi.body(ctx, "Adadaki kontrolleri ana ekrandaki gibi düzenleyin: "
-                + "basılı tutup sürükleyerek yerini değiştirin, dokunarak değiştirin, taşıyın ya "
-                + "da kaldırın."));
+        col.addView(LoxyEditorUi.body(ctx, "Basılı tutup sürükleyerek yerini değiştir. "
+                + "Dokununca değiştirir, taşır ya da kaldırırsın."));
 
         col.addView(LoxyEditorUi.header(ctx, "Yarım açık ada"));
         mHalfEditor = new StageEditor(ctx, false, mHalf);
@@ -119,7 +126,7 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
         mFullAdd = button(ctx, true, "Kontrol ekle", v -> pickNew(ctx, mFull, -1));
         col.addView(actionRow(ctx, mFullCount, mFullAdd));
 
-        com.android.internal.loxy.LoxyButton reset = button(ctx, false, "Varsayılana dön", v -> {
+        ParcaDugme reset = button(ctx, false, "Varsayılana dön", v -> {
             Settings.Secure.putString(ctx.getContentResolver(), LoxyIslandControls.KEY, null);
             load(ctx);
             changed();
@@ -134,11 +141,10 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
         return scroll;
     }
 
-    /** Item 263: THE system button (glass capsule; the prominent one carries the accent inside the glass). */
-    private static com.android.internal.loxy.LoxyButton button(Context ctx, boolean tonal, CharSequence label,
-            View.OnClickListener l) {
-        com.android.internal.loxy.LoxyButton b = new com.android.internal.loxy.LoxyButton(ctx).setKind(tonal ? com.android.internal.loxy.LoxyButton.KIND_PRIMARY : com.android.internal.loxy.LoxyButton.KIND_GLASS);
-        b.setText(label);
+    private static ParcaDugme button(Context ctx, boolean main, String label, View.OnClickListener l) {
+        ParcaDugme b = new ParcaDugme(ctx).tur(main ? ParcaDugme.Tur.BIRINCIL : ParcaDugme.Tur.IKINCIL)
+                .boy(main ? ParcaDugme.Boy.KUCUK : ParcaDugme.Boy.ORTA)
+                .koyu(LoxyDesign.theme(ctx) != LoxyDesign.THEME_LIGHT).yazi(label);
         b.setOnClickListener(l);
         return b;
     }
@@ -662,13 +668,15 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
         private final boolean mFullStage;
         private final List<Item> mItems;
         private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final TextPaint mText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mShape = new RectF();
         private final RectF mBox = new RectF();
         private final Path mPath = new Path();
         private final List<PointF> mSlots = new ArrayList<>();
         private final Map<Item, Pos> mPos = new IdentityHashMap<>();
+        private final float[] mLevel = {0f, 0f};
+        private final ParcaSembol[] mSign = {ParcaSembol.of(ParcaSembol.GUNES, ParcaSembol.Agirlik.YARI_KALIN),
+                ParcaSembol.of(ParcaSembol.HOPARLOR_2, ParcaSembol.Agirlik.YARI_KALIN)};
         private final int mSlop;
         private final LoxySpringValue mLift;
         private float mLiftValue = 1f;
@@ -699,7 +707,6 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
             mFullStage = full;
             mItems = items;
             mSlop = ViewConfiguration.get(c).getScaledTouchSlop();
-            mStroke.setStyle(Paint.Style.STROKE);
             mText.setColor(Color.WHITE);
             mText.setTextAlign(Paint.Align.CENTER);
             mLift = new LoxySpringValue(1f, LoxySprings.PRESS, (v, vel, done) -> {
@@ -744,7 +751,7 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
         /** Height of the capsule itself. */
         private float shapeHeight() {
             if (!mFullStage) return dp(60);
-            return dp(18) + rows() * cellHeight() + dp(8) + 2 * dp(40) + dp(12) + dp(18);
+            return dp(18) + rows() * cellHeight() + dp(8) + 2 * dp(44) + dp(10) + dp(18);
         }
 
         @Override
@@ -834,30 +841,21 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
         @Override
         protected void onDraw(Canvas canvas) {
             if (mShape.isEmpty()) return;
-            // The island is black in both modes; a hairline keeps it visible on true black.
+            // The island is black in both modes; the line on its edge keeps it visible on true black.
+            float unit = dp(1);
             mFill.setColor(Color.BLACK);
-            mStroke.setColor(0x33FFFFFF);
-            mStroke.setStrokeWidth(dp(1));
-            mPath.reset();
-            if (mFullStage) {
-                LoxySquircle.addRect(mPath, mShape, dp(36), LoxySquircle.N_CARD);
-            } else {
-                mPath.addRoundRect(mShape, mShape.height() / 2f, mShape.height() / 2f,
-                        Path.Direction.CW);
-            }
-            canvas.drawPath(mPath, mFill);
-            canvas.drawPath(mPath, mStroke);
+            LoxyEdge.body(canvas, mShape, mFullStage ? dp(36) : mShape.height() / 2f, mFill, unit);
 
             if (!mFullStage) {
                 // The camera the controls sit around.
-                mFill.setColor(0xFF1C1C1E);
-                canvas.drawCircle(mShape.centerX(), mShape.centerY(), dp(7), mFill);
+                mFill.setColor(CONTROL);
+                canvas.drawCircle(mShape.centerX(), mShape.centerY(), dp(7), mFill); // parca: kameranın deliği
             } else {
-                drawSliders(canvas);
+                drawLevels(canvas, unit);
             }
 
             if (mItems.isEmpty()) {
-                mText.setTextSize(dp(13));
+                mText.setTextSize(dp(LoxyDesign.TYPE_ROW_SUMMARY));
                 mText.setColor(0x99FFFFFF);
                 float y = mFullStage ? mShape.top + dp(18) + cellHeight() / 2f
                         : mShape.centerY() + dp(18);
@@ -870,19 +868,52 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
             if (mLifted != null && mItems.contains(mLifted)) drawItem(canvas, mLifted);
         }
 
-        private void drawSliders(Canvas canvas) {
+        /** Brightness and volume as the full island shows them, where they stand now. */
+        private void drawLevels(Canvas canvas, float unit) {
             float pad = dp(14);
             float top = mShape.top + dp(18) + rows() * cellHeight() + dp(8);
-            float[] level = {0.6f, 0.4f};
+            int size = Math.round(dp(22));
             for (int i = 0; i < 2; i++) {
-                float t = top + i * (dp(40) + dp(12));
-                mBox.set(mShape.left + pad, t, mShape.right - pad, t + dp(40));
-                mFill.setColor(0xFF2C2C2E);
-                canvas.drawRoundRect(mBox, dp(20), dp(20), mFill);
-                mBox.right = mBox.left + mBox.width() * level[i];
-                mFill.setColor(0xFF5A5A5E);
-                canvas.drawRoundRect(mBox, dp(20), dp(20), mFill);
+                float t = top + i * (dp(44) + dp(10));
+                mBox.set(mShape.left + pad, t, mShape.right - pad, t + dp(44));
+                float r = mBox.height() / 2f;
+                mFill.setColor(CONTROL);
+                LoxyEdge.body(canvas, mBox, r, mFill, unit);
+                float end = mBox.left + mBox.width() * mLevel[i];
+                int x = Math.round(mBox.left + dp(14));
+                int y = Math.round(mBox.centerY() - size / 2f);
+                mSign[i].setBounds(x, y, x + size, y + size);
+                mSign[i].setTint(Color.WHITE);
+                mSign[i].draw(canvas);
+                int n = canvas.save();
+                mPath.rewind();
+                mPath.addRoundRect(mBox, r, r, Path.Direction.CW); // parca: oluğun içi
+                canvas.clipPath(mPath);
+                canvas.clipRect(mBox.left, mBox.top, end, mBox.bottom);
+                canvas.drawColor(Color.WHITE);
+                mSign[i].setTint(Color.BLACK);
+                mSign[i].draw(canvas);
+                canvas.restoreToCount(n);
             }
+        }
+
+        private void readLevels() {
+            Context c = getContext();
+            AudioManager am = c.getSystemService(AudioManager.class);
+            int most = am == null ? 0 : am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            mLevel[1] = most <= 0 ? 0f : am.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) most;
+            BrightnessInfo b = c.getDisplay() == null ? null : c.getDisplay().getBrightnessInfo();
+            if (b != null) {
+                // the slider's scale: the eye's, not the lamp's
+                mLevel[0] = BrightnessUtils.convertLinearToGammaFloat(b.brightness, b.brightnessMinimum, b.brightnessMaximum)
+                        / (float) BrightnessUtils.GAMMA_SPACE_MAX;
+            }
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (mFullStage) readLevels();
         }
 
         private void drawItem(Canvas canvas, Item it) {
@@ -893,26 +924,22 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
             float y = it == mDragged ? mDragY : p.y.value();
             float scale = it == mLifted ? mLiftValue : 1f;
             float r = button() / 2f * scale;
-            mFill.setColor(0xFF2C2C2E);
-            canvas.drawCircle(x, y, r, mFill);
-            if (it == mLifted) {
-                mStroke.setColor(LoxyDesign.accent(getContext()));
-                mStroke.setStrokeWidth(dp(2));
-                canvas.drawCircle(x, y, r + dp(1), mStroke);
-            }
+            mFill.setColor(it == mLifted ? LoxyColors.RAISED_DARK : CONTROL);
+            mBox.set(x - r, y - r, x + r, y + r);
+            LoxyEdge.body(canvas, mBox, r, mFill, dp(1));
             boolean tile = LoxyIslandControls.TYPE_TILE.equals(it.type);
             float half = dp(tile ? 12 : 14) * scale;
             if (it.icon != null) {
                 mBox.set(x - half, y - half, x + half, y + half);
                 LoxyEditorUi.drawFit(canvas, it.icon, mBox);
             } else {
-                mText.setTextSize(dp(16) * scale);
+                mText.setTextSize(dp(LoxyDesign.TYPE_ROW) * scale);
                 String s = String.valueOf(it.label).isEmpty() ? "?"
                         : String.valueOf(it.label).substring(0, 1);
                 canvas.drawText(s, x, y + dp(6) * scale, mText);
             }
             if (mFullStage && it != mDragged) {
-                mText.setTextSize(dp(12));
+                mText.setTextSize(dp(LoxyDesign.TYPE_LABEL));
                 float cellW = (mShape.width() - dp(28)) / LoxyIslandControls.FULL_COLUMNS;
                 CharSequence label = TextUtils.ellipsize(it.label, mText, cellW - dp(6),
                         TextUtils.TruncateAt.END);

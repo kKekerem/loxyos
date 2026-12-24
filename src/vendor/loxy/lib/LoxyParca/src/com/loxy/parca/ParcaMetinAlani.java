@@ -462,7 +462,7 @@ public class ParcaMetinAlani extends ViewGroup implements CamliParca {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         boolean cam = ParcaCam.camli(this);
-        int vurgu = LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = ParcaVurgu.renk(getContext());
         int kirmizi = LoxyColors.pick(LoxyColors.RED, koyu);
         float hata = Math.max(0f, Math.min(1f, mHataGor.value()));
         float odak = Math.max(0f, Math.min(1f, mOdak.value()));

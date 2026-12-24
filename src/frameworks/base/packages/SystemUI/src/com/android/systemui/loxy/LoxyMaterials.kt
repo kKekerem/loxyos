@@ -397,14 +397,14 @@ class LoxySpecularEdgeDrawable(private var radiusPx: Float) : Drawable() {
             edgeRect.set(b)
             val er = min(radiusPx, min(edgeRect.width(), edgeRect.height()) / 2f)
             edgePath.reset()
-            edgePath.addRoundRect(edgeRect, er, er, Path.Direction.CW)
+            edgePath.addRoundRect(edgeRect, er, er, Path.Direction.CW) // parca: sistemin kenar çizgisinin yolu
             systemEdge.drawEdge(canvas, ctx, edgePath, edgeRect, er, alphaValue)
             return
         }
         rect.set(b.left + 0.5f, b.top + 0.5f, b.right - 0.5f, b.bottom - 0.5f)
         val r = min(radiusPx, min(rect.width(), rect.height()) / 2f)
         paint.alpha = alphaValue
-        canvas.drawRoundRect(rect, r, r, paint)
+        canvas.drawRoundRect(rect, r, r, paint) // parca: uygulama bağlamı yokken aynı çizgi
     }
 
     override fun setAlpha(alpha: Int) {

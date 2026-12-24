@@ -12,13 +12,13 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import com.android.internal.loxy.LoxySeekBar;
+import com.android.settings.R;
 import com.google.android.material.slider.Slider;
-
-import java.util.WeakHashMap;
+import com.loxy.common.LoxyDesign;
 
 /**
  * Settings' sliders as the system slider (item 273): SettingsLib's SliderPreference uses Material's {@link Slider};
- * with the "loxy" slider style (the default) its own track and thumb are made transparent and the approved Stüdyo
+ * unless the user chose Android's own ("m3") its own track and thumb are made transparent and the approved Stüdyo
  * slider (kaydırıcı v3, the framework's {@link LoxySeekBar} drawing: 6 dp capsule track, white 38 × 24 dp oval thumb
  * turning into the glass lens while touched, the thumb on a spring, haptic ticks) is drawn over it in the view's
  * overlay. Touch, keys, accessibility and the value stay Material's; only the drawing is ours. Called for every
@@ -26,24 +26,26 @@ import java.util.WeakHashMap;
  */
 public final class LoxySliderLook {
 
-    private static final WeakHashMap<Slider, Look> sLooks = new WeakHashMap<>();
-
     private LoxySliderLook() {}
 
     /** After every bind of [slider] (SliderPreference has just set its range, value and listeners). */
     public static void bind(Slider slider) {
         if (slider == null) return;
-        String style = LoxyComponentStyle.sliderStyle(slider.getContext().getContentResolver());
-        Look look = sLooks.get(slider);
-        if (!LoxyComponentStyle.SLIDER_STYLE_LOXY.equals(style)) {
-            if (look != null) look.detach();
-            return;
+        bind(slider, LoxyComponentStyle.sliderStyle(slider.getContext().getContentResolver()));
+    }
+
+    /** [slider] in one [style] of the "Kaydırıcı görünümü" choice, whether it is stored yet or not. */
+    public static void bind(Slider slider, String style) {
+        Look look = (Look) slider.getTag(R.id.loxy_slider_look);
+        if (look != null && !look.mStyle.equals(style)) {
+            look.detach();
+            slider.setTag(R.id.loxy_slider_look, null);
+            look = null;
         }
+        if (LoxyDesign.SLIDER_STYLE_M3.equals(style)) return;
         if (look == null) {
-            LoxySeekBar bar = LoxySeekBar.create(slider);
-            if (bar == null) return;
-            look = new Look(slider, bar);
-            sLooks.put(slider, look);
+            look = new Look(slider, style);
+            slider.setTag(R.id.loxy_slider_look, look);
         }
         look.attach();
     }
@@ -51,6 +53,7 @@ public final class LoxySliderLook {
     private static final class Look extends Drawable implements Slider.OnChangeListener,
             Slider.OnSliderTouchListener, View.OnLayoutChangeListener {
         private final Slider mSlider;
+        private final String mStyle;
         private final LoxySeekBar mBar;
         private boolean mAttached;
         private boolean mTracking;
@@ -62,9 +65,10 @@ public final class LoxySliderLook {
         private float mElevation;
         private int mHalo;
 
-        Look(Slider slider, LoxySeekBar bar) {
+        Look(Slider slider, String style) {
             mSlider = slider;
-            mBar = bar;
+            mStyle = style;
+            mBar = LoxySeekBar.create(slider, style);
         }
 
         void attach() {

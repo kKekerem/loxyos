@@ -151,7 +151,7 @@ public final class LoxyEdge {
                 new float[] {0f, 0.3f, 0.75f, 1f}, Shader.TileMode.CLAMP));
     }
 
-    private static int tone(int ground, float light, float shift, float alpha) {
+    static int tone(int ground, float light, float shift, float alpha) {
         final float l = (0.2126f * Color.red(ground) + 0.7152f * Color.green(ground) + 0.0722f * Color.blue(ground))
                 / 255f;
         return Color.argb(Math.round(255f * Math.max(0f, Math.min(1f, alpha))),

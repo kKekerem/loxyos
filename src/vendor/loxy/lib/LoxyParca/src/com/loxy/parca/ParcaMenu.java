@@ -238,6 +238,16 @@ public class ParcaMenu extends View implements CamliParca {
         if (!mKapaniyor) mAcilma.snapTo(1f);
     }
 
+    /**
+     * In a picture ({@link ParcaResim}), after {@link #onizleme}: the menu opened by [acilma] (0 = the button, 1 = the
+     * card, beyond it while the spring swings). The card's place goes to [kart], its corner comes back: the picture
+     * paints the glass there first.
+     */
+    public float resimde(float acilma, RectF kart) {
+        mAcilma.snapTo(acilma);
+        return simdikiKart(kart);
+    }
+
     private void mOnizlemeAc() {
         mAcilma.animateTo(1f);
     }
@@ -510,7 +520,7 @@ public class ParcaMenu extends View implements CamliParca {
                 int gg = Math.round(14 * mDensity);
                 float gx = r2l ? rr.right - x - gg : rr.left + x + 2 * mDensity;
                 mOk.setBounds(Math.round(gx), Math.round(cy - gg / 2f), Math.round(gx) + gg, Math.round(cy + gg / 2f));
-                mOk.setTint(LoxyColors.pick(LoxyColors.BLUE, koyu));
+                mOk.setTint(ParcaVurgu.renk(getContext()));
                 mOk.setAlpha(alpha);
                 mOk.setDonme(r2l ? 0f : 180f);
                 mOk.draw(c);

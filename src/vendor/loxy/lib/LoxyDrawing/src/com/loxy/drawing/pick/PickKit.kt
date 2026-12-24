@@ -17,7 +17,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
@@ -26,6 +25,7 @@ import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyMaterial
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.Springs
+import com.loxy.parca.ParcaSembol
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -45,8 +45,9 @@ class PickKit(val context: Context) {
     var screenWidth = 436f
     var screenHeight = 945f
     var theme = LoxyDesign.THEME_DARK
+    val dark get() = theme != LoxyDesign.THEME_LIGHT
     var accent = LoxyDesign.ACCENT_DEFAULT
-    var card = 0xFF151515.toInt()
+    var card = LoxyColors.CELL_DARK
     var ink = Color.WHITE
     var ink2 = 0x99FFFFFF.toInt()
 
@@ -103,7 +104,7 @@ class PickKit(val context: Context) {
         if (!cameraOnEdge) {
             fill.shader = null
             fill.color = Color.BLACK
-            c.drawRoundRect(r, min(r.width(), r.height()) / 2f, min(r.width(), r.height()) / 2f, fill)
+            c.drawRoundRect(r, min(r.width(), r.height()) / 2f, min(r.width(), r.height()) / 2f, fill) // parca: telefonun kamerası
             return
         }
         val n = c.save()
@@ -143,6 +144,11 @@ class PickKit(val context: Context) {
     var iconPainter: ((Canvas, RectF, Int, String?, String?) -> Unit)? = null
     internal val sheets = PickSheets()
     internal val glass = PickGlass()
+
+    /** The system's own parts, for the pictures (item 363.3). */
+    internal val parts = PickParts(this)
+    internal val settings = SettingsPages(this)
+    private val symbols = HashMap<Int, ParcaSembol>()
     private val matrix = Matrix()
     private val faces = HashMap<Int, Typeface>()
     private val glyphs = HashMap<String, Bitmap?>()
@@ -335,7 +341,7 @@ class PickKit(val context: Context) {
 
     /** The colours an icon has at its upper and its lower edge. */
     private fun edges(i: Int): IntArray {
-        val base = if (theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF1C1C1F.toInt()
+        val base = if (theme == LoxyDesign.THEME_LIGHT) Color.WHITE else PLATE_DARK
         val own = LoxyDesign.tint(base, if (icons.isEmpty()) accent else icons[i].color, 0.5f)
         val b = Bitmap.createBitmap(PLATE, PLATE, Bitmap.Config.ARGB_8888)
         // an icon that only the graphics chip can draw has the app's own colour instead
@@ -363,6 +369,7 @@ class PickKit(val context: Context) {
     fun forget() {
         sheets.forget()
         glass.forget()
+        parts.forget()
         plates.clear()
     }
 
@@ -448,6 +455,21 @@ class PickKit(val context: Context) {
         return text.measureText(s)
     }
 
+    /** A symbol of the Stüdyo's ([ParcaSembol]) with its middle at [x], [y], [size] dp. */
+    fun symbol(c: Canvas, id: Int, x: Float, y: Float, size: Float, color: Int) {
+        val s = symbols.getOrPut(id) { ParcaSembol.of(id, ParcaSembol.Agirlik.ORTA) }
+        val h = dp(size) / 2f
+        val n = c.save()
+        // on whole pixels of its own, placed by the canvas: no trembling while it moves
+        c.translate(x, y)
+        c.scale(h / SYMBOL, h / SYMBOL)
+        s.setBounds(-SYMBOL, -SYMBOL, SYMBOL, SYMBOL)
+        s.setTint(color)
+        s.alpha = Color.alpha(color)
+        s.draw(c)
+        c.restoreToCount(n)
+    }
+
     /**
      * One of the system's own pictures (framework-res), tinted. Drawn from a picture of it: a drawable is one object, and
      * changing its size for the stage made every kept card that shows it out of date, so all cards were drawn anew in
@@ -483,8 +505,12 @@ class PickKit(val context: Context) {
     }
 
     companion object {
+        /** The dark plate of an icon that has one. */
+        const val PLATE_DARK = LoxyColors.CELL_DARK
         /** Pixels of a kept system picture: larger than any it is shown at. */
         private const val GLYPH = 96
+        /** Half a kept symbol. */
+        private const val SYMBOL = 48
         private const val PLATE = 48
         /** The shorter side (dp) from which a body is an object with an edge. */
         private const val LINED = 16f

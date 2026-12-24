@@ -219,7 +219,7 @@ public final class ParcaCam {
 
     /** Whether [v] is glass (parts use it to leave out their flat body). */
     public static boolean camli(View v) {
-        return v != null && (v.getBackground() instanceof ParcaCamKatmani || SistemCam.camMi(v));
+        return v != null && (v.getBackground() instanceof ParcaCamKatmani || ParcaResim.govdesiCam(v) || SistemCam.camMi(v));
     }
 
     /**

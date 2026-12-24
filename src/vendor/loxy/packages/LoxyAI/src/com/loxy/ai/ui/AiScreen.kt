@@ -29,11 +29,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +60,7 @@ import com.loxy.kit.RoundIcon
 import com.loxy.kit.Swap
 import com.loxy.kit.WriteField
 import com.loxy.kit.rememberInk
+import com.loxy.parca.ParcaSembol
 
 /** The field at the bottom and the answer over it. Both are the system's glass; what is behind stays in sight. */
 @Composable
@@ -119,7 +115,7 @@ private fun Field(s: AiSession, ink: Ink, busy: Boolean) {
                 KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send), { send() }, Color.Transparent,
                 end = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (s.canSee) RoundIcon(ink, Icons.Rounded.Smartphone, stringResource(if (s.sees) R.string.ai_screen_off else R.string.ai_screen_on), filled = s.sees) { s.sees = !s.sees }
+                        if (s.canSee) RoundIcon(ink, ParcaSembol.AKILLI_TELEFON, stringResource(if (s.sees) R.string.ai_screen_off else R.string.ai_screen_on), filled = s.sees) { s.sees = !s.sees }
                         val act = when {
                             busy -> Act.STOP
                             text.isNotBlank() -> Act.SEND
@@ -129,10 +125,10 @@ private fun Field(s: AiSession, ink: Ink, busy: Boolean) {
                         }
                         Swap(act) { a ->
                             when (a) {
-                                Act.STOP -> RoundIcon(ink, Icons.Rounded.Stop, stringResource(R.string.ai_stop), filled = true) { s.chat?.stop() }
-                                Act.HEARD -> RoundIcon(ink, Icons.Rounded.Stop, stringResource(R.string.ai_heard), filled = true) { s.ear.finish() }
-                                Act.LISTEN -> RoundIcon(ink, Icons.Rounded.Mic, stringResource(R.string.ai_listen)) { s.ear.start() }
-                                Act.SEND -> RoundIcon(ink, Icons.Rounded.ArrowUpward, stringResource(R.string.ai_send), filled = true, enabled = text.isNotBlank()) { send() }
+                                Act.STOP -> RoundIcon(ink, ParcaSembol.DUR, stringResource(R.string.ai_stop), filled = true) { s.chat?.stop() }
+                                Act.HEARD -> RoundIcon(ink, ParcaSembol.DUR, stringResource(R.string.ai_heard), filled = true) { s.ear.finish() }
+                                Act.LISTEN -> RoundIcon(ink, ParcaSembol.MIKROFON, stringResource(R.string.ai_listen)) { s.ear.start() }
+                                Act.SEND -> RoundIcon(ink, ParcaSembol.GONDER, stringResource(R.string.ai_send), filled = true, enabled = text.isNotBlank()) { send() }
                             }
                         }
                     }

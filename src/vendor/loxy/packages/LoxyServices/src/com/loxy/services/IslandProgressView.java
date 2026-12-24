@@ -165,7 +165,7 @@ public final class IslandProgressView extends View {
 
     private void line(Canvas c, float from, float to, float y, float half, int color) {
         mPaint.setColor(color);
-        c.drawRoundRect(from, y - half, to, y + half, half, half, mPaint);
+        c.drawRoundRect(from, y - half, to, y + half, half, half, mPaint); // parca: birkaç dp'lik ilerleme çizgisi
     }
 
     /** {@code width} of the capsule from..to in {@code color}, inside the capsule's own ends. */
@@ -173,7 +173,7 @@ public final class IslandProgressView extends View {
         if (width <= 0.5f) return;
         final int n = c.save();
         mClip.rewind();
-        mClip.addRoundRect(from, y - half, to, y + half, half, half, Path.Direction.CW);
+        mClip.addRoundRect(from, y - half, to, y + half, half, half, Path.Direction.CW); // parca: aynı çizginin içi
         c.clipPath(mClip);
         // a round end that slides in from the left
         line(c, from + width - Math.max(width, 2f * half), from + width, y, half, color);

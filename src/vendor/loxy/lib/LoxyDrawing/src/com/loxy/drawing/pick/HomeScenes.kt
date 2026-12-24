@@ -6,11 +6,9 @@ package com.loxy.drawing.pick
 
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Path
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
-import com.loxy.common.LoxySquircle
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import com.loxy.drawing.pick.PickKit.Companion.lerp
 import com.loxy.drawing.pick.PickKit.Companion.spring

@@ -9,8 +9,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.drawing.Springs.lerp
+import com.loxy.parca.ParcaSembol
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.ceil
@@ -57,7 +59,8 @@ internal class AppPages {
             MONTH -> p.month()
             PLAYER -> p.player()
             SEARCH -> p.search()
-            ROWS -> p.rows()
+            // a settings page is the real one
+            ROWS -> k.settings.draw(c, s, SettingsPages.LIST, k.settings.own())
             else -> p.chats()
         }
     }
@@ -72,7 +75,7 @@ internal class AppPages {
     private inner class Page(val c: Canvas, val s: RectF, val k: PickKit, val name: String, val color: Int) {
         val light = k.theme == LoxyDesign.THEME_LIGHT
         val ink = LoxyDesign.TEXT_PRIMARY[k.theme]
-        val card = if (light) LoxyDesign.CARD[0] else 0xFF1A1A1D.toInt()
+        val card = LoxyColors.ramp(!light).cell
         val edge = s.left + k.dp(EDGE)
         val far = s.right - k.dp(EDGE)
         val end = s.bottom - k.dp(34f)
@@ -82,7 +85,7 @@ internal class AppPages {
         fun bar(x: Float, y: Float, w: Float, h: Float, a: Float, tint: Int = ink) {
             k.fill.shader = null
             k.fill.color = LoxyDesign.withAlpha(tint, a)
-            c.drawRoundRect(x, y - k.dp(h) / 2f, x + k.dp(w), y + k.dp(h) / 2f, k.dp(h) / 2f, k.dp(h) / 2f, k.fill)
+            c.drawRoundRect(x, y - k.dp(h) / 2f, x + k.dp(w), y + k.dp(h) / 2f, k.dp(h) / 2f, k.dp(h) / 2f, k.fill) // parca: uygulamanın kendi satırı
         }
 
         fun disc(x: Float, y: Float, d: Float, tint: Int) {
@@ -103,7 +106,7 @@ internal class AppPages {
             if (b == null) return k.body(c, r, radius, LoxyDesign.tint(card, color, 0.4f))
             val n = c.save()
             shape.rewind()
-            shape.addRoundRect(r, radius, radius, Path.Direction.CW)
+            shape.addRoundRect(r, radius, radius, Path.Direction.CW) // parca: resmin kesiti
             c.clipPath(shape)
             // the picture three to six times as large as the piece, moved to another place each time
             val zoom = 3f + at % 4
@@ -121,10 +124,7 @@ internal class AppPages {
         fun searchField(top: Float) {
             sheet(edge, top, far, top + k.dp(LoxyDesign.SEARCH_HEIGHT), k.dp(LoxyDesign.SEARCH_HEIGHT) / 2f, card)
             val y = top + k.dp(LoxyDesign.SEARCH_HEIGHT) / 2f
-            k.line.color = LoxyDesign.withAlpha(ink, 0.5f)
-            k.line.strokeWidth = k.dp(2f)
-            c.drawCircle(edge + k.dp(26f), y - k.dp(1.5f), k.dp(6.5f), k.line)
-            c.drawLine(edge + k.dp(31f), y + k.dp(3.5f), edge + k.dp(35f), y + k.dp(7.5f), k.line)
+            k.symbol(c, ParcaSembol.ARA, edge + k.dp(27f), y, 20f, LoxyDesign.withAlpha(ink, 0.5f))
             bar(edge + k.dp(48f), y, 96f, 10f, 0.22f)
         }
 
@@ -154,31 +154,6 @@ internal class AppPages {
             }
         }
 
-        fun rows() {
-            title()
-            searchField(s.top + k.dp(116f))
-            var y = s.top + k.dp(192f)
-            var i = 0
-            var group = 0
-            while (y < end) {
-                val n = GROUPS[group++ % GROUPS.size]
-                val row = k.dp(LoxyDesign.ROW_ONE_LINE)
-                sheet(edge, y, far, y + row * n, k.dp(28f), card)
-                for (j in 0 until n) {
-                    val m = y + row * (j + 0.5f)
-                    disc(edge + k.dp(34f), m, 32f, HUES[i % HUES.size])
-                    disc(edge + k.dp(34f), m, 12f, 0xE6FFFFFF.toInt())
-                    bar(edge + k.dp(66f), m, NAMES[(i * 2 + 1) % NAMES.size] + 20f, 12f, 0.72f)
-                    if (i % 4 == 1) {
-                        sheet(far - k.dp(66f), m - k.dp(14f), far - k.dp(16f), m + k.dp(14f), k.dp(14f), k.accent)
-                        disc(far - k.dp(30f), m, 23f, Color.WHITE)
-                    }
-                    i++
-                }
-                y += row * n + k.dp(16f)
-            }
-        }
-
         fun photos() {
             title()
             var y = s.top + k.dp(124f)
@@ -205,7 +180,7 @@ internal class AppPages {
                 k.label(c, KEYS[i], x, y + k.dp(12f), 34f, 400, ink)
             }
             val y = rowTop + 4 * k.dp(d + 16f)
-            disc(s.centerX(), y, d, 0xFF34C759.toInt())
+            disc(s.centerX(), y, d, LoxyColors.pick(LoxyColors.GREEN, !light))
             r.set(s.centerX() - k.dp(20f), y - k.dp(20f), s.centerX() + k.dp(20f), y + k.dp(20f))
             k.system(c, "ic_phone", r, Color.WHITE)
         }
@@ -254,30 +229,14 @@ internal class AppPages {
             sheet(l, y - k.dp(3f), l + w * 0.38f, y + k.dp(3f), k.dp(3f), ink)
             y += k.dp(84f)
             if (y > end) return
-            for (x in floatArrayOf(-9f, 9f)) sheet(s.centerX() + k.dp(x - 5f), y - k.dp(19f), s.centerX() + k.dp(x + 5f), y + k.dp(19f), k.dp(5f), ink)
-            for (way in floatArrayOf(-1f, 1f)) {
-                // two triangles, one behind the other, pointing the way it skips
-                val x = s.centerX() + way * k.dp(104f)
-                shape.rewind()
-                for (j in 0..1) {
-                    val a = x + way * k.dp(j * 17f - 17f)
-                    shape.moveTo(a, y - k.dp(10f))
-                    shape.lineTo(a + way * k.dp(14f), y)
-                    shape.lineTo(a, y + k.dp(10f))
-                    shape.close()
-                }
-                k.fill.shader = null
-                k.fill.color = ink
-                c.drawPath(shape, k.fill)
-                k.line.color = ink
-                k.line.strokeWidth = k.dp(5f)
-                c.drawPath(shape, k.line)
-            }
+            k.symbol(c, ParcaSembol.DURAKLAT, s.centerX(), y, 46f, ink)
+            k.symbol(c, ParcaSembol.GERI_SAR, s.centerX() - k.dp(104f), y, 34f, ink)
+            k.symbol(c, ParcaSembol.ILERI, s.centerX() + k.dp(104f), y, 34f, ink)
         }
 
         fun search() {
             val y = s.top + s.height() * 0.24f
-            for (i in 0..3) disc(s.centerX() + (i - 1.5f) * k.dp(34f), y, 26f, DOTS[i])
+            for (i in 0..3) disc(s.centerX() + (i - 1.5f) * k.dp(34f), y, 26f, LoxyColors.pick(DOTS[i], !light))
             searchField(y + k.dp(48f))
             val side = (far - edge - 3 * k.dp(14f)) / 4f
             var top = y + k.dp(136f)
@@ -285,7 +244,7 @@ internal class AppPages {
                 val x = edge + (i % 4) * (side + k.dp(14f)) + side / 2f
                 if (i == 4) top += k.dp(104f)
                 disc(x, top + k.dp(29f), 58f, card)
-                disc(x, top + k.dp(29f), 26f, HUES[i % HUES.size])
+                disc(x, top + k.dp(29f), 26f, LoxyColors.pick(HUES[i % HUES.size], !light))
                 bar(x - k.dp(20f), top + k.dp(74f), 40f, 8f, 0.28f)
             }
             top += k.dp(116f)
@@ -312,20 +271,19 @@ internal class AppPages {
         const val ROWS_AND_CHATS = 2
 
         val KINDS = listOf(
-            listOf("galeri", "foto", "gallery", "photo", "instagram", "pinterest") to PHOTOS,
-            listOf("telefon", "phone", "arama", "dialer") to DIAL,
+            listOf("galeri", "foto", "gallery", "photo", "instagram", "pinterest", "duvar", "wallpaper", "kamera", "camera") to PHOTOS,
+            listOf("telefon", "phone", "arama", "dialer", "hesap mak", "calculator") to DIAL,
             listOf("takvim", "calendar", "ajanda") to MONTH,
             listOf("müzik", "music", "spotify", "podcast", "ses kayd") to PLAYER,
             listOf("chrome", "google", "tarayıcı", "haber", "browser", "internet", "store", "mağaza", "youtube") to SEARCH,
-            listOf("ayar", "setting", "dosya", "files", "güvenlik") to ROWS,
+            listOf("ayar", "setting", "dosya", "files", "güvenlik", "stüdyo", "saat", "clock") to ROWS,
             listOf("mesaj", "message", "whatsapp", "telegram", "gmail", "posta", "kişi", "contact") to CHATS,
         )
         val SHADES = floatArrayOf(0.95f, 0.75f, 0.60f, 0.85f)
         val NAMES = floatArrayOf(128f, 92f, 150f, 108f, 82f, 136f)
         val LINES = floatArrayOf(216f, 184f, 232f, 160f, 204f)
-        val GROUPS = intArrayOf(2, 4, 3, 5)
-        val HUES = intArrayOf(0xFF0A84FF.toInt(), 0xFF34C759.toInt(), 0xFFFF9500.toInt(), 0xFFFF375F.toInt(), 0xFF5E5CE6.toInt(), 0xFF30B0C7.toInt(), 0xFF8E8E93.toInt())
-        val DOTS = intArrayOf(0xFF0A84FF.toInt(), 0xFFFF375F.toInt(), 0xFFFF9F0A.toInt(), 0xFF34C759.toInt())
+        val HUES = arrayOf(LoxyColors.BLUE, LoxyColors.GREEN, LoxyColors.ORANGE, LoxyColors.PINK, LoxyColors.INDIGO, LoxyColors.CYAN, LoxyColors.GRAY)
+        val DOTS = arrayOf(LoxyColors.BLUE, LoxyColors.PINK, LoxyColors.ORANGE, LoxyColors.GREEN)
         val KEYS = arrayOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "∗", "0", "#")
         val WEEK = arrayOf("Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz")
     }

@@ -115,7 +115,7 @@ public final class LoxyWidgetShape {
         if (PILL.equals(shape)) {
             Path p = new Path();
             float r = Math.min(box.width(), box.height()) / 2f;
-            p.addRoundRect(box, r, r, Path.Direction.CW);
+            p.addRoundRect(box, r, r, Path.Direction.CW); // parca: seçilen kapsül şekli
             return p;
         }
         String data = pathData(shape);

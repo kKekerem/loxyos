@@ -6,7 +6,7 @@ package com.android.launcher3.loxy
 
 import android.animation.ValueAnimator
 import android.view.View
-import android.view.animation.LinearInterpolator
+import android.view.animation.LinearInterpolator // parca: yalnız saat, hareket yayın
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_X
 import com.android.launcher3.LauncherAnimUtils.VIEW_TRANSLATE_Y
 import com.android.launcher3.dragndrop.DragView
@@ -30,7 +30,7 @@ object LoxyDrop {
 
     /** [anchor]: the pages; while they still scroll, the place moves with them. */
     @JvmStatic
-    fun into(view: DragView, toX: Float, toY: Float, alpha: Float, scaleX: Float, scaleY: Float, anchor: View?): ValueAnimator {
+    fun into(view: DragView, toX: Float, toY: Float, alpha: Float, scaleX: Float, scaleY: Float, anchor: View?): ValueAnimator { // parca: yalnız saat, hareket yayın
         val swallowed = alpha < 1f || scaleX < 0.5f
         val curve = if (swallowed) SWALLOWED else LANDS
         val x0 = VIEW_TRANSLATE_X.get(view)
@@ -62,9 +62,9 @@ object LoxyDrop {
         }
         val length = last + STEP
 
-        return ValueAnimator.ofFloat(0f, length).apply {
+        return ValueAnimator.ofFloat(0f, length).apply { // parca: yalnız saat, hareket yayın
             // only the clock: where things are is the spring's, whatever moment the frame comes at
-            interpolator = LinearInterpolator()
+            interpolator = LinearInterpolator() // parca: yalnız saat, hareket yayın
             duration = (length * 1000f).toLong()
             addUpdateListener {
                 val at = it.animatedValue as Float

@@ -21,6 +21,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyGlassShader;
 import com.loxy.common.LoxySpringValue;
+import com.loxy.drawing.icon.LiveIconLayers;
 import com.loxy.drawing.icon.LiveIconPainter;
 
 
@@ -35,16 +36,9 @@ import com.loxy.drawing.icon.LiveIconPainter;
  */
 public final class LoxyLiveIcons {
 
-    public static final int KIND_NONE = 0;
-    public static final int KIND_CLOCK = 1;
-    public static final int KIND_CALENDAR = 2;
-
-    private static final String[] CLOCK_PACKAGES = {
-            "com.android.deskclock", "com.google.android.deskclock",
-    };
-    private static final String[] CALENDAR_PACKAGES = {
-            "com.android.calendar", "com.google.android.calendar", "com.loxy.calendar",
-    };
+    public static final int KIND_NONE = LiveIconLayers.NONE;
+    public static final int KIND_CLOCK = LiveIconLayers.CLOCK;
+    public static final int KIND_CALENDAR = LiveIconLayers.CALENDAR;
 
     /** An icon is small: what a large button does (0.97) would not be seen on it. */
     private static final float ICON_PRESS_SCALE = 0.90f;
@@ -61,21 +55,8 @@ public final class LoxyLiveIcons {
                 || !LoxyLauncherSettings.isIconAnimEnabledOrDefault()) {
             return KIND_NONE;
         }
-        String pkg = info.getTargetPackage();
-        if (pkg == null) {
-            return KIND_NONE;
-        }
-        for (String p : CLOCK_PACKAGES) {
-            if (p.equals(pkg)) {
-                return KIND_CLOCK;
-            }
-        }
-        for (String p : CALENDAR_PACKAGES) {
-            if (p.equals(pkg)) {
-                return KIND_CALENDAR;
-            }
-        }
-        return KIND_NONE;
+        // the pictures of the home screen in Settings read the same list
+        return LiveIconLayers.kindOf(info.getTargetPackage());
     }
 
     /**
@@ -123,7 +104,7 @@ public final class LoxyLiveIcons {
                     LiveIconPainter.FLAT, detail);
         }
         if (LoxyGlassShader.MODE_DARK.equals(p.mode)) {
-            return new LiveIconPainter.Look(r.bg | 0xFF000000, 0xFFF6F6F8, accent, LiveIconPainter.OWN, 0);
+            return new LiveIconPainter.Look(r.bg | 0xFF000000, Color.WHITE, accent, LiveIconPainter.OWN, 0);
         }
         return own;
     }

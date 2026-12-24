@@ -6,10 +6,6 @@ package com.loxy.services.guncelleme;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
@@ -21,37 +17,39 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import com.android.internal.loxy.LoxyButton;
 import com.loxy.common.LoxyDesign;
-import com.loxy.common.LoxySpringValue;
-import com.loxy.common.LoxySprings;
 import com.loxy.common.OneUICollapsingHeaderHelper;
+import com.loxy.parca.ParcaBolum;
+import com.loxy.parca.ParcaDugme;
+import com.loxy.parca.ParcaIndirmeHalkasi;
+import com.loxy.parca.ParcaSatir;
+import com.loxy.parca.ParcaYazi;
 import com.loxy.services.R;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Settings → Sistem → Sistem güncellemesi (android.settings.SYSTEM_UPDATE_SETTINGS): the one place for every Loxy
  * update — system, features, apps. The top third is the viewing area (title + state, nothing to touch); below it
  * the updates on offer, the two actions and the three update settings. No version strings, nothing invented: only
- * what the signed list on the server offers.
+ * what the signed list on the server offers. Every piece is a part of Loxy Stüdyo: lists, switches, the download ring.
  */
 public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.Dinleyici {
-
-    /** The system red. */
-    private static final int HATA_RENGI = 0xFFFF453A;
 
     private GuncellemeYoneticisi mY;
     private TextView mDurumYazisi;
     private LinearLayout mListe;
-    private TextView mListeBasligi;
     private LoxyButton mHepsi;
     /** What the rows show now; the same rows stay while only their bars move. */
     private String mGorunen = "";
-    private TextView mSonDenetim;
+    private ParcaBolum mAyarlar;
+    /** The rings on show, by update: their springs run on between two reports. */
+    private final Map<String, ParcaIndirmeHalkasi> mHalkalar = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle b) {
@@ -74,8 +72,8 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         FrameLayout alan = new FrameLayout(c);
         LinearLayout baslik = new LinearLayout(c);
         baslik.setOrientation(LinearLayout.VERTICAL);
-        TextView buyuk = yazi(c, LoxyDesign.TYPE_VIEWING_TITLE, LoxyDesign.WEIGHT_LARGE_TITLE, true);
-        mDurumYazisi = yazi(c, LoxyDesign.TYPE_VIEWING_SUBTITLE, LoxyDesign.WEIGHT_BODY, false);
+        TextView buyuk = yazi(c, ParcaYazi.Stil.BUYUK_BASLIK, true);
+        mDurumYazisi = yazi(c, ParcaYazi.Stil.ALT_BASLIK, false);
         baslik.addView(buyuk);
         baslik.addView(mDurumYazisi);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -88,8 +86,6 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         OneUICollapsingHeaderHelper.attachScrollListener(kaydir, buyuk, mDurumYazisi, null);
 
         // what is on offer
-        mListeBasligi = grupBasligi(c, getString(R.string.guncelleme_hazir_baslik));
-        sutun.addView(mListeBasligi);
         mListe = new LinearLayout(c);
         mListe.setOrientation(LinearLayout.VERTICAL);
         sutun.addView(mListe, new LinearLayout.LayoutParams(-1, -2));
@@ -106,25 +102,20 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         mHepsi = new LoxyButton(c).setKind(LoxyButton.KIND_PRIMARY);
         mHepsi.setText(R.string.guncelleme_hepsini);
         mHepsi.setOnClickListener(v -> mY.hepsiniKur());
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, -2, 1f);
         dlp.setMargins(dp(4), dp(16), dp(4), dp(8));
         dugmeler.addView(denetle, dlp);
         dugmeler.addView(mHepsi, new LinearLayout.LayoutParams(dlp));
         sutun.addView(dugmeler, new LinearLayout.LayoutParams(-1, -2));
 
         // the three update settings
-        sutun.addView(grupBasligi(c, getString(R.string.guncelleme_ayarlar)));
-        sutun.addView(anahtarSatiri(c, 0, 3, R.string.guncelleme_otomatik_denetle,
-                R.string.guncelleme_otomatik_denetle_ozet, GuncellemeYoneticisi.AYAR_DENETLE));
-        sutun.addView(anahtarSatiri(c, 1, 3, R.string.guncelleme_otomatik_uygulama,
-                R.string.guncelleme_otomatik_uygulama_ozet, GuncellemeYoneticisi.AYAR_OTOMATIK));
-        sutun.addView(anahtarSatiri(c, 2, 3, R.string.guncelleme_yalniz_wifi, 0, GuncellemeYoneticisi.AYAR_WIFI));
-
-        mSonDenetim = yazi(c, LoxyDesign.TYPE_ROW_SUMMARY, LoxyDesign.WEIGHT_BODY, false);
-        mSonDenetim.setTextColor(LoxyDesign.textTertiary(c));
-        mSonDenetim.setGravity(Gravity.CENTER_HORIZONTAL);
-        mSonDenetim.setPadding(0, dp(20), 0, 0);
-        sutun.addView(mSonDenetim, new LinearLayout.LayoutParams(-1, -2));
+        mAyarlar = new ParcaBolum(c).baslik(getString(R.string.guncelleme_ayarlar)).ayirici(false);
+        anahtar(R.string.guncelleme_otomatik_denetle, R.string.guncelleme_otomatik_denetle_ozet,
+                GuncellemeYoneticisi.AYAR_DENETLE);
+        anahtar(R.string.guncelleme_otomatik_uygulama, R.string.guncelleme_otomatik_uygulama_ozet,
+                GuncellemeYoneticisi.AYAR_OTOMATIK);
+        anahtar(R.string.guncelleme_yalniz_wifi, 0, GuncellemeYoneticisi.AYAR_WIFI);
+        sutun.addView(mAyarlar, new LinearLayout.LayoutParams(-1, -2));
 
         kok.setOnApplyWindowInsetsListener((v, ins) -> {
             android.graphics.Insets s = ins.getInsets(WindowInsets.Type.systemBars());
@@ -168,15 +159,15 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
             gorunen.append(g.anahtar()).append('|').append(d.asama).append('|').append(d.hata).append('\n');
         }
         if (gorunen.toString().equals(mGorunen)) {
-            // a download moves many times a second: only its bar follows, the rows (and a pressed button) stay
+            // a download moves many times a second: only its ring follows, the rows (and a pressed button) stay
             for (GuncellemeBildirimi.Oge g : l) {
-                Cubuk cubuk = mCubuklar.get(g.anahtar());
-                if (cubuk != null) cubuk.hedef(mY.durum(g).ilerleme);
+                ParcaIndirmeHalkasi h = mHalkalar.get(g.anahtar());
+                if (h != null && h.durum() == ParcaIndirmeHalkasi.Durum.INIYOR) h.ilerleme(mY.durum(g).ilerleme);
             }
         } else {
             mGorunen = gorunen.toString();
             mListe.removeAllViews();
-            for (int i = 0; i < l.size(); i++) mListe.addView(ogeSatiri(this, i, l.size(), l.get(i), mY.durum(l.get(i))));
+            for (int i = 0; i < l.size(); i++) mListe.addView(oge(i, l.get(i), mY.durum(l.get(i))));
         }
         String durum;
         if (mY.denetleniyor()) durum = getString(R.string.guncelleme_denetleniyor);
@@ -186,68 +177,64 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         else durum = "";
         mDurumYazisi.setText(durum);
         mDurumYazisi.setVisibility(durum.isEmpty() ? View.GONE : View.VISIBLE);
-        mListeBasligi.setVisibility(l.isEmpty() ? View.GONE : View.VISIBLE);
         mHepsi.setVisibility(bekleyen > 1 ? View.VISIBLE : View.GONE);
         long son = mY.sonDenetim();
-        mSonDenetim.setText(getString(R.string.guncelleme_son_denetim, son > 0
+        mAyarlar.dipnot(getString(R.string.guncelleme_son_denetim, son > 0
                 ? DateUtils.getRelativeTimeSpanString(son, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                 : getString(R.string.guncelleme_hic)));
     }
 
-    private View ogeSatiri(Context c, int sira, int toplam, GuncellemeBildirimi.Oge g,
-            GuncellemeYoneticisi.Durum d) {
-        LinearLayout kart = new LinearLayout(c);
-        kart.setOrientation(LinearLayout.VERTICAL);
-        kart.setBackground(OneUICollapsingHeaderHelper.createGroupedCardDrawable(c, sira, toplam));
-        kart.setPadding(dp(20), dp(14), dp(16), dp(14));
-
-        LinearLayout ust = new LinearLayout(c);
-        ust.setOrientation(LinearLayout.HORIZONTAL);
-        ust.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout sol = new LinearLayout(c);
-        sol.setOrientation(LinearLayout.VERTICAL);
-        TextView ad = yazi(c, LoxyDesign.TYPE_ROW, LoxyDesign.WEIGHT_ROW, true);
-        ad.setText(g.baslik);
-        TextView ozet = yazi(c, LoxyDesign.TYPE_ROW_SUMMARY, LoxyDesign.WEIGHT_BODY, false);
+    /** One update: its name, what it is and how large, its button or ring; under the card what it brings, or why it failed. */
+    private View oge(int sira, GuncellemeBildirimi.Oge g, GuncellemeYoneticisi.Durum d) {
+        ParcaBolum b = new ParcaBolum(this).ayirici(false);
+        if (sira == 0) b.baslik(getString(R.string.guncelleme_hazir_baslik));
+        boolean hata = d.asama == GuncellemeYoneticisi.HATA && d.hata != null;
+        b.dipnot(hata ? d.hata : TextUtils.isEmpty(g.notlar) ? null : g.notlar);
         String tur = getString(g.tur == GuncellemeBildirimi.TUR_SISTEM ? R.string.guncelleme_tur_sistem
                 : g.tur == GuncellemeBildirimi.TUR_OZELLIK ? R.string.guncelleme_tur_ozellik
                 : R.string.guncelleme_tur_uygulama);
-        String alt = tur + " · " + Formatter.formatShortFileSize(c, g.boyut);
-        if (d.asama == GuncellemeYoneticisi.HATA && d.hata != null) alt = d.hata;
-        else if (!TextUtils.isEmpty(g.notlar)) alt += "\n" + g.notlar;
-        ozet.setText(alt);
-        if (d.asama == GuncellemeYoneticisi.HATA) ozet.setTextColor(HATA_RENGI);
-        sol.addView(ad);
-        sol.addView(ozet);
-        ust.addView(sol, new LinearLayout.LayoutParams(0, -2, 1f));
+        String ad = asamaAdi(d.asama);
+        ParcaSatir r = b.satir(g.baslik)
+                .alt((ad.isEmpty() ? tur : ad) + " · " + Formatter.formatShortFileSize(this, g.boyut));
+        switch (d.asama) {
+            case GuncellemeYoneticisi.HAZIR:
+                mHalkalar.remove(g.anahtar());
+                ParcaDugme kur = new ParcaDugme(this).tur(ParcaDugme.Tur.IKINCIL).boy(ParcaDugme.Boy.KUCUK)
+                        .yazi(getString(R.string.guncelleme_kur));
+                kur.setOnClickListener(v -> mY.kur(g));
+                r.ozel(kur);
+                break;
+            case GuncellemeYoneticisi.KURULDU:
+            case GuncellemeYoneticisi.YENIDEN_BASLAT:
+                mHalkalar.remove(g.anahtar());
+                break;
+            default:
+                r.ozel(halka(g, d));
+                break;
+        }
+        return b;
+    }
 
-        int asama = d.asama;
-        if (asama == GuncellemeYoneticisi.HAZIR || asama == GuncellemeYoneticisi.HATA) {
-            LoxyButton kur = new LoxyButton(c);
-            kur.setText(R.string.guncelleme_kur);
-            kur.setOnClickListener(v -> mY.kur(g));
-            ust.addView(kur, new LinearLayout.LayoutParams(-2, dp(36)));
+    /** The ring of an update: how far it is, a tap stops it; after a failure a tap tries again. */
+    private ParcaIndirmeHalkasi halka(GuncellemeBildirimi.Oge g, GuncellemeYoneticisi.Durum d) {
+        ParcaIndirmeHalkasi h = mHalkalar.get(g.anahtar());
+        if (h == null) {
+            h = new ParcaIndirmeHalkasi(this).dinleyici((v, durum) -> {
+                if (durum == ParcaIndirmeHalkasi.Durum.INIYOR) mY.durdur();
+                else if (durum == ParcaIndirmeHalkasi.Durum.HATA) mY.kur(g);
+            });
+            mHalkalar.put(g.anahtar(), h);
+        }
+        if (h.getParent() != null) ((ViewGroup) h.getParent()).removeView(h);
+        if (d.asama == GuncellemeYoneticisi.HATA) {
+            h.durum(ParcaIndirmeHalkasi.Durum.HATA);
+        } else if (d.asama == GuncellemeYoneticisi.INIYOR) {
+            h.durum(ParcaIndirmeHalkasi.Durum.INIYOR).ilerleme(d.ilerleme);
         } else {
-            TextView s = yazi(c, LoxyDesign.TYPE_ROW_SUMMARY, LoxyDesign.WEIGHT_TITLE, false);
-            s.setText(asamaAdi(asama));
-            s.setTextColor(asama == GuncellemeYoneticisi.KURULDU ? LoxyDesign.textSecondary(c) : LoxyDesign.accent(c));
-            ust.addView(s, new LinearLayout.LayoutParams(-2, -2));
+            // checking and installing: how long that takes is not known
+            h.durum(ParcaIndirmeHalkasi.Durum.BEKLIYOR);
         }
-        kart.addView(ust, new LinearLayout.LayoutParams(-1, -2));
-
-        if (asama == GuncellemeYoneticisi.INIYOR || asama == GuncellemeYoneticisi.DOGRULANIYOR
-                || asama == GuncellemeYoneticisi.KURULUYOR) {
-            Cubuk cubuk = cubuk(g.anahtar());
-            if (cubuk.getParent() != null) ((ViewGroup) cubuk.getParent()).removeView(cubuk);
-            cubuk.hedef(d.ilerleme);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, dp(6));
-            clp.topMargin = dp(10);
-            kart.addView(cubuk, clp);
-        }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = sira == 0 ? 0 : dp(2);
-        kart.setLayoutParams(lp);
-        return kart;
+        return h;
     }
 
     private String asamaAdi(int a) {
@@ -267,90 +254,18 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         }
     }
 
-    // the bars outlive the rebuilt rows, so their springs keep running smoothly between updates
-    private final java.util.HashMap<String, Cubuk> mCubuklar = new java.util.HashMap<>();
-
-    private Cubuk cubuk(String anahtar) {
-        Cubuk c = mCubuklar.get(anahtar);
-        if (c == null) {
-            c = new Cubuk(this);
-            mCubuklar.put(anahtar, c);
-        }
-        return c;
-    }
-
-    /** A capsule progress bar whose fill follows the download on a spring. */
-    private static final class Cubuk extends View {
-        private final Paint mP = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF mR = new RectF();
-        private final LoxySpringValue mDeger;
-
-        Cubuk(Context c) {
-            super(c);
-            mDeger = new LoxySpringValue(0f, LoxySprings.BASELINE, (v, hz, s) -> invalidate());
-        }
-
-        void hedef(float f) {
-            mDeger.animateTo(Math.max(0f, Math.min(1f, f)));
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            float h = getHeight();
-            float r = h / 2f;
-            mP.setColor(LoxyDesign.withAlpha(LoxyDesign.textPrimary(getContext()), 0.12f));
-            mR.set(0, 0, getWidth(), h);
-            c.drawRoundRect(mR, r, r, mP);
-            float w = Math.max(h, getWidth() * mDeger.value());
-            mP.setColor(LoxyDesign.accent(getContext()));
-            mR.set(0, 0, w, h);
-            c.drawRoundRect(mR, r, r, mP);
-        }
-    }
-
     // ------------------------------------------------------------------ pieces
 
-    private View anahtarSatiri(Context c, int sira, int toplam, int baslik, int ozet, String ayar) {
-        LinearLayout satir = new LinearLayout(c);
-        satir.setOrientation(LinearLayout.HORIZONTAL);
-        satir.setGravity(Gravity.CENTER_VERTICAL);
-        satir.setBackground(OneUICollapsingHeaderHelper.createGroupedCardDrawable(c, sira, toplam));
-        satir.setPadding(dp(20), dp(14), dp(16), dp(14));
-        LinearLayout sol = new LinearLayout(c);
-        sol.setOrientation(LinearLayout.VERTICAL);
-        TextView ad = yazi(c, LoxyDesign.TYPE_ROW, LoxyDesign.WEIGHT_ROW, true);
-        ad.setText(baslik);
-        sol.addView(ad);
-        if (ozet != 0) {
-            TextView o = yazi(c, LoxyDesign.TYPE_ROW_SUMMARY, LoxyDesign.WEIGHT_BODY, false);
-            o.setText(ozet);
-            sol.addView(o);
-        }
-        satir.addView(sol, new LinearLayout.LayoutParams(0, -2, 1f));
-        // the system's switch is Loxy's own (LoxySwitch); its state is set before anybody listens
-        Switch anahtar = new Switch(c);
-        anahtar.setChecked(mY.ayar(ayar, true));
-        anahtar.setContentDescription(getString(baslik));
-        anahtar.setOnCheckedChangeListener((v, acik) -> mY.ayarla(ayar, acik));
-        satir.setOnClickListener(v -> anahtar.toggle());
-        satir.addView(anahtar, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = sira == 0 ? 0 : dp(2);
-        satir.setLayoutParams(lp);
-        return satir;
+    /** A switch of [ayar]; what it does stands on the row's second line. */
+    private void anahtar(int baslik, int ozet, String ayar) {
+        ParcaSatir r = mAyarlar.satir(getString(baslik)).aksesuar(ParcaSatir.Aksesuar.ANAHTAR);
+        if (ozet != 0) r.alt(getString(ozet));
+        r.anahtar().setChecked(mY.ayar(ayar, true), false);
+        r.anahtar().setDinleyici((a, acik) -> mY.ayarla(ayar, acik));
     }
 
-    private TextView grupBasligi(Context c, String s) {
-        TextView t = yazi(c, LoxyDesign.TYPE_GROUP_HEADER, LoxyDesign.WEIGHT_TITLE, false);
-        t.setText(s);
-        t.setPadding(dp(20), dp(24), dp(20), dp(8));
-        return t;
-    }
-
-    private TextView yazi(Context c, float sp, int agirlik, boolean birincil) {
-        TextView t = new TextView(c);
-        t.setTextSize(sp);
-        t.setTypeface(Typeface.create(Typeface.create(LoxyDesign.FONT_FAMILY, Typeface.NORMAL), agirlik, false));
+    private TextView yazi(Context c, ParcaYazi.Stil stil, boolean birincil) {
+        TextView t = ParcaYazi.uygula(new TextView(c), stil);
         t.setTextColor(birincil ? LoxyDesign.textPrimary(c) : LoxyDesign.textSecondary(c));
         return t;
     }

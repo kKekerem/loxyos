@@ -92,14 +92,14 @@ class KeyScene : PickScene() {
         k.fill.color = LoxyDesign.tint(METAL, Color.WHITE, 0.28f)
         c.save()
         c.clipRect(edge + k.dp(9f), b.top, b.right, b.bottom)
-        c.drawRoundRect(x - k.dp(4f), y - half, x + k.dp(4.4f), y + half, k.dp(3.4f), k.dp(3.4f), k.fill)
+        c.drawRoundRect(x - k.dp(4f), y - half, x + k.dp(4.4f), y + half, k.dp(3.4f), k.dp(3.4f), k.fill) // parca: telefonun kendi tuşu
         c.restore()
     }
 
     private companion object {
         const val PRESS = 0.45f
         const val AT = 0.42f
-        const val METAL = 0xFF55575E.toInt()
+        const val METAL = 0xFF55575E.toInt() // parca: telefonun metal kenarı
     }
 }
 
@@ -194,7 +194,7 @@ class PowerScene : PhoneScene() {
     private fun android(c: Canvas, s: RectF, t: Float, k: PickKit, art: PowerPainter) {
         val at = PickKit.clamp(Springs.at(t - SHOW, 420f, 1f) - Springs.at(t - HIDE, 520f, 1f))
         if (at <= 0.01f) return
-        val card = if (k.theme == LoxyDesign.THEME_LIGHT) 0xFFF3F1F5.toInt() else 0xFF1F1F22.toInt()
+        val card = if (k.theme == LoxyDesign.THEME_LIGHT) 0xFFF3F1F5.toInt() else 0xFF1F1F22.toInt() // parca: Android'in kendi görünümü
         val side = PickKit.lerp(0.94f, 1f, at) * k.dp(290f)
         r.set(s.centerX() - side / 2f, s.centerY() - side / 2f, s.centerX() + side / 2f, s.centerY() + side / 2f)
         k.body(c, r, k.dp(34f), LoxyDesign.withAlpha(card, at))

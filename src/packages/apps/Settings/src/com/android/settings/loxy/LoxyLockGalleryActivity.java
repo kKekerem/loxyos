@@ -40,6 +40,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.loxy.common.LoxyDesign;
 
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
@@ -499,7 +500,7 @@ public final class LoxyLockGalleryActivity extends Activity {
             for (int i = mPictures.size() - 1; i >= 0; i--) card(c, i, t, p);
             if (t > 0.01f && front < mEntries.size()) {
                 float u = u();
-                mText.setTextSize(15 * u);
+                mText.setTextSize(LoxyDesign.TYPE_BODY * u);
                 mText.setAlpha(Math.round(255 * Math.min(1f, t) * (1f - Math.min(1f, Math.abs(p - front) * 2f))));
                 float top = getHeight() / 2f - 36 * u - getHeight() * scale(1f) / 2f;
                 c.drawText(TextUtils.ellipsize(mEntries.get(front).name, mText, getWidth() - 64 * u,

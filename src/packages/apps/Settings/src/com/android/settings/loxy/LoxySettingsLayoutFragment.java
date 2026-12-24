@@ -4,13 +4,13 @@
  */
 package com.android.settings.loxy;
 
+import android.app.AlertDialog;
 import android.app.settings.SettingsEnums;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.ContextThemeWrapper;
 
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
@@ -20,7 +20,6 @@ import androidx.preference.PreferenceScreen;
 import com.android.settings.R;
 import com.android.settings.SettingsPreferenceFragment;
 import com.android.settingslib.widget.SettingsThemeHelper;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -169,10 +168,8 @@ public class LoxySettingsLayoutFragment extends SettingsPreferenceFragment {
             labels.add(getString(R.string.loxy_gl_layout_down));
         }
         if (ids.isEmpty()) return;
-        Context m3 = new ContextThemeWrapper(ctx,
-                com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight);
         Preference src = g.items.get(index);
-        new MaterialAlertDialogBuilder(m3)
+        new AlertDialog.Builder(ctx)
                 .setTitle(TextUtils.isEmpty(src.getTitle()) ? key : src.getTitle())
                 .setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
                     int id = ids.get(which);

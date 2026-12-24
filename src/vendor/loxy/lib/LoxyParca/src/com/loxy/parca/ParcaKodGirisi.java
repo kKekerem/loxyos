@@ -334,7 +334,7 @@ public class ParcaKodGirisi extends View {
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-        int vurgu = LoxyColors.mix(LoxyColors.pick(LoxyColors.BLUE, koyu), LoxyColors.pick(LoxyColors.GREEN, koyu),
+        int vurgu = LoxyColors.mix(ParcaVurgu.renk(getContext()), LoxyColors.pick(LoxyColors.GREEN, koyu),
                 Math.max(0f, Math.min(1f, mBasari.value())));
         float en = hucreEn();
         float bos = hucreBosluk();

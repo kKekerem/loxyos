@@ -24,7 +24,6 @@ import android.graphics.Insets
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -32,9 +31,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.util.Log
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.Switch
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.loxy.LoxyMaterials
 import com.android.systemui.loxy.LoxyPrefs
@@ -42,14 +39,12 @@ import com.android.systemui.loxy.LoxyTheme
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyMaterial
-import com.loxy.common.LoxySpringValue
-import com.loxy.common.LoxySprings
 import com.loxy.common.LoxySquircle
 
 /**
  * Loxy Tasarım Dili for SystemUI dialogs (internet, bluetooth, ... every [SystemUIDialog]):
  * G2 squircle card with the `l` radius, LTD card colour with the [LoxyMaterial.DIALOG] material
- * (glass blurs what is behind the dialog when the device can), and iOS pill switches.
+ * (glass blurs what is behind the dialog when the device can). Switches are the system's own.
  * Everything is best effort: on any failure the stock AOSP look stays.
  */
 object LoxyDialogs {
@@ -74,17 +69,17 @@ object LoxyDialogs {
                     if (insets == Insets.NONE) bg
                     else InsetDrawable(bg, insets.left, insets.top, insets.right, insets.bottom)
             }
-            if (LoxyMaterials.wantsBackdropBlur(LoxyMaterial.DIALOG)) {
+            // 215e-6e (16 Dec): the dialog card is the system glass of the "uyari" place (the drawn fill and
+            // the old gradient rim stay off then; the system glass draws the edge strip)
+            val glass = LoxyMaterials.systemGlass(target, DIALOG_GLASS_PLACE)
+            findLoxyBackground(target.background)?.setSystemGlass(glass)
+            // the glass blurs what is behind the card itself; only a card without it needs the window's blur
+            if (!glass && LoxyMaterials.wantsBackdropBlur(LoxyMaterial.DIALOG)) {
                 val attrs = window.attributes
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 attrs.blurBehindRadius = LoxyMaterials.blurRadiusPx(LoxyMaterial.DIALOG, 0)
                 window.attributes = attrs
             }
-            // 215e-6e (16 Dec): the dialog card is the system glass of the "uyari" place (the drawn fill and
-            // the old gradient rim stay off then; the system glass draws the edge strip)
-            val glass = LoxyMaterials.systemGlass(target, DIALOG_GLASS_PLACE)
-            findLoxyBackground(target.background)?.setSystemGlass(glass)
-            styleSwitches(window.decorView)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Unable to apply the Loxy dialog style", e)
         }
@@ -92,38 +87,6 @@ object LoxyDialogs {
 
     /** The Loxy UI glass place of SystemUI dialogs (com.android.internal.loxy.LoxyMaterial.PLACES). */
     private const val DIALOG_GLASS_PLACE = "uyari"
-
-    /** Replaces the look of every [Switch] below [root] with the LTD pill switch. */
-    @JvmStatic
-    fun styleSwitches(root: View) {
-        if (root is Switch) {
-            styleSwitch(root)
-            return
-        }
-        if (root is ViewGroup) {
-            for (i in 0 until root.childCount) styleSwitches(root.getChildAt(i))
-        }
-    }
-
-    @JvmStatic
-    fun styleSwitch(sw: Switch) {
-        if (sw.trackDrawable is LoxySwitchDrawable) return
-        try {
-            val context = sw.context
-            sw.thumbDrawable = SpacerDrawable(
-                LoxyTheme.dpi(context, LoxyDesign.SWITCH_WIDTH / 2f),
-                LoxyTheme.dpi(context, LoxyDesign.SWITCH_HEIGHT),
-            )
-            sw.trackDrawable = LoxySwitchDrawable(context)
-            sw.thumbTintList = null
-            sw.trackTintList = null
-            sw.switchMinWidth = LoxyTheme.dpi(context, LoxyDesign.SWITCH_WIDTH)
-            sw.showText = false
-            sw.refreshDrawableState()
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Unable to restyle switch", e)
-        }
-    }
 
     private fun dialogFill(context: Context): Int =
         ColorUtils.setAlphaComponent(
@@ -146,29 +109,13 @@ object LoxyDialogs {
             is InsetDrawable -> d.drawable as? LoxyDialogBackground
             else -> null
         }
-
-    /** Draws nothing; only reserves the knob slot so [Switch] measures 46 x 28 dp. */
-    private class SpacerDrawable(private val w: Int, private val h: Int) : Drawable() {
-        override fun draw(canvas: Canvas) {}
-
-        override fun getIntrinsicWidth(): Int = w
-
-        override fun getIntrinsicHeight(): Int = h
-
-        override fun setAlpha(alpha: Int) {}
-
-        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity(): Int = PixelFormat.TRANSPARENT
-    }
 }
 
 /**
  * Dialog card: a [GradientDrawable] (so the dialog launch animator still finds its colour and
  * corner radius) that paints a G2 squircle instead of a circular rounded rect.
  */
-class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() {
+class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() { // parca: açılış animasyonu köşeyi buradan okur; gövdeyi LoxyEdge çizer
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val rect = RectF()
@@ -230,92 +177,4 @@ class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() {
         // A rounded rect, not the superellipse: see LoxySquircle.addClipRect.
         LoxySquircle.setOutline(outline, rect, corner(), LoxySquircle.CORNER_ALL)
     }
-}
-
-/**
- * iOS-style pill switch drawn entirely by the track drawable: 46 x 28 dp rail (accent when on,
- * LTD switch-off tone when off) and a 24 dp white knob that slides with the LTD spring.
- */
-class LoxySwitchDrawable(context: Context) : Drawable(), LoxySpringValue.Listener {
-    private val width = LoxyDesign.dp(context, LoxyDesign.SWITCH_WIDTH)
-    private val height = LoxyDesign.dp(context, LoxyDesign.SWITCH_HEIGHT)
-    private val knobRadius = LoxyDesign.dp(context, LoxyDesign.SWITCH_KNOB) / 2f
-    private val onColor = LoxyTheme.accent(context)
-    private val offColor = LoxyTheme.switchOff(context)
-    private val shadowOffset = LoxyDesign.dp(context, 1f)
-    private val rail = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x29000000 }
-    private val rect = RectF()
-    private val spring = LoxySpringValue(0f, LoxySprings.BASELINE, this)
-    private var checked = false
-    private var enabled = true
-    private var hasState = false
-    private var alphaValue = 255
-
-    override fun isStateful(): Boolean = true
-
-    override fun onStateChange(state: IntArray): Boolean {
-        val c = state.contains(android.R.attr.state_checked)
-        val e = state.contains(android.R.attr.state_enabled)
-        var changed = false
-        if (!hasState) {
-            hasState = true
-            checked = c
-            spring.snapTo(if (c) 1f else 0f)
-            changed = true
-        } else if (c != checked) {
-            checked = c
-            spring.animateTo(if (c) 1f else 0f)
-            changed = true
-        }
-        if (e != enabled) {
-            enabled = e
-            changed = true
-        }
-        return changed
-    }
-
-    override fun onSpringUpdate(value: Float, velocity: Float, settled: Boolean) {
-        invalidateSelf()
-    }
-
-    override fun draw(canvas: Canvas) {
-        val b = bounds
-        if (b.isEmpty) return
-        val t = spring.value().coerceIn(0f, 1f)
-        val left = b.exactCenterX() - width / 2f
-        val top = b.exactCenterY() - height / 2f
-        rect.set(left, top, left + width, top + height)
-        val a = if (enabled) alphaValue else alphaValue * 2 / 5
-        rail.color = ColorUtils.blendARGB(offColor, onColor, t)
-        rail.alpha = Color.alpha(rail.color) * a / 255
-        canvas.drawRoundRect(rect, height / 2f, height / 2f, rail)
-        val inset = (height - knobRadius * 2f) / 2f
-        val cx = left + inset + knobRadius + t * (width - 2f * (inset + knobRadius))
-        val cy = top + height / 2f
-        shadow.alpha = 0x29 * a / 255
-        canvas.drawCircle(cx, cy + shadowOffset, knobRadius + shadowOffset / 2f, shadow)
-        knob.alpha = a
-        canvas.drawCircle(cx, cy, knobRadius, knob)
-    }
-
-    override fun getIntrinsicWidth(): Int = Math.round(width)
-
-    override fun getIntrinsicHeight(): Int = Math.round(height)
-
-    override fun setAlpha(alpha: Int) {
-        alphaValue = alpha
-        invalidateSelf()
-    }
-
-    override fun getAlpha(): Int = alphaValue
-
-    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
-        rail.colorFilter = colorFilter
-        invalidateSelf()
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

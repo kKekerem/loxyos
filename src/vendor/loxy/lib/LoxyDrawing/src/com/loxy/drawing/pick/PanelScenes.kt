@@ -9,10 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.media.AudioManager
-import android.provider.Settings
 import android.view.View
-import android.view.View.MeasureSpec
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
 import com.loxy.drawing.panel.ControlBoard
@@ -27,11 +24,8 @@ import com.loxy.parca.ParcaMedyaKutusu
 import com.loxy.parca.ParcaSembol
 import com.loxy.parca.ParcaSutunKaydirici
 import com.loxy.parca.ParcaTahta
-import kotlin.math.abs
-import kotlin.math.ln
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 /**
  * The control panel in a picture: the very parts of the panel (LoxyParca), in the places the panel gives them
@@ -58,9 +52,9 @@ internal class PanelPainter {
             NET.forEachIndexed { i, spec -> g.kontrol(i).look(spec, spec == "internet" || spec == "bt") }
         }
         private val light = ParcaSutunKaydirici(context)
-            .semboller(ParcaSembol.GUNES_KUCUK, ParcaSembol.GUNES_KUCUK, ParcaSembol.GUNES).seviye(brightness())
+            .semboller(ParcaSembol.GUNES_KUCUK, ParcaSembol.GUNES_KUCUK, ParcaSembol.GUNES).seviye(k.parts.brightness())
         private val sound = ParcaSutunKaydirici(context)
-            .semboller(ParcaSembol.HOPARLOR_KAPALI, ParcaSembol.HOPARLOR_1, ParcaSembol.HOPARLOR_2, ParcaSembol.HOPARLOR_3).seviye(volume())
+            .semboller(ParcaSembol.HOPARLOR_KAPALI, ParcaSembol.HOPARLOR_1, ParcaSembol.HOPARLOR_2, ParcaSembol.HOPARLOR_3).seviye(k.parts.volume())
         private val tiles = HashMap<String, ParcaDenetimKontrolu>()
         private var cover: Bitmap? = null
 
@@ -81,18 +75,6 @@ internal class PanelPainter {
 
         private fun ParcaDenetimKontrolu.look(spec: String, on: Boolean) =
             sembol(ControlBoard.symbol(spec)).renk(ControlBoard.color(spec) ?: accent).acik(on)
-
-        /** The phone's own levels: the panel shows them where they are. */
-        private fun volume(): Float = runCatching {
-            val a = context.getSystemService(AudioManager::class.java)!!
-            a.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / a.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        }.getOrDefault(MIDDLE)
-
-        private fun brightness(): Float = runCatching {
-            // the slider's scale is the eye's (BrightnessUtils), the setting's is the light's
-            val x = 12f * Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255f
-            if (x <= 1f) sqrt(x) * 0.5f else 0.17883277f * ln(x - 0.28466892f) + 0.55991073f
-        }.getOrDefault(MIDDLE)
     }
 
     private var controls: Controls? = null
@@ -203,21 +185,10 @@ internal class PanelPainter {
         if (id == ControlBoard.MEDIA) have.cover(k.wallpaper)
         k.placed(c, r, radius, "denetim_merkezi", alpha)
         val v = have.of(id)
-        // the control lives in the phone's dp, the picture in its own
-        val f = k.density / k.unit
-        val w = (r.width() * f).roundToInt()
-        val h = (r.height() * f).roundToInt()
-        if (abs(v.width - w) > 1 || abs(v.height - h) > 1) {
-            v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
-            v.layout(0, 0, w, h)
-        }
-        ParcaDenetimTahtasi.resimde(v, radius * f, k.theme != LoxyDesign.THEME_LIGHT)
-        val n = c.save()
-        if (alpha < 0.99f) c.saveLayerAlpha(r, (255 * alpha).roundToInt())
-        c.translate(r.left, r.top)
-        c.scale(r.width() / v.width, r.height() / v.height)
-        v.draw(c)
-        c.restoreToCount(n)
+        val f = k.parts.more
+        k.parts.lay(v, (r.width() * f).roundToInt(), (r.height() * f).roundToInt())
+        ParcaDenetimTahtasi.resimde(v, radius * f, k.dark)
+        k.parts.draw(c, v, r, alpha)
     }
 
     companion object {
@@ -230,7 +201,6 @@ internal class PanelPainter {
         private const val TILES = "sysui_qs_tiles"
         /** Room beside the board (QuickSettingsShade.Dimensions). */
         private const val SIDE = 16f
-        private const val MIDDLE = 0.6f
         private val NET = listOf("internet", "bt", "airplane", "hotspot")
         private val SAMPLE = listOf("flashlight", "rotation", "dnd", "battery", "location", "dark", "screenrecord", "qr_code_scanner")
         /** What is on in the picture: the state of the phone at this moment is not what is chosen here. */

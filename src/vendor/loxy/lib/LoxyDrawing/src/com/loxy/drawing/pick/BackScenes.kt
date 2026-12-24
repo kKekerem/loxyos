@@ -6,7 +6,6 @@ package com.loxy.drawing.pick
 
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.RectF
 import android.view.animation.PathInterpolator
 import com.loxy.common.LoxyDesign
@@ -104,7 +103,7 @@ class BackScene : PhoneScene() {
         if (share > 0f && out.left < s.right) pages.draw(c, s, 1, out.centerX(), out.centerY(), out.width() / s.width(), seen, k)
         Home.bar(c, s, k, k.theme != LoxyDesign.THEME_LIGHT)
         val tap = smooth(TAP - 0.18f, TAP - 0.04f, t) * (1f - smooth(TAP, TAP + 0.18f, t))
-        if (tap > 0f) dot(c, s.left + 0.42f * s.width(), s.top + k.dp(pages.entry), tap, k)
+        if (tap > 0f) dot(c, s.left + 0.42f * s.width(), s.top + k.settings.entry(s.width()), tap, k)
         val on = smooth(TAKE - 0.15f, TAKE, t) * (1f - smooth(TAKE + SWIPE, TAKE + SWIPE + 0.2f, t))
         if (on > 0f) dot(c, s.left + k.dp(10f) + dx, s.top + s.height() * 0.56f + dy, on, k)
     }
@@ -161,13 +160,9 @@ class BackScene : PhoneScene() {
     }
 }
 
-/** Two pages of Settings: the list, and the page behind its entry "Ekran". */
+/** Two pages of Settings ([SettingsPages]): the list, and the page behind its row "Ekran". */
 internal class PagePainter {
     private val r = RectF()
-    private val at = RectF()
-
-    /** Where the entry that opens the second page is, dp from the top of the screen. */
-    val entry = TOP + 3 * PAD + GAP + ROW * (TAPPED + 0.5f)
 
     /** Page [n], [scale] times the size of the screen [s], with its middle at [cx], [cy]. */
     fun draw(c: Canvas, s: RectF, n: Int, cx: Float, cy: Float, scale: Float, alpha: Float, k: PickKit) {
@@ -176,96 +171,7 @@ internal class PagePainter {
         c.translate(round(cx), round(cy))
         c.scale(scale, scale)
         r.set(-s.width() / 2f, -s.height() / 2f, s.width() / 2f, s.height() / 2f)
-        k.still(c, r, "page $n", alpha, { _, _ -> }, { on, all -> page(on, all, n, k) })
+        k.settings.show(c, r, n, k.settings.own(), alpha, k.dp(PhoneScene.SCREEN_RADIUS))
         c.restore()
-    }
-
-    private fun page(c: Canvas, s: RectF, n: Int, k: PickKit) {
-        val ink = LoxyDesign.TEXT_PRIMARY[k.theme]
-        val card = if (k.theme == LoxyDesign.THEME_EXTRA_DARK) 0xFF0F0F11.toInt() else LoxyDesign.CARD[k.theme]
-        val round = k.dp(PhoneScene.SCREEN_RADIUS)
-        k.fill.shader = null
-        k.fill.color = LoxyDesign.BG[k.theme]
-        c.drawRoundRect(s, round, round, k.fill)
-        if (n == 0) {
-            k.label(c, "Ayarlar", s.left + k.dp(28f), s.top + k.dp(84f), 30f, 700, ink, Paint.Align.LEFT)
-            var top = s.top + k.dp(TOP)
-            var i = 0
-            for (rows in intArrayOf(2, 3, 3, 3)) {
-                val box = RectF(s.left + k.dp(16f), top, s.right - k.dp(16f), top + k.dp(2 * PAD + ROW * rows))
-                if (box.bottom > s.bottom - k.dp(20f)) break
-                k.body(c, box, k.dp(30f), card)
-                for (j in 0 until rows) row(c, box, box.top + k.dp(PAD + ROW * (j + 0.5f)), LIST[i], GLYPHS[i++], ink, k)
-                top = box.bottom + k.dp(GAP)
-            }
-            return
-        }
-        // the round button that also goes back
-        at.set(s.left + k.dp(20f), s.top + k.dp(50f), s.left + k.dp(64f), s.top + k.dp(94f))
-        k.fill.color = card
-        c.drawOval(at, k.fill)
-        k.line.color = ink
-        k.line.strokeWidth = k.dp(2.4f)
-        c.drawLine(at.centerX() + k.dp(3.5f), at.centerY() - k.dp(7f), at.centerX() - k.dp(3.5f), at.centerY(), k.line)
-        c.drawLine(at.centerX() - k.dp(3.5f), at.centerY(), at.centerX() + k.dp(3.5f), at.centerY() + k.dp(7f), k.line)
-        k.label(c, "Ekran", s.left + k.dp(80f), s.top + k.dp(82f), 26f, 700, ink, Paint.Align.LEFT)
-        val box = RectF(s.left + k.dp(16f), s.top + k.dp(TOP), s.right - k.dp(16f), s.top + k.dp(TOP + 108f))
-        k.body(c, box, k.dp(30f), card)
-        k.label(c, "Parlaklık", box.left + k.dp(24f), box.top + k.dp(36f), 17f, 500, ink, Paint.Align.LEFT)
-        val y = box.bottom - k.dp(34f)
-        val x0 = box.left + k.dp(24f)
-        val x1 = box.right - k.dp(24f)
-        val x = lerp(x0, x1, 0.62f)
-        bar(c, x0, x1, y, LoxyDesign.withAlpha(ink, 0.16f), k)
-        bar(c, x0, x, y, k.accent, k)
-        knob(c, x - k.dp(19f), y - k.dp(12f), x + k.dp(19f), y + k.dp(12f), k)
-        val list = RectF(box.left, box.bottom + k.dp(GAP), box.right, box.bottom + k.dp(GAP + 2 * PAD + ROW * PAGE.size))
-        k.body(c, list, k.dp(30f), card)
-        for (j in PAGE.indices) {
-            val cy = list.top + k.dp(PAD + ROW * (j + 0.5f))
-            k.label(c, PAGE[j], list.left + k.dp(24f), cy + k.dp(6f), 17f, 500, ink, Paint.Align.LEFT)
-            if (j >= SWITCHES) continue
-            val on = j == 0 == (k.theme != LoxyDesign.THEME_LIGHT) || j != 0
-            at.set(list.right - k.dp(24f + 56f), cy - k.dp(16f), list.right - k.dp(24f), cy + k.dp(16f))
-            k.fill.color = if (on) k.accent else LoxyDesign.withAlpha(ink, 0.16f)
-            c.drawRoundRect(at, k.dp(16f), k.dp(16f), k.fill)
-            val left = if (on) at.right - k.dp(3f + 32f) else at.left + k.dp(3f)
-            knob(c, left, at.top + k.dp(3f), left + k.dp(32f), at.bottom - k.dp(3f), k)
-        }
-    }
-
-    private fun row(c: Canvas, box: RectF, y: Float, name: String, glyph: String, ink: Int, k: PickKit) {
-        val h = k.dp(13f)
-        val x = box.left + k.dp(42f)
-        at.set(x - h, y - h, x + h, y + h)
-        k.system(c, glyph, at, k.accent)
-        k.label(c, name, box.left + k.dp(80f), y + k.dp(6f), 17f, 500, ink, Paint.Align.LEFT)
-    }
-
-    private fun bar(c: Canvas, x0: Float, x1: Float, y: Float, color: Int, k: PickKit) {
-        k.fill.shader = null
-        k.fill.color = color
-        c.drawRoundRect(x0, y - k.dp(3f), x1, y + k.dp(3f), k.dp(3f), k.dp(3f), k.fill)
-    }
-
-    private fun knob(c: Canvas, l: Float, t: Float, r: Float, b: Float, k: PickKit) {
-        k.fill.shader = null
-        k.fill.color = Color.WHITE
-        k.fill.setShadowLayer(k.dp(3f), 0f, k.dp(1f), 0x30000000)
-        c.drawRoundRect(l, t, r, b, (b - t) / 2f, (b - t) / 2f, k.fill)
-        k.fill.clearShadowLayer()
-    }
-
-    private companion object {
-        const val TOP = 118f
-        const val ROW = 60f
-        const val PAD = 6f
-        const val GAP = 14f
-        const val TAPPED = 4
-        const val SWITCHES = 2
-        val LIST = arrayOf("Wi-Fi", "Bluetooth", "Bildirimler", "Ses", "Ekran", "Pil", "Konum", "Güvenlik", "Uygulamalar", "Depolama", "Sistem")
-        val GLYPHS = arrayOf("ic_wifi_signal_4", "ic_qs_bluetooth", "ic_notifications", "ic_audio_vol", "ic_qs_ui_mode_night", "ic_qs_battery_saver",
-            "ic_signal_location", "ic_lock_lockdown_round", "ic_apps", "ic_folder_24dp", "ic_settings_24dp")
-        val PAGE = arrayOf("Karanlık tema", "Otomatik parlaklık", "Yazı boyutu", "Ekran zaman aşımı")
     }
 }

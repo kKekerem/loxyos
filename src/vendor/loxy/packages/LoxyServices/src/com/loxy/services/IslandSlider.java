@@ -9,6 +9,7 @@ import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.AttributeSet;
@@ -16,6 +17,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxyHaptics;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
@@ -36,6 +38,7 @@ public final class IslandSlider extends View {
     private final float mDensity;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mClip = new Path();
+    private final RectF mBox = new RectF();
     private final LoxySpringValue mShown;
     private final LoxySpringValue mHeld;
     private final int mWell;
@@ -145,14 +148,16 @@ public final class IslandSlider extends View {
         final boolean rtl = isLayoutRtl();
         final float from = rtl ? w - inset - fill : inset;
         mPaint.setColor(mWell);
-        c.drawRoundRect(inset, top, w - inset, top + height, height / 2f, height / 2f, mPaint);
+        mBox.set(inset, top, w - inset, top + height);
+        c.drawRoundRect(mBox, height / 2f, height / 2f, mPaint); // parca: Stüdyo'nun ince kaydırıcısı, adada
+        if (thick()) LoxyEdge.draw(c, mBox, height / 2f, mWell, 1f, mDensity);
         final float size = 22f * mDensity;
         final float x = rtl ? w - inset - 14f * mDensity - size : inset + 14f * mDensity;
         if (thick()) symbol(c, x, size, mFill);
         if (fill <= 0f) return;
         final int n = c.save();
         mClip.rewind();
-        mClip.addRoundRect(inset, top, w - inset, top + height, height / 2f, height / 2f, Path.Direction.CW);
+        mClip.addRoundRect(mBox, height / 2f, height / 2f, Path.Direction.CW); // parca: oluğun içi
         c.clipPath(mClip);
         mPaint.setColor(mFill);
         mPaint.setAlpha(isEnabled() ? 255 : 110);

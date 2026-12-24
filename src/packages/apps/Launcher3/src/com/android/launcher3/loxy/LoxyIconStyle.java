@@ -13,6 +13,7 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.loxy.common.LoxyColors;
 
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyGlassShader;
@@ -229,14 +230,14 @@ public final class LoxyIconStyle {
                 detail = softInk(bg);
                 break;
             case LoxyGlassShader.MODE_DARK:
-                bg = sys(context, "neutral1_900", 0xFF1B1B1F);
+                bg = sys(context, "neutral1_900", LoxyColors.CELL_DARK);
                 glyph = 0;
                 detail = 0;
                 break;
             case LoxyGlassShader.MODE_TINTED:
                 bg = color(context, colorBg,
                         sys(context, night ? "neutral1_900" : "neutral1_10",
-                                night ? 0xFF1B1B1F : 0xFFFDFCFF));
+                                night ? LoxyColors.CELL_DARK : Color.WHITE));
                 glyph = color(context, colorGlyph,
                         sys(context, night ? "accent1_200" : "accent1_600",
                                 LoxyDesign.ACCENT_DEFAULT));
@@ -244,7 +245,7 @@ public final class LoxyIconStyle {
                 break;
             case LoxyGlassShader.MODE_PIXEL:
                 // The accent's secondary tone 40 (a calm, slightly grey accent) and white.
-                bg = color(context, colorBg, sys(context, "accent2_600", 0xFF565E71));
+                bg = color(context, colorBg, sys(context, "accent2_600", LoxyDesign.ACCENT_DEFAULT));
                 glyph = color(context, colorGlyph, 0xFFFFFFFF);
                 detail = 0;
                 break;
@@ -277,7 +278,7 @@ public final class LoxyIconStyle {
             clearAmount = 0.08f + 0.27f * clarity;
         } else if (LoxyGlassShader.MODE_CLEAR_DARK.equals(mode)) {
             // Dark glass: dark tone with a hint of the accent.
-            int dark = sys(context, "neutral1_900", 0xFF1B1B1F);
+            int dark = sys(context, "neutral1_900", LoxyColors.CELL_DARK);
             int accent = sys(context, "accent1_500", LoxyDesign.ACCENT_DEFAULT);
             clearTint = LoxyDesign.tint(dark, accent, 0.18f);
             clearAmount = 0.32f + 0.48f * clarity;
@@ -291,7 +292,7 @@ public final class LoxyIconStyle {
     }
 
     /** The dark glyph of a clear icon. */
-    static final int CLEAR_INK_DARK = 0xFF1C1C1E;
+    static final int CLEAR_INK_DARK = com.loxy.common.LoxyColors.INK;
 
     /** Whether the names on the home screen are dark: the wallpaper is light. */
     private static boolean onLightWallpaper(Context context) {

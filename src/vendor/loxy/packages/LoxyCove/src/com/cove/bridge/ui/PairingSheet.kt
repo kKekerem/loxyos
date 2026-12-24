@@ -13,9 +13,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,6 +45,7 @@ import com.loxy.kit.Say
 import com.loxy.kit.Swap
 import com.loxy.kit.WriteField
 import com.loxy.kit.rememberInk
+import com.loxy.parca.ParcaSembol
 
 /** Computers around, one tap to pair; the computer asks its user at the notch. An address can be written for the rest. */
 @Composable
@@ -95,12 +93,12 @@ internal fun PairingPage(onPaired: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(156.dp), Alignment.Center) {
             if (state.discoveredPcs.isEmpty()) {
-                Calling(ink, icon = Icons.Rounded.Computer)
+                Calling(ink, icon = ParcaSembol.DIZUSTU)
             } else {
                 LazyRow(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                     items(state.discoveredPcs, { "${it.host}:${it.port}" }) { pc ->
                         val mine = with?.takeIf { it.key == "${pc.host}:${pc.port}" }
-                        Device(ink, pc.pcName, Icons.Rounded.Computer, mine, busy && mine == null) { pair(pc.host, pc.port, pc.pcName, pc.old) }
+                        Device(ink, pc.pcName, ParcaSembol.DIZUSTU, mine, busy && mine == null) { pair(pc.host, pc.port, pc.pcName, pc.old) }
                     }
                 }
             }
@@ -141,7 +139,7 @@ internal fun PairingPage(onPaired: () -> Unit) {
             } else WriteField(
                 ink, host, stringResource(R.string.pair_address), Modifier.fillMaxWidth(),
                 KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), go, ink.plate,
-                end = { RoundIcon(ink, Icons.Rounded.ArrowUpward, stringResource(R.string.home_pair), filled = true, enabled = host.isNotBlank() && !busy, onTap = go) }
+                end = { RoundIcon(ink, ParcaSembol.GONDER, stringResource(R.string.home_pair), filled = true, enabled = host.isNotBlank() && !busy, onTap = go) }
             ) { host = it }
         }
     }

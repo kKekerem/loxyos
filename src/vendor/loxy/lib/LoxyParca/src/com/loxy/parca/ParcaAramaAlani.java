@@ -356,7 +356,7 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         mAlan.setTextColor(ramp.labelPrimary);
         mAlan.setHintTextColor(ramp.labelSecondary);
-        mAlan.setHighlightColor((LoxyColors.pick(LoxyColors.BLUE, koyu) & 0x00FFFFFF) | 0x4D000000);
+        mAlan.setHighlightColor((ParcaVurgu.renk(getContext()) & 0x00FFFFFF) | 0x4D000000);
     }
 
     private float vazgecEni() {
@@ -439,7 +439,7 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-        int vurgu = LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = ParcaVurgu.renk(getContext());
         boolean cam = ParcaCam.camli(this);
         kapsul(mKapsul);
         if (cam) {

@@ -122,7 +122,7 @@
             android:title="@string/wallpaper_settings_title"
             android:summary="@string/wallpaper_dashboard_summary"
             settings:highlightableMenuKey="@string/menu_key_wallpaper"
-            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            android:fragment="com.android.settings.loxy.LoxyWallpaperFragment">
             <extra android:name="loxy_page" android:value="loxy_page_wallpaper" />
         </com.android.settings.widget.HomepagePreference>
 
@@ -199,8 +199,8 @@
             android:icon="@drawable/ic_settings_safety_center_filled"
             android:key="top_level_safety_center"
             android:order="-50"
-            android:title="@string/safety_center_title"
-            android:summary="@string/safety_center_summary"
+            android:title="@string/loxy_secure_t"
+            android:summary="@string/loxy_secure_s"
             settings:highlightableMenuKey="@string/menu_key_safety_center"
             settings:controller="com.android.settings.safetycenter.TopLevelSafetyCenterEntryPreferenceController"/>
 

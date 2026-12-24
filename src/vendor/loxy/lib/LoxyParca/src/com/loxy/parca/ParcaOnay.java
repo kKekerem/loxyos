@@ -6,7 +6,6 @@ package com.loxy.parca;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -118,8 +117,6 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
     private Dinleyici mDinleyici;
     private Grup mGrup;
     private ParcaMercek mMercek;
-    private Bitmap mResim;
-    private Canvas mResimTuval;
     private float mBoyDp = 22f;
     private final RectF mCamR = new RectF();
 
@@ -135,15 +132,19 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
         mCizgi.setStyle(Paint.Style.STROKE);
         mCizgi.setStrokeCap(Paint.Cap.ROUND);
         mCizgi.setStrokeJoin(Paint.Join.ROUND);
-        mVurgu = canliVurgu(koyu());
+        mVurgu = ParcaVurgu.renk(context);
         setClickable(true);
         setFocusable(true);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
-    /** The system blue at full vibrancy (v2 "renk canlılığı"). */
-    public static int canliVurgu(boolean koyu) {
-        return LoxyColors.pick(LoxyColors.BLUE, koyu);
+    /** Seen (again): the user may have chosen another accent meanwhile. */
+    @Override
+    public void onVisibilityAggregated(boolean gorunur) {
+        super.onVisibilityAggregated(gorunur);
+        if (!gorunur || mVurguOzel) return;
+        mVurgu = ParcaVurgu.renk(getContext());
+        invalidate();
     }
 
     // ------------------------------------------------------------------ API
@@ -172,7 +173,6 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
 
     public void setKoyu(Boolean koyu) {
         mKoyuZorla = koyu;
-        if (!mVurguOzel) mVurgu = canliVurgu(koyu());
         invalidate();
     }
 
@@ -429,6 +429,11 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
                 if (a > 0.01f) yukselenDaire(c, cx, cy, r, a, beyaz);
                 break;
         }
+    }
+
+    /** In a picture ({@link ParcaResim}): the mark at [a], 0 = off, 1 = on, beyond both while its spring swings. */
+    public void resimde(float a) {
+        mAnim.snapTo(a);
     }
 
     /** v3: the accent disc fades in at full size with the tick, rising 4 dp, growing from 86 % with overshoot. */

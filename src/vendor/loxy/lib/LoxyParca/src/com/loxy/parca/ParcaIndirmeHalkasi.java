@@ -61,7 +61,7 @@ public class ParcaIndirmeHalkasi extends View {
     private Durum mOnceki = Durum.HAZIR;
     private float mDonme;
     private long mSonKare;
-    private int[] mRenk = LoxyColors.BLUE;
+    private int[] mRenk = ParcaVurgu.cift(getContext());
     private Boolean mKoyu;
     private Dinleyici mDinleyici;
     private ParcaSembol mBulut;

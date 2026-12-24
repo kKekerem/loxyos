@@ -72,6 +72,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.android.internal.loxy.LoxyButton
 import com.loxy.common.LoxyHaptics
+import com.loxy.common.LoxyColors
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -79,11 +80,11 @@ import kotlin.math.roundToInt
 private val Yellow = Color(YELLOW)
 
 /** The empty place of the picture while no camera delivers one. */
-private val Ground = Color(0xFF161618)
+private val Ground = Color(LoxyColors.CELL_DARK)
 
 /** Round corners of the picture. */
 private val PICTURE_CORNER = 30.dp
-private val PictureShape = RoundedCornerShape(PICTURE_CORNER)
+private val PictureShape = RoundedCornerShape(PICTURE_CORNER) // parca: görüntünün köşesi
 
 /**
  * From the end of a photo down ([Controls]; the design the user chose on 23 Dec, item 353.2 A): the words of the modes,
@@ -367,7 +368,7 @@ private fun FocusFrame(controller: CameraController) {
         val side = 76.dp.toPx() * pop.value
         val line = 1.5.dp.toPx()
         val r = side * 0.42f
-        drawRoundRect(
+        drawRoundRect( // parca: odak çerçevesi
             Yellow,
             Offset(p.x - side / 2f, p.y - side / 2f),
             Size(side, side),

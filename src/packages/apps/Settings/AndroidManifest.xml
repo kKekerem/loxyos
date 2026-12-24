@@ -5307,6 +5307,21 @@
                        android:value="@string/menu_key_loxy"/>
         </activity>
 
+        <!-- Loxy, item 369: the wallpaper page is the system's wallpaper picker (a long press on the home screen). -->
+        <activity
+            android:name=".Settings$LoxyWallpaperActivity"
+            android:label="@string/lxs_page_loxy_page_wallpaper"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SET_WALLPAPER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
+                       android:value="com.android.settings.loxy.LoxyWallpaperFragment"/>
+            <meta-data android:name="com.android.settings.HIGHLIGHT_MENU_KEY"
+                       android:value="@string/menu_key_wallpaper"/>
+        </activity>
+
         <!-- Loxy: lock screen and AOD editor (LOXY_KILIT_AOD_DUZENLEYICI.md §4, §9.4), opened
              from Ekran > Kilit ekranı > "Kilit ekranını ve AOD'u düzenle". -->
         <activity
@@ -6224,7 +6239,7 @@
         <activity
             android:name="Settings$SafetyCenterActivity"
             android:exported="true"
-            android:label="@string/safety_center_title"
+            android:label="@string/loxy_secure_t"
             android:launchMode="singleTask"
             android:featureFlag="com.android.settings.flags.enable_safety_center_new_ui">
             <intent-filter android:priority="20">

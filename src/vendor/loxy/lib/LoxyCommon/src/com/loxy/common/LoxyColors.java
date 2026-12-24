@@ -96,6 +96,10 @@ public final class LoxyColors {
         sExtraDark = on;
     }
 
+    public static boolean extraDark() {
+        return sExtraDark;
+    }
+
     public static Ramp ramp(boolean dark) {
         return dark ? (sExtraDark ? EXTRA_DARK : DARK) : LIGHT;
     }
@@ -159,6 +163,9 @@ public final class LoxyColors {
         double lb = luminance(b);
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     }
+
+    /** The near-black of a symbol on a white or a bright ground, in both themes. */
+    public static final int INK = 0xFF1C1C1E;
 
     /** Label colour for text or glyphs drawn on [background]: white unless near-black reads clearly better. */
     public static int onColor(int background) {

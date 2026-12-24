@@ -9,7 +9,6 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.SystemProperties;
@@ -27,8 +26,9 @@ import android.widget.TextView;
 
 import com.android.settings.core.InstrumentedFragment;
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxyKeys;
-import com.loxy.common.LoxySquircle;
+import com.loxy.parca.ParcaDugme;
 
 import java.util.Locale;
 
@@ -69,22 +69,25 @@ public class LoxyButtonPositionFragment extends InstrumentedFragment {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView hint = LoxyEditorUi.body(ctx,
-                "Her kapsülü telefonun yanındaki tuşun hizasına sürükleyin. Ses tuşuna basınca efekt "
-                        + "kaydedilen yerde çıkar. Güç tuşunun efekti ekranı açıp kapatırken görünür.");
+                "Her kapsülü telefonun yanındaki tuşun hizasına sürükle. Ses tuşuna basınca efekt burada "
+                        + "çıkar; güç tuşununki ekran açılıp kapanırken görünür.");
         hint.setGravity(Gravity.START);
         col.addView(hint);
         LinearLayout actions = new LinearLayout(ctx);
         actions.setGravity(Gravity.START);
         int pad = LoxyEditorUi.dp(ctx, LoxyDesign.PAGE_MARGIN);
         actions.setPadding(pad, LoxyEditorUi.dp(ctx, 10), pad, LoxyEditorUi.dp(ctx, 10));
-        actions.addView(LoxyEditorUi.button(ctx, "Varsayılana dön", false, v -> {
+        ParcaDugme back = new ParcaDugme(ctx).tur(ParcaDugme.Tur.IKINCIL).boy(ParcaDugme.Boy.ORTA)
+                .koyu(LoxyDesign.theme(ctx) != LoxyDesign.THEME_LIGHT).yazi("Varsayılana dön");
+        back.setOnClickListener(v -> {
             ContentResolver cr = ctx.getContentResolver();
             for (String id : IDS) {
                 Settings.Secure.putString(cr, LoxyKeys.BUTTON_POS_PREFIX + id, "");
             }
             load(ctx);
             mEdge.invalidate();
-        }));
+        });
+        actions.addView(back);
         col.addView(actions);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -120,7 +123,6 @@ public class LoxyButtonPositionFragment extends InstrumentedFragment {
 
     private final class KeyEdgeView extends View {
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path mPath = new Path();
         private final RectF mRect = new RectF();
         private final int[] mLoc = new int[2];
         private int mDrag = -1;
@@ -131,7 +133,7 @@ public class LoxyButtonPositionFragment extends InstrumentedFragment {
             setFocusable(true);
             setFocusableInTouchMode(true);
             mPaint.setTextAlign(Paint.Align.RIGHT);
-            mPaint.setTextSize(LoxyDesign.dp(c, 14));
+            mPaint.setTextSize(LoxyDesign.dp(c, LoxyDesign.TYPE_BODY));
             setOnKeyListener((v, code, e) -> {
                 if (e.getAction() == KeyEvent.ACTION_DOWN) {
                     int lit = code == KeyEvent.KEYCODE_VOLUME_UP ? 0
@@ -167,7 +169,7 @@ public class LoxyButtonPositionFragment extends InstrumentedFragment {
             if (naturalH <= 0) {
                 mPaint.setColor(LoxyDesign.textSecondary(ctx));
                 mPaint.setTextAlign(Paint.Align.CENTER);
-                c.drawText("Telefonu dik tutun", getWidth() / 2f, getHeight() / 3f, mPaint);
+                c.drawText("Telefonu dik tut", getWidth() / 2f, getHeight() / 3f, mPaint);
                 mPaint.setTextAlign(Paint.Align.RIGHT);
                 return;
             }
@@ -175,10 +177,8 @@ public class LoxyButtonPositionFragment extends InstrumentedFragment {
             // the real right edge: a thin capsule track along the screen side
             float tw = LoxyDesign.dp(ctx, 3);
             mRect.set(edge - tw, LoxyDesign.dp(ctx, 8), edge, getHeight() - LoxyDesign.dp(ctx, 8));
-            mPath.reset();
-            LoxySquircle.addRect(mPath, mRect, tw / 2f, LoxySquircle.N_CARD);
             mPaint.setColor(LoxyDesign.withAlpha(ink, 0.18f));
-            c.drawPath(mPath, mPaint);
+            LoxyEdge.body(c, mRect, tw / 2f, mPaint, LoxyDesign.dp(ctx, 1));
 
             float kw = LoxyDesign.dp(ctx, 8);
             float kh = LoxyDesign.dp(ctx, 44);
@@ -189,11 +189,9 @@ public class LoxyButtonPositionFragment extends InstrumentedFragment {
                 boolean on = i == mDrag || i == mLit;
                 // the key marker on the edge (capsule) and its label
                 mRect.set(edge - kw, cy - kh / 2f, edge, cy + kh / 2f);
-                mPath.reset();
-                LoxySquircle.addRect(mPath, mRect, kw / 2f, LoxySquircle.N_CARD);
                 mPaint.setColor(on ? LoxyDesign.accent(ctx)
                         : LoxyDesign.withAlpha(ink, visible ? 0.72f : 0.25f));
-                c.drawPath(mPath, mPaint);
+                LoxyEdge.body(c, mRect, kw / 2f, mPaint, LoxyDesign.dp(ctx, 1));
                 mPaint.setColor(LoxyDesign.withAlpha(ink, visible ? 1f : 0.4f));
                 float tx = edge - kw - LoxyDesign.dp(ctx, 12);
                 c.drawText(visible ? LABELS[i] : LABELS[i] + (y <= 0 ? " ↑" : " ↓"), tx,

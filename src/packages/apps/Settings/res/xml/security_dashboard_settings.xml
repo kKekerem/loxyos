@@ -36,13 +36,6 @@
         android:order="10"
         android:key="security_category"
         android:title="@string/lock_settings_title">
-        <!-- Loxy OS: item 290 -->
-        <Preference
-            android:key="loxy_secure_page"
-            android:title="@string/loxy_secure_t"
-            android:summary="@string/loxy_secure_s"
-            android:fragment="com.android.settings.loxy.LoxySecureFragment" />
-
         <com.android.settingslib.RestrictedPreference
             android:key="unlock_set_or_change"
             android:title="@string/unlock_set_unlock_launch_picker_title"

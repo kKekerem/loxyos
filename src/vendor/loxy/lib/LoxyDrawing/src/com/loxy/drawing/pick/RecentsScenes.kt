@@ -5,7 +5,6 @@
 package com.loxy.drawing.pick
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
 import com.loxy.drawing.Springs

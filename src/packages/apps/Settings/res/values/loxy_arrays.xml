@@ -862,20 +862,6 @@
         <item>2</item>
         <item>3</item>
     </string-array>
-    <string-array name="loxy_app_color_names" translatable="false">
-        <item>Duvar kağıdından</item>
-        <item>Siyan</item>
-        <item>Kobalt</item>
-        <item>Ametist</item>
-        <item>Gül</item>
-        <item>Kırmızı</item>
-        <item>Turuncu</item>
-        <item>Sarı</item>
-        <item>Zümrüt</item>
-        <item>Çimen</item>
-        <item>Turkuaz</item>
-        <item>Beyaz</item>
-    </string-array>
     <string-array name="loxy_v_lock_clock_entries">
         <item>Yumuşak</item>
         <item>Uzun</item>

@@ -126,7 +126,7 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
             if (s && !mSurukleniyor) mSisme.animateTo(0f);
             invalidate();
         });
-        mVurgu = LoxyColors.pick(LoxyColors.BLUE, koyu());
+        mVurgu = ParcaVurgu.renk(getContext());
         mText.setTextAlign(Paint.Align.CENTER);
         setFocusable(true);
         setClickable(true);
@@ -182,7 +182,7 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
 
     public void setKoyu(Boolean koyu) {
         mKoyuZorla = koyu;
-        mVurgu = LoxyColors.pick(LoxyColors.BLUE, koyu());
+        mVurgu = ParcaVurgu.renk(getContext());
         invalidate();
     }
 

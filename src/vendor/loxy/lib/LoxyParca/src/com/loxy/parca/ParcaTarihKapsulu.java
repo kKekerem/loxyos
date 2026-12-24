@@ -169,7 +169,7 @@ public class ParcaTarihKapsulu extends View implements CamliParca {
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-        int vurgu = mVurgu != null ? mVurgu : LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = mVurgu != null ? mVurgu : ParcaVurgu.renk(getContext());
         float acik = Math.max(0f, Math.min(1f, mAcik.value()));
         kapsul(mR);
         if (!ParcaCam.camli(this)) {

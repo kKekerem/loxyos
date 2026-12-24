@@ -145,13 +145,18 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
      * left, 15 Dec: on every object, glass or not); in the glass icon modes (clear light / clear dark / tinted, as
      * iOS's clear and tinted Home Screen) the widget's body is the system glass of the "widget" place (its kind from
      * Loxy UI) and the widget's own background is taken off while it is glass, given back when it is not.
+     *
+     * A widget can say what its body is with the tag of its background: "loxy_glass" is that glass in every icon mode,
+     * "loxy_shape" has an outline of its own (a flower, a ring, a capsule) and draws its line itself.
      */
     @UiThread
     private void loxyMaterial(@androidx.annotation.Nullable View background) {
-        final boolean picture = background instanceof android.widget.ImageView
+        final Object says = background != null ? background.getTag() : null;
+        final boolean shape = "loxy_shape".equals(says);
+        final boolean picture = shape || background instanceof android.widget.ImageView
                 && background.getId() != android.R.id.background;
         // Loxy (item 287): text that stands on the wallpaper has no body to be glass or to have an edge.
-        final boolean body = background != null && (picture || background == mLoxyClearedView
+        final boolean body = background != null && !shape && (picture || background == mLoxyClearedView
                 || background.getBackground() != null || background instanceof android.widget.ImageView);
         int[] look = null;
         boolean glass = false;
@@ -160,7 +165,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
                     com.loxy.common.LoxyKeys.getString(getContext().getContentResolver(),
                             com.loxy.common.LoxyKeys.ICON_MODE, ""));
             // a widget that is one photo stays that photo
-            glass = body && !picture && look != null
+            glass = body && !picture && (look != null || "loxy_glass".equals(says))
                     && com.android.launcher3.loxy.LoxySystemGlass.supported()
                     && com.android.launcher3.loxy.LoxySystemGlass.placeOn(this, "widget");
         } catch (RuntimeException e) {
@@ -185,12 +190,12 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             mLoxyGlass = glass;
             com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, glass ? "widget" : null);
         }
-        final int tint = glass ? look[1] : 0;
+        final int tint = glass && look != null ? look[1] : 0;
         if (tint != mLoxyTint) {
             mLoxyTint = tint;
             com.android.launcher3.loxy.LoxySystemGlass.setTint(this, tint);
         }
-        if (!loxyTones(background, picture)) loxyInk(glass ? look[0] : 0);
+        if (!loxyTones(background, picture)) loxyInk(glass && look != null ? look[0] : 0);
         if (mLoxyEdge != body && com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, body)) {
             mLoxyEdge = body;
         }

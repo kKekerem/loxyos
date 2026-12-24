@@ -5,17 +5,16 @@
 package com.android.settings.loxy;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.settings.SettingsEnums;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.Settings;
-import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,12 +22,13 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 import com.android.internal.widget.LockPatternUtils;
-import com.android.settings.R;
 import com.android.settings.Utils;
 import com.android.settings.core.InstrumentedFragment;
 import com.android.settings.security.ScreenLockPreferenceDetailsUtils;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.loxy.common.LoxyDesign;
+import com.loxy.parca.ParcaBolum;
+import com.loxy.parca.ParcaSatir;
+import com.loxy.parca.ParcaSembol;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -63,11 +63,11 @@ public class LoxySecurityFragment extends InstrumentedFragment {
         "/product/etc/loxy/face_detector.tflite", "/product/etc/loxy/mobilefacenet.tflite"};
     private static final int REQ_ENROLL = 41;
 
-    private Context mM3;
     private ContentResolver mCr;
     private int mUserId;
     private LockPatternUtils mLockUtils;
     private LinearLayout mMethods;
+
     @Override
     public int getMetricsCategory() {
         return SettingsEnums.PAGE_UNKNOWN;
@@ -79,8 +79,6 @@ public class LoxySecurityFragment extends InstrumentedFragment {
         mCr = ctx.getContentResolver();
         mUserId = UserHandle.myUserId();
         mLockUtils = new LockPatternUtils(ctx);
-        mM3 = new ContextThemeWrapper(ctx,
-                com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight);
 
         ScrollView scroll = new ScrollView(ctx);
         LinearLayout col = new LinearLayout(ctx);
@@ -88,7 +86,6 @@ public class LoxySecurityFragment extends InstrumentedFragment {
         col.setPadding(0, LoxyEditorUi.dp(ctx, 8), 0, LoxyEditorUi.dp(ctx, 32));
         scroll.addView(col);
 
-        col.addView(LoxyEditorUi.header(ctx, "Kilit açma yöntemleri"));
         mMethods = new LinearLayout(ctx);
         mMethods.setOrientation(LinearLayout.VERTICAL);
         col.addView(mMethods);
@@ -125,37 +122,28 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     // ------------------------------------------------------------------ methods
     private void buildMethods(Context ctx) {
         mMethods.removeAllViews();
-        List<View> rows = new ArrayList<>();
-
         // User, 11 Nov: no setting twice. Screen lock, fingerprint and a hardware face unlock
         // are on Android's own Device unlock page (this page is opened from there); only the
         // Loxy camera face unlock lives here.
-        if (!hasFaceHal(ctx) && hasCameraFace(ctx)) {
-            rows.addAll(cameraFaceRows(ctx));
-        }
-        for (int i = 0; i < rows.size(); i++) {
-            View r = rows.get(i);
-            LoxyEditorUi.card(r, LoxyEditorUi.position(i, rows.size()));
-            mMethods.addView(r, cardParams(ctx));
-        }
-    }
+        if (hasFaceHal(ctx) || !hasCameraFace(ctx)) return;
+        boolean enrolled = Settings.Secure.getInt(mCr, KEY_FACE_ENROLLED, 0) > 0;
+        boolean on = enrolled && Settings.Secure.getInt(mCr, KEY_FACE_ENABLED, 0) == 1;
 
-    private List<View> cameraFaceRows(Context ctx) {
-        List<View> rows = new ArrayList<>();
-        int enrolled = Settings.Secure.getInt(mCr, KEY_FACE_ENROLLED, 0);
-        boolean on = enrolled > 0 && Settings.Secure.getInt(mCr, KEY_FACE_ENABLED, 0) == 1;
-        if (enrolled <= 0) {
-            rows.add(row(ctx, R.drawable.ic_face_header, "Yüz tanıma (kamera)",
-                    "Ön kamerayla yüzünü tanıyınca kilidi açar · kurulmadı",
-                    v -> warnThen(ctx, () -> enroll(ctx))));
-            return rows;
+        ParcaBolum face = section(ctx).dipnot("Yalnız ön kameranın düz görüntüsüne bakar: yüzünün bir fotoğrafı da "
+                + "telefonu açabilir. PIN, desen, şifre ve parmak izi daha güvenlidir.");
+        ParcaSatir main = face.satir("Yüz tanıma").sembol(ParcaSembol.YUZ_TANIMA);
+        if (!enrolled) {
+            main.aksesuar(ParcaSatir.Aksesuar.OK).deger("Kurulmadı");
+            main.setOnClickListener(v -> warnThen(ctx, () -> enroll(ctx)));
+            mMethods.addView(face);
+            return;
         }
-        android.widget.Switch sw = new android.widget.Switch(mM3);
-        sw.setChecked(on);
-        sw.setOnCheckedChangeListener((b, checked) -> {
+        main.aksesuar(ParcaSatir.Aksesuar.ANAHTAR);
+        main.anahtar().setChecked(on, false);
+        main.anahtar().setDinleyici((s, checked) -> {
             if (checked == faceEnabled()) return;
             if (checked) {
-                b.setChecked(false); // only after the warning is accepted
+                s.setChecked(false); // only after the warning is accepted
                 warnThen(ctx, () -> {
                     setFaceEnabled(ctx, true);
                     buildMethods(ctx);
@@ -165,40 +153,34 @@ public class LoxySecurityFragment extends InstrumentedFragment {
                 buildMethods(ctx);
             }
         });
-        LinearLayout main = LoxyEditorUi.row(ctx, icon(ctx, R.drawable.ic_face_header),
-                "Yüz tanıma (kamera)", on ? "Açık · fotoğrafla da açılabilir"
-                        : "Kapalı · yüz kayıtlı", sw);
-        main.setOnClickListener(v -> sw.toggle());
-        rows.add(main);
-        if (!on) {
-            rows.add(row(ctx, 0, "Yüzü sil", "Kayıtlı yüz verisi silinir",
-                    v -> confirmDelete(ctx)));
-            return rows;
+        mMethods.addView(face);
+
+        if (on) {
+            ParcaBolum how = section(ctx).baslik("Açılınca")
+                    .dipnot("Kapalıyken yüzün tanınınca kilit ekranında kalırsın, yukarı kaydırınca girersin.");
+            ParcaSatir bypass = how.satir("Doğrudan ana ekrana geç").aksesuar(ParcaSatir.Aksesuar.ANAHTAR);
+            bypass.anahtar().setChecked(Settings.Secure.getInt(mCr, KEY_FACE_BYPASS, 1) == 1, false);
+            bypass.anahtar().setDinleyici((s, checked) ->
+                    Settings.Secure.putInt(mCr, KEY_FACE_BYPASS, checked ? 1 : 0));
+            mMethods.addView(how);
+
+            ParcaBolum match = section(ctx).baslik("Eşleşme")
+                    .dipnot("Sıkı seçilirse benzer yüzleri daha zor kabul eder, ışık kötüyse geç açar.");
+            match.satir("Normal");
+            match.satir("Sıkı");
+            match.tekSecim(Settings.Secure.getInt(mCr, KEY_FACE_THRESHOLD, THRESHOLD_NORMAL) >= THRESHOLD_STRICT ? 1 : 0,
+                    (s, i) -> Settings.Secure.putInt(mCr, KEY_FACE_THRESHOLD, i == 1 ? THRESHOLD_STRICT : THRESHOLD_NORMAL));
+            mMethods.addView(match);
         }
 
-        android.widget.Switch bypass = new android.widget.Switch(mM3);
-        bypass.setChecked(Settings.Secure.getInt(mCr, KEY_FACE_BYPASS, 1) == 1);
-        bypass.setOnCheckedChangeListener((b, checked) ->
-                Settings.Secure.putInt(mCr, KEY_FACE_BYPASS, checked ? 1 : 0));
-        LinearLayout bypassRow = LoxyEditorUi.row(ctx, null, "Doğrudan ana ekrana geç",
-                "Kapalıysa kilit ekranı açılır, yukarı kaydırınca girersin", bypass);
-        bypassRow.setOnClickListener(v -> bypass.toggle());
-        rows.add(bypassRow);
+        ParcaBolum data = section(ctx).dipnot("Kayıtlı yüz verisi bu telefonda durur. Yeni kayıt eskisinin yerini alır.");
+        if (on) data.satir("Yüzü yeniden tanıt").setOnClickListener(v -> enroll(ctx));
+        data.satir("Yüzü sil").yikici(true).setOnClickListener(v -> confirmDelete(ctx));
+        mMethods.addView(data);
+    }
 
-        // item 263: THE system segmented control
-        com.android.internal.loxy.LoxySegment strict = new com.android.internal.loxy.LoxySegment(mM3).setItems("Normal", "Sıkı");
-        int t = Settings.Secure.getInt(mCr, KEY_FACE_THRESHOLD, THRESHOLD_NORMAL);
-        strict.setSelectedIndex(t >= THRESHOLD_STRICT ? 1 : 0, false);
-        strict.setOnSelectedListener((s, i) -> Settings.Secure.putInt(mCr, KEY_FACE_THRESHOLD,
-                i == 1 ? THRESHOLD_STRICT : THRESHOLD_NORMAL));
-        rows.add(LoxyEditorUi.row(ctx, null, "Eşleşme",
-                "Sıkı: benzer yüzleri daha zor kabul eder, ışık kötüyse geç açar", strict));
-
-        rows.add(row(ctx, 0, "Yüzü yeniden tanıt", "Yeni bir kayıt eskisinin yerini alır",
-                v -> enroll(ctx)));
-        rows.add(row(ctx, 0, "Yüzü sil", "Yüz tanıma kapanır, kayıtlı yüz verisi silinir",
-                v -> confirmDelete(ctx)));
-        return rows;
+    private static ParcaBolum section(Context ctx) {
+        return new ParcaBolum(ctx).koyu(LoxyDesign.theme(ctx) != LoxyDesign.THEME_LIGHT);
     }
 
     private boolean faceEnabled() {
@@ -208,7 +190,7 @@ public class LoxySecurityFragment extends InstrumentedFragment {
 
     /** The risk of a 2D face unlock, before it is set up or turned on. */
     private void warnThen(Context ctx, Runnable accepted) {
-        new MaterialAlertDialogBuilder(mM3)
+        new AlertDialog.Builder(ctx)
                 .setTitle("Kamera ile yüz tanıma güvenli değildir")
                 .setMessage("Bu telefonda derinlik ölçen bir yüz tanıma donanımı yok. Loxy yüz "
                         + "tanıması yalnızca ön kameranın düz görüntüsünü kullanır:\n\n"
@@ -230,7 +212,7 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     }
 
     private void needLock(Context ctx) {
-        new MaterialAlertDialogBuilder(mM3)
+        new AlertDialog.Builder(ctx)
                 .setTitle("Önce ekran kilidi gerekli")
                 .setMessage("Yüz tanıma, yedek olarak PIN, desen ya da şifre ister.")
                 .setNegativeButton("Vazgeç", null)
@@ -260,7 +242,7 @@ public class LoxySecurityFragment extends InstrumentedFragment {
     }
 
     private void confirmDelete(Context ctx) {
-        new MaterialAlertDialogBuilder(mM3)
+        new AlertDialog.Builder(ctx)
                 .setTitle("Yüz silinsin mi?")
                 .setMessage("Kayıtlı yüz verisi silinir ve kamera ile yüz tanıma kapanır.")
                 .setNegativeButton("Vazgeç", null)
@@ -297,31 +279,5 @@ public class LoxySecurityFragment extends InstrumentedFragment {
             Settings.Secure.putInt(mCr, Settings.Secure.ACTIVE_UNLOCK_ON_UNLOCK_INTENT, 0);
             Settings.Secure.putInt(mCr, KEY_FACE_ACTIVE_UNLOCK, 0);
         }
-    }
-
-    // ------------------------------------------------------------------ rows
-    private LinearLayout row(Context ctx, int iconRes, CharSequence title, CharSequence summary,
-            View.OnClickListener l) {
-        LinearLayout r = LoxyEditorUi.row(ctx, iconRes != 0 ? icon(ctx, iconRes) : null, title,
-                summary, null);
-        r.setOnClickListener(l);
-        return r;
-    }
-
-    private Drawable icon(Context ctx, int res) {
-        Drawable d = ctx.getDrawable(res);
-        if (d != null) {
-            d = d.mutate();
-            d.setTint(LoxyDesign.accent(ctx));
-        }
-        return d;
-    }
-
-    private LinearLayout.LayoutParams cardParams(Context ctx) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        int m = LoxyEditorUi.dp(ctx, LoxyDesign.PAGE_MARGIN);
-        lp.setMargins(m, 0, m, LoxyEditorUi.dp(ctx, 2));
-        return lp;
     }
 }

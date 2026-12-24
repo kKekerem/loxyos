@@ -2,8 +2,8 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// Loxy wallpapers: gallery (Loxy pairs + classics), animated shader
-// wallpapers, video wallpaper and weather effects (rain hits image subjects).
+// Loxy wallpapers: the moving ones (crystal, aurora, video, a picture with depth). Pictures are
+// chosen in Settings > Duvar kağıtları (LoxyWallpaperFragment); this app has no icon.
 android_app {
     name: "LoxyWallpapers",
     srcs: ["src/**/*.java"],

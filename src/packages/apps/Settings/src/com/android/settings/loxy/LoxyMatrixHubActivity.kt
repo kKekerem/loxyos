@@ -40,14 +40,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasStore
 import com.loxy.common.LoxyLedFrames
+import com.loxy.parca.ParcaSembol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -188,7 +182,6 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
     var selectedKey by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
-    var textDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(resumeTick) {
         val l = withContext(Dispatchers.IO) { LoxyCanvasStore.read(cr) }
@@ -280,7 +273,7 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    LoxyPill("Çiz", icon = Icons.Filled.Brush, primary = true) {
+                    LoxyPill("Çiz", icon = ParcaSembol.FIRCA, primary = true) {
                         context.startActivity(
                             Intent(context, LoxyCanvasEditorActivity::class.java)
                                 .putExtra(EXTRA_CANVAS, selected.canvas)
@@ -288,9 +281,15 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
                         )
                     }
                     LoxyPill(if (busy) "Hazırlanıyor" else "Fotoğraf / GIF",
-                        icon = Icons.Filled.Image, enabled = !busy) { pick.launch("image/*") }
-                    LoxyPill("Yazı", icon = Icons.Filled.TextFields) { textDialog = true }
-                    LoxyPill("Temizle", icon = Icons.Filled.Delete) {
+                        icon = ParcaSembol.FOTO, enabled = !busy) { pick.launch("image/*") }
+                    LoxyPill("Yazı", icon = ParcaSembol.YAZI_TIPI) {
+                        val m = selected
+                        LoxyAsk(context, "Kayan yazı").text("${m.name} için yazı", null, 40, "Yazı boş olamaz").show("Uygula") { text, _ ->
+                            val r = textFrames(text, m.cols, m.rows)
+                            store(m, r.first, r.second, "kayan yazı")
+                        }
+                    }
+                    LoxyPill("Temizle", icon = ParcaSembol.COP) {
                         store(selected, listOf(LoxyLedFrames.empty(selected.cols, selected.rows)),
                             null, "temizlendi")
                     }
@@ -332,28 +331,6 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
         }
-    }
-
-    if (textDialog && selected != null) {
-        var text by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { textDialog = false },
-            title = { Text("Kayan yazı") },
-            text = {
-                OutlinedTextField(value = text, onValueChange = { text = it.take(40) },
-                    singleLine = true, label = { Text("${selected.name} için yazı") })
-            },
-            confirmButton = {
-                LoxySystemButton("Uygula", primary = true) {
-                    textDialog = false
-                    if (text.isNotBlank()) {
-                        val r = textFrames(text.trim(), selected.cols, selected.rows)
-                        store(selected, r.first, r.second, "kayan yazı")
-                    }
-                }
-            },
-            dismissButton = { LoxySystemButton("Vazgeç") { textDialog = false } },
-        )
     }
 }
 

@@ -23,20 +23,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.automirrored.rounded.Notes
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Mouse
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,6 +61,8 @@ import com.loxy.kit.Swap
 import com.loxy.kit.WriteField
 import com.loxy.kit.rememberInk
 import com.loxy.kit.solid
+import com.loxy.parca.ParcaSembol
+import com.loxy.kit.Sign
 
 /** What Cove still needs from the user. */
 internal class Needs(val notifications: Boolean, val listener: Boolean, val bluetooth: Boolean)
@@ -115,15 +103,15 @@ internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Need
         }
         item("acts") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceEvenly) {
-                RoundAction(ink, Icons.Rounded.UploadFile, stringResource(R.string.home_files), here, Modifier.weight(1f), strong = true) { acts.pickFiles() }
-                RoundAction(ink, Icons.Rounded.ContentPaste, stringResource(R.string.home_clipboard), here, Modifier.weight(1f)) { acts.sendClipboard() }
+                RoundAction(ink, ParcaSembol.YUKLE, stringResource(R.string.home_files), here, Modifier.weight(1f), strong = true) { acts.pickFiles() }
+                RoundAction(ink, ParcaSembol.YAPISTIR, stringResource(R.string.home_clipboard), here, Modifier.weight(1f)) { acts.sendClipboard() }
                 // a computer that is there gets used, one that is not there yet gets paired; a second one through the sheet below
                 if (here) RoundAction(
-                    ink, Icons.Rounded.Computer, stringResource(if (state.screenShown) R.string.screen_stop else R.string.screen_show), true,
+                    ink, ParcaSembol.DIZUSTU, stringResource(if (state.screenShown) R.string.screen_stop else R.string.screen_show), true,
                     Modifier.weight(1f), strong = state.screenShown
                 ) { acts.screen() }
-                if (here) RoundAction(ink, Icons.Rounded.Mouse, stringResource(R.string.pad_title), true, Modifier.weight(1f)) { acts.pad() }
-                else RoundAction(ink, Icons.Rounded.Add, stringResource(R.string.home_pair), true, Modifier.weight(1f), strong = pairedName == null) { acts.add() }
+                if (here) RoundAction(ink, ParcaSembol.FARE, stringResource(R.string.pad_title), true, Modifier.weight(1f)) { acts.pad() }
+                else RoundAction(ink, ParcaSembol.ARTI, stringResource(R.string.home_pair), true, Modifier.weight(1f), strong = pairedName == null) { acts.add() }
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -146,7 +134,7 @@ internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Need
             val send = { if (CoveBridgeService.activeInstance?.sendQuickNoteToPc(note.trim()) == true) note = "" }
             WriteField(
                 ink, note, stringResource(R.string.home_note), Modifier.fillMaxWidth(), KeyboardOptions(imeAction = ImeAction.Send), send,
-                end = { RoundIcon(ink, Icons.Rounded.ArrowUpward, stringResource(R.string.home_send), filled = true, enabled = note.isNotBlank(), onTap = send) }
+                end = { RoundIcon(ink, ParcaSembol.GONDER, stringResource(R.string.home_send), filled = true, enabled = note.isNotBlank(), onTap = send) }
             ) { note = it }
             Spacer(Modifier.height(12.dp))
         }
@@ -172,9 +160,9 @@ internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Need
             GroupTitle(ink, stringResource(R.string.home_needs))
             Card(ink) {
                 val go = stringResource(R.string.near_bt_on)
-                if (!needs.listener) Line(ink, Icons.Rounded.Notifications, stringResource(R.string.need_listener), stringResource(R.string.need_listener_more), acts::allowListener) { Go(ink, go) }
-                if (!needs.bluetooth) Line(ink, Icons.Rounded.Bluetooth, stringResource(R.string.need_bluetooth), stringResource(R.string.need_bluetooth_more), acts::allowBluetooth) { Go(ink, go) }
-                if (!needs.notifications) Line(ink, Icons.Rounded.Notifications, stringResource(R.string.need_notifications), stringResource(R.string.need_notifications_more), acts::allowNotifications) { Go(ink, go) }
+                if (!needs.listener) Line(ink, ParcaSembol.ZIL, stringResource(R.string.need_listener), stringResource(R.string.need_listener_more), acts::allowListener) { Go(ink, go) }
+                if (!needs.bluetooth) Line(ink, ParcaSembol.BLUETOOTH, stringResource(R.string.need_bluetooth), stringResource(R.string.need_bluetooth_more), acts::allowBluetooth) { Go(ink, go) }
+                if (!needs.notifications) Line(ink, ParcaSembol.ZIL, stringResource(R.string.need_notifications), stringResource(R.string.need_notifications_more), acts::allowNotifications) { Go(ink, go) }
             }
         }
         item("came") { GroupTitle(ink, stringResource(R.string.home_came)) }
@@ -226,7 +214,7 @@ private fun Head(state: CoveUiState, pairedName: String?, ink: Ink, modifier: Mo
                 )
             }
             Box(Modifier.size(104.dp).graphicsLayer { scaleX = 0.94f + 0.06f * on; scaleY = scaleX }.solid(ink.card), Alignment.Center) {
-                Icon(Icons.Rounded.Computer, null, Modifier.size(48.dp).graphicsLayer { alpha = 0.42f + 0.58f * on }, tint = ink.text)
+                Sign(ParcaSembol.DIZUSTU, 48.dp, ink.text, Modifier.graphicsLayer { alpha = 0.42f + 0.58f * on })
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -249,18 +237,18 @@ private fun Head(state: CoveUiState, pairedName: String?, ink: Ink, modifier: Mo
     }
 }
 
-private val LOW = Color(0xFFFF453A)
+private val LOW = Color(com.loxy.common.LoxyColors.RED[1])
 
 @Composable
 private fun Feed(ink: Ink, item: PcFeedItem, first: Boolean, last: Boolean, acts: HomeActions, modifier: Modifier) {
     Card(ink, modifier, first, last) {
         if (item.file != null) {
-            Line(ink, Icons.AutoMirrored.Rounded.InsertDriveFile, item.title, item.subtitle, { acts.open(item) }) {
-                RoundIcon(ink, Icons.Rounded.Share, stringResource(R.string.near_share)) { acts.share(item) }
+            Line(ink, ParcaSembol.DOSYA, item.title, item.subtitle, { acts.open(item) }) {
+                RoundIcon(ink, ParcaSembol.PAYLAS, stringResource(R.string.near_share)) { acts.share(item) }
             }
         } else {
-            Line(ink, Icons.AutoMirrored.Rounded.Notes, item.title, item.subtitle, { item.rawText?.let(acts::copy) }) {
-                RoundIcon(ink, Icons.Rounded.ContentCopy, stringResource(R.string.near_copy)) { item.rawText?.let(acts::copy) }
+            Line(ink, ParcaSembol.NOT_KAGIT, item.title, item.subtitle, { item.rawText?.let(acts::copy) }) {
+                RoundIcon(ink, ParcaSembol.KOPYALA, stringResource(R.string.near_copy)) { item.rawText?.let(acts::copy) }
             }
         }
     }

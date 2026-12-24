@@ -6,7 +6,6 @@ package com.loxy.parca;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -96,14 +95,14 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
     private final LoxySpringValue mKonum;
     private final LoxySpringValue mBasili;
     private final int mTouchSlop;
-    private Bicim mBicim = Bicim.STANDART;
+    private Bicim mBicim;
+    /** The page chose the look itself; otherwise it is the user's (Loxy UI, "Anahtar görünümü"). */
+    private boolean mBicimOzel;
     private Boolean mKoyuZorla;
     private int mAcikRenk;
     private boolean mAcikRenkOzel;
     private boolean mAcik;
     private Dinleyici mDinleyici;
-    private Bitmap mRayResim;
-    private Canvas mRayTuval;
     private float mDownX;
     private float mDownKonum;
     private boolean mSurukleniyor;
@@ -123,6 +122,7 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         mDensity = getResources().getDisplayMetrics().density;
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         mMercek = new ParcaMercek(this);
+        mBicim = ParcaVurgu.anahtar(context);
         // the glass shape (when the part is glass): the track capsule
         setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
@@ -139,15 +139,29 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         setClickable(true);
         setFocusable(true);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        mAcikRenk = LoxyColors.pick(LoxyColors.GREEN, koyu());
+        mAcikRenk = ParcaVurgu.anahtarRengi(context, koyu());
+    }
+
+    /** Seen (again): the user may have chosen another look or colour for the switches meanwhile. */
+    @Override
+    public void onVisibilityAggregated(boolean gorunur) {
+        super.onVisibilityAggregated(gorunur);
+        if (!gorunur) return;
+        Bicim b = mBicimOzel ? mBicim : ParcaVurgu.anahtar(getContext());
+        int renk = mAcikRenkOzel ? mAcikRenk : ParcaVurgu.anahtarRengi(getContext(), koyu());
+        if (b == mBicim && renk == mAcikRenk) return;
+        mBicim = b;
+        mAcikRenk = renk;
+        requestLayout();
+        invalidate();
     }
 
     // ------------------------------------------------------------------ API
 
 
     public void setBicim(Bicim b) {
-        mBicim = b == null ? Bicim.STANDART : b;
-        mRayResim = null;
+        mBicimOzel = b != null;
+        mBicim = b == null ? ParcaVurgu.anahtar(getContext()) : b;
         requestLayout();
         invalidate();
     }
@@ -166,7 +180,7 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
     /** Forces dark or light drawing; null follows the configuration. */
     public void setKoyu(Boolean koyu) {
         mKoyuZorla = koyu;
-        if (!mAcikRenkOzel) mAcikRenk = LoxyColors.pick(LoxyColors.GREEN, koyu());
+        if (!mAcikRenkOzel) mAcikRenk = ParcaVurgu.anahtarRengi(getContext(), koyu());
         invalidate();
     }
 
@@ -244,7 +258,6 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         float cx = getPaddingLeft() + (w - getPaddingLeft() - getPaddingRight()) / 2f;
         float cy = getPaddingTop() + (h - getPaddingTop() - getPaddingBottom()) / 2f;
         mRay.set(cx - tw / 2f, cy - th / 2f, cx + tw / 2f, cy + th / 2f);
-        mRayResim = null;
         invalidateOutline();
     }
 
@@ -330,8 +343,8 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         float kalk = ParcaYay.Sisme.TOPUZ_KALKMA_DP * mDensity * Math.min(1f, basili);
         mTopuz.set(kx - kalk / 2f, mRay.top + inset - kalk, kx + kw + gerilme + kalk / 2f, mRay.top + inset + kh + kalk);
         float kr = mTopuz.height() / 2f;
-        float dolu = 1f - Math.min(1f, basili);
-        if (basili > 0.01f) camTopuz(c, koyu, Math.min(1f, basili), kr);
+        boolean cambilye = basili > 0.01f && camTopuz(c, Math.min(1f, basili), kr);
+        float dolu = cambilye ? 1f - Math.min(1f, basili) : 1f;
         if (dolu > 0.01f) {
             mPaint.setColor(0xFFFFFFFF);
             mPaint.setAlpha(Math.round(255 * dolu));
@@ -348,7 +361,7 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         if (isFocused() && !isInTouchMode()) {
             mPaint.setStyle(Paint.Style.STROKE);
             mPaint.setStrokeWidth(2f * mDensity);
-            mPaint.setColor(LoxyColors.pick(LoxyColors.BLUE, koyu));
+            mPaint.setColor(ParcaVurgu.renk(getContext()));
             mTmp.set(mRay);
             mTmp.inset(-3f * mDensity, -3f * mDensity);
             LoxySquircle.draw(c, mTmp, mTmp.height() / 2f, mPaint);
@@ -359,8 +372,18 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
 
 
     /** The held knob: the track under it rendered into a bitmap and bent by our glass. */
-    private void camTopuz(Canvas c, boolean koyu, float t, float kr) {
-        mMercek.ciz(c, mTopuz, kr, mRay, cv -> rayCiz(cv, mRay), t);
+    private boolean camTopuz(Canvas c, float t, float kr) {
+        return mMercek.ciz(c, mTopuz, kr, mRay, cv -> rayCiz(cv, mRay), t);
+    }
+
+    /**
+     * In a picture ({@link ParcaResim}): the knob at [konum] 0..1, moving at [hiz] lengths a second, held by [basili]
+     * 0..1. Nothing runs by itself; the picture gives the pose of every frame.
+     */
+    public void resimde(float konum, float hiz, float basili) {
+        mKonum.snapTo(konum);
+        mBasili.snapTo(basili);
+        mHiz = hiz;
     }
 
     /** What is around the track (for the lens edge): the list cell colour of the theme. */

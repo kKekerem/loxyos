@@ -12,6 +12,7 @@ import com.android.inputmethod.keyboard.Key;
 import com.android.inputmethod.keyboard.PointerTracker;
 import com.android.inputmethod.keyboard.internal.AbstractDrawingPreview;
 import com.android.inputmethod.keyboard.internal.KeyDrawParams;
+import com.loxy.common.LoxyColors;
 import com.loxy.drawing.typing.KeyPress;
 import com.loxy.drawing.typing.KeyboardLook;
 import com.loxy.drawing.typing.TypingPainter;
@@ -90,7 +91,7 @@ public final class LoxyTypingEffects extends AbstractDrawingPreview implements C
         k.setSeed(++mSerial);
         final KeyboardLook look = LoxyKbSettings.look();
         if (lifts) {
-            k.setCap(look != null ? look.cap : 0xFF37474F);
+            k.setCap(look != null ? look.cap : LoxyColors.RAISED_DARK);
             k.setInk(look != null ? look.ink : params.mPreviewTextColor);
             k.setLabel(key.getPreviewLabel());
             k.setSize(key.selectTextSize(params));

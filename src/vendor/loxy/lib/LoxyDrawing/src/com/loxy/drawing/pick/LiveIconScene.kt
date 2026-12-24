@@ -85,9 +85,9 @@ class LiveIconScene : PickScene() {
                 val soft = LoxyIconTones.at(ground, 0.74f, LoxyIconTones.lightInk(ground))
                 LiveIconPainter.Look(ground, LoxyIconTones.ink(ground), soft, LiveIconPainter.FLAT, soft)
             }
-            "tinted", "pixel" -> LiveIconPainter.Look(0xFF1B1B1F.toInt(), k.accent, 0)
+            "tinted", "pixel" -> LiveIconPainter.Look(PickKit.PLATE_DARK, k.accent, 0)
             "duo" -> LiveIconPainter.Look(k.accent, Color.WHITE, 0)
-            "trio" -> LiveIconPainter.Look(0xFF1B1B1F.toInt(), Color.WHITE, k.accent, LiveIconPainter.FLAT, k.accent)
+            "trio" -> LiveIconPainter.Look(PickKit.PLATE_DARK, Color.WHITE, k.accent, LiveIconPainter.FLAT, k.accent)
             else -> LiveIconPainter.own(clock, dark, k.accent)
         }
     }

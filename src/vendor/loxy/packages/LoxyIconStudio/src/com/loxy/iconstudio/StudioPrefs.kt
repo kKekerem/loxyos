@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.os.Process
 import android.provider.Settings
 import android.util.Log
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyGlassShader
 import com.loxy.common.LoxyIconColors
@@ -42,7 +43,7 @@ data class IconLook(
 }
 
 /** One colour choice: what the key stores ("" = the mode's own default) and its name. */
-data class Swatch(val value: String, val label: String)
+data class Swatch(val value: String, val label: String, val short: String = label)
 
 /**
  * The launcher's icon keys (loxy_icon_mode and the colour roles, Settings.Secure) and the
@@ -82,28 +83,17 @@ object StudioPrefs {
             "com.loxy.overlay.shape.sunny" to "Güneş",
         )
 
-    /** Colour choices of every role: the mode default, the wallpaper, the accent, fixed tones. */
+    /** The choices in front of the system's own colours: the mode default, the wallpaper, the accent, black. */
     val SWATCHES =
         listOf(
             Swatch("", "Otomatik"),
-            Swatch(LoxyIconColors.WALLPAPER_1, "Duvar kağıdı 1"),
-            Swatch(LoxyIconColors.WALLPAPER_2, "Duvar kağıdı 2"),
-            Swatch(LoxyIconColors.WALLPAPER_3, "Duvar kağıdı 3"),
+            Swatch(LoxyIconColors.WALLPAPER_1, "Duvar kağıdı 1", "Duvar 1"),
+            Swatch(LoxyIconColors.WALLPAPER_2, "Duvar kağıdı 2", "Duvar 2"),
+            Swatch(LoxyIconColors.WALLPAPER_3, "Duvar kağıdı 3", "Duvar 3"),
             Swatch("accent1_600", "Vurgu"),
-            Swatch("accent1_200", "Açık vurgu"),
+            Swatch("accent1_200", "Açık vurgu", "Açık"),
             Swatch("#000000", "Siyah"),
-            Swatch("#1C1C1E", "Grafit"),
-            Swatch("#FFFFFF", "Beyaz"),
-            Swatch("#E53935", "Kırmızı"),
-            Swatch("#FB8C00", "Turuncu"),
-            Swatch("#FDD835", "Sarı"),
-            Swatch("#43A047", "Yeşil"),
-            Swatch("#00ACC1", "Turkuaz"),
-            Swatch("#1E88E5", "Mavi"),
-            Swatch("#3949AB", "Lacivert"),
-            Swatch("#8E24AA", "Mor"),
-            Swatch("#D81B60", "Pembe"),
-            Swatch("#6D4C41", "Kahve"),
+            Swatch("#1C1C1E", "Grafit") // parca: LoxyColors.INK, kayıtlı değer,
         )
 
     fun mode(cr: ContentResolver): String =
@@ -177,14 +167,16 @@ object StudioPrefs {
         parse(raw).optJSONObject(pkg)?.optString(part, "") ?: ""
 
     /** Stores [value] as the [part] colour of [pkg] ("" removes it); returns the new raw JSON. */
-    fun putAppRole(cr: ContentResolver, pkg: String, part: String, value: String): String {
-        val json = parse(appColors(cr))
+    fun putAppRole(cr: ContentResolver, pkg: String, part: String, value: String): String =
+        withAppRole(appColors(cr), pkg, part, value).also { put(cr, LoxyKeys.ICON_APP_COLORS, it) }
+
+    /** [raw] with [value] as the [part] colour of [pkg]; nothing is stored. */
+    fun withAppRole(raw: String, pkg: String, part: String, value: String): String {
+        val json = parse(raw)
         val app = json.optJSONObject(pkg) ?: JSONObject()
         if (value.isEmpty()) app.remove(part) else app.put(part, value)
         if (app.length() == 0) json.remove(pkg) else json.put(pkg, app)
-        val raw = if (json.length() == 0) "" else json.toString()
-        put(cr, LoxyKeys.ICON_APP_COLORS, raw)
-        return raw
+        return if (json.length() == 0) "" else json.toString()
     }
 
     /** [look] with the colours [pkg] has of its own in [raw]. */
@@ -264,7 +256,7 @@ object StudioPrefs {
                     color(bg, true) {
                         sys(
                             if (night) "neutral1_900" else "neutral1_10",
-                            if (night) 0xFF1B1B1F.toInt() else 0xFFFDFCFF.toInt(),
+                            if (night) LoxyColors.CELL_DARK else Color.WHITE,
                         )
                     },
                     color(glyph, false) {
@@ -275,7 +267,7 @@ object StudioPrefs {
             LoxyGlassShader.MODE_PIXEL ->
                 IconLook(
                     mode,
-                    color(bg, true) { sys("accent2_600", 0xFF565E71.toInt()) },
+                    color(bg, true) { sys("accent2_600", LoxyDesign.ACCENT_DEFAULT) },
                     color(glyph, false) { Color.WHITE },
                     0,
                 )
@@ -301,16 +293,16 @@ object StudioPrefs {
         }
     }
 
-    /** The colour a swatch shows for a role ([plate] for the background role). */
-    fun swatchColor(
+    /** The colour [value] paints for a role ([plate] for the background role). */
+    fun colorOf(
         context: Context,
         look: IconLook,
-        swatch: Swatch,
+        value: String,
         role: String,
         inherit: Boolean = false,
     ): Int {
-        if (swatch.value.isNotEmpty()) {
-            return LoxyIconColors.resolve(context, swatch.value, role == LoxyKeys.ICON_COLOR_BG)
+        if (value.isNotEmpty()) {
+            return LoxyIconColors.resolve(context, value, role == LoxyKeys.ICON_COLOR_BG)
         }
         // "Otomatik": for one app the colour every app has ([look]), else what the mode uses
         // without a stored role.

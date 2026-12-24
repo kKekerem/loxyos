@@ -143,7 +143,7 @@ class AppWindowPainter {
             if (plate > 0f) {
                 k.plate(app, w, k.fill)
                 k.fill.alpha = (255 * plate).toInt()
-                c.drawRoundRect(w, round, round, k.fill)
+                c.drawRoundRect(w, round, round, k.fill) // parca: açılan pencerenin levhası
                 k.fill.shader = null
                 k.fill.alpha = 255
             }
@@ -156,7 +156,7 @@ class AppWindowPainter {
         val n = c.save()
         // a plain round rectangle: the GPU cuts it by itself, whatever size it has
         clip.rewind()
-        clip.addRoundRect(w, round, round, Path.Direction.CW)
+        clip.addRoundRect(w, round, round, Path.Direction.CW) // parca: pencerenin kesiti
         c.clipPath(clip)
         if (page != null) page(w.centerX(), w.top, scale, seen) else pages.draw(c, s, app, w.centerX(), w.top, scale, seen, k)
         c.restoreToCount(n)

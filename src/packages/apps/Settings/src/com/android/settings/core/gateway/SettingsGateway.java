@@ -151,6 +151,7 @@ import com.android.settings.loxy.LoxyDashboardFragment;
 import com.android.settings.loxy.LoxyKeyboardEditorFragment;
 import com.android.settings.loxy.LoxyIconPackFragment;
 import com.android.settings.loxy.LoxyHiddenAppsFragment;
+import com.android.settings.loxy.LoxyAppStyleFragment;
 import com.android.settings.loxy.LoxyAppStylesFragment;
 import com.android.settings.loxy.LoxyAboutFragment;
 import com.android.settings.loxy.LoxyPageFragment;
@@ -164,7 +165,6 @@ import com.android.settings.loxy.LoxyNotifFiltersFragment;
 import com.android.settings.loxy.LoxyActivityLogFragment;
 import com.android.settings.loxy.LoxySettingsLayoutFragment;
 import com.android.settings.loxy.LoxyRootFragment;
-import com.android.settings.loxy.LoxySecureFragment;
 import com.android.settings.loxy.LoxySavedThemesFragment;
 import com.android.settings.loxy.LoxySecurityFragment;
 import com.android.settings.location.WifiScanningFragment;
@@ -254,6 +254,7 @@ public class SettingsGateway {
             LoxyKeyboardEditorFragment.class.getName(),
             LoxyIconPackFragment.class.getName(),
             LoxyHiddenAppsFragment.class.getName(),
+            LoxyAppStyleFragment.class.getName(),
             LoxyAppStylesFragment.class.getName(),
             LoxyAboutFragment.class.getName(),
             LoxyPageFragment.class.getName(),
@@ -269,7 +270,6 @@ public class SettingsGateway {
             LoxySavedThemesFragment.class.getName(),
             LoxyAppLockFragment.class.getName(),
             LoxyRootFragment.class.getName(),
-            LoxySecureFragment.class.getName(),
             LoxySecurityFragment.class.getName(),
             AdvancedConnectedDeviceDashboardFragment.class.getName(),
             CreateShortcut.class.getName(),

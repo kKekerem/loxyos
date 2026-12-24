@@ -27,6 +27,7 @@ import android.view.WindowManager
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyClockFace
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyLedFrames
 import com.loxy.common.LoxyKeys
@@ -410,7 +411,7 @@ internal class CanvasPainter(context: Context) {
                 g.phone.bottom + bezel)
             path.reset()
             LoxySquircle.addRect(path, rect, radius + bezel, LoxySquircle.N_ICON)
-            fill.color = 0xFF2A2A2E.toInt()
+            fill.color = LoxyColors.RAISED_DARK
             c.drawPath(path, fill)
         }
         path.reset()

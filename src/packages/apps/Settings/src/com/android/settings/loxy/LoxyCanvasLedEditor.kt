@@ -29,24 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoFixOff
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyLedFrames
 import com.loxy.common.LoxySquircle
+import com.loxy.parca.ParcaSembol
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.min
@@ -294,14 +277,14 @@ internal fun LoxyLedEditor(model: LoxyCanvasEditorModel, id: String, onClose: ()
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LoxyRoundIcon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", onClick = onClose)
+            LoxyRoundIcon(ParcaSembol.GERI, "Geri", onClick = onClose)
             Spacer(Modifier.width(12.dp))
             Text("LED çizimi", color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            LoxyRoundIcon(Icons.AutoMirrored.Filled.Undo, "Geri al", enabled = model.canUndo,
+            LoxyRoundIcon(ParcaSembol.GERI_AL, "Geri al", enabled = model.canUndo,
                 onClick = { model.undo() })
             Spacer(Modifier.width(6.dp))
-            LoxyRoundIcon(Icons.AutoMirrored.Filled.Redo, "İleri al", enabled = model.canRedo,
+            LoxyRoundIcon(ParcaSembol.YINELE, "İleri al", enabled = model.canRedo,
                 onClick = { model.redo() })
             Spacer(Modifier.width(8.dp))
             LoxyPill("Bitti", primary = true, onClick = onClose)
@@ -457,33 +440,33 @@ internal fun LoxyLedEditor(model: LoxyCanvasEditorModel, id: String, onClose: ()
         ) {
             LoxySegmented(listOf("Kalem", "Doldur", "Parlaklık"), tool, { tool = it },
                 segmentWidth = 84.dp)
-            LoxyRoundIcon(Icons.Filled.SwapHoriz, "Yatay çevir", enabled = !playing) {
+            LoxyRoundIcon(ParcaSembol.CEVIR_YATAY, "Yatay çevir", enabled = !playing) {
                 mirrorH(frames[index], cols, rows)
                 commit()
             }
-            LoxyRoundIcon(Icons.Filled.SwapVert, "Dikey çevir", enabled = !playing) {
+            LoxyRoundIcon(ParcaSembol.CEVIR_DIKEY, "Dikey çevir", enabled = !playing) {
                 mirrorV(frames[index], cols, rows)
                 commit()
             }
-            LoxyRoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Sola kaydır",
+            LoxyRoundIcon(ParcaSembol.GERI, "Sola kaydır",
                 enabled = !playing) {
                 shift(frames[index], cols, rows, -1, 0)
                 commit()
             }
-            LoxyRoundIcon(Icons.Filled.KeyboardArrowUp, "Yukarı kaydır", enabled = !playing) {
+            LoxyRoundIcon(ParcaSembol.YUKARI, "Yukarı kaydır", enabled = !playing) {
                 shift(frames[index], cols, rows, 0, -1)
                 commit()
             }
-            LoxyRoundIcon(Icons.Filled.KeyboardArrowDown, "Aşağı kaydır", enabled = !playing) {
+            LoxyRoundIcon(ParcaSembol.ASAGI, "Aşağı kaydır", enabled = !playing) {
                 shift(frames[index], cols, rows, 0, 1)
                 commit()
             }
-            LoxyRoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Sağa kaydır",
+            LoxyRoundIcon(ParcaSembol.SAG, "Sağa kaydır",
                 enabled = !playing) {
                 shift(frames[index], cols, rows, 1, 0)
                 commit()
             }
-            LoxyRoundIcon(Icons.Filled.Clear, "Kareyi temizle", enabled = !playing) {
+            LoxyRoundIcon(ParcaSembol.KAPAT, "Kareyi temizle", enabled = !playing) {
                 frames[index].fill(0)
                 commit()
             }
@@ -507,21 +490,21 @@ internal fun LoxyLedEditor(model: LoxyCanvasEditorModel, id: String, onClose: ()
                 }
             }
             Spacer(Modifier.width(8.dp))
-            LoxyRoundIcon(Icons.Filled.Add, "Kare ekle", boxSize = 40.dp,
+            LoxyRoundIcon(ParcaSembol.ARTI, "Kare ekle", boxSize = 40.dp,
                 enabled = count < LoxyLedFrames.MAX_FRAMES) {
                 frames.add(index + 1, LoxyLedFrames.empty(cols, rows))
                 current = index + 1
                 commit()
             }
             Spacer(Modifier.width(6.dp))
-            LoxyRoundIcon(Icons.Filled.ContentCopy, "Kareyi çoğalt", boxSize = 40.dp,
+            LoxyRoundIcon(ParcaSembol.KOPYALA, "Kareyi çoğalt", boxSize = 40.dp,
                 enabled = count < LoxyLedFrames.MAX_FRAMES) {
                 frames.add(index + 1, frames[index].copyOf())
                 current = index + 1
                 commit()
             }
             Spacer(Modifier.width(6.dp))
-            LoxyRoundIcon(Icons.Filled.Delete, "Kareyi sil", boxSize = 40.dp) {
+            LoxyRoundIcon(ParcaSembol.COP, "Kareyi sil", boxSize = 40.dp) {
                 if (frames.size > 1) {
                     frames.removeAt(index)
                     current = (index - 1).coerceAtLeast(0)
@@ -539,7 +522,7 @@ internal fun LoxyLedEditor(model: LoxyCanvasEditorModel, id: String, onClose: ()
                 modifier = Modifier.weight(1f))
             LoxyPill(
                 if (playing) "Durdur" else "Oynat",
-                icon = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                icon = if (playing) ParcaSembol.DURAKLAT else ParcaSembol.OYNAT,
                 enabled = count > 1,
             ) { playing = !playing }
         }
@@ -565,8 +548,7 @@ private fun LevelSwatch(level: Int, color: Int, selected: Boolean, onClick: () -
         contentAlignment = Alignment.Center,
     ) {
         if (level == LoxyLedFrames.OFF) {
-            Icon(Icons.Filled.AutoFixOff, contentDescription = "Silgi", tint = Color.White,
-                modifier = Modifier.size(20.dp))
+            LoxySymbol(ParcaSembol.SILGI, modifier = Modifier.size(20.dp), description = "Silgi")
         } else {
             Box(
                 Modifier

@@ -178,7 +178,7 @@ public class ParcaBolunmusDugme extends View implements CamliParca {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         boolean cam = ParcaCam.camli(this);
-        int vurgu = mVurgu != null ? mVurgu : LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = mVurgu != null ? mVurgu : ParcaVurgu.renk(getContext());
         int dolgu = mBirincil ? vurgu : (ramp.fill | 0xFF000000 & ramp.fill);
         int yazi = mBirincil ? LoxyColors.onColor(vurgu) : ramp.labelPrimary;
         if (cam) {

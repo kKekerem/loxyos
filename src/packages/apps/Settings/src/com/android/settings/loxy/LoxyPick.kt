@@ -156,7 +156,12 @@ class LoxyOptionPreference(context: Context, val value: String) : Preference(con
  * The options of a choice, one row each (item 340.3). They write through the [list] they stand for, so that nothing about
  * storing changes. The less used ones wait behind "Daha fazla" (item 346.4); the chosen one always shows.
  */
-class LoxyPickOptions(context: Context, private val list: ListPreference) : PreferenceCategory(context) {
+class LoxyPickOptions(
+    context: Context,
+    private val list: ListPreference,
+    /** What the picture shows for the empty value, where that means "like everywhere else". */
+    private val elsewhere: (() -> String)? = null,
+) : PreferenceCategory(context) {
     private var stage: LoxyPickView? = null
     private val more = Preference(context)
     private val rows = ArrayList<LoxyOptionPreference>()
@@ -228,7 +233,7 @@ class LoxyPickOptions(context: Context, private val list: ListPreference) : Pref
         val hidden = rows.count { !it.isVisible }
         more.isVisible = hidden > 0
         more.summary = "$hidden seçenek daha"
-        stage?.select(chosen, rows.firstOrNull { it.chosen }?.title)
+        stage?.select(if (chosen.isEmpty() && elsewhere != null) elsewhere.invoke() else chosen, rows.firstOrNull { it.chosen }?.title)
     }
 
     /** The picture for the top of the page. */
@@ -562,7 +567,6 @@ class LoxyPickHero(private val view: View) {
             "loxy_page_keyboard" to listOf(LoxyKeys.KB_ANIM),
             "loxy_page_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),
             "loxy_cat_motion" to listOf(LoxyKeys.MOTION_APP_OPEN, LoxyKeys.SCREEN_OFF_ANIM),
-            "loxy_page_wallpaper" to listOf(LoxyKeys.WALL_EFFECT),
             "loxy_page_boot" to listOf("loxy_power_anim"),
             "loxy_page_home" to listOf(LoxyKeys.HOME_GRID, LoxyKeys.DRAWER_LAYOUT),
             "loxy_page_notifications" to listOf("loxy_notif_anim", "loxy_edge_style"),

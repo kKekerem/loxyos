@@ -369,7 +369,7 @@ object LoxyQsPanel {
                 Text(
                     text = state.label?.toString() ?: "",
                     color = colors.text1,
-                    fontSize = 14.sp,
+                    fontSize = LoxyDesign.TYPE_BUTTON_SMALL.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -379,7 +379,7 @@ object LoxyQsPanel {
                     Text(
                         text = secondary,
                         color = colors.text2,
-                        fontSize = 12.sp,
+                        fontSize = LoxyDesign.TYPE_LABEL.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

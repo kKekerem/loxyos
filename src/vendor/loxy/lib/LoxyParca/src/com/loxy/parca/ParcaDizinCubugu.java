@@ -58,7 +58,7 @@ public class ParcaDizinCubugu extends View {
     private boolean[] mDolu;
     private int mSecili = -1;
     private Boolean mKoyu;
-    private int[] mRenk = LoxyColors.BLUE;
+    private int[] mRenk = ParcaVurgu.cift(getContext());
     private Dinleyici mDinleyici;
     private boolean mBalon = true;
 

@@ -47,16 +47,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FlipToFront
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +61,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -86,6 +75,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
+import com.loxy.common.LoxyColors
+import com.loxy.parca.ParcaSembol
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
 import kotlin.math.min
@@ -369,9 +360,9 @@ private fun TrashArea(
     )
     val bg by animateColorAsState(
         targetValue = when {
-            !removable -> Color(0xCC2A2A2E)
-            over -> Color(0xFFFF453A)
-            else -> Color(0xE62A2A2E)
+            !removable -> Color(LoxyColors.RAISED_DARK).copy(alpha = 0.8f)
+            over -> Color(LoxyColors.RED[1])
+            else -> Color(LoxyColors.RAISED_DARK).copy(alpha = 0.9f)
         },
         animationSpec = loxySpring(),
         label = "trashColor",
@@ -393,8 +384,7 @@ private fun TrashArea(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Delete, contentDescription = null, tint = Color.White,
-                modifier = Modifier.size(22.dp))
+            LoxySymbol(ParcaSembol.COP, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Text(if (removable) "Sil" else "Silinemez", color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_BODY.sp,
                 fontWeight = FontWeight.SemiBold)
@@ -432,10 +422,10 @@ private fun TopBar(model: LoxyCanvasEditorModel, onSwitch: (String) -> Unit, onD
             { i -> onSwitch(if (i == 1) LoxyCanvasLayout.AOD else LoxyCanvasLayout.LOCK) },
         )
         Spacer(Modifier.weight(1f))
-        LoxyRoundIcon(Icons.AutoMirrored.Filled.Undo, "Geri al", enabled = model.canUndo,
+        LoxyRoundIcon(ParcaSembol.GERI_AL, "Geri al", enabled = model.canUndo,
             onClick = { model.undo() })
         Spacer(Modifier.width(6.dp))
-        LoxyRoundIcon(Icons.AutoMirrored.Filled.Redo, "İleri al", enabled = model.canRedo,
+        LoxyRoundIcon(ParcaSembol.YINELE, "İleri al", enabled = model.canRedo,
             onClick = { model.redo() })
         Spacer(Modifier.width(8.dp))
         LoxyPill("Bitti", primary = true, onClick = onDone)
@@ -451,23 +441,23 @@ private fun Toolbar(
 ) {
     val id = selected?.id
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-        ToolItem(Icons.Filled.Add, "Öğe ekle", model.loaded, Modifier.weight(1f), onAdd)
-        ToolItem(Icons.Filled.ContentCopy, "Çoğalt", id != null, Modifier.weight(1f)) {
+        ToolItem(ParcaSembol.ARTI, "Öğe ekle", model.loaded, Modifier.weight(1f), onAdd)
+        ToolItem(ParcaSembol.KOPYALA, "Çoğalt", id != null, Modifier.weight(1f)) {
             if (id != null) model.duplicate(id)
         }
-        ToolItem(Icons.Filled.FlipToFront, "Öne/Arkaya", id != null, Modifier.weight(1f)) {
+        ToolItem(ParcaSembol.ONE_GETIR, "Öne/Arkaya", id != null, Modifier.weight(1f)) {
             if (id != null) model.toggleOrder(id)
         }
-        ToolItem(Icons.Filled.Delete, "Sil", id != null, Modifier.weight(1f)) {
+        ToolItem(ParcaSembol.COP, "Sil", id != null, Modifier.weight(1f)) {
             if (id != null) model.remove(id)
         }
-        ToolItem(Icons.Filled.Visibility, "Önizle", model.loaded, Modifier.weight(1f), onPreview)
+        ToolItem(ParcaSembol.GOZ, "Önizle", model.loaded, Modifier.weight(1f), onPreview)
     }
 }
 
 @Composable
 private fun ToolItem(
-    icon: ImageVector,
+    icon: Int,
     label: String,
     enabled: Boolean,
     modifier: Modifier,
@@ -492,7 +482,7 @@ private fun ToolItem(
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        LoxySymbol(icon, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(4.dp))
         Text(label, color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
@@ -519,7 +509,7 @@ private fun AodRow(model: LoxyCanvasEditorModel) {
         LoxyPill(
             "Kilit ekranından kopyala",
             Modifier.padding(horizontal = 20.dp),
-            icon = Icons.Filled.ContentPaste,
+            icon = ParcaSembol.YAPISTIR,
             enabled = model.loaded,
         ) { model.copyLockToAod() }
     }

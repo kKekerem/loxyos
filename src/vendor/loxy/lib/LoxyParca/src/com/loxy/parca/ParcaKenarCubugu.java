@@ -249,7 +249,7 @@ public class ParcaKenarCubugu extends View implements CamliParca {
             float sis = mSisme.value() * 3 * d;
             mR.set(mSecili.kutu.left - sis, cy - SATIR_DP * d / 2f + 2 * d - sis * 0.4f, mSecili.kutu.right + sis,
                     cy + SATIR_DP * d / 2f - 2 * d + sis * 0.4f);
-            mBoya.setColor(LoxyColors.pick(LoxyColors.BLUE, koyu));
+            mBoya.setColor(ParcaVurgu.renk(getContext()));
             mBoya.setAlpha(Math.round(255 * Math.min(1f, mSecili.bolum.acik.value())));
             LoxySquircle.draw(c, mR, mR.height() / 2f, mBoya);
         }
@@ -262,7 +262,7 @@ public class ParcaKenarCubugu extends View implements CamliParca {
             c.drawText(b.baslik, hx, ParcaYazi.ortaTaban(mBaslik, b.kutu.centerY()), mBaslik);
             int s = Math.round(13 * d);
             float ox = rtl ? b.kutu.left + 10 * d : b.kutu.right - 10 * d - s;
-            mOk.setTint(LoxyColors.pick(LoxyColors.BLUE, koyu));
+            mOk.setTint(ParcaVurgu.renk(getContext()));
             mOk.setDonme((rtl ? 180f : 0f) + (rtl ? -90f : 90f) * a);
             mOk.setBounds(Math.round(ox), Math.round(b.kutu.centerY() - s / 2f), Math.round(ox) + s,
                     Math.round(b.kutu.centerY() + s / 2f));

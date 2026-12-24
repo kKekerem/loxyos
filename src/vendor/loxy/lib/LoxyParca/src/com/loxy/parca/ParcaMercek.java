@@ -65,11 +65,14 @@ public final class ParcaMercek {
 
     /**
      * The lens at [r] (corner [yaricap]) over the content [icerik] that covers [alan]; [basili] 0..1 bends a little
-     * more and swells the light.
+     * more and swells the light. False: there is no glass here (a picture whose user has chosen none), and the knob
+     * stays as it is.
      */
-    public void ciz(Canvas c, RectF r, float yaricap, RectF alan, Icerik icerik, float basili) {
+    public boolean ciz(Canvas c, RectF r, float yaricap, RectF alan, Icerik icerik, float basili) {
         View v = mGorunum.get();
-        if (v == null) return;
+        if (v == null) return true;
+        ParcaResim.Cam resim = ParcaResim.ic(v);
+        if (resim != null) return resim.mercek(c, r, yaricap, Math.max(0f, Math.min(1f, basili)), icerik);
         boolean koyu = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         float pay = 16f * mDensity;
@@ -91,6 +94,7 @@ public final class ParcaMercek {
         float yari = Math.min(r.width(), r.height()) / 2f / mDensity;
         LoxyLiquidGlass.Params p = mYaziIcin ? ParcaCam.yaziMercegi(koyu, yari) : ParcaCam.mercek(koyu, yari);
         mMotor.ciz(c, r, yaricap, ParcaCamMotoru.SEKIL_KAPSUL, p, Math.max(0f, Math.min(1f, basili)));
+        return true;
     }
 
     /**

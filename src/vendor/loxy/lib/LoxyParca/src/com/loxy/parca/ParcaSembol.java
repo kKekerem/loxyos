@@ -239,8 +239,28 @@ public final class ParcaSembol extends Drawable {
     public static final int AILE = 200;
     /** Dark appearance: a disc, half of it filled. */
     public static final int KOYU_GORUNUM = 201;
+    // ---- drawing and arranging (the lock screen's editor)
+    public static final int SILGI = 202;
+    public static final int YAPISTIR = 203;
+    public static final int CEVIR_YATAY = 204;
+    public static final int CEVIR_DIKEY = 205;
+    public static final int ONE_GETIR = 206;
+    /** A field of lights, one shape of them lit. */
+    public static final int MATRIS = 207;
+    // ---- a computer beside the phone, and sending
+    /** A computer mouse. */
+    public static final int FARE = 208;
+    /** Stop: what runs ends here. */
+    public static final int DUR = 209;
+    /** An arrow upwards: send what was written. */
+    public static final int GONDER = 210;
+    /** A file: a page with its corner folded over. */
+    public static final int DOSYA = 211;
+    /** The keyboard's shift and delete. */
+    public static final int BUYUK_HARF = 212;
+    public static final int HARF_SIL = 213;
     /** One past the last id (for galleries that list every symbol). */
-    public static final int SON = 202;
+    public static final int SON = 214;
 
     /** Stroke weights on the 24-unit grid, matched to the text weight beside the symbol. */
     public enum Agirlik {
@@ -264,6 +284,7 @@ public final class ParcaSembol extends Drawable {
     private float mOlcek = 1f;
     private float mDonme = 0f;
     private boolean mOptik;
+    private int mBoy = -1;
     private ParcaSembolEfekti mEfekt;
     private Boolean mKoyuZorla;
     /** Two-tone (user, 9 Dec: "çift renkli ikon"): second layer colour; 0 = one colour. */
@@ -383,6 +404,12 @@ public final class ParcaSembol extends Drawable {
         return this;
     }
 
+    /** Its own size in px, for a view that asks its picture how large it is (a row of a settings page). */
+    public ParcaSembol boy(int px) {
+        mBoy = px;
+        return this;
+    }
+
     private static final SparseArray<float[]> OPTIK = new SparseArray<>();
     /** Units of the 24-unit grid the ink of an evened symbol takes. */
     private static final float OPTIK_BOY = 20f;
@@ -481,12 +508,12 @@ public final class ParcaSembol extends Drawable {
 
     @Override
     public int getIntrinsicWidth() {
-        return -1;
+        return mBoy;
     }
 
     @Override
     public int getIntrinsicHeight() {
-        return -1;
+        return mBoy;
     }
 
     /** The symbol's filled outline on the 24-unit grid (cached). */

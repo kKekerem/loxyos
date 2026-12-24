@@ -227,7 +227,7 @@ public class ParcaIzinIstegi extends LinearLayout {
         private final LoxySpringValue mOnay;
         private ParcaSembol mSembol;
         private final ParcaSembol mTik = ParcaSembol.of(ParcaSembol.ONAY, ParcaSembol.Agirlik.KALIN);
-        private int[] mRenk = LoxyColors.BLUE;
+        private int[] mRenk = ParcaVurgu.cift(getContext());
         boolean mKoyu;
 
         Rozet(Context c) {

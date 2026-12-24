@@ -33,7 +33,7 @@
             android:title="@string/lxs_lx_p_wall_t"
             android:summary="@string/lxs_lx_p_wall_s"
             android:persistent="false"
-            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            android:fragment="com.android.settings.loxy.LoxyWallpaperFragment">
             <extra android:name="loxy_page" android:value="loxy_page_wallpaper" />
         </Preference>
     </PreferenceCategory>

@@ -27,12 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +64,8 @@ import com.loxy.kit.LoxyGlassButton
 import com.loxy.kit.Say
 import com.loxy.kit.Swap
 import com.loxy.kit.rememberInk
+import com.loxy.parca.ParcaSembol
+import com.loxy.kit.Sign
 
 /**
  * Cove in the share menu: the own computer and the phones around, one tap each. The name is older than the phones; the
@@ -161,11 +157,11 @@ class ShareToPcActivity : ComponentActivity() {
                     ) {
                         if (withPc) item(NearSendService.PC) {
                             val mine = out?.takeIf { it.key == NearSendService.PC }
-                            Device(ink, CovePrefs(this@ShareToPcActivity).pcName, Icons.Rounded.Computer, mine, empty || (mine == null && NearSendService.busy)) { sendToPc() }
+                            Device(ink, CovePrefs(this@ShareToPcActivity).pcName, ParcaSembol.DIZUSTU, mine, empty || (mine == null && NearSendService.busy)) { sendToPc() }
                         }
                         items(phones, { it.key }) { p ->
                             val mine = out?.takeIf { it.key == p.key }
-                            Device(ink, p.name, Icons.Rounded.Smartphone, mine, empty || (mine == null && NearSendService.busy)) {
+                            Device(ink, p.name, ParcaSembol.AKILLI_TELEFON, mine, empty || (mine == null && NearSendService.busy)) {
                                 NearSendService.send(this@ShareToPcActivity, p, uris, text)
                             }
                         }
@@ -194,7 +190,7 @@ class ShareToPcActivity : ComponentActivity() {
             Box(Modifier.size(48.dp).clip(CircleShape).background(ink.plate), Alignment.Center) {
                 val p = picture
                 if (p != null) Image(p.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(if (text != null) Icons.Rounded.Link else Icons.Rounded.Description, null, Modifier.size(24.dp), tint = ink.text)
+                else Sign(if (text != null) ParcaSembol.BAGLANTI else ParcaSembol.DOSYA, 24.dp, ink.text)
             }
             Column(Modifier.weight(1f)) {
                 val title = when {

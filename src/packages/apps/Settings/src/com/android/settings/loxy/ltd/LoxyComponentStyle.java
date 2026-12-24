@@ -7,20 +7,17 @@ package com.android.settings.loxy.ltd;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.res.ColorStateList;
 
 import com.android.settings.R;
 import com.google.android.material.slider.Slider;
-import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
-import com.loxy.common.LoxySpringValue;
 
 /**
  * Loxy component variants applied to the STOCK Material components (LOXY_TASARIM_DILI.md §6).
  * Switches are the system switch (android.widget.Switch drawn by LoxySwitch, item 273); its style is chosen
  * here and mirrored into properties ({@link #syncSwitchProps}). Sliders stay Material
- * {@link Slider} (inside SettingsLib's SliderPreference); only their style, sizes and colours
- * change, and the slider's touch reaction is a spring (Madde 24).
+ * {@link Slider} (inside SettingsLib's SliderPreference); every look but Android's own is drawn over them by
+ * {@link LoxySliderLook}, the framework's slider.
  */
 public final class LoxyComponentStyle {
     private LoxyComponentStyle() {}
@@ -92,95 +89,5 @@ public final class LoxyComponentStyle {
         slider.setThumbTrackGapSize(res.getDimensionPixelSize(
                 com.android.settingslib.widget.preference.slider.R.dimen.settingslib_expressive_slider_thumb_track_gap_size));
         slider.setLabelBehavior(com.google.android.material.slider.LabelFormatter.LABEL_GONE);
-    }
-
-    /**
-     * Styles a Material {@link Slider} for the given variant at rest ({@code press} = 0) or
-     * fully pressed ({@code press} = 1). "m3" keeps SettingsLib's expressive values, which
-     * SliderPreference has already applied when this is called.
-     */
-    public static void styleSlider(Context ctx, Slider slider, String style, float press) {
-        if (slider == null) return;
-        // the Loxy slider draws itself over a transparent Material slider (bound once per bind, press 0)
-        if (press == 0f) LoxySliderLook.bind(slider);
-        if (SLIDER_STYLE_LOXY.equals(style)) return;
-        if (LoxyDesign.SLIDER_STYLE_M3.equals(style)) return;
-        float d = ctx.getResources().getDisplayMetrics().density;
-        boolean thin = LoxyDesign.SLIDER_STYLE_THIN.equals(style);
-        float track = thin ? LoxyDesign.SLIDER_TRACK_THIN
-                : lerp(LoxyDesign.SLIDER_TRACK, LoxyDesign.SLIDER_TRACK_PRESSED, press);
-        float thumb = thin ? lerp(20f, 24f, press)
-                : lerp(LoxyDesign.SLIDER_KNOB, LoxyDesign.SLIDER_KNOB_PRESSED, press);
-        int trackPx = Math.max(1, Math.round(track * d));
-        int thumbPx = Math.max(1, Math.round(thumb * d));
-        slider.setTrackHeight(trackPx);
-        slider.setTrackCornerSize(trackPx / 2);
-        slider.setTrackInsideCornerSize(trackPx / 2);
-        slider.setThumbTrackGapSize(0);
-        slider.setTrackStopIndicatorSize(0);
-        slider.setThumbWidth(thumbPx);
-        slider.setThumbHeight(thumbPx);
-        slider.setHaloRadius(0);
-        slider.setTrackInactiveTintList(ColorStateList.valueOf(LoxyDesign.sliderInactive(ctx)));
-        if (thin) {
-            // Classic thin slider: thumb in the accent (the active track's colour role).
-            slider.setThumbTintList(slider.getTrackActiveTintList());
-            slider.setThumbElevation(0f);
-            slider.setThumbStrokeWidth(0f);
-        } else {
-            // Thick slider: white thumb lifted off the track.
-            boolean light = LoxyDesign.theme(ctx) == LoxyDesign.THEME_LIGHT;
-            slider.setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
-            slider.setThumbElevation(2f * d);
-            slider.setThumbStrokeWidth(Math.max(1f, d));
-            slider.setThumbStrokeColor(ColorStateList.valueOf(light ? 0x1F000000 : 0x33000000));
-        }
-    }
-
-    /**
-     * Spring-driven touch reaction for the thick slider: the track and thumb grow while the
-     * finger is down and settle back after release. Interruptible (velocity is kept).
-     */
-    public static final class SliderTouchSpring implements Slider.OnSliderTouchListener {
-        private final Context mContext;
-        private Slider mSlider;
-        private String mStyle = LoxyDesign.SLIDER_STYLE_M3;
-        private final LoxySpringValue mPress;
-
-        public SliderTouchSpring(Context context) {
-            mContext = context;
-            mPress = new LoxySpringValue(0f, LoxyDesign.SPRING_SLIDER, (v, vel, done) -> {
-                if (mSlider != null) {
-                    styleSlider(mContext, mSlider, mStyle, Math.max(0f, Math.min(1.15f, v)));
-                }
-            });
-        }
-
-        /** Called on every bind: the RecyclerView may hand over a different Slider. */
-        public void attach(Slider slider, String style) {
-            mSlider = slider;
-            mStyle = style;
-            mPress.snapTo(0f);
-        }
-
-        @Override
-        public void onStartTrackingTouch(Slider slider) {
-            mSlider = slider;
-            if (!LoxyDesign.SLIDER_STYLE_M3.equals(mStyle) && !SLIDER_STYLE_LOXY.equals(mStyle)) {
-                mPress.animateTo(1f);
-            }
-        }
-
-        @Override
-        public void onStopTrackingTouch(Slider slider) {
-            mSlider = slider;
-            if (!LoxyDesign.SLIDER_STYLE_M3.equals(mStyle) && !SLIDER_STYLE_LOXY.equals(mStyle)) {
-                mPress.animateTo(0f);
-            }
-        }
-    }
-
-    private static float lerp(float a, float b, float t) {
-        return a + (b - a) * t;
     }
 }

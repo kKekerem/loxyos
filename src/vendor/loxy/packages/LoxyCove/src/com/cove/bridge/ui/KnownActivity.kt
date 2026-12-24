@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +31,7 @@ import com.loxy.kit.Card
 import com.loxy.kit.Line
 import com.loxy.kit.RoundIcon
 import com.loxy.kit.rememberInk
+import com.loxy.parca.ParcaSembol
 
 /** The phones that may send without the number (Settings > Cove). */
 class KnownActivity : ComponentActivity() {
@@ -65,8 +63,8 @@ class KnownActivity : ComponentActivity() {
                 }
                 itemsIndexed(known, { _, k -> k.id }) { i, k ->
                     Card(ink, Modifier.animateItem(), i == 0, i == known.lastIndex) {
-                        Line(ink, Icons.Rounded.Smartphone, k.name, null, null) {
-                            RoundIcon(ink, Icons.Rounded.Close, stringResource(R.string.known_forget)) {
+                        Line(ink, ParcaSembol.AKILLI_TELEFON, k.name, null, null) {
+                            RoundIcon(ink, ParcaSembol.KAPAT, stringResource(R.string.known_forget)) {
                                 phone.forget(k.id)
                                 known = phone.friends
                             }

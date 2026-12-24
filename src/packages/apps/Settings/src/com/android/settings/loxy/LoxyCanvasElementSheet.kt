@@ -30,18 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,6 +61,7 @@ import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyClockFace
 import com.loxy.common.LoxyNumerals
+import com.loxy.parca.ParcaSembol
 import com.loxy.common.LoxyLedFrames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -216,12 +205,10 @@ private fun ClockRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element)
         )
     }
     LoxySectionLabel("Renk")
-    LoxyChips(
-        listOf("Duvar kağıdından" to 0) + PALETTE,
-        style.color,
-        { model.setProp(id, "color", it) },
-        swatch = { c -> if (c == 0) null else Color(c) },
-    )
+    LoxyColorRow(if (style.color == 0) "" else hex(style.color), "Duvar kağıdından") { v, settled ->
+        model.setProp(id, "color", if (v.isEmpty()) 0 else parseHex(v), coalesce = true)
+        if (settled) model.endGesture()
+    }
     LoxySectionLabel("Saat biçimi")
     val hour = if (!p.has("hour24")) "" else if (p.optBoolean("hour24", true)) "24" else "12"
     LoxyChips(HOUR_MODES, hour, { model.setHour24(id, it) })
@@ -255,12 +242,10 @@ private fun DateRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) 
 @Composable
 private fun InkRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) {
     LoxySectionLabel("Renk")
-    LoxyChips(
-        HEX_PALETTE,
-        e.props.optString("color", "#FFFFFF").uppercase(),
-        { model.setProp(e.id, "color", it) },
-        swatch = { parseHex(it) },
-    )
+    LoxyColorRow(e.props.optString("color", "#FFFFFF").uppercase()) { v, settled ->
+        model.setProp(e.id, "color", v, coalesce = true)
+        if (settled) model.endGesture()
+    }
     LoxySliderRow(
         "Kalınlık", e.props.optInt("weight", 500), 100, 900, 100,
         onChange = { model.setProp(e.id, "weight", it, coalesce = true) },
@@ -324,8 +309,8 @@ private fun LedRows(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        LoxyPill("Çiz", icon = Icons.Filled.Brush, primary = true) { onDraw(id) }
-        LoxyPill("Kırp", icon = Icons.Filled.Crop) { onCrop(id) }
+        LoxyPill("Çiz", icon = ParcaSembol.FIRCA, primary = true) { onDraw(id) }
+        LoxyPill("Kırp", icon = ParcaSembol.KIRP) { onCrop(id) }
     }
     val cols = ledCols(e)
     val rows = ledRows(e)
@@ -361,14 +346,10 @@ private fun LedRows(
     LoxySectionLabel("Renk")
     val color = p.optString("color", "#FFFFFF").uppercase()
     val fromWallpaper = p.optString(LoxyCanvasEditorModel.COLOR_FROM, "") == FROM_WALLPAPER
-    LoxyChips(
-        listOf("Duvar kağıdından" to FROM_WALLPAPER) + HEX_PALETTE,
-        if (fromWallpaper) FROM_WALLPAPER else color,
-        { v ->
-            if (v == FROM_WALLPAPER) model.setLedWallpaperColor(id) else model.setLedColor(id, v)
-        },
-        swatch = { v -> if (v == FROM_WALLPAPER) parseHex(color).takeIf { fromWallpaper } else parseHex(v) },
-    )
+    LoxyColorRow(if (fromWallpaper) "" else color, "Duvar kağıdından") { v, settled ->
+        if (v.isEmpty()) model.setLedWallpaperColor(id) else model.setLedColor(id, v)
+        if (settled) model.endGesture()
+    }
     LoxySwitchRow("Sönük LED'ler", "Kapalı LED'ler hafifçe görünür",
         p.optDouble("ghost", 0.04) > 0.0) {
         model.setProp(id, "ghost", if (it) 0.04 else 0.0)
@@ -433,7 +414,7 @@ private fun NotificationRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.E
     LoxyPill(
         "Hassas içerik: Android ayarı",
         Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-        icon = Icons.Filled.Notifications,
+        icon = ParcaSembol.ZIL,
     ) { openLockScreenSettings(context) }
 }
 
@@ -555,8 +536,8 @@ private fun ActionCell(a: LoxyLockButtons.Action, on: Boolean, modifier: Modifie
                     val own = LocalDensity.current.run { icon.intrinsicWidth.toDp() }
                     DrawableIcon(icon, Modifier.size(own.coerceIn(20.dp, 40.dp)))
                 }
-                a.id.isEmpty() -> Icon(Icons.Filled.Block, contentDescription = null, tint = TextSoft)
-                else -> Icon(Icons.Filled.Apps, contentDescription = null, tint = Color.White)
+                a.id.isEmpty() -> LoxySymbol(ParcaSembol.KAPAT_DAIRE, TextSoft, Modifier.size(24.dp))
+                else -> LoxySymbol(ParcaSembol.IZGARA, modifier = Modifier.size(24.dp))
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -604,7 +585,7 @@ private fun AppPicker(target: String, onPick: (String) -> Unit) {
             Spacer(Modifier.width(12.dp))
             Text(app.label, color = if (on) accent else Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (on) Icon(Icons.Filled.Check, contentDescription = null, tint = accent)
+            if (on) LoxySymbol(ParcaSembol.ONAY, accent, Modifier.size(20.dp))
         }
     }
 }
@@ -644,16 +625,16 @@ private fun CommonRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        LoxyRoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Sola", boxSize = 40.dp) {
+        LoxyRoundIcon(ParcaSembol.GERI, "Sola", boxSize = 40.dp) {
             model.nudge(id, -0.1f, 0f)
         }
-        LoxyRoundIcon(Icons.Filled.KeyboardArrowUp, "Yukarı", boxSize = 40.dp) {
+        LoxyRoundIcon(ParcaSembol.YUKARI, "Yukarı", boxSize = 40.dp) {
             model.nudge(id, 0f, -0.1f)
         }
-        LoxyRoundIcon(Icons.Filled.KeyboardArrowDown, "Aşağı", boxSize = 40.dp) {
+        LoxyRoundIcon(ParcaSembol.ASAGI, "Aşağı", boxSize = 40.dp) {
             model.nudge(id, 0f, 0.1f)
         }
-        LoxyRoundIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Sağa", boxSize = 40.dp) {
+        LoxyRoundIcon(ParcaSembol.SAG, "Sağa", boxSize = 40.dp) {
             model.nudge(id, 0.1f, 0f)
         }
         Spacer(Modifier.weight(1f))

@@ -185,7 +185,7 @@ private fun Key(label: String, kind: Kind, modifier: Modifier, onClick: () -> Un
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = fg, fontSize = 28.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = fg, fontSize = com.loxy.parca.ParcaYazi.Stil.BASLIK1.sp.sp, fontWeight = FontWeight.Medium) // parca: tuşun rakamı
     }
 }
 

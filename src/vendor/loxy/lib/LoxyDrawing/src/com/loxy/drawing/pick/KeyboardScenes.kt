@@ -10,10 +10,10 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxySquircle
-import com.loxy.drawing.Springs
 import com.loxy.drawing.typing.KeyPress
 import com.loxy.drawing.typing.KeyboardLook
 import com.loxy.drawing.typing.TypingPainter
@@ -146,8 +146,9 @@ abstract class KeyboardScene : ScreenScene(1f) {
     /** What is behind: a conversation (no words of anybody, only lines) and the field with what was typed. */
     private fun app(c: Canvas, s: RectF, typed: Int, k: PickKit) {
         val light = k.theme == LoxyDesign.THEME_LIGHT
+        val ramp = LoxyColors.ramp(!light)
         k.fill.shader = null
-        k.fill.color = if (light) 0xFFF4F4F7.toInt() else 0xFF0B0B0D.toInt()
+        k.fill.color = LoxyDesign.BG[k.theme]
         c.drawRect(s, k.fill)
         val field = panel.top - k.dp(52f)
         var y = field - k.dp(22f)
@@ -156,10 +157,10 @@ abstract class KeyboardScene : ScreenScene(1f) {
             val h = k.dp(38f)
             y -= h + k.dp(8f)
             if (mine) r.set(s.right - k.dp(14f + w), y, s.right - k.dp(14f), y + h) else r.set(s.left + k.dp(14f), y, s.left + k.dp(14f + w), y + h)
-            k.body(c, r, h / 2f, if (mine) k.accent else if (light) 0xFFE3E3E8.toInt() else 0xFF26262A.toInt())
+            k.body(c, r, h / 2f, if (mine) k.accent else ramp.raised)
         }
         r.set(s.left + k.dp(14f), field, s.right - k.dp(14f), field + k.dp(42f))
-        k.body(c, r, k.dp(21f), if (light) Color.WHITE else 0xFF1C1C20.toInt())
+        k.body(c, r, k.dp(21f), ramp.cell)
         val ink = if (light) Color.BLACK else Color.WHITE
         val word = WORD.take(typed).joinToString("").replaceFirstChar { it.uppercase() }
         k.label(c, word, r.left + k.dp(18f), r.centerY() + k.dp(6f), 17f, 400, ink, Paint.Align.LEFT)

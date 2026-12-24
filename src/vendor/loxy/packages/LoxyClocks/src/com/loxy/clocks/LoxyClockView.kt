@@ -743,7 +743,7 @@ class LoxyClockView(
                 room * 7f / dotUnits(REFERENCE_TIME)
             } else {
                 applyFont(textPaint, doze > 0.5f)
-                textPaint.textSize = 100f
+                textPaint.textSize = 100f // parca: ölçü almak için
                 val ref = lines().map { it.replace(DIGIT, "0") }
                 val widest = ref.maxOf { textPaint.measureText(it) }
                 if (widest > 0f) 100f * room / widest else baseSize

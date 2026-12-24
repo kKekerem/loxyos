@@ -376,7 +376,7 @@ public class ParcaDugme extends View implements CamliParca {
     // ------------------------------------------------------------------ drawing
 
     private int vurgu(boolean koyu) {
-        int v = mRenk != null ? mRenk : LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int v = mRenk != null ? mRenk : ParcaVurgu.renk(getContext());
         float b = Math.max(0f, Math.min(1f, mBasari.value()));
         if (b > 0.001f && (mTur == Tur.BIRINCIL || mTur == Tur.DAIRE_BIRINCIL)) {
             v = LoxyColors.mix(v, LoxyColors.pick(LoxyColors.GREEN, koyu), b);

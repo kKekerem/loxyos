@@ -77,7 +77,7 @@ fun Modifier.loxyPanelGround(motion: LoxyPanelMotion, color: Color, radius: Dp, 
             val r = radius.toPx()
             // a panel that hangs from the edge is round at the bottom only: the other corners lie outside the screen
             val top = if (floating) 0f else -2f * r
-            drawRoundRect(color.copy(alpha = color.alpha * a), Offset(0f, top), Size(size.width, size.height - top), CornerRadius(r))
+            drawRoundRect(color.copy(alpha = color.alpha * a), Offset(0f, top), Size(size.width, size.height - top), CornerRadius(r)) // parca: panelin zemini, parça değil
         }
     }
 

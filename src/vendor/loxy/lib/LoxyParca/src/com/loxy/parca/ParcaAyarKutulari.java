@@ -282,7 +282,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 break;
             case LOXY_UI:
                 if (boy > 1) {
-                    k.icerik(new ParcaMiniTelefon(c).koyu(koyu).en(104f).duvar(duvar()).uygulamalar(simgeler()),
+                    k.icerik(new ParcaMiniTelefon(c).koyu(koyu).en(104f).duvar(duvar()).uygulamalar(simgeler(c, 8)),
                             true);
                 }
                 break;
@@ -411,7 +411,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
             }
             case UYGULAMA: {
                 Set<String> s = new HashSet<>();
-                for (ResolveInfo r : acilanlar()) s.add(r.activityInfo.packageName);
+                for (ResolveInfo r : acilanlar(mContext.getPackageManager())) s.add(r.activityInfo.packageName);
                 k.durum(s.size() + " uygulama");
                 break;
             }
@@ -527,14 +527,14 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
         }
     }
 
-    private List<ResolveInfo> acilanlar() {
-        return mContext.getPackageManager().queryIntentActivities(
+    private static List<ResolveInfo> acilanlar(PackageManager pm) {
+        return pm.queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
     }
 
-    /** The user's own apps for the little phone: the everyday ones first, then the rest by name. */
-    private List<Drawable> simgeler() {
-        PackageManager pm = mContext.getPackageManager();
+    /** The user's own apps for the little phone, at most {@code en}: the everyday ones first, then the rest by name. */
+    public static List<Drawable> simgeler(Context c, int en) {
+        PackageManager pm = c.getPackageManager();
         Set<String> gorulen = new HashSet<>();
         List<Drawable> l = new ArrayList<>();
         Intent[] ilk = {new Intent(Intent.ACTION_DIAL), new Intent(Intent.ACTION_MAIN).addCategory(
@@ -552,10 +552,10 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 l.add(r.loadIcon(pm));
             }
         }
-        List<ResolveInfo> hepsi = acilanlar();
+        List<ResolveInfo> hepsi = acilanlar(pm);
         hepsi.sort(new ResolveInfo.DisplayNameComparator(pm));
         for (ResolveInfo r : hepsi) {
-            if (l.size() >= 8) break;
+            if (l.size() >= en) break;
             if (gorulen.add(r.activityInfo.packageName)) l.add(r.loadIcon(pm));
         }
         return l;

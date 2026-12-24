@@ -21,6 +21,7 @@ import com.android.systemui.loxy.LoxyPrefs
 import com.android.systemui.loxy.LoxyTheme
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.KeyguardStateController
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySprings
 import com.loxy.drawing.finger.FingerMotion
@@ -300,7 +301,7 @@ constructor(
     }
 
     companion object {
-        private const val GREEN = 0xFF34C759.toInt()
+        private val GREEN = LoxyColors.GREEN[1]
 
         /**
          * Face: while [FxRun.scanning] the scan level rises and `aux` chases an ever increasing

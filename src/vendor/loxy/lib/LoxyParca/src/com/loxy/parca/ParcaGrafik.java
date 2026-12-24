@@ -256,7 +256,7 @@ public class ParcaGrafik extends View {
             halka(c, ramp, koyu);
             return;
         }
-        int renk = mRenk != null ? mRenk : LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int renk = mRenk != null ? mRenk : ParcaVurgu.renk(getContext());
         alan(mAlan);
         olcek(c, ramp);
         float sec = Math.max(0f, Math.min(1f, mSecimGor.value()));

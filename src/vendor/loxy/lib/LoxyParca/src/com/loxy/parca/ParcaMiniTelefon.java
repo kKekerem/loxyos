@@ -44,6 +44,7 @@ public class ParcaMiniTelefon extends View {
     private BitmapShader mDuvarBoya;
     private boolean mKoyu;
     private float mEn = 92f;
+    private boolean mSaatli = true;
 
     public ParcaMiniTelefon(Context c) {
         super(c);
@@ -76,11 +77,26 @@ public class ParcaMiniTelefon extends View {
         return this;
     }
 
+    /** False: the home screen, which has no big clock; its apps start higher. */
+    public ParcaMiniTelefon saat(boolean s) {
+        mSaatli = s;
+        invalidate();
+        return this;
+    }
+
     /** The phone's width, dp. */
     public ParcaMiniTelefon en(float dp) {
         mEn = dp;
         requestLayout();
         return this;
+    }
+
+    /** Where the screen lies in this view, once it has a size; for what stands on it. */
+    public void ekran(RectF r) {
+        float w = Math.min(getWidth(), mEn * d);
+        float pay = Math.max(1f, w * 0.026f);
+        r.set((getWidth() - w) / 2f, 0, (getWidth() + w) / 2f, w * oran());
+        r.inset(pay, pay);
     }
 
     private float oran() {
@@ -123,7 +139,7 @@ public class ParcaMiniTelefon extends View {
             mBoya.setColor(mKoyu ? LoxyColors.CELL_DARK : 0xFFE9E9EE);
         }
         LoxySquircle.draw(c, mEkran, r - pay, mBoya);
-        if (mDuvarBoya != null) {
+        if (mDuvarBoya != null && mSaatli) {
             // the soft shade the lock screen puts under its clock, so white digits read on a light picture
             mBoya.setShader(new LinearGradient(0, mEkran.top, 0, mEkran.top + h * 0.34f, 0x4D000000, 0,
                     Shader.TileMode.CLAMP));
@@ -132,12 +148,12 @@ public class ParcaMiniTelefon extends View {
         mBoya.setShader(null);
         mSaat.setTextSize(w * 0.25f);
         mSaat.setColor(mDuvarBoya != null || mKoyu ? 0xFFFFFFFF : 0xFF000000);
-        c.drawText(DateFormat.format(DateFormat.is24HourFormat(getContext()) ? "HH:mm" : "h:mm", new Date())
+        if (mSaatli) c.drawText(DateFormat.format(DateFormat.is24HourFormat(getContext()) ? "HH:mm" : "h:mm", new Date())
                 .toString(), mEkran.centerX(), mEkran.top + h * 0.155f, mSaat);
         if (mSimgeler.isEmpty()) return;
         float yan = w * 0.085f;
         float boy = (mEkran.width() - 2 * yan) / (SUTUN + (SUTUN - 1) * 0.34f);
-        float y = mEkran.top + h * 0.225f;
+        float y = mEkran.top + h * (mSaatli ? 0.225f : 0.1f);
         for (int i = 0; i < mSimgeler.size(); i++) {
             float sx = mEkran.left + yan + (i % SUTUN) * boy * 1.34f;
             float sy = y + (i / SUTUN) * boy * 1.42f;

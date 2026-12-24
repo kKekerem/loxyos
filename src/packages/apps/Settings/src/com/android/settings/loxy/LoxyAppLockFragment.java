@@ -28,6 +28,8 @@ import java.util.List;
  * icon). Locking and unlocking go through the system's page, which asks for the screen lock.
  */
 public class LoxyAppLockFragment extends SettingsPreferenceFragment {
+    private LoxySecureHero mHero;
+    private int mCount = -1;
     private PreferenceCategory mLocked;
     private PreferenceCategory mOthers;
     private final PackageMonitor mChanged = new PackageMonitor() {
@@ -58,6 +60,9 @@ public class LoxyAppLockFragment extends SettingsPreferenceFragment {
     @Override
     public void onCreatePreferences(Bundle saved, String rootKey) {
         setPreferenceScreen(getPreferenceManager().createPreferenceScreen(getPrefContext()));
+        mHero = new LoxySecureHero(getPrefContext());
+        mHero.setVisible(false);
+        getPreferenceScreen().addPreference(mHero);
         mLocked = category(R.string.loxy_lock_locked);
         mOthers = category(R.string.loxy_lock_others);
     }
@@ -115,7 +120,13 @@ public class LoxyAppLockFragment extends SettingsPreferenceFragment {
             });
             (a.locked ? mLocked : mOthers).addPreference(p);
         }
-        mLocked.setVisible(mLocked.getPreferenceCount() > 0);
+        final int n = mLocked.getPreferenceCount();
+        mHero.show(n > 0, n > 0 ? getResources().getQuantityString(R.plurals.loxy_app_lock_n, n, n)
+                : getString(R.string.loxy_app_lock_none), getString(R.string.loxy_app_lock_s));
+        mHero.setVisible(true);
+        if (mCount >= 0 && mCount != n) mHero.answer(n > mCount);
+        mCount = n;
+        mLocked.setVisible(n > 0);
         mOthers.setVisible(mOthers.getPreferenceCount() > 0);
     }
 

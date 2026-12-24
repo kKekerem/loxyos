@@ -6,22 +6,34 @@
     android:key="loxy_page_wallpaper"
     android:title="@string/lxs_page_loxy_page_wallpaper">
 
+    <com.android.settings.loxy.LoxyWallpaperShelves
+        android:key="loxy_walls" />
+
     <PreferenceCategory
         android:key="lxcat_wall"
         android:title="@string/lxs_cat_wall">
         <Preference
-            android:key="lx_wall_pick"
-            android:title="@string/lxs_lx_wall_pick_t"
-            android:summary="@string/lxs_lx_wall_pick_s"
-            android:persistent="false"
-            android:fragment="com.android.settings.loxy.LoxyWallpaperFragment" />
+            android:key="lx_wall_photo"
+            android:title="@string/lxs_lx_wall_photo_t"
+            android:persistent="false" />
         <Preference
-            android:key="lx_wall_sys"
-            android:title="@string/lxs_lx_wall_sys_t"
-            android:summary="@string/lxs_lx_wall_sys_s"
-            android:persistent="false">
-            <intent android:action="android.intent.action.SET_WALLPAPER" />
-        </Preference>
+            android:key="lx_wall_parallax"
+            android:title="@string/lxs_lx_wall_parallax_t"
+            android:summary="@string/lxs_lx_wall_parallax_s"
+            android:persistent="false" />
+        <Preference
+            android:key="lx_wall_crystal"
+            android:title="@string/lxs_lx_wall_crystal_t"
+            android:persistent="false" />
+        <Preference
+            android:key="lx_wall_aurora"
+            android:title="@string/lxs_lx_wall_aurora_t"
+            android:persistent="false" />
+        <Preference
+            android:key="lx_wall_video"
+            android:title="@string/lxs_lx_wall_video_t"
+            android:summary="@string/lxs_lx_wall_video_s"
+            android:persistent="false" />
     </PreferenceCategory>
 
     <PreferenceCategory

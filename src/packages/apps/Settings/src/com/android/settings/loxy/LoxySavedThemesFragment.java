@@ -4,16 +4,13 @@
  */
 package com.android.settings.loxy;
 
+import android.app.AlertDialog;
 import android.app.settings.SettingsEnums;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.text.InputType;
 import android.text.TextUtils;
-import android.view.ContextThemeWrapper;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.preference.Preference;
@@ -23,10 +20,6 @@ import androidx.preference.PreferenceScreen;
 import com.android.settings.R;
 import com.android.settings.SettingsPreferenceFragment;
 import com.android.settings.loxy.ltd.LoxyCardDrawable;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
-import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyThemes;
 
@@ -109,49 +102,20 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
     }
 
     private void askName() {
-        Context m3 = m3();
-        TextInputLayout layout = new TextInputLayout(m3);
-        layout.setHint(m3.getString(R.string.loxy_gl_theme_name));
-        TextInputEditText name = new TextInputEditText(layout.getContext());
-        name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        name.setSingleLine(true);
-        layout.addView(name);
-        FrameLayout box = new FrameLayout(m3);
-        int pad = LoxyDesign.dpi(m3, 24);
-        box.setPadding(pad, LoxyDesign.dpi(m3, 8), pad, 0);
-        box.addView(layout, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(m3)
-                .setTitle(R.string.loxy_gl_theme_save)
-                .setView(box)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.loxy_gl_save, null)
-                .create();
-        dialog.setOnShowListener(d -> dialog.getButton(
-                android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
-                    String n = name.getText() != null ? name.getText().toString().trim() : "";
-                    if (n.isEmpty()) {
-                        layout.setError(m3.getString(R.string.loxy_gl_theme_name_error));
-                        return;
-                    }
-                    if (n.length() > MAX_NAME) n = n.substring(0, MAX_NAME);
-                    if (saveCurrent(getPrefContext().getContentResolver(), n)) {
-                        Toast.makeText(getPrefContext(), R.string.loxy_gl_theme_saved,
-                                Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(getPrefContext(), R.string.loxy_gl_theme_full,
-                                Toast.LENGTH_SHORT).show();
-                    }
+        new LoxyAsk(getPrefContext(), getString(R.string.loxy_gl_theme_save))
+                .text(getString(R.string.loxy_gl_theme_name), null, MAX_NAME, getString(R.string.loxy_gl_theme_name_error))
+                .show(getString(R.string.loxy_gl_save), (name, choice) -> {
+                    boolean saved = saveCurrent(getPrefContext().getContentResolver(), name);
+                    Toast.makeText(getPrefContext(), saved ? R.string.loxy_gl_theme_saved : R.string.loxy_gl_theme_full,
+                            Toast.LENGTH_SHORT).show();
                     rebuild();
-                    dialog.dismiss();
-                }));
-        dialog.show();
+                });
     }
 
     private void themeActions(int index, String name) {
         CharSequence[] items = {getString(R.string.loxy_gl_theme_apply),
                 getString(R.string.loxy_gl_theme_overwrite), getString(R.string.loxy_gl_delete)};
-        new MaterialAlertDialogBuilder(m3())
+        new AlertDialog.Builder(getPrefContext())
                 .setTitle(name)
                 .setItems(items, (d, which) -> {
                     ContentResolver cr = getPrefContext().getContentResolver();
@@ -172,11 +136,6 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
-    }
-
-    private Context m3() {
-        return new ContextThemeWrapper(getPrefContext(),
-                com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight);
     }
 
     // ------------------------------------------------------------------ data

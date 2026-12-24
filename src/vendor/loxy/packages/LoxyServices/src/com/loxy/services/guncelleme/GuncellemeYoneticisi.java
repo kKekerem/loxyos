@@ -388,7 +388,10 @@ public final class GuncellemeYoneticisi {
         if (simdi == KURULDU || simdi == YENIDEN_BASLAT) return;
         try {
             File f = indir(g);
-            if (f == null) return; // stopped
+            if (f == null) { // stopped: what has come stays, the next start goes on from there
+                asama(g, HAZIR, 0f, null);
+                return;
+            }
             asama(g, KURULUYOR, 1f, null);
             switch (g.tur) {
                 case GuncellemeBildirimi.TUR_UYGULAMA:

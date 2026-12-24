@@ -232,7 +232,7 @@ public class ParcaYuklemeKatmani extends View implements CamliParca {
             float k = Math.max(0f, Math.min(1f, mIlerleme.value()));
             if (k > 0.001f) {
                 mR.right = sol + Math.max(bh, (sag - sol) * k);
-                mBoya.setColor(LoxyColors.pick(LoxyColors.BLUE, koyu));
+                mBoya.setColor(ParcaVurgu.renk(getContext()));
                 mBoya.setAlpha(alfa);
                 LoxySquircle.draw(c, mR, bh / 2f, mBoya);
             }

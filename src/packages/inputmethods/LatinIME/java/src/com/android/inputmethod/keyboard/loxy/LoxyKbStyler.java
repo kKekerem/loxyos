@@ -249,7 +249,7 @@ public final class LoxyKbStyler {
             mPaint.setShader(new LinearGradient(0f, mRect.top, 0f, mRect.bottom, mColor & 0xFFFFFF, mColor, Shader.TileMode.CLAMP));
             mPath.rewind();
             final float r = Math.max(0f, mOutline.getRadius());
-            mPath.addRoundRect(new RectF(mRect), r, r, Path.Direction.CW);
+            mPath.addRoundRect(new RectF(mRect), r, r, Path.Direction.CW); // parca: klavyenin zemini
             canvas.save();
             canvas.translate(b.left, b.top);
             canvas.drawPath(mPath, mPaint);

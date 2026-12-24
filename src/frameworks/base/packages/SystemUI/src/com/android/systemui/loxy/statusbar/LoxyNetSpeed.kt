@@ -109,7 +109,7 @@ fun LoxyNetSpeed(isDarkProvider: () -> IsAreaDark, modifier: Modifier = Modifier
     val style =
         TextStyle(
             color = color,
-            fontSize = 8.5.sp,
+            fontSize = 8.5.sp, // parca: durum çubuğunda iki satır
             lineHeight = 9.sp,
             fontWeight = FontWeight.Medium,
             fontFeatureSettings = "tnum",

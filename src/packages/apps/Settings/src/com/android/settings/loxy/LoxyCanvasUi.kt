@@ -5,7 +5,6 @@
 package com.android.settings.loxy
 
 import android.graphics.RectF
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -15,31 +14,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -54,11 +38,9 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -67,11 +49,17 @@ import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxySquircle
+import com.loxy.parca.ParcaSembol
 import java.util.Locale
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.loxy.common.LoxyColors
 
 // Building blocks of the lock screen / AOD editor: Madde 24 springs, G2 squircle shapes
 // (Madde 19) and the few controls the editor needs, all on the AMOLED black editor theme.
@@ -108,7 +96,7 @@ internal val SheetShape: Shape =
 internal val TextDim = Color(0x99FFFFFF)
 internal val TextSoft = Color(0xB3FFFFFF)
 internal val ControlFill = Color(0x1FFFFFFF)
-internal val SheetColor = Color(0xFF0E0E10)
+internal val SheetColor = Color(LoxyColors.TILE_DARK)
 
 /** AMOLED black with the user's accent (decisions 23 Oct); the editor is always dark. */
 @Composable
@@ -121,13 +109,13 @@ internal fun LoxyEditorTheme(content: @Composable () -> Unit) {
             onPrimary = Color.White,
             secondary = accent,
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFF2C2C30),
+            secondaryContainer = Color(LoxyColors.RAISED_DARK),
             onSecondaryContainer = Color.White,
             background = Color.Black,
             onBackground = Color.White,
             surface = SheetColor,
             onSurface = Color.White,
-            surfaceVariant = Color(0xFF2C2C30),
+            surfaceVariant = Color(LoxyColors.RAISED_DARK),
             onSurfaceVariant = TextSoft,
             outline = Color(0x52FFFFFF),
         )
@@ -168,7 +156,7 @@ internal fun Modifier.tap(
 internal fun LoxyPill(
     text: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: Int? = null,
     primary: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -179,7 +167,7 @@ internal fun LoxyPill(
 /** A round icon button: THE system button as a glass circle of [boxSize]; [description] is read by TalkBack. */
 @Composable
 internal fun LoxyRoundIcon(
-    icon: ImageVector,
+    icon: Int,
     description: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -236,15 +224,13 @@ internal fun LoxySegmented(
 }
 
 /**
- * One choice out of a few, as a scrolling row of system buttons: the chosen one has the accent inside its glass;
- * [swatch] adds a colour dot in front of the label.
+ * One choice out of a few, as a scrolling row of system buttons: the chosen one has the accent inside its glass.
  */
 @Composable
 internal fun <T> LoxyChips(
     options: List<Pair<String, T>>,
     selected: T?,
     onSelect: (T) -> Unit,
-    swatch: ((T) -> Color?)? = null,
 ) {
     Row(
         Modifier
@@ -258,7 +244,6 @@ internal fun <T> LoxyChips(
             LoxySystemButton(
                 label,
                 primary = value == selected,
-                dot = swatch?.invoke(value),
                 onClick = { onSelect(value) },
             )
         }
@@ -294,7 +279,7 @@ internal fun LoxySliderRow(
         val latestDone by rememberUpdatedState(onDone)
         AndroidView(
             factory = { ctx ->
-                android.widget.SeekBar(
+                android.widget.SeekBar( // parca: sistemin kaydırıcısı LoxySeekBar
                     android.view.ContextThemeWrapper(ctx, android.R.style.Theme_DeviceDefault)
                 ).apply {
                     this.min = 0
@@ -391,7 +376,7 @@ internal fun LoxySheetHeader(
         }
         actions()
         Spacer(Modifier.width(6.dp))
-        LoxyRoundIcon(Icons.Filled.Close, "Kapat", boxSize = 40.dp, onClick = onClose)
+        LoxyRoundIcon(ParcaSembol.KAPAT, "Kapat", boxSize = 40.dp, onClick = onClose)
     }
 }
 
@@ -411,65 +396,68 @@ internal fun typeName(type: String): String = when (type) {
     else -> type
 }
 
-internal fun typeIcon(type: String): ImageVector = when (type) {
-    LoxyCanvasLayout.CLOCK -> Icons.Filled.Schedule
-    LoxyCanvasLayout.DATE -> Icons.Filled.CalendarToday
-    LoxyCanvasLayout.LED -> Icons.Filled.GridOn
-    LoxyCanvasLayout.NOTIFICATIONS -> Icons.Filled.Notifications
-    LoxyCanvasLayout.SHORTCUT -> Icons.Filled.TouchApp
-    LoxyCanvasLayout.WIDGET -> Icons.Filled.Widgets
-    LoxyCanvasLayout.TEXT -> Icons.Filled.TextFields
-    LoxyCanvasLayout.BATTERY -> Icons.Filled.BatteryFull
-    else -> Icons.Filled.Apps
+internal fun typeIcon(type: String): Int = when (type) {
+    LoxyCanvasLayout.CLOCK -> ParcaSembol.SAAT
+    LoxyCanvasLayout.DATE -> ParcaSembol.TAKVIM
+    LoxyCanvasLayout.LED -> ParcaSembol.MATRIS
+    LoxyCanvasLayout.NOTIFICATIONS -> ParcaSembol.ZIL
+    LoxyCanvasLayout.SHORTCUT -> ParcaSembol.EL
+    LoxyCanvasLayout.WIDGET -> ParcaSembol.YAPBOZ
+    LoxyCanvasLayout.TEXT -> ParcaSembol.YAZI_TIPI
+    LoxyCanvasLayout.BATTERY -> ParcaSembol.PIL
+    else -> ParcaSembol.IZGARA
 }
-
-/** Element colours (never the accent by default, madde 34). */
-internal val PALETTE: List<Pair<String, Int>> = listOf(
-    "Beyaz" to 0xFFFFFFFF.toInt(),
-    "Siyan" to 0xFF38BDF8.toInt(),
-    "Kobalt" to 0xFF2563EB.toInt(),
-    "Ametist" to 0xFF8B5CF6.toInt(),
-    "Gül" to 0xFFEC4899.toInt(),
-    "Kırmızı" to 0xFFEF4444.toInt(),
-    "Turuncu" to 0xFFF97316.toInt(),
-    "Sarı" to 0xFFFACC15.toInt(),
-    "Zümrüt" to 0xFF10B981.toInt(),
-    "Turkuaz" to 0xFF14B8A6.toInt(),
-)
-
-/** The same colours as "#RRGGBB" (date, LED: LoxyCanvasRenderer reads strings). */
-internal val HEX_PALETTE: List<Pair<String, String>> =
-    PALETTE.map { (name, c) -> name to hex(c) }
 
 internal fun hex(color: Int): String =
     String.format(Locale.ROOT, "#%06X", color and 0xFFFFFF)
 
-internal fun parseHex(value: String): Color? = try {
-    Color(android.graphics.Color.parseColor(value))
+/** The packed colour of "#RRGGBB"; white for anything else. */
+internal fun parseHex(value: String): Int = try {
+    android.graphics.Color.parseColor(value)
 } catch (e: IllegalArgumentException) {
-    null
+    android.graphics.Color.WHITE
+}
+
+/**
+ * A colour in one row (Stüdyo's ParcaRenkSatiri): the phone's own choice when there is one ([automatic], stored as ""),
+ * the system's colours, and the ring that opens the whole picker below. [value] is "" or "#RRGGBB".
+ */
+@Composable
+internal fun LoxyColorRow(value: String, automatic: String? = null, onChange: (value: String, settled: Boolean) -> Unit) {
+    val latest by rememberUpdatedState(onChange)
+    val room = with(androidx.compose.ui.platform.LocalDensity.current) { 20.dp.roundToPx() }
+    AndroidView(
+        factory = { ctx ->
+            com.loxy.parca.ParcaRenkSatiri(ctx).koyu(true).pay(room).apply {
+                if (automatic != null) {
+                    roller(listOf(com.loxy.parca.ParcaRenkPaneli.Rol("", automatic, automatic, android.graphics.Color.WHITE)))
+                }
+                dinleyici { v, _, settled -> latest(v, settled) }
+            }
+        },
+        update = { it.deger(value, if (value.isEmpty()) android.graphics.Color.WHITE else parseHex(value)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**
  * THE system button in Compose (item 263, user 16 Dec: "artık tüm her şey bizim butonlarımızla olacak"): LoxyButton —
  * a capsule of the system's liquid glass (a circle with [circle]), the accent inside the glass for [primary], the spring
- * press of Stüdyo's button — in an AndroidView. An [icon] (in the label colour) or a colour [dot] is a character of the
+ * press of Stüdyo's button — in an AndroidView. An [icon] of ParcaSembol (in the label colour) is a character of the
  * label, so it stays centred with the text. The editors are dark: the button takes its label colours from a dark theme.
  */
 @Composable
 internal fun LoxySystemButton(
     text: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: Int? = null,
     primary: Boolean = false,
     enabled: Boolean = true,
     circle: Boolean = false,
     description: String? = null,
-    dot: Color? = null,
     onClick: () -> Unit,
 ) {
     val latest by rememberUpdatedState(onClick)
-    val iconDrawable = if (icon != null) rememberIconDrawable(icon, if (circle) 22.dp else 18.dp) else null
     val density = androidx.compose.ui.platform.LocalDensity.current
     AndroidView(
         modifier = modifier,
@@ -477,7 +465,7 @@ internal fun LoxySystemButton(
             com.android.internal.loxy.LoxyButton(
                 android.view.ContextThemeWrapper(ctx, android.R.style.Theme_DeviceDefault)
             ).apply {
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, LoxyDesign.TYPE_BUTTON_SMALL)
                 setOnClickListener { latest() }
             }
         },
@@ -487,18 +475,14 @@ internal fun LoxySystemButton(
                 else com.android.internal.loxy.LoxyButton.KIND_GLASS
             )
             b.setCircle(circle)
-            val glyph: android.graphics.drawable.Drawable? = when {
-                iconDrawable != null -> iconDrawable.also { it.setTint(b.currentTextColor) }
-                dot != null -> android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(dot.toArgb())
-                    val px = with(density) { 14.dp.roundToPx() }
-                    setSize(px, px)
+            val glyph = icon?.let {
+                val px = with(density) { (if (circle) 22.dp else 18.dp).roundToPx() }
+                ParcaSembol.of(it).optik().apply {
+                    setTint(b.currentTextColor)
+                    setBounds(0, 0, px, px)
                 }
-                else -> null
             }
             if (glyph != null) {
-                glyph.setBounds(0, 0, glyph.intrinsicWidth, glyph.intrinsicHeight)
                 val label = android.text.SpannableStringBuilder("\uFFFC")
                 label.setSpan(
                     android.text.style.ImageSpan(glyph, android.text.style.ImageSpan.ALIGN_CENTER),
@@ -515,21 +499,17 @@ internal fun LoxySystemButton(
     )
 }
 
-/** [icon] drawn once into a bitmap of [size] (black; the button tints it with its label colour). */
+/** A symbol of the system's own set ([ParcaSembol]) beside a text; [description] null = the text says it already. */
 @Composable
-private fun rememberIconDrawable(icon: ImageVector, size: Dp): android.graphics.drawable.Drawable {
-    val painter = androidx.compose.ui.graphics.vector.rememberVectorPainter(icon)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
-    val resources = LocalContext.current.resources
-    return remember(icon, size, density, direction) {
-        val px = with(density) { size.roundToPx() }.coerceAtLeast(1)
-        val bitmap = androidx.compose.ui.graphics.ImageBitmap(px, px)
-        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
-            density, direction, androidx.compose.ui.graphics.Canvas(bitmap), Size(px.toFloat(), px.toFloat())
-        ) {
-            with(painter) { draw(this@draw.size) }
-        }
-        android.graphics.drawable.BitmapDrawable(resources, bitmap.asAndroidBitmap())
-    }
+internal fun LoxySymbol(id: Int, tint: Color = Color.White, modifier: Modifier = Modifier, description: String? = null) {
+    val symbol = remember(id) { ParcaSembol.of(id).optik() }
+    Spacer(
+        modifier
+            .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })
+            .drawBehind {
+                symbol.setTint(tint.toArgb())
+                symbol.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                drawIntoCanvas { symbol.draw(it.nativeCanvas) }
+            }
+    )
 }

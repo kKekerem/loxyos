@@ -157,6 +157,21 @@ public class ParcaUyari extends View implements CamliParca {
         if (!mKapaniyor) mGorunme.snapTo(1f);
     }
 
+    /**
+     * In a picture ({@link ParcaResim}), after {@link #onizleme}: the alert at [gorunme] 0..1 (on its way out when
+     * [gidiyor]), button [basilan] pressed by [basili]. The card's place goes to [kart], its corner comes back: the
+     * picture paints the glass there first.
+     */
+    public float resimde(float gorunme, boolean gidiyor, int basilan, float basili, RectF kart) {
+        // the spring's own end would take the view away; in a picture there is nothing to take it from
+        mKapaniyor = false;
+        mGorunme.snapTo(gorunme);
+        mKapaniyor = gidiyor;
+        mBasilan = basilan;
+        mBasili.snapTo(basili);
+        return animKart(kart);
+    }
+
     private void mOnizlemeAc() {
         mGorunme.animateTo(1f);
     }
@@ -402,7 +417,7 @@ public class ParcaUyari extends View implements CamliParca {
             c.drawText(TextUtils.ellipsize(mAlanIpucu, mAlanYazi, mAlan.width() - 32 * mDensity,
                     TextUtils.TruncateAt.END).toString(), ax, ParcaYazi.ortaTaban(mAlanYazi, mAlan.centerY()), mAlanYazi);
         }
-        int vurgu = LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = ParcaVurgu.renk(getContext());
         for (int i = 0; i < mDugmeler.size(); i++) {
             Dugme b = mDugmeler.get(i);
             float basili = i == mBasilan ? Math.max(0f, Math.min(1.2f, mBasili.value())) : 0f;

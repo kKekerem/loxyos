@@ -22,11 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +56,8 @@ import com.loxy.kit.RoundIcon
 import com.loxy.kit.WriteField
 import com.loxy.kit.rememberInk
 import java.util.concurrent.Executors
+import com.loxy.parca.ParcaSembol
+import com.loxy.kit.Sign
 
 /**
  * Settings > Loxy AI (item 351.3). The page belongs to this app and not to Settings, because the key is typed here and
@@ -159,7 +156,7 @@ class AiSettingsActivity : ComponentActivity() {
                 itemsIndexed(models, { _, m -> m.id }) { i, m ->
                     Card(ink, Modifier.animateItem(), i == 0, i == models.lastIndex) {
                         Line(ink, null, m.name, null, { prefs.model = m.id; model = m.id }) {
-                            if (m.id == model) Icon(Icons.Rounded.Check, stringResource(R.string.set_chosen), Modifier.size(24.dp), tint = ink.accent)
+                            if (m.id == model) Sign(ParcaSembol.ONAY, 24.dp, ink.accent, says = stringResource(R.string.set_chosen))
                         }
                     }
                 }
@@ -189,8 +186,8 @@ class AiSettingsActivity : ComponentActivity() {
         val end = tail
         if (end != null) {
             Card(ink) {
-                Line(ink, Icons.Rounded.Key, stringResource(R.string.set_key), stringResource(R.string.set_key_there, end), null) {
-                    RoundIcon(ink, Icons.Rounded.Close, stringResource(R.string.set_key_forget)) { forget() }
+                Line(ink, ParcaSembol.ANAHTAR, stringResource(R.string.set_key), stringResource(R.string.set_key_there, end), null) {
+                    RoundIcon(ink, ParcaSembol.KAPAT, stringResource(R.string.set_key_forget)) { forget() }
                 }
             }
             return

@@ -9,6 +9,7 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -59,6 +60,7 @@ public class ParcaCip extends View implements CamliParca {
     private final LoxySpringValue mKatlanma;
     private String mMetin = "";
     private ParcaSembol mSembol;
+    private Drawable mSimge;
     private final ParcaSembol mTik = ParcaSembol.of(ParcaSembol.ONAY, ParcaSembol.Agirlik.KALIN);
     private final ParcaSembol mCarpi = ParcaSembol.of(ParcaSembol.KAPAT, ParcaSembol.Agirlik.YARI_KALIN);
     private boolean mSecili;
@@ -123,6 +125,15 @@ public class ParcaCip extends View implements CamliParca {
         return this;
     }
 
+    /** A picture in its own colours in front of the text, an app's icon; it stays when the chip is on. */
+    public ParcaCip simge(Drawable s) {
+        if (s == mSimge) return this;
+        mSimge = s;
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
     /** False: a plain tag that only shows (and maybe removes), never turns on. */
     public ParcaCip secilebilir(boolean s) {
         mSecilebilir = s;
@@ -180,6 +191,7 @@ public class ParcaCip extends View implements CamliParca {
     private float onEn() {
         // the leading slot: the symbol, or the tick growing in while selected (when there is no symbol)
         float s = Math.max(0f, Math.min(1f, mSecim.value()));
+        if (mSimge != null) return 22 * d + 2 * d;
         if (mSembol != null) return 18 * d + 6 * d;
         return (18 * d + 6 * d) * s;
     }
@@ -218,7 +230,7 @@ public class ParcaCip extends View implements CamliParca {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         boolean cam = ParcaCam.camli(this);
-        int vurgu = mVurgu != null ? mVurgu : LoxyColors.pick(LoxyColors.BLUE, koyu);
+        int vurgu = mVurgu != null ? mVurgu : ParcaVurgu.renk(getContext());
         float s = Math.max(0f, Math.min(1f, mSecim.value()));
         float b = Math.max(0f, Math.min(1.2f, mBasili.value()));
         float k = 1f + 0.06f * b;
@@ -242,7 +254,12 @@ public class ParcaCip extends View implements CamliParca {
         if (cam && s < 0.5f) yazi = koyu ? 0xFFFFFFFF : 0xE6000000;
         float x = mR.left + 14 * d;
         float g = 18 * d;
-        if (mSembol != null) {
+        if (mSimge != null) {
+            float gs = 22 * d;
+            mSimge.setBounds(Math.round(x - 4 * d), Math.round(cy - gs / 2f), Math.round(x - 4 * d + gs), Math.round(cy + gs / 2f));
+            mSimge.draw(c);
+            x += gs + 6 * d - 4 * d;
+        } else if (mSembol != null) {
             if (s > 0.01f) {
                 // the symbol turns into the tick
                 float a = 1f - s;
