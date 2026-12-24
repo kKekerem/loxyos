@@ -677,7 +677,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             boolean night = (getResources().getConfiguration().uiMode
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                     == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            return night ? 0xF02C2C2E : 0xF0F2F2F7;
+            return night ? 0xF0242427 : 0xF0F2F2F7;
         }
         return com.android.internal.loxy.LoxyMaterial.Surface.tint(getContext(), LOXY_PLACE);
     }

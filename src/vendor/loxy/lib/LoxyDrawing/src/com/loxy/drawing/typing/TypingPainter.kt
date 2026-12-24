@@ -41,6 +41,8 @@ class KeyPress {
 /**
  * Item 317.18: what a key does when it is pressed. The keyboard and its choice page draw the same thing: everything is a
  * function of the seconds since the press [t] and since the release (negative while it is held), and moves on springs.
+ *
+ * Item 344: the letter rises out of its key ([LIFT]) with every press; what the user chooses is the light around it.
  */
 class TypingPainter {
     private val skin by lazy { RuntimeShader(SKIN) }
@@ -79,6 +81,7 @@ class TypingPainter {
         s.setFloatUniform("uDrop", box.centerX(), box.centerY(), box.width() / 2f, box.height() / 2f)
         s.setFloatUniform("uRadius", k.radius, min(box.width(), box.height()) / 2f)
         s.setFloatUniform("uJoin", h * 0.42f)
+        s.setFloatUniform("uEdge", max(1f, 0.5f * u))
         s.setColorUniform("uColor", k.cap or (0xFF shl 24))
         skinPaint.shader = s
         val m = h * 0.2f
@@ -148,9 +151,12 @@ class TypingPainter {
     }
 
     companion object {
-        /** Values of loxy_kb_anim. */
         const val KEY = "loxy_kb_anim"
+
+        /** The rising letter. It was a value of loxy_kb_anim once; stored there it means: nothing besides it. */
         const val LIFT = "pop"
+
+        /** The values of loxy_kb_anim. */
         const val WAVE = "ripple"
         const val SPARKS = "particles"
         const val NONE = "none"
@@ -159,6 +165,10 @@ class TypingPainter {
         const val HOLD = 0.085f
         private const val SPARKS_N = 9
         private const val TAIL = 0.045f
+
+        /** The effect that belongs to a stored value of loxy_kb_anim. */
+        @JvmStatic
+        fun effect(value: String?): String = if (value == WAVE || value == SPARKS) value else NONE
 
         /** Whether nothing of the press is left on the screen. */
         @JvmStatic
@@ -175,17 +185,32 @@ class TypingPainter {
             uniform float4 uDrop;
             uniform float2 uRadius;
             uniform float uJoin;
+            uniform float uEdge;
             layout(color) uniform half4 uColor;
             float box(float2 p, float2 size, float r) {
               float2 q = abs(p) - size + r;
               return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
             }
-            half4 main(float2 p) {
+            float skin(float2 p) {
               float a = box(p - uKey.xy, uKey.zw, uRadius.x);
               float b = box(p - uDrop.xy, uDrop.zw, uRadius.y);
               float h = max(uJoin - abs(a - b), 0.0) / uJoin;
-              float d = min(a, b) - h * h * uJoin * 0.25;
-              return uColor * clamp(0.5 - d, 0.0, 1.0);
+              return min(a, b) - h * h * uJoin * 0.25;
+            }
+            half4 main(float2 p) {
+              float d = skin(p);
+              float on = clamp(0.5 - d, 0.0, 1.0);
+              float3 c = float3(uColor.rgb);
+              float line = on - clamp(0.5 - d - uEdge, 0.0, 1.0);
+              if (line > 0.0) {
+                // the razor-thin line every part has (LoxyEdge), lit from the top left
+                float2 n = float2(skin(p + float2(1.0, 0.0)) - d, skin(p + float2(0.0, 1.0)) - d);
+                float f = dot(n / max(length(n), 0.001), float2(-0.70710678));
+                float g = 0.45 * pow(max(0.0, f), 1.6) + 0.225 * pow(max(0.0, -f), 1.6);
+                float3 e = dot(c, float3(0.2126, 0.7152, 0.0722)) > 0.78 ? c * (1.0 - 0.154 * (1.0 - g)) : c + (1.0 - c) * (0.07 + g);
+                c = mix(c, e, line / max(on, 0.001));
+              }
+              return half4(half3(c * on), half(on));
             }
         """
     }

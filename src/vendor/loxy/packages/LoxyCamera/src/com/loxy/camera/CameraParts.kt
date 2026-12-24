@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Bundle
@@ -17,8 +18,16 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewOutlineProvider
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color as Tone
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
 import com.android.internal.loxy.LoxyButton
 import com.loxy.common.LoxyColors
+import com.loxy.common.LoxyEdge
+import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyHaptics
 import com.loxy.common.LoxyRollingText
 import com.loxy.common.LoxySpringValue
@@ -35,18 +44,33 @@ internal const val YELLOW = 0xFFFFD60A.toInt()
 /** The red of a recording. */
 internal const val RED = 0xFFFF453A.toInt()
 
-/** The camera's controls lie on the picture: the system's clear glass (Loxy UI, "Medya denetimleri"). */
-internal const val GLASS_PLACE = "medya_kontrol"
+/** The solid body of a round control that stands on the black screen or on a video (the other camera). */
+internal const val BODY = 0xFF1D1D20.toInt()
+
+/** The razor-thin lit line inside the edge of what is drawn here, which has the colour [ground]. */
+internal fun Modifier.edge(ground: Tone, corner: Dp): Modifier = drawWithContent {
+    drawContent()
+    LoxyEdge.draw(
+        drawContext.canvas.nativeCanvas,
+        RectF(0f, 0f, size.width, size.height),
+        corner.toPx(),
+        ground.toArgb(),
+        1f,
+        density,
+    )
+}
 
 /** Things that turn with the phone: a soft spring, a little past the end. */
 private val TURN = floatArrayOf(230f, 0.70f)
 
 /**
- * The system's round glass button (item 263) with a symbol. The symbol gives way to the next one on a spring, turns
- * yellow while its setting is on, and turns with the phone so that it is upright however the phone is held.
+ * The system's round button (item 263) with a symbol: bare, or on a solid body of the colour [ground] with its edge line.
+ * The symbol gives way to the next one on a spring, turns yellow while its setting is on, and turns with the phone so
+ * that it is upright however the phone is held.
  */
-internal class SymbolButton(context: Context) : LoxyButton(context) {
-    private val size = SYMBOL_DP * resources.displayMetrics.density
+internal class SymbolButton(context: Context, private val ground: Int = 0) : LoxyButton(context) {
+    private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ground }
+    private val box = RectF()
     private var symbol: Drawable? = null
     private var leaving: Drawable? = null
     private var symbolRes = 0
@@ -62,9 +86,8 @@ internal class SymbolButton(context: Context) : LoxyButton(context) {
         }
 
     init {
-        setKind(KIND_GLASS)
+        setKind(KIND_PLAIN)
         setCircle(true)
-        setLoxyGlassPlace(GLASS_PLACE)
     }
 
     fun show(res: Int) {
@@ -99,6 +122,11 @@ internal class SymbolButton(context: Context) : LoxyButton(context) {
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
+        if (ground != 0) {
+            box.set(0f, 0f, width.toFloat(), height.toFloat())
+            c.drawOval(box, body)
+            LoxyEdge.draw(c, box, height / 2f, ground, 1f, resources.displayMetrics.density)
+        }
         val n = c.save()
         c.rotate(turn.value(), width / 2f, height / 2f)
         val t = change.value()
@@ -111,6 +139,7 @@ internal class SymbolButton(context: Context) : LoxyButton(context) {
         val alpha = there.coerceIn(0f, 1f)
         if (alpha <= 0.01f) return
         val s = 0.55f + 0.45f * there.coerceAtLeast(0f)
+        val size = height * SYMBOL
         val px = size.roundToInt()
         d.setBounds(0, 0, px, px)
         d.setTint(LoxyColors.mix(Color.WHITE, YELLOW, on.value().coerceIn(0f, 1f)))
@@ -130,7 +159,8 @@ internal class SymbolButton(context: Context) : LoxyButton(context) {
     }
 
     private companion object {
-        const val SYMBOL_DP = 23f
+        /** The size table: a 44 dp round button carries a 24 dp symbol. */
+        const val SYMBOL = 24f / 44f
     }
 }
 
@@ -148,10 +178,11 @@ internal class ZoomBar(context: Context) : View(context) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, 600, false)
-            textSize = 13.5f * resources.displayMetrics.scaledDensity
+            textSize = 15f * resources.displayMetrics.scaledDensity
             fontFeatureSettings = "tnum"
         }
-    private val disc = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
+    private val round = RectF()
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private val number = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }
     private var stops = floatArrayOf(1f)
@@ -174,7 +205,8 @@ internal class ZoomBar(context: Context) : View(context) {
                     if (v.width > 0 && v.height > 0) o.setRoundRect(0, 0, v.width, v.height, v.height / 2f)
                 }
             }
-        setLoxyGlassPlace(GLASS_PLACE)
+        // it lies on any picture, so the figures need the glass that hides most of what is behind them
+        setLoxyGlassKind(LoxyGlassShape.HEAVY)
     }
 
     fun setStops(value: FloatArray, max: Float) {
@@ -221,14 +253,17 @@ internal class ZoomBar(context: Context) : View(context) {
 
     override fun onDraw(c: Canvas) {
         val cy = height / 2f
-        disc.color = 0x33FFFFFF
-        c.drawCircle(centre(pos.value()), cy, 17f * d, disc)
+        val x0 = centre(pos.value())
+        val r = DISC_DP * d
+        round.set(x0 - r, cy - r, x0 + r, cy + r)
+        c.drawOval(round, disc)
+        LoxyEdge.draw(c, round, r, disc.color, 1f, d)
         for (i in stops.indices) {
             val near = (1f - abs(pos.value() - i)).coerceIn(0f, 1f)
             val label = if (i == at) number.format(zoom) + "×" else number.format(stops[i])
             val x = centre(i.toFloat())
             text.color = LoxyColors.mix(Color.WHITE, YELLOW, near)
-            val s = 0.9f + 0.1f * near
+            val s = 0.93f + 0.07f * near
             val n = c.save()
             c.rotate(turn.value(), x, cy)
             c.scale(s, s, x, cy)
@@ -296,9 +331,10 @@ internal class ZoomBar(context: Context) : View(context) {
     }
 
     private companion object {
-        const val HEIGHT_DP = 42f
+        const val HEIGHT_DP = 46f
         const val STEP_DP = 44f
-        const val EDGE_DP = 2f
+        const val EDGE_DP = 4f
+        const val DISC_DP = 19f
         const val DOUBLE_DP = 72f
     }
 }
@@ -311,10 +347,11 @@ internal class RecordTime(context: Context) : View(context) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             typeface = Typeface.create(Typeface.DEFAULT, 600, false)
-            textSize = 16f * resources.displayMetrics.scaledDensity
+            textSize = 15f * resources.displayMetrics.scaledDensity
             fontFeatureSettings = "tnum"
         }
-    private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = RED }
+    private val body = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFF453A.toInt() }
+    private val box = RectF()
     private var shown = ""
 
     fun setSeconds(seconds: Long) {
@@ -332,12 +369,14 @@ internal class RecordTime(context: Context) : View(context) {
     }
 
     override fun onMeasure(wSpec: Int, hSpec: Int) {
-        val w = text.measureText(shown) + 26 * d
-        setMeasuredDimension(w.roundToInt(), (30 * d).roundToInt())
+        val w = maxOf(text.measureText(shown) + 30 * d, 88 * d)
+        setMeasuredDimension(w.roundToInt(), (32 * d).roundToInt())
     }
 
     override fun onDraw(c: Canvas) {
-        c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), height / 2f, height / 2f, body)
+        box.set(0f, 0f, width.toFloat(), height.toFloat())
+        c.drawRoundRect(box, height / 2f, height / 2f, body)
+        LoxyEdge.draw(c, box, height / 2f, body.color, 1f, d)
         val base = height / 2f - (text.ascent() + text.descent()) / 2f
         rolling.draw(c, text, (width - text.measureText(shown)) / 2f, base, System.nanoTime())
         if (rolling.isRolling) postInvalidateOnAnimation()

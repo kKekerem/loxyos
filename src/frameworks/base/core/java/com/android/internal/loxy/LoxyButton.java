@@ -186,7 +186,7 @@ public class LoxyButton extends Button {
         v.setLoxyGlassPlace(null);
         final boolean dark = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        v.setBackground(new ColorDrawable(color != 0 ? color : dark ? 0xFF2C2C2E : 0xFFE9E9EB));
+        v.setBackground(new ColorDrawable(color != 0 ? color : dark ? 0xFF242427 : 0xFFE9E9EB));
         v.setClipToOutline(true);
         v.setLoxyEdge(true);
     }

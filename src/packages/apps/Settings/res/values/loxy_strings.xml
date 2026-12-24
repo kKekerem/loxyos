@@ -288,11 +288,13 @@
     <string name="lxs_cat_mode">Görünüm modu</string>
     <string name="lxs_loxy_icon_color_bg_t">Zemin</string>
     <string name="lxs_loxy_icon_color_bg_s">Özel renk ya da duvar kağıdından</string>
+    <string name="lxs_loxy_icon_shade_t">Ton (koyudan açığa)</string>
+    <string name="lxs_loxy_icon_strength_t">Filtre gücü</string>
     <string name="lxs_loxy_icon_color_glyph_t">Çizim</string>
     <string name="lxs_loxy_icon_color_glyph_s">Simgedeki çizimin rengi</string>
     <string name="lxs_loxy_icon_color_detail_t">Üçüncü renk</string>
     <string name="lxs_loxy_icon_color_detail_s">Üç renkte simgenin ikinci tonu</string>
-    <string name="lxs_cat_roles">Renkler (iki renk, üç renk, tek renk, Pixel)</string>
+    <string name="lxs_cat_roles">Renkler</string>
     <string name="lxs_loxy_v_shape_t">İkon şekli</string>
     <string name="lxs_loxy_icon_anim_t">Hareketli simgeler</string>
     <string name="lxs_loxy_icon_anim_s">Canlı saat ve takvim; dokununca yaylı zıplama</string>

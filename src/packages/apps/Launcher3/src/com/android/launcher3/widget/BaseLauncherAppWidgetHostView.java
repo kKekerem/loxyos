@@ -79,6 +79,10 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     private int mLoxyInk;
     private int mLoxyGround;
     private int mLoxyTint;
+    /** Loxy (item 366): the light from above on a widget in the shades of one colour; null when there is none. */
+    @androidx.annotation.Nullable private android.graphics.Paint mLoxyLight;
+    private int mLoxyLightPlate;
+    private final android.graphics.RectF mLoxyLit = new android.graphics.RectF();
 
     public BaseLauncherAppWidgetHostView(Context context) {
         super(context);
@@ -186,7 +190,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             mLoxyTint = tint;
             com.android.launcher3.loxy.LoxySystemGlass.setTint(this, tint);
         }
-        loxyInk(glass ? look[0] : 0);
+        if (!loxyTones(background, picture)) loxyInk(glass ? look[0] : 0);
         if (mLoxyEdge != body && com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, body)) {
             mLoxyEdge = body;
         }
@@ -217,6 +221,71 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         if (content != null) com.android.launcher3.loxy.LoxyWidgetInk.set(content, ink, mLoxyGround);
     }
 
+    /**
+     * Loxy (item 366): with the icons in the shades of one colour the whole widget, its own ground too, is shown in the
+     * same shades. False when the icons have another look.
+     */
+    private boolean loxyTones(@androidx.annotation.Nullable View background, boolean picture) {
+        final com.android.launcher3.loxy.LoxyIconStyle.Resolved r;
+        try {
+            r = com.android.launcher3.loxy.LoxyWidgetInk.tones(getContext(),
+                    com.loxy.common.LoxyKeys.getString(getContext().getContentResolver(),
+                            com.loxy.common.LoxyKeys.ICON_MODE, ""));
+        } catch (RuntimeException e) {
+            return false;
+        }
+        final View content = getChildCount() > 0 ? getChildAt(0) : null;
+        if (r == null || content == null) {
+            loxyLight(0, false);
+            return false;
+        }
+        int ground = 0;
+        if (background != null && !picture) {
+            final android.graphics.drawable.Drawable own = background.getBackground() != null
+                    ? background.getBackground() : background instanceof android.widget.ImageView
+                    ? ((android.widget.ImageView) background).getDrawable() : null;
+            ground = com.android.launcher3.loxy.LoxyWidgetInk.groundOf(own, background.getWidth(),
+                    background.getHeight());
+        }
+        final float strength = r.style.params.strength;
+        // the icons' light, on a ground only: over a photo or over the wallpaper it would be a veil
+        loxyLight(r.bg, ground != 0);
+        final int key = java.util.Objects.hash(r.bg, strength, ground);
+        if (content == mLoxyInked && key == mLoxyInk) return true;
+        if (mLoxyInked != null && mLoxyInked != content) mLoxyInked.setLayerType(LAYER_TYPE_NONE, null);
+        mLoxyInked = content;
+        mLoxyInk = key;
+        com.android.launcher3.loxy.LoxyWidgetInk.setTones(content, r.bg, strength, ground);
+        return true;
+    }
+
+    /** Turns the light from above on in the shades of [plate], or off. */
+    private void loxyLight(int plate, boolean on) {
+        if (!on) {
+            if (mLoxyLight != null) invalidate();
+            mLoxyLight = null;
+            return;
+        }
+        if (mLoxyLight != null && mLoxyLightPlate == plate) return;
+        mLoxyLight = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
+        mLoxyLightPlate = plate;
+        mLoxyLit.setEmpty();
+        invalidate();
+    }
+
+    @Override
+    protected void dispatchDraw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (mLoxyLight == null || mEnforcedRectangle.isEmpty()) return;
+        if (mLoxyLit.top != mEnforcedRectangle.top || mLoxyLit.bottom != mEnforcedRectangle.bottom) {
+            mLoxyLight.setShader(com.loxy.common.LoxyIconTones.veil(mLoxyLightPlate, mEnforcedRectangle.top,
+                    mEnforcedRectangle.bottom));
+        }
+        mLoxyLit.set(mEnforcedRectangle);
+        // the widget's own outline cuts it
+        canvas.drawRect(mLoxyLit, mLoxyLight);
+    }
+
     /** The view that holds the widget's ground: the one we took it from as long as that view is still shown here. */
     @androidx.annotation.Nullable
     private View loxyBackground() {
@@ -235,7 +304,6 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         if (mLoxyGlass || mLoxyEdge || mLoxyClearedView != null) {
             // no shape to hold the material (no background / opted out): plain widget
             loxyGiveBack();
-            loxyInk(0);
             if (mLoxyTint != 0) com.android.launcher3.loxy.LoxySystemGlass.setTint(this, 0);
             mLoxyTint = 0;
             if (mLoxyGlass) com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, null);
@@ -243,6 +311,8 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             mLoxyGlass = false;
             mLoxyEdge = false;
         }
+        // what stands on the wallpaper without a ground of its own takes the shades as well
+        if (!loxyTones(null, false)) loxyInk(0);
         mLoxyShape = null;
         setOutlineProvider(VIEW_OUTLINE_PROVIDER);
         mIsCornerRadiusEnforced = false;

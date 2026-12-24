@@ -477,7 +477,9 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         key.onPressed();
         invalidateKey(key);
         final boolean letter = withPreview && !key.noKeyPreview();
-        final boolean lifts = letter && LoxyTypingEffects.lifts();
+        // Loxy (item 344): every letter rises, as long as "popup on keypress" is on
+        final boolean lifts = letter && mKeyPreviewDrawParams.isPopupEnabled() && key.getPreviewLabel() != null
+                && LoxyTypingEffects.lifts();
         // the letter that rises out of its key covers it
         if (!lifts) loxyKeyGlass(key, true);
         if (letter) {
@@ -485,7 +487,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         }
         locatePreviewPlacerView();
         mLoxyTypingEffects.onKeyPressed(key, mLoxyTouchX, mLoxyTouchY, getPaddingLeft(),
-                getPaddingTop(), getKeyDrawParams(), letter);
+                getPaddingTop(), getKeyDrawParams(), lifts);
     }
 
     /** Loxy (Stüdyo klavye B): the pressed key turns into glass; null while the floating glass is off. */

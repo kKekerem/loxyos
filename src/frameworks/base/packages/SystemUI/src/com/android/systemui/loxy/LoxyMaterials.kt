@@ -111,7 +111,7 @@ object LoxyMaterials {
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         val blurs = spec.material == LoxyMaterial.GLASS && spec.needsBlur() && deviceSupportsBlur()
         if (!blurs && spec.material == LoxyMaterial.GLASS) {
-            return if (night) 0xF02C2C2E.toInt() else 0xF0F2F2F7.toInt()
+            return if (night) 0xF0242427.toInt() else 0xF0F2F2F7.toInt()
         }
         val a = spec.fillAlpha / 255f
         return if (night) {

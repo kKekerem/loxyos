@@ -50,6 +50,23 @@ final class LoxyIconAssets {
         boolean fullGlyph;
         /** Back + fore merged (the icon as the app ships it). */
         Bitmap flat;
+        /** Item 366: the whole icon read for the colour filter, and the look it was last painted in. */
+        private com.loxy.common.LoxyIconTones.Reading reading;
+        private Bitmap toned;
+        private int tonedPlate;
+        private float tonedStrength;
+
+        /** The icon in the shades of {@code plate}; only another colour or strength paints it again. */
+        Bitmap toned(int plate, float strength) {
+            if (reading == null) reading = com.loxy.common.LoxyIconTones.read(flat);
+            if (toned == null || tonedPlate != plate || tonedStrength != strength) {
+                toned = reading.in(plate, strength, toned);
+                tonedPlate = plate;
+                tonedStrength = strength;
+            }
+            return toned;
+        }
+
         /** Average colour of the icon (chromatic shadow, capsule tint). */
         int color;
     }

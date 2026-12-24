@@ -42,6 +42,22 @@
             android:key="loxy_icon_color_bg"
             android:title="@string/lxs_loxy_icon_color_bg_t"
             android:summary="@string/lxs_loxy_icon_color_bg_s" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_icon_shade"
+            android:title="@string/lxs_loxy_icon_shade_t"
+            app:min="0"
+            android:max="100"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            android:defaultValue="50" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_icon_strength"
+            android:title="@string/lxs_loxy_icon_strength_t"
+            app:min="0"
+            android:max="100"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            android:defaultValue="100" />
         <com.android.settings.loxy.LoxyColorRolePreference
             android:key="loxy_icon_color_glyph"
             android:title="@string/lxs_loxy_icon_color_glyph_t"

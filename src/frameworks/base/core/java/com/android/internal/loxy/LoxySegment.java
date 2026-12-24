@@ -280,7 +280,7 @@ public class LoxySegment extends View {
         if (!isLoxyGlass()) {
             // "dugme" made solid in Loxy UI: a solid well with its line
             float wr = mWell.height() / 2f;
-            int ground = mDark ? 0xFF2C2C2E : 0xFFE9E9EB;
+            int ground = mDark ? 0xFF242427 : 0xFFE9E9EB;
             mPill.setColor(ground);
             c.drawRoundRect(mWell, wr, wr, mPill);
             LoxyEdge.draw(c, getContext(), mWell, wr, ground, 1f);

@@ -35,8 +35,8 @@ object PickScenes {
             "duz" to "Düz", "egri" to "Eğri", "yigin" to "Yığın", "kucuk" to "Küçük", "dikey" to "Deste", "izgara" to "Izgara")
         add("loxy_back_anim", ::BackScene, emptyList(),
             "kart" to "Kart", "sayfa" to "Sayfa", "orta" to "Ortada", "parmak" to "Parmakla")
-        add("loxy_icon_mode", { IconScene("loxy_icon_mode", false) }, listOf(LoxyKeys.ICON_COLOR_BG, LoxyKeys.ICON_COLOR_GLYPH, LoxyKeys.ICON_COLOR_DETAIL),
-            "duo" to "İki renk", "default" to "Kendi rengi", "auto" to "Otomatik")
+        add("loxy_icon_mode", { IconScene("loxy_icon_mode", false) }, listOf(LoxyKeys.ICON_COLOR_BG, LoxyKeys.ICON_SHADE, LoxyKeys.ICON_STRENGTH, LoxyKeys.ICON_COLOR_GLYPH, LoxyKeys.ICON_COLOR_DETAIL),
+            "duo" to "İki renk", "tones" to "Renk tonları", "default" to "Kendi rengi", "auto" to "Otomatik")
         add("loxy_v_shape", { IconScene("loxy_v_shape", true) })
         add("loxy_icon_specular", { IconScene("loxy_icon_specular", true) })
         add("loxy_icon_shadow", { IconScene("loxy_icon_shadow", false) })
@@ -56,7 +56,7 @@ object PickScenes {
         add("loxy_notif_anim", ::NotificationArrivalScene, emptyList(), "notch_detach" to "Çentikten", "island" to "Adadan",
             "spring_drop" to "Yaylı", "slide_side" to "Yandan", "pop" to "Büyüyerek", "droplet" to "Damla",
             "fade_rise" to "Yükselerek", "flip" to "Kapak", "aosp" to "Android")
-        add("loxy_kb_anim", ::TypingScene, emptyList(), "particles" to "Kıvılcım", "pop" to "Yükselen tuş", "ripple" to "Işık dalgası",
+        add("loxy_kb_anim", ::TypingScene, emptyList(), "particles" to "Kıvılcım", "ripple" to "Işık dalgası",
             "none" to "Kapalı")
         add("loxy_kb_theme", ::KeyboardThemeScene, listOf(LoxyKeys.KB_KEY_COLOR, LoxyKeys.KB_TEXT_COLOR), "auto" to "Sistem", "dark" to "Koyu",
             "light" to "Açık", "amoled" to "Siyah", "accent" to "Vurgu", "aosp" to "Android")

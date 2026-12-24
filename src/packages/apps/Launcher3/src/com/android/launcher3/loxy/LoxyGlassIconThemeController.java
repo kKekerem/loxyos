@@ -203,7 +203,9 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
         LoxyIconStyle.Resolved r = c == null ? mResolved : mResolved.withColors(c[0], c[1]);
         LoxyGlassShader.Params p = r.style.params;
         int color = p.isClearMode() ? 0 : LoxyGlassShader.MODE_DEFAULT.equals(p.mode) ? own : r.bg;
-        LoxyGlassIconRenderer.Layers layers = LoxyGlassIconRenderer.plateLayers(size, color);
+        LoxyGlassIconRenderer.Layers layers = LoxyGlassShader.MODE_TONES.equals(p.mode)
+                ? LoxyGlassIconRenderer.tonesPlateLayers(size, color)
+                : LoxyGlassIconRenderer.plateLayers(size, color);
         if (r.style.isDrawTime()) {
             plate = new LoxyLayeredIconDrawable.Factory(layers.toHardware(), mShape);
         } else {
@@ -225,6 +227,8 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
             case LoxyGlassShader.MODE_TRIO:
             case LoxyGlassShader.MODE_PIXEL:
                 return mResolved.glyph;
+            case LoxyGlassShader.MODE_TONES:
+                return mResolved.bg;
             case LoxyGlassShader.MODE_DARK:
                 return layers.fgAverage;
             default:
@@ -249,6 +253,7 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
             case LoxyGlassShader.MODE_DUO:
             case LoxyGlassShader.MODE_TRIO:
             case LoxyGlassShader.MODE_PIXEL:
+            case LoxyGlassShader.MODE_TONES:
                 bg = r.bg | 0xFF000000;
                 fg = r.glyph | 0xFF000000;
                 break;

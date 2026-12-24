@@ -110,7 +110,7 @@ public final class LoxyKeys {
 
     // ---------------------------------------------------------------- keyboard
     public static final String KB_THEME = "loxy_kb_theme";      // auto|dark|light|amoled|accent|aosp (default auto); glass = place "klavye"
-    public static final String KB_ANIM = "loxy_kb_anim";        // none|pop|ripple|particles
+    public static final String KB_ANIM = "loxy_kb_anim";        // the effect besides the rising letter: none|ripple|particles
     public static final String KB_TRAIL = "loxy_kb_trail";      // 0/1 gesture glow trail
     public static final String KB_EMOJI_ANIM = "loxy_kb_emoji_anim"; // 0/1 animated emoji
     /** Keyboard height in percent of the stock height. */
@@ -182,7 +182,9 @@ public final class LoxyKeys {
     public static final String HOME_LOCK = "loxy_home_lock";              // 0/1 lock the home layout
 
     // ------------------------------------------------ icon glass renderer (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1)
-    public static final String ICON_MODE = "loxy_icon_mode";  // default|pixel|dark|clear_light|clear_dark|tinted|duo|trio
+    public static final String ICON_MODE = "loxy_icon_mode";  // tones|default|pixel|dark|clear_light|clear_dark|tinted|duo|trio
+    public static final String ICON_SHADE = "loxy_icon_shade";              // 0..100 (50) tones: deep .. pale
+    public static final String ICON_STRENGTH = "loxy_icon_strength";        // 0..100 (100) tones: own colours .. only this one
     public static final String ICON_COLOR_BG = "loxy_icon_color_bg";        // "accent1_600" style role or "#RRGGBB"
     public static final String ICON_COLOR_GLYPH = "loxy_icon_color_glyph";
     public static final String ICON_COLOR_DETAIL = "loxy_icon_color_detail";

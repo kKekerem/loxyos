@@ -87,7 +87,7 @@ public class ParcaPano extends ViewGroup {
     }
 
     static final int SUTUN = 4;
-    private static final float SATIR_BOYU = 92f;
+    private static final float SATIR_BOYU = 100f;
     private static final float ARA = 10f;
     private static final float YAN = 16f;
 

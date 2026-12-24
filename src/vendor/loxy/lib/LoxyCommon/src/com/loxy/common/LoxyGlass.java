@@ -122,7 +122,7 @@ public final class LoxyGlass {
 
         /** Fill of an inactive control sitting on this material (a slightly deeper well). */
         public int controlWell() {
-            if (opaque) return dark ? 0xFF2C2C2E : 0xFFE5E5EA;
+            if (opaque) return dark ? 0xFF303034 : 0xFFE5E5EA;
             return dark ? 0x33FFFFFF : 0x1F000000;
         }
 
@@ -154,9 +154,11 @@ public final class LoxyGlass {
             {0x8CF5F5F7, 0x8A2A2A2D},   // liquid regular: frosted grey, more tinted (reference 27)
     };
     private static final int[][] OPAQUE = {
-            {0xFFF2F2F7, 0xFF1C1C1E}, {0xFFF2F2F7, 0xFF1C1C1E}, {0xFFF9F9FB, 0xFF1C1C1E},
-            {0xFFF2F2F7, 0xFF161618}, {0xFFF9F9F9, 0xFF1E1E20}, {0xFFF4F4F6, 0xFF202022},
-            {0xFFF4F4F6, 0xFF1C1C1E}};
+            {0xFFF2F2F7, LoxyColors.RAISED_DARK}, {0xFFF2F2F7, LoxyColors.RAISED_DARK},
+            {0xFFF9F9FB, LoxyColors.RAISED_DARK},
+            {0xFFF2F2F7, LoxyColors.CELL_DARK}, {0xFFF9F9F9, LoxyColors.CELL_DARK},
+            {0xFFF4F4F6, LoxyColors.RAISED_DARK},
+            {0xFFF4F4F6, LoxyColors.RAISED_DARK}};
 
     /**
      * Resolves a material for an appearance.

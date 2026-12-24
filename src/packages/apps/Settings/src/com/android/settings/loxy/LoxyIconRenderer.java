@@ -25,6 +25,7 @@ import android.text.TextUtils;
 
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyIconColors;
+import com.loxy.common.LoxyIconTones;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxySquircle;
 
@@ -53,6 +54,8 @@ final class LoxyIconRenderer {
         String bg = "";
         String glyph = "";
         String detail = "";
+        /** Item 366, the shades of one colour: deep .. pale, own colours .. only this one. */
+        int shade = 50, strength = 100;
         boolean glass = true;
         String specular = "auto";
         int hlTop = 60, hlBottom = 35, edgeDef = 50, refraction = 30, refrHeight = 40;
@@ -69,7 +72,7 @@ final class LoxyIconRenderer {
             p.refraction = refraction; p.refrHeight = refrHeight; p.dispersion = dispersion;
             p.translucency = translucency; p.frost = frost; p.shadow = shadow;
             p.shadowAmt = shadowAmt; p.depth = depth; p.lightAngle = lightAngle; p.tilt = tilt;
-            p.liquid = liquid; p.shape = shape; p.dark = dark;
+            p.liquid = liquid; p.shape = shape; p.dark = dark; p.shade = shade; p.strength = strength;
             return p;
         }
     }
@@ -82,6 +85,8 @@ final class LoxyIconRenderer {
         p.bg = str(cr, staged, LoxyKeys.ICON_COLOR_BG, "");
         p.glyph = str(cr, staged, LoxyKeys.ICON_COLOR_GLYPH, "");
         p.detail = str(cr, staged, LoxyKeys.ICON_COLOR_DETAIL, "");
+        p.shade = num(cr, staged, LoxyKeys.ICON_SHADE, 50);
+        p.strength = num(cr, staged, LoxyKeys.ICON_STRENGTH, 100);
         p.glass = num(cr, staged, LoxyKeys.ICON_GLASS, 0) != 0;
         p.specular = str(cr, staged, LoxyKeys.ICON_SPECULAR, "auto");
         p.hlTop = num(cr, staged, LoxyKeys.ICON_HL_TOP, 60);
@@ -158,6 +163,10 @@ final class LoxyIconRenderer {
                 plate = role("neutral1_900", 0xFF1B1B1F);
                 fill(c, r, plate);
                 break;
+            case "tones":
+                plate = LoxyIconTones.plate(iconColor(p.bg, LoxyIconColors.DEFAULT_BG, true), p.shade / 100f);
+                fill(c, r, plate);
+                break;
             case "tinted":
                 plate = p.dark ? role("neutral1_900", 0xFF1B1B1F) : role("neutral1_10", 0xFFFCFCFF);
                 fill(c, r, plate);
@@ -191,7 +200,7 @@ final class LoxyIconRenderer {
         fg.offset(lx * size * 0.015f * lift + px, ly * size * 0.015f * lift + py);
         // The colour modes are flat (LoxyGlassShader.Params.flat): no layer shadow, no coat.
         boolean flat = "pixel".equals(p.mode) || "tinted".equals(p.mode) || "duo".equals(p.mode)
-                || "trio".equals(p.mode);
+                || "trio".equals(p.mode) || "tones".equals(p.mode);
         if (!flat && !"none".equals(p.shadow) && p.shadowAmt > 0) {
             float off = size * (0.02f + 0.06f * lift);
             RectF sh = new RectF(fg);
@@ -210,6 +219,10 @@ final class LoxyIconRenderer {
         switch (p.mode) {
             case "dark":
                 drawBitmap(c, icon.fore, fg, 255);
+                break;
+            case "tones":
+                // the whole icon, at its own size
+                drawBitmap(c, icon.toned(plate, p.strength / 100f), r, 255);
                 break;
             case "tinted":
                 tintGlyph(c, icon, fg, p.dark ? role("accent1_200", 0xFFB0C6FF)

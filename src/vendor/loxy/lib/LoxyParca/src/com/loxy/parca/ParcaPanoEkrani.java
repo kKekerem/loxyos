@@ -270,11 +270,11 @@ public final class ParcaPanoEkrani {
             }
             int h = getHeight();
             if (h == 0 || mGolge <= 0f) return;
-            float boy = mPay + 84f * getResources().getDisplayMetrics().density;
+            float boy = mPay + 104f * getResources().getDisplayMetrics().density;
             if (mBoy != h) {
                 mBoy = h;
-                mP.setShader(new LinearGradient(0, h - boy, 0, h, new int[] {mRenk, 0x8C000000 | mRenk,
-                        0xE6000000 | mRenk}, new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                mP.setShader(new LinearGradient(0, h - boy, 0, h, new int[] {mRenk, 0xDC000000 | mRenk,
+                        0xF7000000 | mRenk}, new float[] {0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
             }
             mP.setAlpha(Math.round(255 * mGolge));
             c.drawRect(0, h - boy, getWidth(), h, mP);

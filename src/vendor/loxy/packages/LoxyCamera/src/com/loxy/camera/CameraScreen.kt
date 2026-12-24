@@ -82,13 +82,24 @@ private val Yellow = Color(YELLOW)
 private val Ground = Color(0xFF161618)
 
 /** Round corners of the picture. */
-private val PictureShape = RoundedCornerShape(34.dp)
+private val PICTURE_CORNER = 30.dp
+private val PictureShape = RoundedCornerShape(PICTURE_CORNER)
 
-/** From the end of the zoom bar down: the shutter, the row under it and their gaps ([Controls]). */
-internal val ABOVE_SHUTTER = 32.dp
-internal val UNDER_SHUTTER = 26.dp
-internal val UNDER_ROW = 34.dp
-private val BELOW = ABOVE_SHUTTER + SHUTTER + UNDER_SHUTTER + ROUND + UNDER_ROW
+/**
+ * From the end of a photo down ([Controls]; the design the user chose on 23 Dec, item 353.2 A): the words of the modes,
+ * the row of the shutter and their gaps. The picture stands in black, only the zoom lies on it.
+ */
+internal val OVER_MODES = 28.dp
+internal val MODES = 36.dp
+internal val OVER_SHUTTER = 29.dp
+internal val UNDER_SHUTTER = 51.dp
+private val BELOW = OVER_MODES + MODES + OVER_SHUTTER + SHUTTER + UNDER_SHUTTER
+
+/** From the status bar to a video: the row of the bare symbols. */
+internal val OVER_VIDEO = 61.dp
+
+/** A video reaches behind the shutter; all of the controls go up by this much so that none stands on its edge. */
+internal val RISE = 20.dp
 
 @Composable
 internal fun Words(
@@ -161,10 +172,12 @@ fun CameraScreen(
         controller.start(lifecycleOwner)
         onDispose { controller.release() }
     }
+    // a photo is 3:4 and stands above the controls, a video is 9:16 and lies under them
+    val tall = animateFloatAsState(if (controller.mode == CaptureMode.VIDEO) 1f else 0f, spring(0.82f, 340f), label = "")
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Picture(controller, angle)
+        Picture(controller, angle, { tall.value })
         TopBar(controller, angle(), cancel, Modifier.align(Alignment.TopCenter))
-        Controls(controller, angle(), openMedia, Modifier.align(Alignment.BottomCenter))
+        Controls(controller, angle(), { tall.value }, openMedia, Modifier.align(Alignment.BottomCenter))
         controller.review?.let { Review(it, controller, use) }
         // the touch that wakes the camera does nothing else (CameraActivity.onUserInteraction wakes it)
         if (controller.asleep) {
@@ -216,13 +229,12 @@ private fun PermissionScreen(onRequest: () -> Unit) {
 private enum class Doing { NOTHING, ZOOM, SWIPE, LIGHT, DONE }
 
 @Composable
-private fun Picture(controller: CameraController, angle: () -> Float) {
+private fun Picture(controller: CameraController, angle: () -> Float, tall: () -> Float) {
     val request = controller.surfaceRequest
     val transformer = remember { MutableCoordinateTransformer() }
     val density = LocalDensity.current
-    // a photo ends 12 dp under the zoom bar, a video starts under the status bar and ends above the row of the modes
-    val top = WindowInsets.statusBars.getTop(density) + with(density) { 4.dp.roundToPx() }
-    val bottom = WindowInsets.navigationBars.getBottom(density) + with(density) { (BELOW - 12.dp).roundToPx() }
+    val top = WindowInsets.statusBars.getTop(density) + with(density) { OVER_VIDEO.roundToPx() }
+    val bottom = WindowInsets.navigationBars.getBottom(density) + with(density) { BELOW.roundToPx() }
 
     // a short dim at the moment of the exposure
     val blink = remember { Animatable(0f) }
@@ -232,8 +244,6 @@ private fun Picture(controller: CameraController, angle: () -> Float) {
             blink.animateTo(0f, spring(1f, 260f))
         }
     }
-    // a photo is 3:4 and stands above the shutter, a video is 9:16 and lies under it
-    val tall = animateFloatAsState(if (controller.mode == CaptureMode.VIDEO) 1f else 0f, spring(0.82f, 340f), label = "")
     // between two cameras there is no picture: its place stays, dark, until the new one delivers
     val cover =
         animateFloatAsState(
@@ -249,12 +259,13 @@ private fun Picture(controller: CameraController, angle: () -> Float) {
                 val video = minOf(w * 16f / 9f, h.toFloat())
                 val photoTop = (h - bottom - photo).coerceIn(0f, maxOf(0f, h - photo))
                 val videoTop = top.toFloat().coerceIn(0f, maxOf(0f, h - video))
-                val t = tall.value
+                val t = tall()
                 val p = m.measure(Constraints.fixed(w, lerp(photo, video, t).roundToInt()))
                 layout(w, h) { p.place(0, lerp(photoTop, videoTop, t).roundToInt()) }
             }
             .clip(PictureShape)
             .background(Ground)
+            .edge(Ground, PICTURE_CORNER)
             .pointerInput(controller) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -283,7 +294,8 @@ private fun Picture(controller: CameraController, angle: () -> Float) {
                         if (fingers == 0) {
                             if (doing == Doing.NOTHING && !held) at(false)
                             if (doing == Doing.SWIPE && abs(moved.x) > 48.dp.toPx()) {
-                                controller.choose(if (moved.x < 0) CaptureMode.VIDEO else CaptureMode.PHOTO)
+                                // the words of the modes go with the finger: "Video" stands left of "Fotoğraf"
+                                controller.choose(if (moved.x > 0) CaptureMode.VIDEO else CaptureMode.PHOTO)
                             }
                             break
                         }

@@ -171,7 +171,7 @@ public class OverviewState extends LauncherState {
         // wallpaper). Same alpha, neutral graphite / frost: never the wallpaper hue, never the accent.
         int aosp = Themes.getAttrColor(launcher, R.attr.overviewScrimColor);
         boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(aosp | 0xFF000000) < 0.5;
-        int neutral = dark ? 0x1C1C1E : 0xF2F2F7;
+        int neutral = dark ? 0x121214 : 0xF2F2F7;
         return new ScrimColors(
                 /* backgroundColor= */ (aosp & 0xFF000000) | neutral,
                 /* foregroundColor= */ Color.TRANSPARENT);

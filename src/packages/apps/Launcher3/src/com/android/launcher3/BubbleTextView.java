@@ -209,6 +209,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     private final DotRenderer mDotRenderer;
     @ViewDebug.ExportedProperty(category = "launcher", deepExport = true)
     protected final DotRenderer.DrawParams mDotParams;
+    /** Loxy (item 366): the dot's own colour; the icons' colour filter shows it in one of its shades. */
+    private final int mLoxyDot;
     private Animator mDotScaleAnim;
     private boolean mForceHideDot;
     private boolean mIsShowingMinimalPopup;
@@ -409,7 +411,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }, this::shouldIgnoreTouchDown);
 
         mDotParams = new DotRenderer.DrawParams();
-        mDotParams.setDotColor(Themes.getAttrColor(context, R.attr.notificationDotColor));
+        mLoxyDot = Themes.getAttrColor(context, R.attr.notificationDotColor);
 
         if (mDisplay == DISPLAY_ALL_APPS) {
             mDotRenderer = new DotRenderer(
@@ -989,6 +991,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             final int scrollX = getScrollX();
             final int scrollY = getScrollY();
             canvas.translate(scrollX, scrollY);
+            mDotParams.setDotColor(com.android.launcher3.loxy.LoxyLiveIcons.dotColor(getContext(), mLoxyDot));
             mDotRenderer.draw(canvas, mDotParams);
             canvas.translate(-scrollX, -scrollY);
         }

@@ -298,7 +298,8 @@ class ColorPainter(val k: PickKit, val key: String, start: String, private val c
         return when (key) {
             ACCENT -> value.ifEmpty { "auto" }
             LoxyKeys.ICON_COLOR_DETAIL -> "trio"
-            LoxyKeys.ICON_COLOR_BG, LoxyKeys.ICON_COLOR_GLYPH -> if (now in COLOURED) now else "tinted"
+            LoxyKeys.ICON_COLOR_BG -> if (now in COLOURED) now else "tones"
+            LoxyKeys.ICON_COLOR_GLYPH -> if (now in COLOURED && now != "tones") now else "tinted"
             LoxyKeys.KB_BG_COLOR -> if (now == "theme") "solid" else now
             else -> now
         }
@@ -310,7 +311,7 @@ class ColorPainter(val k: PickKit, val key: String, start: String, private val c
         const val ACCENT = "loxy_v_accent_hex"
         private const val SWATCH = 46f
         private const val TRACK = 38f
-        private val COLOURED = setOf("pixel", "tinted", "duo", "trio")
+        private val COLOURED = setOf("pixel", "tinted", "duo", "trio", "tones")
         private val TRACK_NAMES = arrayOf("Renk", "Doygunluk", "Parlaklık")
 
         private fun sceneOf(key: String) = when (key) {

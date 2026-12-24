@@ -471,7 +471,7 @@ public class ParcaBildirimKarti extends View implements CamliParca {
             mR.set(x1, cy - h / 2f, x1 + en, cy + h / 2f);
             if (mR.width() < 4 * d) continue;
             mBoya.setColor(adlar[i].equals("Temizle") ? (koyu ? 0xD93A3A3C : 0xD9E5E5EA)
-                    : (koyu ? 0xD9222225 : 0xD9F2F2F7));
+                    : (koyu ? 0xD9242427 : 0xD9F2F2F7));
             LoxySquircle.draw(c, mR, Math.min(mR.height(), mR.width()) / 2f, mBoya);
             float gor = Math.max(0f, Math.min(1f, (mR.width() - 30 * d) / (30 * d)));
             if (gor > 0.01f) {

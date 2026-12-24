@@ -163,7 +163,7 @@ public final class ParcaCamKatmani extends Drawable implements ParcaZemin.Dinley
             mMotor.setDokunus(mDokunX, mDokunY, bas);
             mMotor.cizCanli(c, sahne.kaynak(), mSahneM, mSekil, yaricap, sekil, p, bas);
         } else if (sSeffaflikAzalt || !ParcaCamMotoru.destekli() || z == null || !z.hazir()) {
-            p.tint = mTon != 0 ? (mTon | 0xF2000000) : (koyu ? 0xF2222225 : 0xF2F2F2F7);
+            p.tint = mTon != 0 ? (mTon | 0xF2000000) : (koyu ? 0xF2242427 : 0xF2F2F2F7);
             mMotor.ciz(c, mSekil, yaricap, sekil, p, bas);
         } else {
             esle(v, z);

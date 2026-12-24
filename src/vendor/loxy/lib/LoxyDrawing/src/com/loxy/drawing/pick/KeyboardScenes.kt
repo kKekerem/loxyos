@@ -71,13 +71,9 @@ abstract class KeyboardScene : ScreenScene(1f) {
             val i = WORD.indexOf(key.label)
             plate(c, key, look, i >= 0 && key.label.isNotEmpty() && t > TIMES[i] && t < TIMES[i] + HELD, k)
         }
-        if (look.glass && effect != TypingPainter.LIFT) for (i in WORD.indices) {
-            // on the glass keyboard the key under the finger is glass itself
-            val on = Springs.at(t - TIMES[i], 900f, 0.62f) - Springs.at(t - TIMES[i] - HELD, 900f, 0.9f)
-            if (on > 0.02f) k.glass(c, find(WORD[i]).plate, round(find(WORD[i]).plate), LoxyGlassShape.LIGHT, PickKit.clamp(on), dark = look.night)
-        }
         for (row in rows) for (key in row) sign(c, key, look, k)
-        for (i in WORD.indices) {
+        // the light first, the risen letters above all of it
+        for (kind in arrayOf(TypingPainter.effect(effect), TypingPainter.LIFT)) for (i in WORD.indices) {
             val at = t - TIMES[i]
             if (at < 0f) continue
             val key = find(WORD[i])
@@ -92,7 +88,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
             press.face = k.face(500)
             press.light = k.accent
             press.seed = i + 3
-            painter.draw(c, effect, press, at, if (at > HELD) at - HELD else -1f, k.unit)
+            painter.draw(c, kind, press, at, if (at > HELD) at - HELD else -1f, k.unit)
         }
     }
 
@@ -212,7 +208,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
     }
 }
 
-/** loxy_kb_anim: what a key does when it is pressed. */
+/** loxy_kb_anim: the light around the letter that rises. */
 class TypingScene : KeyboardScene() {
     override fun pose(value: String) = TIMES[2] + 0.12f
     override val still = false

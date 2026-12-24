@@ -141,6 +141,11 @@ PRODUCT_PROPERTY_OVERRIDES += \
     persist.sys.bootanim.play_sound=0 \
     ro.config.play.bootsound=0
 
+# Item 368: adb asks on the phone before a computer may connect. A userdebug build leaves this off, and then anyone
+# on the cable (or on the network, once adb listens there) gets in without a question.
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.adb.secure=1
+
 # Clean audio defaults (no synthetic boot/start sound)
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.sys.bootanim.play_sound=0 \

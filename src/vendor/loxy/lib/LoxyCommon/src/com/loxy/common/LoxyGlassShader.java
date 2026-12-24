@@ -55,6 +55,8 @@ public final class LoxyGlassShader {
     public static final String MODE_TRIO = "trio";
     /** White glyph on a flat accent plate, like Pixel's themed icons (no glass coat). */
     public static final String MODE_PIXEL = "pixel";
+    /** Item 366: the app's own icon in the shades of one colour ({@link LoxyIconTones}). */
+    public static final String MODE_TONES = "tones";
     /**
      * Item 140 (16 Dec): like iOS "Automatic": {@link #MODE_DEFAULT} in the light theme, {@link #MODE_DARK} in the
      * dark theme. The renderers resolve it with the current theme (the theme is part of the icon cache key).
@@ -62,7 +64,7 @@ public final class LoxyGlassShader {
     public static final String MODE_AUTO = "auto";
     public static final String[] MODES = {
             MODE_DEFAULT, MODE_DARK, MODE_CLEAR_LIGHT, MODE_CLEAR_DARK, MODE_TINTED, MODE_DUO,
-            MODE_TRIO, MODE_PIXEL, MODE_AUTO,
+            MODE_TRIO, MODE_PIXEL, MODE_AUTO, MODE_TONES,
     };
 
     public static final String SPECULAR_OFF = "off";
@@ -108,6 +110,10 @@ public final class LoxyGlassShader {
      */
     public static final class Params {
         public String mode = MODE_DUO;
+        /** Tones: 0 deep .. 0.5 the colour itself .. 1 pale. */
+        public float shade = 0.50f;
+        /** Tones: 1 only the colour, less lets the icon's own colours through. */
+        public float strength = 1f;
         public boolean glass = false;
         public String specular = SPECULAR_AUTO;
         public float hlTop = 0.60f;
@@ -143,6 +149,8 @@ public final class LoxyGlassShader {
                     default: p.mode = MODE_DUO; break;
                 }
             }
+            p.shade = intOf(cr, LoxyKeys.ICON_SHADE, 50, 0, 100) / 100f;
+            p.strength = intOf(cr, LoxyKeys.ICON_STRENGTH, 100, 0, 100) / 100f;
             p.glass = intOf(cr, LoxyKeys.ICON_GLASS, 0, 0, 1) != 0;
             p.specular = oneOf(str(cr, LoxyKeys.ICON_SPECULAR, SPECULAR_AUTO), SPECULAR_AUTO,
                     SPECULAR_OFF, SPECULAR_AUTO, SPECULAR_INSIDE, SPECULAR_OUTSIDE);
@@ -181,7 +189,7 @@ public final class LoxyGlassShader {
          */
         public boolean flat() {
             return MODE_PIXEL.equals(mode) || MODE_TINTED.equals(mode) || MODE_DUO.equals(mode)
-                    || MODE_TRIO.equals(mode);
+                    || MODE_TRIO.equals(mode) || MODE_TONES.equals(mode);
         }
 
         /** True when the glass coat is drawn (always in the clear modes). */
@@ -224,6 +232,10 @@ public final class LoxyGlassShader {
 
         /** Stable text of every value; part of the launcher icon cache key. */
         public String hash() {
+            // the filter knows no glass: only its own two values make another icon
+            if (MODE_TONES.equals(mode)) {
+                return String.format(Locale.ROOT, "%s|%.2f|%.2f|%.2f", mode, shade, strength, tilt);
+            }
             return String.format(Locale.ROOT,
                     "%s|g%d|%s|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%s|%.2f|%.2f|%d|%.2f|%d|%d",
                     mode, glass ? 1 : 0, specular, hlTop, hlBottom, edgeDef, refraction,
@@ -234,6 +246,8 @@ public final class LoxyGlassShader {
         public Params copy() {
             Params p = new Params();
             p.mode = mode;
+            p.shade = shade;
+            p.strength = strength;
             p.glass = glass;
             p.specular = specular;
             p.hlTop = hlTop;

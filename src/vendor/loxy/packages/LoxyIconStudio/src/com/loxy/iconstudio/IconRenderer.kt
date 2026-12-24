@@ -12,11 +12,13 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -25,6 +27,7 @@ import android.os.Process
 import android.util.Log
 import com.android.launcher3.icons.MonochromeIconFactory
 import com.loxy.common.LoxyGlassShader
+import com.loxy.common.LoxyIconTones
 import java.nio.ByteBuffer
 import org.xmlpull.v1.XmlPullParser
 
@@ -49,6 +52,7 @@ class IconRenderer(private val context: Context) {
         }
     }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val readings = HashMap<String, LoxyIconTones.Reading>()
 
     fun render(app: PreviewApp, size: Int, look: IconLook): Bitmap {
         val icon = adaptive(app.info.getIcon(0))
@@ -60,6 +64,25 @@ class IconRenderer(private val context: Context) {
             return out
         }
         val mask = Path(icon.iconMask)
+        if (look.tones) {
+            // the whole icon, unmasked, read once and painted in the shades (a slider only paints it again)
+            val key = app.info.componentName.flattenToString() + "@" + size
+            val reading =
+                readings.getOrPut(key) {
+                    val flat = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                    val whole = Canvas(flat)
+                    whole.drawColor(Color.WHITE)
+                    icon.background?.draw(whole)
+                    icon.foreground?.draw(whole)
+                    LoxyIconTones.read(flat)
+                }
+            val toned = reading.`in`(look.bg, look.strength, null)
+            paint.shader = BitmapShader(toned, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            paint.color = Color.BLACK
+            c.drawPath(mask, paint)
+            paint.shader = null
+            return out
+        }
         paint.colorFilter = null
         paint.color = look.bg
         c.drawPath(mask, paint)

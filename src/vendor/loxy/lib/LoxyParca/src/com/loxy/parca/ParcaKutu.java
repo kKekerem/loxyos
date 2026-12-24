@@ -32,7 +32,12 @@ public class ParcaKutu extends ViewGroup {
 
     /** Corner radius, dp: the section card's ({@link ParcaBolum}). */
     static final float KOSE = 26f;
-    private static final float PAY = 14f;
+    /** The same inner margin as a row, so that symbols and texts of a page stand on one line. */
+    private static final float PAY = 16f;
+    /** From the side to what is under the header: where the ink of the symbol above it starts, dp. */
+    private static final float ICERIK_YAN = 18f;
+    /** The side margin a slider keeps in itself, dp. */
+    private static final float KAYDIRICI_YAN = 14f;
     /** Above and below a content without a header, dp. */
     private static final float DAR_PAY = 8f;
     /** Height of the header (two lines of text), dp. */
@@ -129,7 +134,7 @@ public class ParcaKutu extends ViewGroup {
 
     private float ustPay() {
         // round controls with their names fill a tile that has no header
-        return mIkon == null ? DAR_PAY * d : (PAY + PLAKA + 6f) * d;
+        return mIkon == null ? DAR_PAY * d : (PAY + PLAKA + (mTasar ? 12f : 6f)) * d;
     }
 
     private float altPay() {
@@ -173,7 +178,7 @@ public class ParcaKutu extends ViewGroup {
     }
 
     private int govdeRengi() {
-        return mGovde != null ? mGovde : LoxyColors.ramp(koyu()).cell;
+        return mGovde != null ? mGovde : LoxyColors.ramp(koyu()).tile;
     }
 
     // ------------------------------------------------------------------ layout
@@ -184,7 +189,7 @@ public class ParcaKutu extends ViewGroup {
         int h = MeasureSpec.getMode(hSpec) == MeasureSpec.UNSPECIFIED ? Math.round((2 * PAY + PLAKA) * d)
                 : MeasureSpec.getSize(hSpec);
         if (mIcerik != null) {
-            int iw = Math.max(0, Math.round(w - (mGenis ? 0f : 2 * PAY * d)));
+            int iw = Math.max(0, Math.round(w - 2 * (mGenis ? ICERIK_YAN - KAYDIRICI_YAN : ICERIK_YAN) * d));
             int ih = Math.max(0, Math.round(h - ustPay() - altPay()));
             mIcerik.measure(MeasureSpec.makeMeasureSpec(iw, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(mTasar ? 0 : Math.max(ih, Math.round(44 * d)),
@@ -228,7 +233,7 @@ public class ParcaKutu extends ViewGroup {
         int iy = Math.round(mIcerik == null ? (mR.height() - s) / 2f : (PAY + (PLAKA - ParcaOlcu.SATIRDA) / 2f) * d);
         mIkon.setBounds(ix, iy, ix + s, iy + s);
         mIkon.draw(c);
-        float x = r2l ? ix - kay - 10 * d : ix + s + kay + 10 * d;
+        float x = r2l ? ix - kay - ParcaOlcu.ARA * d : ix + s + kay + ParcaOlcu.ARA * d;
         float en = r2l ? x - PAY * d : mR.right - PAY * d - x;
         float cy = iy + s / 2f;
         Paint.Align yon = r2l ? Paint.Align.RIGHT : Paint.Align.LEFT;

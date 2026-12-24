@@ -26,13 +26,14 @@ public final class LoxyColors {
     private LoxyColors() { }
 
     /**
-     * The dark card, one value for the whole system (user, 24 Dec: "kartların rengini daha koyu yap"): just above the
-     * black page, its lit edge line shows where it ends. SystemUI's ThemeOverlayController writes the same into the
-     * system palette.
+     * The dark card of a list, one value for the whole system (user, 24 Dec: "Liste kartları a seçeneğindeki olsun bu
+     * kartlar koyu olsun"). SystemUI's ThemeOverlayController writes the same into the system palette.
      */
-    public static final int CELL_DARK = 0xFF121214;
+    public static final int CELL_DARK = 0xFF18181B;
+    /** The dark live tile of a board: a step darker than a list's card, its lit edge line shows where it ends. */
+    public static final int TILE_DARK = 0xFF121214;
     /** What stands on a dark card without glass (menus, bubbles, wells). */
-    public static final int RAISED_DARK = 0xFF222225;
+    public static final int RAISED_DARK = 0xFF242427;
 
     /** One step of the neutral ramp for one appearance. */
     public static final class Ramp {
@@ -43,6 +44,8 @@ public final class LoxyColors {
         public final int groupedBackground;
         /** A cell / card on the grouped background. */
         public final int cell;
+        /** A live tile of a board ({@link #TILE_DARK}). */
+        public final int tile;
         /** A raised element on a cell (wells, inactive controls). */
         public final int raised;
         /** Pressed tint over a cell. */
@@ -59,6 +62,7 @@ public final class LoxyColors {
                 background = 0xFF000000;
                 groupedBackground = 0xFF000000;
                 cell = extra ? 0xFF000000 : CELL_DARK;
+                tile = extra ? 0xFF000000 : TILE_DARK;
                 raised = extra ? 0xFF1C1C1E : RAISED_DARK;
                 pressed = 0x1FFFFFFF;
                 separator = 0x2EFFFFFF;
@@ -70,6 +74,7 @@ public final class LoxyColors {
                 background = 0xFFFFFFFF;
                 groupedBackground = 0xFFF2F2F7;
                 cell = 0xFFFFFFFF;
+                tile = 0xFFFFFFFF;
                 raised = 0xFFE9E9EE;
                 pressed = 0x14000000;
                 separator = 0x2E3C3C43;

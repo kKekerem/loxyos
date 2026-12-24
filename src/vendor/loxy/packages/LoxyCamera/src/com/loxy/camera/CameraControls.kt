@@ -5,6 +5,7 @@
 package com.loxy.camera
 
 import android.graphics.ImageDecoder
+import android.graphics.RectF
 import android.net.Uri
 import android.util.Size as PixelSize
 import android.view.HapticFeedbackConstants
@@ -16,10 +17,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +32,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,32 +55,45 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as mix
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.android.internal.loxy.LoxySegment
+import com.loxy.common.LoxyEdge
+import com.loxy.common.LoxyHaptics
 import java.io.File
 import java.io.IOException
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val BAR = 44.dp
-internal val ROUND = 54.dp
+internal val ROUND = 52.dp
 internal val SHUTTER = 78.dp
 
-/** A round glass button with a symbol. */
+/** A symbol to touch: bare on the black of the screen, or on a solid round body of the colour [ground]. */
 @Composable
 private fun Symbol(
     symbol: Int,
@@ -87,6 +104,7 @@ private fun Symbol(
     size: Dp = BAR,
     there: Boolean = true,
     active: Boolean = false,
+    ground: Int = 0,
     /** Every new value turns the symbol half round. */
     spins: Int = 0,
 ) {
@@ -94,7 +112,7 @@ private fun Symbol(
     val seen = remember { intArrayOf(spins) }
     Control(
         there,
-        { c -> SymbolButton(c).apply { setOnClickListener { click() } } },
+        { c -> SymbolButton(c, ground).apply { setOnClickListener { click() } } },
         modifier.size(size),
     ) { b ->
         b.show(symbol)
@@ -113,14 +131,14 @@ private fun Symbol(
 internal fun TopBar(controller: CameraController, angle: Float, cancel: () -> Unit, modifier: Modifier) {
     val video = controller.mode == CaptureMode.VIDEO
     val rests = !controller.recording && controller.countdown == 0
-    Box(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(Modifier.align(Alignment.CenterStart), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 13.dp)) {
+        Row(Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (controller.job != null) {
                 Symbol(R.drawable.ic_close, stringResource(R.string.close), angle, cancel, there = rests)
             }
             Symbol(
                 when {
-                    video -> if (controller.torch) R.drawable.ic_flash_on else R.drawable.ic_flash_off
+                    video -> R.drawable.ic_light
                     controller.flash == FlashSetting.OFF -> R.drawable.ic_flash_off
                     controller.flash == FlashSetting.AUTO -> R.drawable.ic_flash_auto
                     else -> R.drawable.ic_flash_on
@@ -140,7 +158,12 @@ internal fun TopBar(controller: CameraController, angle: Float, cancel: () -> Un
                 active = if (video) controller.torch else controller.flash != FlashSetting.OFF,
             )
         }
-        Control(controller.recording, { c -> RecordTime(c) }, Modifier.align(Alignment.Center)) {
+        // on the picture, under its upper edge
+        Control(
+            controller.recording,
+            { c -> RecordTime(c) },
+            Modifier.align(Alignment.TopCenter).padding(top = OVER_VIDEO + 9.dp),
+        ) {
             it.setSeconds(controller.recordedSeconds)
         }
         Symbol(
@@ -153,7 +176,7 @@ internal fun TopBar(controller: CameraController, angle: Float, cancel: () -> Un
             else stringResource(R.string.timer_on, controller.timer),
             angle,
             { controller.nextTimer() },
-            Modifier.align(Alignment.CenterEnd),
+            Modifier.align(Alignment.TopEnd),
             there = rests,
             active = controller.timer > 0,
         )
@@ -161,13 +184,19 @@ internal fun TopBar(controller: CameraController, angle: Float, cancel: () -> Un
 }
 
 @Composable
-internal fun Controls(controller: CameraController, angle: Float, openMedia: (Uri) -> Unit, modifier: Modifier) {
+internal fun Controls(
+    controller: CameraController,
+    angle: Float,
+    tall: () -> Float,
+    openMedia: (Uri) -> Unit,
+    modifier: Modifier,
+) {
     val rests = !controller.recording && controller.countdown == 0
     var flips by remember { mutableIntStateOf(0) }
-    val photo = stringResource(R.string.mode_photo)
-    val film = stringResource(R.string.mode_video)
     Column(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = UNDER_ROW),
+        modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = UNDER_SHUTTER).offset {
+            IntOffset(0, -(RISE.toPx() * tall()).roundToInt())
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Control(
@@ -178,28 +207,13 @@ internal fun Controls(controller: CameraController, angle: Float, openMedia: (Ur
             it.setZoom(controller.zoom)
             it.setAngle(angle)
         }
-        Spacer(Modifier.height(ABOVE_SHUTTER))
-        Shutter(controller)
-        Spacer(Modifier.height(UNDER_SHUTTER))
-        Box(Modifier.fillMaxWidth().height(ROUND).padding(horizontal = 24.dp)) {
+        Spacer(Modifier.height(OVER_MODES + 13.dp))
+        // an app that asked for a picture gets a picture: nothing to choose
+        if (controller.job == null) Modes(controller, rests, tall) else Spacer(Modifier.height(MODES))
+        Spacer(Modifier.height(OVER_SHUTTER))
+        Box(Modifier.fillMaxWidth().height(SHUTTER).padding(horizontal = 36.dp)) {
             LastPicture(controller.last, rests, angle, openMedia, Modifier.align(Alignment.CenterStart))
-            if (controller.job == null) {
-                // the system's own switch between a few things; a swipe on the picture moves the same piece of glass
-                Control(
-                    rests,
-                    { c ->
-                        LoxySegment(c).apply {
-                            setLoxyGlassPlace(GLASS_PLACE)
-                            setItems(photo, film)
-                            setSelectedIndex(controller.mode.ordinal, false)
-                            setOnSelectedListener { _, i -> controller.choose(CaptureMode.entries[i]) }
-                        }
-                    },
-                    Modifier.align(Alignment.Center),
-                ) {
-                    if (it.selectedIndex != controller.mode.ordinal) it.setSelectedIndex(controller.mode.ordinal, true)
-                }
-            }
+            Shutter(controller, Modifier.align(Alignment.Center))
             Symbol(
                 R.drawable.ic_flip,
                 stringResource(R.string.flip),
@@ -211,15 +225,101 @@ internal fun Controls(controller: CameraController, angle: Float, openMedia: (Ur
                 Modifier.align(Alignment.CenterEnd),
                 size = ROUND,
                 there = rests,
+                ground = BODY,
                 spins = flips,
             )
         }
     }
 }
 
+/** What the camera makes, in the order the words stand: a swipe on the picture moves them the same way. */
+private val ORDER = listOf(CaptureMode.VIDEO, CaptureMode.PHOTO)
+
+/** The modes as words. The chosen one stands over the shutter, yellow; the others glide past it on a spring. */
+@Composable
+private fun Modes(controller: CameraController, there: Boolean, tall: () -> Float) {
+    val view = LocalView.current
+    val names = mapOf(
+        CaptureMode.VIDEO to stringResource(R.string.mode_video),
+        CaptureMode.PHOTO to stringResource(R.string.mode_photo),
+    )
+    val at = animateFloatAsState(ORDER.indexOf(controller.mode).toFloat(), spring(0.78f, 340f), label = "")
+    val seen = animateFloatAsState(if (there) 1f else 0f, spring(1f, 620f), label = "")
+    val pick = { m: CaptureMode ->
+        if (m != controller.mode) {
+            LoxyHaptics.tick(view)
+            controller.choose(m)
+        }
+    }
+    Layout(
+        content = {
+            for ((i, m) in ORDER.withIndex()) {
+                val near = (1f - abs(at.value - i)).coerceIn(0f, 1f)
+                Box(
+                    Modifier.height(MODES)
+                        .selectable(
+                            selected = controller.mode == m,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            enabled = there,
+                            role = Role.Tab,
+                        ) {
+                            pick(m)
+                        }
+                        .padding(horizontal = 14.dp),
+                    Alignment.Center,
+                ) {
+                    BasicText(
+                        names.getValue(m),
+                        style =
+                            TextStyle(
+                                color = mix(Color.White.copy(alpha = 0.8f), Color(YELLOW), near),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight((500 + 200 * near).roundToInt()),
+                                // a video lies behind the words: they stay readable on a bright one
+                                shadow = Shadow(Color.Black.copy(alpha = 0.5f * tall().coerceIn(0f, 1f)), blurRadius = 10f),
+                            ),
+                        maxLines = 1,
+                    )
+                }
+            }
+        },
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(MODES)
+                .graphicsLayer { alpha = seen.value }
+                .pointerInput(there) {
+                    if (!there) return@pointerInput
+                    var way = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { way = 0f },
+                        onDragEnd = {
+                            if (abs(way) > 24.dp.toPx()) {
+                                val i = ORDER.indexOf(controller.mode) + if (way > 0f) -1 else 1
+                                ORDER.getOrNull(i)?.let(pick)
+                            }
+                        },
+                    ) { change, by ->
+                        change.consume()
+                        way += by
+                    }
+                },
+    ) { words, c ->
+        val p = words.map { it.measure(Constraints(maxHeight = c.maxHeight)) }
+        val left = IntArray(p.size)
+        for (i in 1 until p.size) left[i] = left[i - 1] + p[i - 1].width
+        val middle = { i: Int -> left[i] + p[i].width / 2f }
+        val i = at.value.toInt().coerceIn(0, p.size - 2)
+        val focus = lerp(middle(i), middle(i + 1), at.value - i)
+        layout(c.maxWidth, c.maxHeight) {
+            for (n in p.indices) p[n].place((c.maxWidth / 2f - focus + left[n]).roundToInt(), 0)
+        }
+    }
+}
+
 /** The one thing only a camera has: a ring with a disc in it; white for a photo, red for a video, smaller while it runs. */
 @Composable
-private fun Shutter(controller: CameraController) {
+private fun Shutter(controller: CameraController, modifier: Modifier) {
     val view = LocalView.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -237,22 +337,21 @@ private fun Shutter(controller: CameraController) {
             }
         )
     Canvas(
-        Modifier.size(SHUTTER).semantics { contentDescription = label }.clickable(source, null) {
+        modifier.size(SHUTTER).semantics { contentDescription = label }.clickable(source, null) {
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             controller.shutter()
         }
     ) {
-        val ring = 4.dp.toPx()
+        val ring = 3.2.dp.toPx()
         drawCircle(Color.White, (size.minDimension - ring) / 2f, style = Stroke(ring))
         val t = stop.value
-        val s = lerp(63.dp.toPx(), 30.dp.toPx(), t) * (1f - 0.1f * press.value)
+        val s = lerp(65.dp.toPx(), 30.dp.toPx(), t) * (1f - 0.1f * press.value)
         val r = s * lerp(0.5f, 0.42f, t.coerceIn(0f, 1f))
-        drawRoundRect(
-            mix(Color.White, Color(RED), red.value.coerceIn(0f, 1f)),
-            Offset((size.width - s) / 2f, (size.height - s) / 2f),
-            Size(s, s),
-            CornerRadius(r, r),
-        )
+        val body = mix(Color.White, Color(RED), red.value.coerceIn(0f, 1f))
+        val x = (size.width - s) / 2f
+        val y = (size.height - s) / 2f
+        drawRoundRect(body, Offset(x, y), Size(s, s), CornerRadius(r, r))
+        LoxyEdge.draw(drawContext.canvas.nativeCanvas, RectF(x, y, x + s, y + s), r, body.toArgb(), 1f, density)
     }
 }
 
@@ -296,7 +395,7 @@ private fun LastPicture(shot: Shot?, there: Boolean, angle: Float, openMedia: (U
                     rotationZ = turn.value
                 }
                 .clip(CircleShape)
-                .border(0.5.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                .edge(Color(BODY), ROUND / 2)
                 .clickable(enabled = there && shot != null) { shot?.let { openMedia(it.uri) } },
     )
 }

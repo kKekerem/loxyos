@@ -36,7 +36,7 @@ public final class LoxyUnits {
                 "loxy_back_tap_sensitivity", "loxy_icon_size", LoxyKeys.ICON_HL_TOP, LoxyKeys.ICON_HL_BOTTOM,
                 LoxyKeys.ICON_EDGE_DEF, LoxyKeys.ICON_REFRACTION, LoxyKeys.ICON_REFR_HEIGHT, LoxyKeys.ICON_DISPERSION,
                 LoxyKeys.ICON_TRANSLUCENCY, LoxyKeys.ICON_FROST, LoxyKeys.ICON_SHADOW_AMT, LoxyKeys.ICON_DEPTH,
-                LoxyKeys.ICON_TILT, "loxy_kb_height", "loxy_glass_liquid", "loxy_glass_tint", "loxy_translucent",
+                LoxyKeys.ICON_TILT, LoxyKeys.ICON_SHADE, LoxyKeys.ICON_STRENGTH, "loxy_kb_height", "loxy_glass_liquid", "loxy_glass_tint", "loxy_translucent",
                 "loxy_cam_ton_seffaf", "loxy_cam_ton_hafif", "loxy_cam_ton_yogun", "loxy_cam_serit_ton", "loxy_cam_serit",
                 "loxy_cam_serit_karsi", "loxy_cam_ayrisma", "loxy_cam_doygunluk", LoxyKeys.MOTION_SPEED,
                 LoxyKeys.MOTION_BOUNCE, LoxyKeys.MOTION_HOME_SCALE, LoxyKeys.MOTION_WALL_SCALE, LoxyKeys.MOTION_CORNER,

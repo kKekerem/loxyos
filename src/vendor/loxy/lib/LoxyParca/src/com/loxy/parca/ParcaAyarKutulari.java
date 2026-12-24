@@ -267,8 +267,11 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
     @Override
     public ParcaKutu kur(Context c, String ne, int en, int boy, boolean koyu) {
         ParcaKutu k = new ParcaKutu(c).koyu(koyu);
+        int[] renk = LoxyColors.BLUE;
         for (ParcaPano.Tur t : turler()) {
-            if (t.kimlik.equals(ne) && !BAGLANTI.equals(ne)) k.baslik(t.sembol, t.renk, t.ad);
+            if (!t.kimlik.equals(ne)) continue;
+            renk = t.renk;
+            if (!BAGLANTI.equals(ne)) k.baslik(t.sembol, t.renk, t.ad);
         }
         k.setOnClickListener(v -> ac(ne));
         switch (ne) {
@@ -295,7 +298,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 break;
             case PARLAKLIK: {
                 // the tile already has its symbol: no second and third sun beside the track
-                ParcaKaydirici s = kaydirici(c, koyu);
+                ParcaKaydirici s = kaydirici(c, koyu, renk);
                 s.setDinleyici(new ParcaKaydirici.Dinleyici() {
                     private float mSon;
 
@@ -316,7 +319,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 break;
             }
             case SES: {
-                ParcaKaydirici s = kaydirici(c, koyu);
+                ParcaKaydirici s = kaydirici(c, koyu, renk);
                 s.setDinleyici((p, v, kullanici) -> {
                     if (kullanici) sesYaz(v);
                 });
@@ -346,10 +349,12 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
         return k;
     }
 
-    private static ParcaKaydirici kaydirici(Context c, boolean koyu) {
+    /** A slider in the tile's own colour: one tile, one colour. */
+    private static ParcaKaydirici kaydirici(Context c, boolean koyu, int[] renk) {
         ParcaKaydirici s = new ParcaKaydirici(c);
         s.setKoyu(koyu);
         s.setAralik(0f, 1f);
+        s.setVurgu(LoxyColors.pick(renk, koyu));
         return s;
     }
 

@@ -585,7 +585,7 @@ public final class EvWidgetCizici {
         Calendar t = Calendar.getInstance(z);
         int sa24 = t.get(Calendar.HOUR_OF_DAY);
         boolean gunduz = sa24 >= 6 && sa24 < 18;
-        int yuz = gunduz ? 0xFFF5F5F7 : 0xFF1C1C1E;
+        int yuz = gunduz ? 0xFFF5F5F7 : com.loxy.common.LoxyColors.CELL_DARK;
         int ink = gunduz ? 0xFF1C1C1E : 0xFFFFFFFF;
         int ink2 = gunduz ? 0x991C1C1E : 0x99FFFFFF;
         mP.setColor(yuz);

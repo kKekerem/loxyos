@@ -2,4 +2,6 @@
 <!-- Loxy OS: ids of views made in code. -->
 <resources>
     <item type="id" name="loxy_slider_value" />
+    <!-- the bar of the collapsing pages (SettingsLib); the home page has none of its own -->
+    <item type="id" name="app_bar" />
 </resources>

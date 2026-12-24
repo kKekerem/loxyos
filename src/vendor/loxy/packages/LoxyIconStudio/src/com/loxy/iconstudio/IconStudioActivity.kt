@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,8 +70,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyGlassShader
+import androidx.compose.ui.viewinterop.AndroidView
 import com.loxy.common.LoxyKeys
+import com.loxy.parca.ParcaKaydirici
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -115,7 +119,13 @@ private fun StudioScreen() {
     var glyph by remember { mutableStateOf(StudioPrefs.role(cr, LoxyKeys.ICON_COLOR_GLYPH)) }
     var detail by remember { mutableStateOf(StudioPrefs.role(cr, LoxyKeys.ICON_COLOR_DETAIL)) }
     val shape = remember { StudioPrefs.shape(cr) }
-    val look = remember(mode, bg, glyph, detail) { StudioPrefs.look(context, mode, bg, glyph, detail) }
+    /** Item 366, the shades of one colour: how deep it is, how much of the app's own colours goes. */
+    var shade by remember { mutableStateOf(StudioPrefs.percent(cr, LoxyKeys.ICON_SHADE, 50)) }
+    var strength by remember { mutableStateOf(StudioPrefs.percent(cr, LoxyKeys.ICON_STRENGTH, 100)) }
+    val look =
+        remember(mode, bg, glyph, detail, shade, strength) {
+            StudioPrefs.look(context, mode, bg, glyph, detail, shade, strength)
+        }
     /** Per-app colours (raw JSON) and the app being coloured on its own (null = every app). */
     var appRaw by remember { mutableStateOf(StudioPrefs.appColors(cr)) }
     var target by remember { mutableStateOf<PreviewApp?>(null) }
@@ -179,14 +189,29 @@ private fun StudioScreen() {
                         }
                     }
                 }
-                item {
-                    Section("Simge")
-                    SwatchRow(look, LoxyKeys.ICON_COLOR_GLYPH, shownGlyph, targetPkg != null) {
-                        if (targetPkg == null) {
-                            glyph = it
-                            StudioPrefs.put(cr, LoxyKeys.ICON_COLOR_GLYPH, it)
-                        } else {
-                            appRaw = StudioPrefs.putAppRole(cr, targetPkg, "glyph", it)
+                if (look.tones) {
+                    item {
+                        Section("Ton (koyudan açığa)")
+                        PercentRow("Ton", shade, { shade = it }) {
+                            StudioPrefs.putPercent(cr, LoxyKeys.ICON_SHADE, it)
+                        }
+                    }
+                    item {
+                        Section("Filtre gücü")
+                        PercentRow("Filtre gücü", strength, { strength = it }) {
+                            StudioPrefs.putPercent(cr, LoxyKeys.ICON_STRENGTH, it)
+                        }
+                    }
+                } else {
+                    item {
+                        Section("Simge")
+                        SwatchRow(look, LoxyKeys.ICON_COLOR_GLYPH, shownGlyph, targetPkg != null) {
+                            if (targetPkg == null) {
+                                glyph = it
+                                StudioPrefs.put(cr, LoxyKeys.ICON_COLOR_GLYPH, it)
+                            } else {
+                                appRaw = StudioPrefs.putAppRole(cr, targetPkg, "glyph", it)
+                            }
                         }
                     }
                 }
@@ -225,6 +250,8 @@ private fun StudioScreen() {
                                 bg = ""
                                 glyph = ""
                                 detail = ""
+                                shade = 50
+                                strength = 100
                                 appRaw = ""
                                 target = null
                             }
@@ -364,6 +391,35 @@ private fun Section(title: String) {
         fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 10.dp),
+    )
+}
+
+/** Loxy's own slider, 0..100: [onMove] with the finger, [onDone] when it lets go (that one is stored). */
+@Composable
+private fun PercentRow(name: String, value: Int, onMove: (Int) -> Unit, onDone: (Int) -> Unit) {
+    val move by rememberUpdatedState(onMove)
+    val done by rememberUpdatedState(onDone)
+    AndroidView(
+        modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 24.dp),
+        factory = { context ->
+            ParcaKaydirici(context).apply {
+                setAralik(0f, 100f)
+                contentDescription = name
+                setDinleyici(
+                    object : ParcaKaydirici.Dinleyici {
+                        override fun degisti(k: ParcaKaydirici, deger: Float, kullanici: Boolean) {
+                            if (!kullanici) return
+                            move(deger.roundToInt())
+                            // a tap or a key moves it without a drag
+                            if (!k.surukleniyor()) done(deger.roundToInt())
+                        }
+
+                        override fun bitti(k: ParcaKaydirici) = done(k.deger.roundToInt())
+                    }
+                )
+            }
+        },
+        update = { if (!it.surukleniyor() && it.deger.roundToInt() != value) it.setDeger(value.toFloat(), true) },
     )
 }
 

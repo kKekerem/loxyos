@@ -33,6 +33,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxySquircle;
 import com.loxy.common.LoxySquircleDrawable;
@@ -395,7 +396,7 @@ public class GalleryActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         iv.setClipToOutline(true);
-        iv.setBackground(new LoxySquircleDrawable(0xFF1C1C1E, dp(18)));
+        iv.setBackground(new LoxySquircleDrawable(LoxyColors.CELL_DARK, dp(18)));
         int w = (getResources().getDisplayMetrics().widthPixels - dp(32) - dp(24)) / 3;
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = w;
@@ -441,7 +442,7 @@ public class GalleryActivity extends Activity {
         iv.setImageBitmap(b);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         iv.setClipToOutline(true);
-        iv.setBackground(new LoxySquircleDrawable(0xFF1C1C1E, dp(18)));
+        iv.setBackground(new LoxySquircleDrawable(LoxyColors.CELL_DARK, dp(18)));
         int w = (getResources().getDisplayMetrics().widthPixels - dp(32) - dp(24)) / 3;
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = w;
@@ -455,7 +456,7 @@ public class GalleryActivity extends Activity {
     private TextView action(int label, View.OnClickListener l) {
         TextView t = text(getString(label), 16, true);
         t.setPadding(dp(18), dp(16), dp(18), dp(16));
-        t.setBackground(new LoxySquircleDrawable(isDark() ? 0xFF1C1C1E : 0xFFFFFFFF, dp(20)));
+        t.setBackground(new LoxySquircleDrawable(isDark() ? LoxyColors.CELL_DARK : 0xFFFFFFFF, dp(20)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(6), 0, dp(6));

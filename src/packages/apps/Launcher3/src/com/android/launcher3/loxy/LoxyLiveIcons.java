@@ -136,6 +136,19 @@ public final class LoxyLiveIcons {
         return sGeneration;
     }
 
+    private static int sDotGeneration = -1;
+    private static int sDot;
+
+    /** Item 366: the notification dot in the light end of the icons' shades; {@code own} in every other look. */
+    public static int dotColor(@NonNull Context context, int own) {
+        if (sDotGeneration != sGeneration) {
+            sDotGeneration = sGeneration;
+            LoxyIconStyle style = LoxyIconStyle.read(context.getContentResolver());
+            sDot = LoxyGlassShader.MODE_TONES.equals(style.mode()) ? style.resolve(context).glyph : 0;
+        }
+        return sDot != 0 ? sDot : own;
+    }
+
     /** When an icon was last touched (uptime): the second hand springs for a while after that. */
     static long touchedAt() {
         return sTouchedAt;

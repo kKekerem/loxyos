@@ -2671,7 +2671,7 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
         float k = pencereKose(mR);
         mYol.reset();
         LoxySquircle.addRect(mYol, mR, k, LoxySquircle.N_CARD);
-        int dolgu = 0xFF1C1C1E;
+        int dolgu = LoxyColors.CELL_DARK;
         float opak = mA.acilis == EvAyarlari.Acilis.CAM ? Math.max(0f, (t - 0.35f) / 0.65f) : 1f;
         mP.setColor(dolgu);
         mP.setAlpha(Math.round(255 * opak));

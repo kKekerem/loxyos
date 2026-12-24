@@ -18,6 +18,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.loxy.common.LoxyGlassShader;
+import com.loxy.common.LoxyIconTones;
 
 /**
  * Item 287: what a widget shows, in the one colour of the icons around it. With the clear and the tinted icons a
@@ -38,7 +39,82 @@ public final class LoxyWidgetInk {
             + "  return half4(float4(float3(ink) * a, a));\n"
             + "}\n";
 
+    /**
+     * Item 366: the same reading as {@link LoxyIconTones} gives an icon, for a picture that changes on every frame: the
+     * ground is known, the rest finds its shade by how far and which way it lies from it.
+     */
+    private static final String TONES = ""
+            + "uniform half3 ground;\n"
+            + "uniform float way;\n"        // 1: light drawing, -1: dark drawing, 0: both stand out
+            + "uniform float far;\n"
+            + "uniform float picture;\n"    // 1: no ground, light and dark stay what they are
+            + "uniform float own;\n"
+            + "uniform half3 s0;\n"
+            + "uniform half3 s1;\n"
+            + "uniform half3 s2;\n"
+            + "uniform half3 s3;\n"
+            + "uniform half3 s4;\n"
+            + "const float P = " + LoxyIconTones.PLATE / 255f + ";\n"
+            + "float light(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\n"
+            + "half4 main(half4 c) {\n"
+            + "  if (c.a < 0.004) return half4(0);\n"
+            + "  float3 o = clamp(float3(c.rgb / c.a), 0.0, 1.0);\n"
+            + "  float3 d = o - float3(ground);\n"
+            + "  float dl = light(d);\n"
+            + "  float apart = sqrt(max(0.0, dot(d * d, float3(0.30, 0.55, 0.15))));\n"
+            + "  float v = way == 0.0 ? apart : way * dl + 0.55 * sqrt(max(0.0, apart * apart - dl * dl));\n"
+            + "  float t = v > 0.0 ? P + (1.0 - P) * pow(min(1.0, v / far), 0.80) : max(0.03, P + 0.75 * v);\n"
+            + "  t = mix(t, 0.10 + 0.88 * light(o), picture);\n"
+            + "  float u = clamp((t - P) / (1.0 - P), 0.0, 1.0) * 3.0;\n"
+            + "  float3 m = mix(float3(s0), float3(s1), clamp(t / P, 0.0, 1.0));\n"
+            + "  m = mix(m, float3(s2), clamp(u, 0.0, 1.0));\n"
+            + "  m = mix(m, float3(s3), clamp(u - 1.0, 0.0, 1.0));\n"
+            + "  m = mix(m, float3(s4), clamp(u - 2.0, 0.0, 1.0));\n"
+            + "  m = clamp(mix(m, light(m) + (o - light(o)), own), 0.0, 1.0);\n"
+            + "  return half4(float4(m * float(c.a), float(c.a)));\n"
+            + "}\n";
+
     private LoxyWidgetInk() {}
+
+    /**
+     * Shows [content], its ground with it, in the shades of [plate].
+     *
+     * @param ground what the content stands on; 0: nothing of its own, or a picture from edge to edge
+     */
+    public static void setTones(@NonNull View content, int plate, float strength, int ground) {
+        final RuntimeColorFilter f = new RuntimeColorFilter(TONES);
+        final float r = Color.red(ground) / 255f, g = Color.green(ground) / 255f, b = Color.blue(ground) / 255f;
+        final float gl = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+        final float most = Math.max(r, Math.max(g, b)), least = Math.min(r, Math.min(g, b));
+        // on a strong colour of middle brightness either black or white text is usual
+        final float way = most - least > 0.35f && gl > 0.35f && gl < 0.80f ? 0f : gl > 0.55f ? -1f : 1f;
+        f.setFloatUniform("ground", r, g, b);
+        f.setFloatUniform("way", way);
+        f.setFloatUniform("far", Math.max(0.24f, 0.88f * (way == 0f ? 0.55f : way < 0f ? gl : 1f - gl)));
+        f.setFloatUniform("picture", ground == 0 ? 1f : 0f);
+        f.setFloatUniform("own", 1f - Math.max(0f, Math.min(1f, strength)));
+        final float p = LoxyIconTones.PLATE / 255f;
+        final boolean light = ground == 0 || LoxyIconTones.lightInk(plate);
+        shade(f, "s0", LoxyIconTones.at(plate, 0f, light));
+        shade(f, "s1", plate);
+        shade(f, "s2", LoxyIconTones.at(plate, p + (1f - p) / 3f, light));
+        shade(f, "s3", LoxyIconTones.at(plate, p + (1f - p) * 2f / 3f, light));
+        shade(f, "s4", LoxyIconTones.at(plate, 1f, light));
+        final Paint paint = new Paint();
+        paint.setColorFilter(f);
+        content.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+    }
+
+    private static void shade(RuntimeColorFilter f, String name, int c) {
+        f.setFloatUniform(name, Color.red(c) / 255f, Color.green(c) / 255f, Color.blue(c) / 255f);
+    }
+
+    /** The icon look when it is the colour filter (item 366), else null. */
+    @Nullable
+    public static LoxyIconStyle.Resolved tones(@NonNull Context context, @Nullable String mode) {
+        if (!LoxyGlassShader.MODE_TONES.equals(mode)) return null;
+        return LoxyIconStyle.read(context.getContentResolver()).resolve(context);
+    }
 
     /** The ink of the icon look [mode] and the tint of the glass under it; null when widgets keep their own colours. */
     @Nullable

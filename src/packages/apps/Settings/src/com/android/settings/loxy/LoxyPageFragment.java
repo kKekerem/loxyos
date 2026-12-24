@@ -315,7 +315,11 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         boolean roles = "pixel".equals(mode) || "tinted".equals(mode) || "duo".equals(mode)
                 || "trio".equals(mode);
         if (LoxyLockClockPick.owns(pick())) rereadLockClock();
-        show(LoxyKeys.ICON_COLOR_BG, roles);
+        // Item 366: the shades of one colour need that colour only, how deep it is and how much of the icon's own stays
+        boolean tones = "tones".equals(mode);
+        show(LoxyKeys.ICON_COLOR_BG, roles || tones);
+        show(LoxyKeys.ICON_SHADE, tones);
+        show(LoxyKeys.ICON_STRENGTH, tones);
         show(LoxyKeys.ICON_COLOR_GLYPH, roles);
         show(LoxyKeys.ICON_COLOR_DETAIL, "trio".equals(mode));
         show(LoxyKeys.KB_BG_COLOR, !"theme".equals(mStore.getString(LoxyKeys.KB_BG, "theme")));

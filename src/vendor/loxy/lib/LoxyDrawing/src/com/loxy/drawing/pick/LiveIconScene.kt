@@ -8,6 +8,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import com.loxy.common.LoxyIconTones
+import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.Springs
 import com.loxy.drawing.icon.LiveIconPainter
@@ -67,6 +69,8 @@ class LiveIconScene : PickScene() {
 
     private fun body(c: Canvas, look: LiveIconPainter.Look, k: PickKit) {
         plate.color = look.plate
+        plate.shader = if (k.choice("loxy_icon_mode", "default") == "tones") LoxyIconTones.fall(look.plate, r.top, r.bottom)
+            else null
         c.drawPath(k.outline(r, r.width() / 2f, LoxySquircle.N_ICON), plate)
     }
 
@@ -74,6 +78,13 @@ class LiveIconScene : PickScene() {
     private fun look(clock: Boolean, k: PickKit): LiveIconPainter.Look {
         val dark = Color.luminance(k.card) < 0.4f
         return when (k.choice("loxy_icon_mode", "default")) {
+            "tones" -> {
+                val role = k.choice(LoxyKeys.ICON_COLOR_BG, "")
+                val own = (if (role.isEmpty()) 0 else k.colors(role)).let { if (it == 0) k.accent else it }
+                val ground = LoxyIconTones.plate(own, (k.choice(LoxyKeys.ICON_SHADE, "50").toFloatOrNull() ?: 50f) / 100f)
+                val soft = LoxyIconTones.at(ground, 0.74f, LoxyIconTones.lightInk(ground))
+                LiveIconPainter.Look(ground, LoxyIconTones.ink(ground), soft, LiveIconPainter.FLAT, soft)
+            }
             "tinted", "pixel" -> LiveIconPainter.Look(0xFF1B1B1F.toInt(), k.accent, 0)
             "duo" -> LiveIconPainter.Look(k.accent, Color.WHITE, 0)
             "trio" -> LiveIconPainter.Look(0xFF1B1B1F.toInt(), Color.WHITE, k.accent, LiveIconPainter.FLAT, k.accent)

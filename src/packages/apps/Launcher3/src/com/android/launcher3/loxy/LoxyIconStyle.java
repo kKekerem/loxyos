@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyGlassShader;
 import com.loxy.common.LoxyIconColors;
+import com.loxy.common.LoxyIconTones;
 import com.loxy.common.LoxyKeys;
 
 import java.util.Locale;
@@ -33,6 +34,8 @@ public final class LoxyIconStyle {
     /** Every key that changes the icon appearance. */
     public static final String[] KEYS = {
             LoxyKeys.ICON_MODE,
+            LoxyKeys.ICON_SHADE,
+            LoxyKeys.ICON_STRENGTH,
             LoxyKeys.ICON_COLOR_BG,
             LoxyKeys.ICON_COLOR_GLYPH,
             LoxyKeys.ICON_COLOR_DETAIL,
@@ -178,7 +181,8 @@ public final class LoxyIconStyle {
             LoxyGlassShader.Params p = style.params;
             String colors = String.format(Locale.ROOT, "%08x.%08x.%08x", bg, glyph, detail);
             if (style.isDrawTime()) {
-                return "live:" + p.mode + ":" + colors + ":" + (night ? 1 : 0);
+                return "live:" + p.mode + (LoxyGlassShader.MODE_TONES.equals(p.mode) ? "@" + p.strength : "")
+                        + ":" + colors + ":" + (night ? 1 : 0);
             }
             // v3 (11 Nov): flat modes are drawn without any effect; icons baked before must
             // be redrawn.
@@ -189,6 +193,13 @@ public final class LoxyIconStyle {
         /** This look with an app's own plate / glyph colour (0 keeps the style's colour). */
         @NonNull
         Resolved withColors(int plate, int glyphColor) {
+            if (LoxyGlassShader.MODE_TONES.equals(style.params.mode)) {
+                // the app's own colour, as deep or pale as the others; its shades follow from it
+                if (plate == 0) return this;
+                int own = LoxyIconTones.plate(plate, style.params.shade);
+                return new Resolved(style, night, own, LoxyIconTones.ink(own), softInk(own), clearTint,
+                        clearTintAmount, clearInk);
+            }
             return new Resolved(style, night, plate != 0 ? plate : bg,
                     glyphColor != 0 ? glyphColor : glyph, detail, clearTint, clearTintAmount, clearInk);
         }
@@ -210,6 +221,13 @@ public final class LoxyIconStyle {
         int glyph;
         int detail;
         switch (mode) {
+            case LoxyGlassShader.MODE_TONES:
+                // Item 366: one colour and all its shades; the ground, the ink and a tone between the two
+                bg = LoxyIconTones.plate(iconColor(context, colorBg, LoxyIconColors.DEFAULT_BG, true),
+                        params.shade);
+                glyph = LoxyIconTones.ink(bg);
+                detail = softInk(bg);
+                break;
             case LoxyGlassShader.MODE_DARK:
                 bg = sys(context, "neutral1_900", 0xFF1B1B1F);
                 glyph = 0;
@@ -265,6 +283,11 @@ public final class LoxyIconStyle {
             clearAmount = 0.32f + 0.48f * clarity;
         }
         return new Resolved(this, night, bg, glyph, detail, clearTint, clearAmount, clearInk);
+    }
+
+    /** The second tone on a plate of the colour filter (a second hand, a small line of text). */
+    private static int softInk(int plate) {
+        return LoxyIconTones.at(plate, 0.74f, LoxyIconTones.lightInk(plate));
     }
 
     /** The dark glyph of a clear icon. */

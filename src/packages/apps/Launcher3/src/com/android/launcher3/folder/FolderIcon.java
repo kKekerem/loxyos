@@ -146,6 +146,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private DotRenderer mDotRenderer;
     @ViewDebug.ExportedProperty(category = "launcher", deepExport = true)
     private final DotRenderer.DrawParams mDotParams;
+    /** Loxy (item 366): the dot's own colour; the icons' colour filter shows it in one of its shades. */
+    private final int mLoxyDot;
     private float mDotScale;
     private Animator mDotScaleAnim;
 
@@ -190,7 +192,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         mPreviewLayoutRule = new ClippedFolderIconLayoutRule();
         mPreviewItemManager = new PreviewItemManager(this);
         mDotParams = new DotRenderer.DrawParams();
-        mDotParams.setDotColor(Themes.getAttrColor(context, R.attr.notificationDotColor));
+        mLoxyDot = Themes.getAttrColor(context, R.attr.notificationDotColor);
         mDotParams.shapeInfo = ThemeManager.INSTANCE.get(context).getIconState().getIconShapeInfo();
     }
 
@@ -680,6 +682,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
             // If we are animating to the accepting state, animate the dot out.
             mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
+            mDotParams.setDotColor(com.android.launcher3.loxy.LoxyLiveIcons.dotColor(getContext(), mLoxyDot));
             mDotRenderer.draw(canvas, mDotParams);
         }
     }

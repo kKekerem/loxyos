@@ -33,13 +33,11 @@
     </string-array>
     <string-array name="loxy_kb_anim_entries" translatable="false">
         <item>Kıvılcım</item>
-        <item>Yükselen tuş</item>
         <item>Işık dalgası</item>
         <item>Yok</item>
     </string-array>
     <string-array name="loxy_kb_anim_values" translatable="false">
         <item>particles</item>
-        <item>pop</item>
         <item>ripple</item>
         <item>none</item>
     </string-array>
@@ -752,6 +750,7 @@
         <item>performance</item>
     </string-array>
     <string-array name="loxy_icon_mode_entries" translatable="false">
+        <item>Renk tonları</item>
         <item>İki renk</item>
         <item>Üç renk</item>
         <item>Tek renk</item>
@@ -763,6 +762,7 @@
         <item>Koyu cam</item>
     </string-array>
     <string-array name="loxy_icon_mode_values" translatable="false">
+        <item>tones</item>
         <item>duo</item>
         <item>trio</item>
         <item>tinted</item>

@@ -459,7 +459,7 @@ public final class LoxyVolumeHud {
                 // the place has no glass (Loxy UI > Malzemeler): the opaque acrylic, never nothing
                 boolean night = (getResources().getConfiguration().uiMode
                         & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-                mP.setColor(night ? 0xF02C2C2E : 0xF0F2F2F7);
+                mP.setColor(night ? 0xF0242427 : 0xF0F2F2F7);
                 LoxySquircle.draw(c, mGlassRect, mGlassRadius, mP);
                 if (mMoreShown) LoxySquircle.draw(c, mMoreRect, mMoreRect.width() / 2f, mP);
             }

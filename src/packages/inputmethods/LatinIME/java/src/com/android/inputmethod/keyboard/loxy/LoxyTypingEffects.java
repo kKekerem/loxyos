@@ -20,9 +20,12 @@ import com.loxy.drawing.typing.TypingPainter;
  * What a key does when it is pressed (item 317.18), drawn by {@link TypingPainter} on LatinIME's overlay above the
  * keyboard. Every press is a function of the time since it began and since the finger left it, so frames that come late
  * lose nothing. Frames are asked for only while something moves: a held key stands still.
+ *
+ * <p>Item 344: a letter rises out of its key with every press; the chosen effect (sparks, a wave of light, nothing) plays
+ * under it, so the letter stays readable.
  */
 public final class LoxyTypingEffects extends AbstractDrawingPreview implements Choreographer.FrameCallback {
-    private static final int MAX_PRESSES = 8;
+    private static final int MAX_PRESSES = 12;
     /** After this long under the finger nothing moves any more. */
     private static final float STILL = 0.9f;
 
@@ -46,24 +49,31 @@ public final class LoxyTypingEffects extends AbstractDrawingPreview implements C
         for (int i = 0; i < MAX_PRESSES; i++) mPresses[i] = new Press();
     }
 
-    /** Whether the pressed letter rises out of its key; Android's own preview popup is not shown then. */
+    /** Whether the pressed letter rises out of its key; only Android's own keyboard theme keeps Android's popup. */
     public static boolean lifts() {
-        return TypingPainter.LIFT.equals(LoxyKbSettings.anim());
+        return LoxyKbSettings.look() != null;
     }
 
     /**
-     * Starts the chosen effect for a pressed key.
+     * Lets the letter of a pressed key rise and starts the chosen effect.
      *
      * @param touchX touch x in keyboard view coordinates (NaN = unknown, the key centre is used)
      * @param paddingLeft keyboard view padding, to map key coordinates to view coordinates
-     * @param letter the key shows its letter while pressed (letters do; shift, delete and the like do not)
+     * @param lifts the key's letter rises (letters do; shift, delete and the like do not)
      */
     public void onKeyPressed(final Key key, final float touchX, final float touchY, final int paddingLeft,
-            final int paddingTop, final KeyDrawParams params, final boolean letter) {
-        final String kind = LoxyKbSettings.anim();
+            final int paddingTop, final KeyDrawParams params, final boolean lifts) {
+        if (key.isSpacer() || key.getDrawWidth() <= 0) return;
+        final String effect = TypingPainter.effect(LoxyKbSettings.anim());
+        if (!TypingPainter.NONE.equals(effect)) start(key, effect, touchX, touchY, paddingLeft, paddingTop, params);
+        if (lifts) {
+            start(key, TypingPainter.LIFT, touchX, touchY, paddingLeft, paddingTop, params);
+        }
+    }
+
+    private void start(final Key key, final String kind, final float touchX, final float touchY,
+            final int paddingLeft, final int paddingTop, final KeyDrawParams params) {
         final boolean lifts = TypingPainter.LIFT.equals(kind);
-        if (TypingPainter.NONE.equals(kind) || key.isSpacer() || key.getDrawWidth() <= 0) return;
-        if (lifts && (!letter || key.getPreviewLabel() == null)) return;
         final Press p = take(key, lifts);
         final KeyPress k = p.look;
         final float gap = Math.max(0f, LoxyKbTokens.KEY_GAP_DP * mDensity);
@@ -114,7 +124,9 @@ public final class LoxyTypingEffects extends AbstractDrawingPreview implements C
     /** A free place, or the oldest; a key that rises again before it is back in its place goes on with its own. */
     private Press take(final Key key, final boolean same) {
         Press oldest = mPresses[0];
-        for (final Press p : mPresses) if (same && p.key == key) return p;
+        for (final Press p : mPresses) {
+            if (same && p.key == key && TypingPainter.LIFT.equals(p.kind)) return p;
+        }
         for (final Press p : mPresses) {
             if (p.key == null) return p;
             if (p.down < oldest.down) oldest = p;
@@ -152,8 +164,14 @@ public final class LoxyTypingEffects extends AbstractDrawingPreview implements C
     @Override
     public void drawPreview(final Canvas canvas) {
         if (!isPreviewEnabled()) return;
+        draw(canvas, false);
+        draw(canvas, true);
+    }
+
+    /** The light first, the risen letters above all of it. */
+    private void draw(final Canvas canvas, final boolean letters) {
         for (final Press p : mPresses) {
-            if (p.key == null) continue;
+            if (p.key == null || letters != TypingPainter.LIFT.equals(p.kind)) continue;
             // the frame that shows the press may have begun before it
             mPainter.draw(canvas, p.kind, p.look, Math.max(0f, (mNow - p.down) / 1e9f),
                     p.up == 0L ? -1f : Math.max(0f, (mNow - p.up) / 1e9f), mDensity);

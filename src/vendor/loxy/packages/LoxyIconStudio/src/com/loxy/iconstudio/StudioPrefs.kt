@@ -16,16 +16,29 @@ import android.util.Log
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyGlassShader
 import com.loxy.common.LoxyIconColors
+import com.loxy.common.LoxyIconTones
 import com.loxy.common.LoxyKeys
 import org.json.JSONException
 import org.json.JSONObject
 
 /** Colours of one icon look, resolved the way the launcher resolves them. */
-data class IconLook(val mode: String, val bg: Int, val glyph: Int, val detail: Int) {
+data class IconLook(
+    val mode: String,
+    val bg: Int,
+    val glyph: Int,
+    val detail: Int,
+    /** Item 366, the shades of one colour: 0 deep .. 1 pale, and 0 the app's own colours .. 1 only this one. */
+    val shade: Float = 0.5f,
+    val strength: Float = 1f,
+) {
+    /** The app's whole icon in the shades of [bg]. */
+    val tones: Boolean
+        get() = mode == LoxyGlassShader.MODE_TONES
+
     /** True for the flat modes (plate + glyph); false draws the app's own icon. */
     val flat: Boolean
         get() = mode == LoxyGlassShader.MODE_DUO || mode == LoxyGlassShader.MODE_TRIO ||
-            mode == LoxyGlassShader.MODE_TINTED || mode == LoxyGlassShader.MODE_PIXEL
+            mode == LoxyGlassShader.MODE_TINTED || mode == LoxyGlassShader.MODE_PIXEL || tones
 }
 
 /** One colour choice: what the key stores ("" = the mode's own default) and its name. */
@@ -45,6 +58,7 @@ object StudioPrefs {
 
     val MODES =
         listOf(
+            LoxyGlassShader.MODE_TONES to "Renk tonları",
             LoxyGlassShader.MODE_DUO to "İki renk",
             LoxyGlassShader.MODE_TRIO to "Üç renk",
             LoxyGlassShader.MODE_TINTED to "Tek renk",
@@ -104,6 +118,11 @@ object StudioPrefs {
         Settings.Secure.putString(cr, key, value)
     }
 
+    /** A slider of the colour filter, 0..100. */
+    fun percent(cr: ContentResolver, key: String, own: Int): Int = LoxyKeys.getInt(cr, key, own).coerceIn(0, 100)
+
+    fun putPercent(cr: ContentResolver, key: String, value: Int) = put(cr, key, value.toString())
+
     fun shape(cr: ContentResolver): String =
         overlayJson(cr).optString(CAT_SHAPE, "").ifEmpty { DEFAULT_SHAPE }
 
@@ -142,6 +161,8 @@ object StudioPrefs {
         put(cr, LoxyKeys.ICON_COLOR_BG, "")
         put(cr, LoxyKeys.ICON_COLOR_GLYPH, "")
         put(cr, LoxyKeys.ICON_COLOR_DETAIL, "")
+        putPercent(cr, LoxyKeys.ICON_SHADE, 50)
+        putPercent(cr, LoxyKeys.ICON_STRENGTH, 100)
         put(cr, LoxyKeys.ICON_APP_COLORS, "")
         if (shape(cr) != DEFAULT_SHAPE) putShape(context, DEFAULT_SHAPE)
     }
@@ -172,12 +193,21 @@ object StudioPrefs {
         val o = parse(raw).optJSONObject(pkg) ?: return look
         val bg = o.optString("bg", "")
         val glyph = o.optString("glyph", "")
+        if (look.tones) {
+            val own = if (bg.isEmpty()) 0 else LoxyIconColors.resolve(context, bg, true)
+            return if (own == 0) look else tones(own, look.shade, look.strength)
+        }
         return look.copy(
             bg = if (bg.isEmpty()) look.bg else LoxyIconColors.resolve(context, bg, true)
                 .takeIf { it != 0 } ?: look.bg,
             glyph = if (glyph.isEmpty()) look.glyph else LoxyIconColors.resolve(context, glyph, false)
                 .takeIf { it != 0 } ?: look.glyph,
         )
+    }
+
+    private fun tones(color: Int, shade: Float, strength: Float): IconLook {
+        val plate = LoxyIconTones.plate(color, shade)
+        return IconLook(LoxyGlassShader.MODE_TONES, plate, LoxyIconTones.ink(plate), 0, shade, strength)
     }
 
     private fun parse(raw: String): JSONObject =
@@ -201,7 +231,15 @@ object StudioPrefs {
      * The concrete colours of [mode] with the stored roles, mirroring LoxyIconStyle.resolve in
      * the launcher (same defaults per mode).
      */
-    fun look(context: Context, mode: String, bg: String, glyph: String, detail: String): IconLook {
+    fun look(
+        context: Context,
+        mode: String,
+        bg: String,
+        glyph: String,
+        detail: String,
+        shade: Int = 50,
+        strength: Int = 100,
+    ): IconLook {
         val night =
             (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
@@ -214,6 +252,12 @@ object StudioPrefs {
             return if (c != 0) c else fallback
         }
         return when (mode) {
+            LoxyGlassShader.MODE_TONES ->
+                tones(
+                    color(bg, true) { LoxyIconColors.resolve(context, LoxyIconColors.DEFAULT_BG, true) },
+                    shade / 100f,
+                    strength / 100f,
+                )
             LoxyGlassShader.MODE_TINTED ->
                 IconLook(
                     mode,

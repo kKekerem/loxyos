@@ -31,6 +31,7 @@ import com.android.launcher3.graphics.ShapeDelegate;
 import com.android.launcher3.icons.IconNormalizer;
 import com.android.launcher3.icons.SourceHint;
 import com.loxy.common.LoxyGlassShader;
+import com.loxy.common.LoxyIconTones;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -222,7 +223,16 @@ public final class LoxyGlassIconRenderer {
 
         Bitmap fg = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas fc = new Canvas(fg);
-        if (p.usesGlyph()) {
+        if (LoxyGlassShader.MODE_TONES.equals(mode)) {
+            // Item 366: the app's whole icon in the shades of one colour, as one layer
+            fc.drawColor(Color.WHITE);
+            if (icon.getBackground() != null) icon.getBackground().draw(fc);
+            if (icon.getForeground() != null) icon.getForeground().draw(fc);
+            fc.setBitmap(null);
+            final Bitmap own = fg;
+            fg = LoxyIconTones.filter(own, r.bg, p.strength);
+            own.recycle();
+        } else if (p.usesGlyph()) {
             Bitmap alpha = glyphAlpha(context, icon, size, hint, dpi);
             Paint gp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             gp.setColor(p.isClearMode() ? Color.WHITE : r.glyph);
@@ -256,6 +266,18 @@ public final class LoxyGlassIconRenderer {
         return new Layers(size, bg, Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888),
                 Bitmap.createBitmap(Math.max(1, size / 2), Math.max(1, size / 2), Bitmap.Config.ARGB_8888),
                 Color.TRANSPARENT, color == 0 || luminance(color) < 0.42f);
+    }
+
+    /** Item 366: the same in the shades of one colour, where the whole icon is the front layer. */
+    @NonNull
+    static Layers tonesPlateLayers(int size, int plate) {
+        final Layers l = plateLayers(size, plate);
+        final Paint p = new Paint(Paint.DITHER_FLAG);
+        p.setShader(LoxyIconTones.fall(plate, 0f, size));
+        final Canvas c = new Canvas(l.fg);
+        c.drawPaint(p);
+        c.setBitmap(null);
+        return l;
     }
 
     /** Monochrome glyph as an alpha mask: monochrome layer, Lawnicons glyph, LoxyIconGlyph. */
