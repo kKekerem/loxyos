@@ -237,8 +237,10 @@ public final class ParcaSembol extends Drawable {
     public static final int HAKKINDA = 198;
     public static final int GELISTIRICI = 199;
     public static final int AILE = 200;
+    /** Dark appearance: a disc, half of it filled. */
+    public static final int KOYU_GORUNUM = 201;
     /** One past the last id (for galleries that list every symbol). */
-    public static final int SON = 201;
+    public static final int SON = 202;
 
     /** Stroke weights on the 24-unit grid, matched to the text weight beside the symbol. */
     public enum Agirlik {
@@ -1373,6 +1375,13 @@ public final class ParcaSembol extends Drawable {
             case DAHA_DAIRE:
                 return minus(circle(12f, 12f, 9.8f), circle(7.4f, 12f, 1.55f), circle(12f, 12f, 1.55f),
                         circle(16.6f, 12f, 1.55f));
+            case KOYU_GORUNUM: {
+                Path half = new Path();
+                half.addRect(12f, 0f, 24f, 24f, Path.Direction.CW);
+                half.op(circle(12f, 12f, 9.4f), Path.Op.INTERSECT);
+                half.op(minus(circle(12f, 12f, 9.4f), circle(12f, 12f, 9.4f - w)), Path.Op.UNION);
+                return half;
+            }
             case ONAY_DAIRE:
                 return minus(circle(12f, 12f, 9.8f), poly(w * 1.05f, false, 7.4f, 12.4f, 10.6f, 15.6f, 16.8f, 8.6f));
             case KAPAT_DAIRE:

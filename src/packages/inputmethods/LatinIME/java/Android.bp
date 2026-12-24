@@ -49,6 +49,7 @@ android_app {
         "LoxyCommon",
         // Loxy OS: the key effects and colours that the choice pages in Settings draw too (item 317.18).
         "LoxyDrawing",
+        "LoxyParca",
         // Loxy OS: animated emoji playback (Lottie).
         "lottie",
     ],

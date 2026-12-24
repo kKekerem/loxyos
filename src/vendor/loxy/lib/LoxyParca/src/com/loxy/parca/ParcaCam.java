@@ -247,8 +247,10 @@ public final class ParcaCam {
             case "ParcaKenarCubugu":
                 return "sekme_cubugu";
             case "ParcaOynatici":
+            case "ParcaMedyaKutusu":
                 return "medya_kontrol";
             case "ParcaDenetimKontrolu":
+            case "ParcaBaglantiGrubu":
                 return "denetim_merkezi";
             case "ParcaHud":
                 return "ses_paneli";

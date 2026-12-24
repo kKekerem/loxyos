@@ -320,6 +320,8 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         show(LoxyKeys.ICON_COLOR_BG, roles || tones);
         show(LoxyKeys.ICON_SHADE, tones);
         show(LoxyKeys.ICON_STRENGTH, tones);
+        // the large icons have no names
+        show(LoxyKeys.ICON_LABELS, !"1".equals(mStore.getString(LoxyKeys.ICON_BIG, "0")));
         show(LoxyKeys.ICON_COLOR_GLYPH, roles);
         show(LoxyKeys.ICON_COLOR_DETAIL, "trio".equals(mode));
         show(LoxyKeys.KB_BG_COLOR, !"theme".equals(mStore.getString(LoxyKeys.KB_BG, "theme")));

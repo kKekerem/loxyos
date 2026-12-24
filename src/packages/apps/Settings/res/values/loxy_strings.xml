@@ -253,7 +253,8 @@
     <string name="lxs_loxy_action_screen_off_s">Ekran gerçekten kapanır: AOD\'u, açınca kilit ekranını, kilidi açınca kilit açma ve parmak izi efektlerini görürsün</string>
     <string name="lxs_cat_test">Dene</string>
     <string name="lxs_loxy_home_grid_t">Izgara</string>
-    <string name="lxs_loxy_icon_size_t">İkon boyutu</string>
+    <string name="lxs_loxy_icon_big_t">Simge boyutu</string>
+    <string name="lxs_loxy_icon_size_t">Boyut ince ayarı</string>
     <string name="lxs_loxy_icon_labels_t">Uygulama adları</string>
     <string name="lxs_lx_home_icons_sub_t">İkon şekli, renklendirme ve paketler</string>
     <string name="lxs_lx_home_icons_sub_s">Squircle, damla, palet renklendirme, ikon paketi</string>

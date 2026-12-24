@@ -267,7 +267,7 @@
     </string-array>
     <string-array name="loxy_qs_slider_style_entries" translatable="false">
         <item>Dikey kolonlar</item>
-        <item>Yatay ince</item>
+        <item>Yatay</item>
     </string-array>
     <string-array name="loxy_qs_slider_style_values" translatable="false">
         <item>vertical</item>
@@ -615,12 +615,10 @@
     </string-array>
     <string-array name="loxy_qs_tile_shape_entries" translatable="false">
         <item>Daire</item>
-        <item>Hap</item>
         <item>Yumuşak</item>
     </string-array>
     <string-array name="loxy_qs_tile_shape_values" translatable="false">
         <item>ios</item>
-        <item>pill</item>
         <item>rounded</item>
     </string-array>
     <string-array name="loxy_qs_slider_pos_entries" translatable="false">
@@ -648,6 +646,14 @@
         <item>5x6</item>
         <item>6x6</item>
         <item>6x7</item>
+    </string-array>
+    <string-array name="loxy_icon_big_entries" translatable="false">
+        <item>Küçük</item>
+        <item>Büyük, adları gizli</item>
+    </string-array>
+    <string-array name="loxy_icon_big_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
     </string-array>
     <string-array name="loxy_icon_labels_entries" translatable="false">
         <item>Göster</item>

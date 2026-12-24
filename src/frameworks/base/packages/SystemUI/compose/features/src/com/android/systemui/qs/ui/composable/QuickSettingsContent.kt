@@ -16,188 +16,54 @@
 
 package com.android.systemui.qs.ui.composable
 
-import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.android.compose.animation.scene.ContentScope
-import com.android.compose.gesture.gesturesDisabled
-import com.android.compose.modifiers.thenIf
-import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
-import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.loxy.qs.LoxyQsPanel
-import com.android.systemui.loxy.rememberLoxyString
-import com.android.systemui.media.remedia.ui.compose.Media
-import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
+import com.android.systemui.loxy.qs.LoxyControlBoard
 import com.android.systemui.qs.composefragment.ui.GridAnchor
-import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
-import com.loxy.common.LoxyKeys
-import kotlinx.coroutines.flow.filterNotNull
 
+/**
+ * Loxy 340.4: the control board, the same one as in the split panel (QuickSettingsShadeOverlay). It lays itself out for
+ * a wide screen, so the media row of the stock layout ([mediaInRow]) has no work here.
+ */
 @Composable
 fun ContentScope.QuickSettingsContent(
     viewModel: QuickSettingsContainerViewModel,
-    mediaInRow: Boolean,
+    @Suppress("UNUSED_PARAMETER") mediaInRow: Boolean,
     modifier: Modifier = Modifier,
-    mediaSquishiness: () -> Float = { 1f },
+    @Suppress("UNUSED_PARAMETER") mediaSquishiness: () -> Float = { 1f },
 ) {
-    QuickSettingsPanelLayout(
-        brightness =
-            @Composable {
-                if (viewModel.isBrightnessSliderVisible) {
-                    var isBrightnessSliderInteractable by remember { mutableStateOf(false) }
-                    LaunchedEffect(Unit) {
-                        snapshotFlow { Elements.QuickSettingsContent.currentAlpha() }
-                            .filterNotNull()
-                            .collect { isBrightnessSliderInteractable = it >= .5f }
-                    }
-                    Element(modifier = Modifier, key = Elements.BrightnessSlider) {
-                        BrightnessSliderContainer(
-                            viewModel.brightnessSliderViewModel,
-                            containerColors =
-                                ContainerColors(
-                                    Color.Transparent,
-                                    ContainerColors.defaultContainerColor,
-                                ),
-                            modifier =
-                                Modifier.padding(
-                                        vertical =
-                                            dimensionResource(id = R.dimen.qs_brightness_margin_top)
-                                    )
-                                    .thenIf(!isBrightnessSliderInteractable) {
-                                        Modifier.gesturesDisabled()
-                                    },
-                        )
-                    }
-                }
-            },
-        tiles =
-            @Composable {
-                var listening by remember { mutableStateOf(false) }
-                LifecycleStartEffect(Unit) {
-                    listening = true
+    var listening by remember { mutableStateOf(false) }
+    LifecycleStartEffect(Unit) {
+        listening = true
 
-                    onStopOrDispose { listening = false }
-                }
-
-                Box {
-                    GridAnchor()
-                    TileGrid(
-                        viewModel.tileGridViewModel,
-                        listening = { listening },
-                        modifier = Modifier.element(Elements.QuickSettingsTiles),
-                    )
-                }
-            },
-        media =
-            @Composable {
-                if (isAlwaysComposedContentVisible()) {
-                    Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
-                        Media(
-                            viewModelFactory = viewModel.mediaViewModelFactory,
-                            presentationStyle =
-                                LoxyQsPanel.mediaStyle(MediaPresentationStyle.Default),
-                            behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
-                            onDismissed = viewModel::onMediaSwipeToDismiss,
-                            mediaSquishiness = mediaSquishiness,
-                            location = Media.Location.QS,
-                        )
-                    }
-                } else {
-                    // Add an empty box when QS content is not visible to keep the same number of
-                    // elements.
-                    Box(modifier = Modifier)
-                }
-            },
-        mediaInRow = mediaInRow,
-        loxyBrightnessColumn =
-            if (viewModel.isBrightnessSliderVisible) {
-                @Composable { LoxyQsPanel.BrightnessColumn(viewModel.brightnessSliderViewModel) }
-            } else {
-                null
-            },
-        modifier =
-            modifier
-                .element(Elements.QuickSettingsContent)
-                .padding(horizontal = dimensionResource(id = R.dimen.qs_horizontal_margin))
-                .sysuiResTag("quick_settings_panel"),
-    )
-}
-
-@Composable
-private fun QuickSettingsPanelLayout(
-    brightness: @Composable () -> Unit,
-    tiles: @Composable () -> Unit,
-    media: @Composable () -> Unit,
-    mediaInRow: Boolean,
-    modifier: Modifier = Modifier,
-    loxyBrightnessColumn: (@Composable () -> Unit)? = null,
-) {
-    // Loxy: QS_SLIDER_POSITION "bottom" moves the brightness slider below the tiles.
-    val sliderAtBottom by rememberLoxyString(LoxyKeys.QS_SLIDER_POSITION, "top")
-    val brightnessLast = sliderAtBottom == "bottom"
-    // Loxy: QS_SLIDER_STYLE "vertical" (default) shows brightness + volume as columns.
-    if (!mediaInRow && LoxyQsPanel.verticalSliders()) {
-        Column(
-            verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = modifier,
-        ) {
-            LoxyQsPanel.TilesWithColumns(
-                tiles = tiles,
-                columns = {
-                    loxyBrightnessColumn?.invoke()
-                    LoxyQsPanel.VolumeColumn()
-                },
-                columnCount = if (loxyBrightnessColumn != null) 2 else 1,
-            )
-            media()
-        }
-        return
+        onStopOrDispose { listening = false }
     }
-    if (mediaInRow) {
-        Column(
-            verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = modifier,
-        ) {
-            if (!brightnessLast) brightness()
-            Row(
-                horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(modifier = Modifier.weight(1f)) { tiles() }
-                Box(modifier = Modifier.weight(1f)) { media() }
-            }
-            if (brightnessLast) brightness()
-        }
-    } else {
-        Column(
-            verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = modifier,
-        ) {
-            if (!brightnessLast) brightness()
-            tiles()
-            if (brightnessLast) brightness()
-            media()
-        }
+    Box(
+        modifier
+            .element(Elements.QuickSettingsContent)
+            .padding(horizontal = dimensionResource(id = R.dimen.qs_horizontal_margin))
+            .sysuiResTag("quick_settings_panel")
+    ) {
+        GridAnchor()
+        LoxyControlBoard(
+            viewModel,
+            listening = { listening },
+            modifier = Modifier.element(Elements.QuickSettingsTiles),
+            // the scene fades the board as one picture; its glass lies outside of it and has to be told
+            strength = { Elements.QuickSettingsContent.currentAlpha() ?: 1f },
+        )
     }
 }

@@ -8,7 +8,10 @@ package {
 java_library {
     name: "LoxyDrawing",
     srcs: ["src/**/*.kt"],
-    libs: ["LoxyCommon"],
+    libs: [
+        "LoxyCommon",
+        "LoxyParca",
+    ],
     sdk_version: "current",
     min_sdk_version: "31",
 }

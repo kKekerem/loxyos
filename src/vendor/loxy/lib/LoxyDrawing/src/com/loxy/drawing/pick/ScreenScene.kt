@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyKeys
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import kotlin.math.max
 import kotlin.math.min
@@ -109,8 +110,14 @@ internal object Home {
     private const val ICON = 0.178f
     private val r = RectF()
 
-    /** Side of an app icon on [s], as the size setting has it. */
-    fun iconSize(s: RectF, k: PickKit) = s.width() * ICON * k.number("loxy_icon_size", 112).coerceIn(70, 130) / 112f
+    /** Whether the icons are the large ones without names (item 347). */
+    fun large(k: PickKit) = k.choice(LoxyKeys.ICON_BIG, "0") == "1"
+
+    /** Side of an app icon on [s], as the size setting has it; [large] 0..1 on the way to the large ones. */
+    fun iconSize(s: RectF, k: PickKit, large: Float = if (large(k)) 1f else 0f): Float {
+        val small = s.width() * ICON * k.number("loxy_icon_size", 112).coerceIn(70, 130) / 112f
+        return small + (max(small, min(small * 1.16f, s.width() / COLUMNS * 0.84f)) - small) * large
+    }
 
     fun icon(c: Canvas, cx: Float, cy: Float, size: Float, i: Int, k: PickKit, alpha: Float = 1f) {
         if (k.icons.isEmpty() || alpha <= 0f) return
@@ -132,8 +139,9 @@ internal object Home {
     }
 
     /** The home screen as set: rows of apps above the dock; the icon of app [away] is in the air. */
-    fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f, away: Int = -1, names: Boolean = true) {
+    fun grid(c: Canvas, s: RectF, k: PickKit, rows: Int = 5, alpha: Float = 1f, away: Int = -1, named: Boolean = true) {
         if (k.icons.isEmpty()) return
+        val names = named && !large(k) && k.choice(LoxyKeys.ICON_LABELS, "show") != "hide"
         val n = c.save()
         if (away >= 0) {
             // its place is left out of the sheet: drawing all the others again for it cost the first frame
@@ -141,7 +149,7 @@ internal object Home {
             at.inset(-at.width() * 0.05f, -at.height() * 0.05f)
             c.clipOutRect(at)
         }
-        if (c.isHardwareAccelerated) k.sheets.still(c, s, "grid$rows$names", alpha) { on, r -> apps(on, r, k, rows, 1f, names) }
+        if (c.isHardwareAccelerated) k.sheets.still(c, s, "grid$rows$names${iconSize(s, k).toInt()}", alpha) { on, r -> apps(on, r, k, rows, 1f, names) }
         else apps(c, s, k, rows, alpha, names)
         c.restoreToCount(n)
     }

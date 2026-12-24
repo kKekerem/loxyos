@@ -172,6 +172,7 @@ public final class LoxyKeys {
     public static final String HOME_GRID = "loxy_home_grid";              // "4x5".."7x8"
     public static final String ICON_SIZE = "loxy_icon_size";              // 70..130 %
     public static final String ICON_LABELS = "loxy_icon_labels";          // show|hide|single
+    public static final String ICON_BIG = "loxy_icon_big";                // item 347: 0 small with names, 1 large without
     public static final String FOLDER_STYLE = "loxy_folder_style";        // normal|large2|large3
     public static final String HIDDEN_APPS = "loxy_hidden_apps";          // comma separated pkgs
     public static final String HOME_SEARCH = "loxy_home_search";          // 0/1

@@ -35,11 +35,13 @@ class HomeBottomScene(private val key: String) : ScreenScene(1f) {
             ground(c, s, docks.first, 1f - clamp(p), k)
             ground(c, s, docks.second, clamp(p), k)
         }
-        val size = Home.iconSize(s, k)
+        val large = if (key == LoxyKeys.ICON_BIG) lerp(if (from == "1") 1f else 0f, if (to == "1") 1f else 0f, p)
+            else if (Home.large(k)) 1f else 0f
+        val size = Home.iconSize(s, k, large)
         val cw = s.width() / Home.COLUMNS
         val cy = s.bottom - k.dp(92f)
         for (x in 0 until Home.COLUMNS) Home.icon(c, s.left + cw * (x + 0.5f), cy, size, x, k)
-        val shown = lerp(if (names.first == "hide") 0f else 1f, if (names.second == "hide") 0f else 1f, clamp(p))
+        val shown = lerp(if (names.first == "hide") 0f else 1f, if (names.second == "hide") 0f else 1f, clamp(p)) * (1f - clamp(large * 1.6f))
         for (row in 0..1) {
             val y = s.bottom - k.dp(216f + 132f * row)
             for (x in 0 until Home.COLUMNS) {

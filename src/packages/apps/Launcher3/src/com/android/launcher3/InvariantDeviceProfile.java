@@ -293,6 +293,7 @@ public class InvariantDeviceProfile {
                 }
             } else if (LoxyKeys.ICON_SIZE.equals(key)
                     || LoxyKeys.ICON_LABELS.equals(key)
+                    || LoxyKeys.ICON_BIG.equals(key)
                     || LoxyKeys.HOME_SEARCH.equals(key)) {
                 onConfigChanged();
             }
@@ -448,8 +449,10 @@ public class InvariantDeviceProfile {
         // Loxy: icon size (loxy_icon_size, 70..130 %). Scaling the dp sizes here also scales the
         // icon bitmap size, so the icon cache is rebuilt at the right resolution.
         float loxyIconScale = loxySettings.getIconScale();
-        if (loxyIconScale != 1f) {
-            iconSize = scaled(iconSize, loxyIconScale);
+        float loxyHomeScale = loxySettings.getHomeIconScale(iconSize[INDEX_DEFAULT],
+                Math.min(metrics.widthPixels, metrics.heightPixels) / metrics.density / numColumns);
+        if (loxyHomeScale != 1f) {
+            iconSize = scaled(iconSize, loxyHomeScale);
         }
         float maxIconSize = iconSize[0];
         for (int i = 1; i < iconSize.length; i++) {

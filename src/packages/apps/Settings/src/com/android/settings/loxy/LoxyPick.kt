@@ -328,7 +328,7 @@ class LoxyPickView(context: Context, key: String) : View(context) {
 /** What the shared drawings need from the phone: settings, wallpaper, icons, time and charge, for one scene in [view]. */
 internal class LoxyPickSource(private val view: View) {
     private val context = view.context
-    val kit = PickKit(context.resources.displayMetrics.density)
+    val kit = PickKit(context)
 
     /** Values that were chosen but are not stored yet. */
     var staged: Map<String, Any?> = emptyMap()

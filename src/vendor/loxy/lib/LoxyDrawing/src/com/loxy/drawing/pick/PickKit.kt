@@ -4,6 +4,7 @@
  */
 package com.loxy.drawing.pick
 
+import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
@@ -18,6 +19,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import com.loxy.common.LoxyCanvasLayout
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyGlassShape
@@ -33,7 +35,9 @@ import kotlin.math.sqrt
 class PickIcon(val label: String, val bitmap: Bitmap, val color: Int)
 
 /** What the scenes of a choice page draw with: the phone's own wallpaper, icons, colours and live values. */
-class PickKit(val density: Float) {
+class PickKit(val context: Context) {
+    val density = context.resources.displayMetrics.density
+
     /** Pixels of one unit: a dp, or a dp of the small screen that is being drawn ([at]). */
     var unit = density
 
@@ -409,7 +413,7 @@ class PickKit(val density: Float) {
         val kind = kind(place)
         if (kind != 0) return glass(c, r, radius, kind, alpha, tint, n, toScene)
         if (alpha <= 0.01f) return
-        val plain = if (tint != 0) tint or (0xFF shl 24) else if (theme == LoxyDesign.THEME_LIGHT) Color.WHITE else 0xFF1E1E21.toInt()
+        val plain = if (tint != 0) tint or (0xFF shl 24) else LoxyColors.ramp(theme != LoxyDesign.THEME_LIGHT).cell
         body(c, r, radius, LoxyDesign.withAlpha(plain, alpha), n)
     }
 

@@ -27,6 +27,7 @@ object PickScenes {
         add(LoxyKeys.SB_CLOCK_POSITION, ::ClockPlaceScene, listOf("clock_seconds"))
         add(LoxyKeys.DOCK_STYLE, { HomeBottomScene(LoxyKeys.DOCK_STYLE) }, listOf("loxy_drawer_button"),
             "float" to "Yüzen", "edge" to "Kenardan", "none" to "Boş")
+        add(LoxyKeys.ICON_BIG, { HomeBottomScene(LoxyKeys.ICON_BIG) }, listOf("loxy_icon_size", LoxyKeys.ICON_LABELS), "0" to "Küçük", "1" to "Büyük")
         add(LoxyKeys.ICON_LABELS, { HomeBottomScene(LoxyKeys.ICON_LABELS) }, listOf("loxy_icon_size"))
         add(LoxyKeys.HOME_GRID, ::HomeGridScene, listOf("loxy_icon_size"))
         add(LoxyKeys.DRAWER_LAYOUT, ::DrawerScene, emptyList(),
@@ -45,7 +46,7 @@ object PickScenes {
         add(PanelPainter.SLIDERS, { PanelScene(PanelPainter.SLIDERS) }, listOf(LoxyKeys.QS_SLIDER_POSITION),
             "vertical" to "Dikey", "horizontal" to "Yatay")
         add(LoxyKeys.QS_SLIDER_POSITION, { PanelScene(LoxyKeys.QS_SLIDER_POSITION) })
-        add(PanelPainter.MEDIA, ::PanelMediaScene, emptyList(), "large" to "Büyük")
+        add(PanelPainter.MEDIA, { PanelScene(PanelPainter.MEDIA) }, emptyList(), "large" to "Büyük")
         for ((key, drawer) in listOf("loxy_material_shade" to false, "loxy_material_drawer" to true)) {
             add(key, { GroundScene(drawer) }, emptyList(), "3" to "Cam", "1" to "Yarı saydam", "2" to "Şeffaf", "0" to "Opak")
         }

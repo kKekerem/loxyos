@@ -85,6 +85,9 @@ public final class LoxyLauncherSettings {
 
     /** Icons a little larger than stock by default (user decision 10 Nov; the UI scale is 90 %). */
     public static final int ICON_SIZE_DEFAULT = 112;
+    /** Item 347: how much larger the icons without names are, and the share of their column they may take. */
+    private static final float BIG_ICONS = 1.16f;
+    private static final float BIG_SHARE = 0.84f;
     public static final int ICON_SIZE_MIN = 70;
     public static final int ICON_SIZE_MAX = 130;
 
@@ -105,6 +108,7 @@ public final class LoxyLauncherSettings {
     private static final String[] OBSERVED_KEYS = {
             LoxyKeys.HIDDEN_APPS,
             LoxyKeys.ICON_LABELS,
+            LoxyKeys.ICON_BIG,
             LoxyKeys.ICON_SIZE,
             LoxyKeys.HOME_GRID,
             LoxyKeys.FOLDER_STYLE,
@@ -173,6 +177,7 @@ public final class LoxyLauncherSettings {
     private volatile Set<String> mHiddenApps = Collections.emptySet();
     private volatile String mIconLabels = LABELS_SHOW;
     private volatile int mIconSizePct = ICON_SIZE_DEFAULT;
+    private volatile boolean mIconBig;
     /** User decision 22 Oct (One UI home photo): 4 columns, 5 rows by default. */
     public static final String HOME_GRID_DEFAULT = "4x5";
 
@@ -254,6 +259,9 @@ public final class LoxyLauncherSettings {
                 case LoxyKeys.ICON_LABELS:
                     mIconLabels = oneOf(LoxyKeys.getString(mResolver, key, LABELS_SHOW),
                             LABELS_SHOW, LABELS_SHOW, LABELS_HIDE, LABELS_SINGLE);
+                    break;
+                case LoxyKeys.ICON_BIG:
+                    mIconBig = LoxyKeys.getBool(mResolver, key, false);
                     break;
                 case LoxyKeys.ICON_SIZE:
                     mIconSizePct = clamp(LoxyKeys.getInt(mResolver, key, ICON_SIZE_DEFAULT),
@@ -356,7 +364,7 @@ public final class LoxyLauncherSettings {
     }
 
     public boolean hideWorkspaceLabels() {
-        return LABELS_HIDE.equals(mIconLabels);
+        return mIconBig || LABELS_HIDE.equals(mIconLabels);
     }
 
     public boolean forceSingleLineLabels() {
@@ -366,6 +374,17 @@ public final class LoxyLauncherSettings {
     /** Icon size multiplier, 0.7 .. 1.3, 1 = AOSP. */
     public float getIconScale() {
         return mIconSizePct / 100f;
+    }
+
+    /**
+     * The same for the home screen, where the icons may be the large ones without names (item 347).
+     *
+     * @param iconDp an icon at 100 %
+     * @param columnDp the width a column of the grid has
+     */
+    public float getHomeIconScale(float iconDp, float columnDp) {
+        final float s = getIconScale();
+        return mIconBig ? Math.max(s, Math.min(s * BIG_ICONS, columnDp * BIG_SHARE / iconDp)) : s;
     }
 
     /**

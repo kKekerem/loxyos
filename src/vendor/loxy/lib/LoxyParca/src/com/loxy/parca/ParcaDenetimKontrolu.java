@@ -10,6 +10,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -45,7 +46,7 @@ import java.util.List;
  * runs {@link #uzunBasinca} (open the setting's page). The control does not know the phone — the host says what
  * it is ({@link #acik}) and does the switching in {@link Dinleyici#degistir}, then confirms with {@link #acik}.
  */
-public class ParcaDenetimKontrolu extends View implements CamliParca {
+public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParcasi {
 
     public enum Bicim {
         DAIRE, ORTA, SECENEK
@@ -66,6 +67,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     private final RectF mGovde = new RectF();
     private final RectF mR = new RectF();
     private final Path mKirp = new Path();
+    private final Govde mTahta;
     private final LoxySpringValue mBasili;
     private final LoxySpringValue mDolum;
     private final ParcaSembol mOkSembol = ParcaSembol.of(ParcaSembol.YUKARI_ASAGI, ParcaSembol.Agirlik.YARI_KALIN);
@@ -82,8 +84,14 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     private int mSecili;
     private Runnable mUzun;
     private boolean mUzunOldu;
+    private boolean mParmakla;
     private Boolean mKoyuZorla;
     private boolean mKartta;
+    private boolean mIcte;
+    private Boolean mZeminKoyu;
+    private Drawable mSimge;
+    private Runnable mAyrintiAc;
+    private float mPay = 6f;
     private Dinleyici mDinleyici;
     private final Runnable mUzunBasis = this::uzunBasildi;
 
@@ -96,7 +104,12 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         d = getResources().getDisplayMetrics().density;
         mBaslik = ParcaYazi.boya(ParcaYazi.Stil.DIPNOT_KALIN, d);
         mAyrinti = ParcaYazi.boya(ParcaYazi.Stil.DIPNOT, d);
+        mTahta = new Govde(this);
         mBasili = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.DENETIM), (v, h, s) -> {
+            if (mTahta.tahtada()) {
+                mTahta.hareket(1f + 0.08f * Math.max(0f, Math.min(1.2f, v)), 0f, 0f);
+                return;
+            }
             invalidate();
             invalidateOutline();
         });
@@ -106,13 +119,13 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
             public void getOutline(View v, android.graphics.Outline o) {
                 sekil(mR);
                 o.setRoundRect(Math.round(mR.left), Math.round(mR.top), Math.round(mR.right), Math.round(mR.bottom),
-                        mR.height() / 2f);
+                        yaricap());
             }
         });
         setClickable(true);
         setFocusable(true);
         // Apple's functional layer is glass by default (Anayasa Madde 71, LOXY_SIVI_CAM_YERLERI D1)
-        ParcaCam.varsayilan(this, () -> !mKartta);
+        ParcaCam.varsayilan(this, () -> !mKartta && !mIcte && !mTahta.tahtada());
     }
 
     private void uzunBasildi() {
@@ -133,6 +146,14 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
 
     public ParcaDenetimKontrolu sembol(int s) {
         mSembol = ParcaSembol.of(s, ParcaSembol.Agirlik.YARI_KALIN).optik();
+        invalidate();
+        return this;
+    }
+
+    /** A symbol that is not of the Loxy family (the icon an app gives its own control). */
+    public ParcaDenetimKontrolu simge(Drawable s) {
+        mSembol = null;
+        mSimge = s == null ? null : s.mutate();
         invalidate();
         return this;
     }
@@ -169,7 +190,9 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     public ParcaDenetimKontrolu acik(boolean a) {
         if (a == mAcik) return this;
         mAcik = a;
-        mDolum.animateTo(a ? 1f : 0f);
+        // one that has not been seen yet starts as it is
+        if (isLaidOut()) mDolum.animateTo(a ? 1f : 0f);
+        else mDolum.snapTo(a ? 1f : 0f);
         setStateDescription(a ? "Açık" : "Kapalı");
         return this;
     }
@@ -204,6 +227,47 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     public ParcaDenetimKontrolu kartta(boolean k) {
         mKartta = k;
         ParcaCam.varsayilaniYenile(this);
+        // its body on a card draws its own edge
+        SistemCam.serit(this, !k);
+        invalidate();
+        return this;
+    }
+
+    /** Inside a glass card that holds several controls: never glass itself, a veil of the card's ink instead. */
+    public ParcaDenetimKontrolu icte(boolean i) {
+        if (i == mIcte) return this;
+        mIcte = i;
+        ParcaCam.varsayilaniYenile(this);
+        SistemCam.serit(this, !i);
+        invalidate();
+        return this;
+    }
+
+    /** Whether what lies behind the glass is dark (null: always white symbols, over a darkened wallpaper). */
+    public ParcaDenetimKontrolu zemin(Boolean koyu) {
+        if (java.util.Objects.equals(koyu, mZeminKoyu)) return this;
+        mZeminKoyu = koyu;
+        invalidate();
+        return this;
+    }
+
+    /** Medium shape: what a tap beside the symbol does (the list of networks); a tap on the symbol still switches. */
+    public ParcaDenetimKontrolu ayrintiAcinca(Runnable r) {
+        mAyrintiAc = r;
+        return this;
+    }
+
+    /** Room around the body for the press swell, dp (6 when nothing is said). */
+    public ParcaDenetimKontrolu pay(float dp) {
+        mPay = dp;
+        requestLayout();
+        return this;
+    }
+
+    /** False: the phone cannot switch it now; it stays readable but pale and only a long press still works. */
+    public ParcaDenetimKontrolu kullanilir(boolean k) {
+        if (k == isEnabled()) return this;
+        setEnabled(k);
         invalidate();
         return this;
     }
@@ -213,19 +277,24 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         return this;
     }
 
+    @Override
+    public Govde tahtaGovdesi() {
+        return mTahta;
+    }
+
     // ------------------------------------------------------------------ geometry
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
         int h = Math.round(64 * d);
         int w = mBicim == Bicim.DAIRE ? h : Math.round(148 * d);
-        int pad = Math.round(6 * d);
+        int pad = Math.round(mPay * d);
         setMeasuredDimension(resolveSize(w + 2 * pad, wSpec), resolveSize(h + 2 * pad, hSpec));
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
-        float pad = 6 * d;
+        float pad = mPay * d;
         mGovde.set(pad, pad, w - pad, h - pad);
         mDolumX = mGovde.centerX();
         mDolumY = mGovde.centerY();
@@ -234,6 +303,11 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
 
     /** The body with the press swell. */
     private void sekil(RectF out) {
+        // on a board the whole part grows, together with the board's glass under it
+        if (mTahta.tahtada()) {
+            out.set(0, 0, getWidth(), getHeight());
+            return;
+        }
         float b = Math.max(0f, Math.min(1.2f, mBasili.value()));
         float k = 1f + ParcaYay.Sisme.DENETIM * b;
         float cx = mGovde.centerX();
@@ -241,6 +315,15 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         float w = Math.min(mGovde.width() * k, getWidth() - 1f);
         float h = Math.min(mGovde.height() * k, getHeight() - 1f);
         out.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
+    }
+
+    @Override
+    public boolean hasOverlappingRendering() {
+        return false;
+    }
+
+    private float yaricap() {
+        return mTahta.kose(mR.width(), mR.height(), mR.height() / 2f);
     }
 
     // ------------------------------------------------------------------ drawing
@@ -256,13 +339,21 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         boolean cam = ParcaCam.camli(this);
         float f = Math.max(0f, Math.min(1f, mDolum.value()));
         sekil(mR);
-        float r = mR.height() / 2f;
+        float r = yaricap();
         // off: the glass (or a dark translucent body without glass)
         if (!cam) {
-            mBoya.setColor(mKartta ? LoxyColors.ramp(koyu()).fill : koyu() ? 0x66787880 : 0x5C3C3C43);
-            LoxySquircle.draw(c, mR, r, mBoya);
+            if (mTahta.tahtada()) {
+                mTahta.ciz(c, mR, r, mBoya);
+            } else if (mKartta || mIcte) {
+                mBoya.setColor(mKartta ? LoxyColors.ramp(koyu()).fill : perde());
+                ParcaKenar.govde(c, mR, r, mBoya, zeminKoyu(), d);
+            } else {
+                // the system draws the edge
+                mBoya.setColor(koyu() ? 0x66787880 : 0x5C3C3C43);
+                LoxySquircle.draw(c, mR, r, mBoya);
+            }
         }
-        int dolgu = (mBaglanti || mKartta) && mBicim == Bicim.DAIRE ? mRenk : 0xFFFFFFFF;
+        int dolgu = (mBaglanti || mKartta || mIcte) && mBicim == Bicim.DAIRE ? mRenk : 0xFFFFFFFF;
         if (f > 0.001f) {
             // the fill spreads from the touch point to cover the shape
             float uzak = (float) Math.max(Math.max(Math.hypot(mDolumX - mR.left, mDolumY - mR.top),
@@ -275,6 +366,8 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
             mBoya.setColor(dolgu);
             c.drawCircle(mDolumX, mDolumY, uzak * f, mBoya);
             c.restore();
+            // a filled body covers the edge of what lies under it: it has the same razor-thin lit line itself
+            if (f > 0.98f && (mKartta || mIcte || mTahta.tahtada())) ParcaKenar.cizgi(c, mR, r, dolgu, zeminKoyu(), d);
         }
         switch (mBicim) {
             case DAIRE:
@@ -293,23 +386,43 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         }
     }
 
+    /** Text and symbols of the off state. */
+    private int murekkep() {
+        return mKartta ? LoxyColors.ramp(koyu()).labelPrimary : zeminKoyu() ? 0xFFFFFFFF : 0xFF1C1C1E;
+    }
+
+    private boolean zeminKoyu() {
+        if (mTahta.tahtada()) return mTahta.koyu();
+        return mKartta ? koyu() : mZeminKoyu == null || mZeminKoyu;
+    }
+
+    /** The body of something round that lies in the glass. */
+    private int perde() {
+        return zeminKoyu() ? 0x2EFFFFFF : 0x1F000000;
+    }
+
+    /** Draws the symbol of this control in the square of side [g] around a point. */
+    private void sembolCiz(Canvas c, float cx, float cy, int g, int renk) {
+        Drawable s = mSembol != null ? mSembol : mSimge;
+        if (s == null) return;
+        s.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
+                Math.round(cy + g / 2f));
+        s.setTint(isEnabled() ? renk : (renk & 0xFFFFFF) | Math.round((renk >>> 24) * 0.38f) << 24);
+        s.draw(c);
+    }
+
     private int sembolRengi(float f) {
         if (mKartta && mBicim == Bicim.DAIRE) {
             return LoxyColors.mix(LoxyColors.ramp(koyu()).labelPrimary, 0xFFFFFFFF, f);
         }
-        if (mBaglanti && mBicim == Bicim.DAIRE) return 0xFFFFFFFF;
-        return LoxyColors.mix(0xFFFFFFFF, mRenk, f);
+        if ((mBaglanti || mIcte) && mBicim == Bicim.DAIRE) return LoxyColors.mix(murekkep(), 0xFFFFFFFF, f);
+        return LoxyColors.mix(murekkep(), mRenk, f);
     }
 
     private void daireIcerik(Canvas c, float f) {
-        if (mSembol == null) return;
-        float cx = mR.centerX();
-        float cy = mR.centerY();
-        int g = Math.round(mR.height() * ParcaOlcu.DAIREDE);
-        mSembol.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
-                Math.round(cy + g / 2f));
-        mSembol.setTint(sembolRengi(f));
-        mSembol.draw(c);
+        // a big round control keeps the symbol of a 60 dp one: it grows slower than its body
+        float g = Math.min(mR.height() * ParcaOlcu.DAIREDE, 24 * d + mR.height() * 0.12f);
+        sembolCiz(c, mR.centerX(), mR.centerY(), Math.round(g), sembolRengi(f));
     }
 
     private void genisIcerik(Canvas c, float f) {
@@ -317,20 +430,21 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         float cy = mR.centerY();
         // the symbol disc at the start: white glass off, the colour on
-        float dr = mR.height() * 0.36f;
-        float dcx = rtl ? mR.right - 8 * d - dr : mR.left + 8 * d + dr;
-        mBoya.setColor(LoxyColors.mix(mKartta ? ramp.fill : 0x33FFFFFF, mRenk, f));
+        float dr = discYari();
+        float kenar = Math.min(mR.height() / 2f - dr, 14 * d);
+        float dcx = rtl ? mR.right - kenar - dr : mR.left + kenar + dr;
+        mBoya.setColor(LoxyColors.mix(mKartta ? ramp.fill : perde(), mRenk, f));
         c.drawCircle(dcx, cy, dr, mBoya);
-        if (mSembol != null) {
-            int g = Math.round(2 * dr * ParcaOlcu.DAIREDE);
-            mSembol.setBounds(Math.round(dcx - g / 2f), Math.round(cy - g / 2f), Math.round(dcx + g / 2f),
-                    Math.round(cy + g / 2f));
-            mSembol.setTint(mKartta ? LoxyColors.mix(ramp.labelPrimary, 0xFFFFFFFF, f) : 0xFFFFFFFF);
-            mSembol.draw(c);
+        ParcaKenar.daire(c, dcx, cy, dr, mBoya.getColor(), zeminKoyu(), d);
+        sembolCiz(c, dcx, cy, Math.round(2 * dr * ParcaOlcu.DAIREDE), LoxyColors.mix(murekkep(), 0xFFFFFFFF, f));
+        int yazi = LoxyColors.mix(murekkep(), 0xFF000000, f);
+        int ikincil = LoxyColors.mix(mKartta ? ramp.labelSecondary : zeminKoyu() ? 0xB3FFFFFF : 0x99000000, 0x99000000,
+                f);
+        if (!isEnabled()) {
+            yazi = (yazi & 0xFFFFFF) | 0x61000000;
+            ikincil = (ikincil & 0xFFFFFF) | 0x4D000000;
         }
-        int yazi = LoxyColors.mix(mKartta ? ramp.labelPrimary : 0xFFFFFFFF, 0xFF000000, f);
-        int ikincil = LoxyColors.mix(mKartta ? ramp.labelSecondary : 0xB3FFFFFF, 0x99000000, f);
-        float x = rtl ? dcx - dr - 8 * d : dcx + dr + 8 * d;
+        float x = rtl ? dcx - dr - 10 * d : dcx + dr + 10 * d;
         float son = rtl ? mR.left + 12 * d : mR.right - 12 * d;
         if (mBicim == Bicim.SECENEK) {
             int g = Math.round(14 * d);
@@ -347,7 +461,13 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         mBaslik.setColor(yazi);
         mAyrinti.setColor(ikincil);
         String b = TextUtils.ellipsize(mAd, mBaslik, en, TextUtils.TruncateAt.END).toString();
-        if (alt != null) {
+        int bol = TextUtils.isEmpty(alt) ? bol(en) : -1;
+        if (bol > 0) {
+            // a long name without a detail takes the detail's line as well
+            String iki = TextUtils.ellipsize(mAd.substring(bol + 1), mBaslik, en, TextUtils.TruncateAt.END).toString();
+            c.drawText(mAd.substring(0, bol), x, ParcaYazi.ortaTaban(mBaslik, cy - 8.5f * d), mBaslik);
+            c.drawText(iki, x, ParcaYazi.ortaTaban(mBaslik, cy + 8.5f * d), mBaslik);
+        } else if (!TextUtils.isEmpty(alt)) {
             c.drawText(b, x, ParcaYazi.ortaTaban(mBaslik, cy - 8 * d), mBaslik);
             c.drawText(TextUtils.ellipsize(alt, mAyrinti, en, TextUtils.TruncateAt.END).toString(), x,
                     ParcaYazi.ortaTaban(mAyrinti, cy + 9 * d), mAyrinti);
@@ -356,11 +476,27 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         }
     }
 
+    /** Half of the symbol's disc in the wide shapes. */
+    private float discYari() {
+        return Math.min(mR.height() * 0.36f, 22 * d);
+    }
+
+    /** Where a name too long for one line breaks (the last space whose first part still fits), or -1. */
+    private int bol(float en) {
+        if (mBaslik.measureText(mAd) <= en) return -1;
+        int son = -1;
+        for (int i = mAd.indexOf(' '); i > 0; i = mAd.indexOf(' ', i + 1)) {
+            if (mBaslik.measureText(mAd, 0, i) > en) break;
+            son = i;
+        }
+        return son;
+    }
+
     // ------------------------------------------------------------------ touch
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (!isEnabled()) return false;
+        if (!isEnabled() && mUzun == null) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 mUzunOldu = false;
@@ -383,10 +519,12 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
             case MotionEvent.ACTION_UP:
                 removeCallbacks(mUzunBasis);
                 mBasili.animateTo(0f);
-                if (isPressed() && !mUzunOldu) {
+                if (isPressed() && !mUzunOldu && isEnabled()) {
                     setPressed(false);
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    mParmakla = true;
                     performClick();
+                    mParmakla = false;
                 }
                 setPressed(false);
                 return true;
@@ -406,10 +544,20 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         if (mSembol != null) mSembol.oynat(this);
         if (mBicim == Bicim.SECENEK) {
             menuAc();
+        } else if (mBicim == Bicim.ORTA && mAyrintiAc != null && yazidaMi()) {
+            mAyrintiAc.run();
         } else if (mDinleyici != null) {
             mDinleyici.degistir(this, !mAcik);
         }
         return r;
+    }
+
+    /** Whether the finger went down beside the symbol's disc (never for a click without a finger). */
+    private boolean yazidaMi() {
+        if (!mParmakla) return false;
+        sekil(mR);
+        float disc = mR.height() / 2f + discYari();
+        return getLayoutDirection() == LAYOUT_DIRECTION_RTL ? mDolumX < mR.right - disc : mDolumX > mR.left + disc;
     }
 
     private void menuAc() {

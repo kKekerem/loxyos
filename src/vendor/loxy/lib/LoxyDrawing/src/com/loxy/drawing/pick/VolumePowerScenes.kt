@@ -61,7 +61,7 @@ class KeyScene : PickScene() {
             k.wall(it, screen)
             it.restore()
             k.wall(it, screen)
-            Home.grid(it, screen, k, names = false)
+            Home.grid(it, screen, k, named = false)
         }
         val m = KeyMotion(kind)
         m.press(PRESS)
