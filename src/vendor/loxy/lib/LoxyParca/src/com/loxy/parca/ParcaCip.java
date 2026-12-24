@@ -230,7 +230,7 @@ public class ParcaCip extends View implements CamliParca {
         mR.set(cx - gw / 2f, cy - gh / 2f, cx + gw / 2f, cy + gh / 2f);
         float r = mR.height() / 2f;
         int kapali = ramp.fill | 0xFF000000 & ramp.fill;
-        int acik = LoxyColors.mix(koyu ? 0xFF1C1C1E : 0xFFFFFFFF, vurgu, koyu ? 0.32f : 0.16f);
+        int acik = LoxyColors.mix(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF, vurgu, koyu ? 0.32f : 0.16f);
         if (cam) {
             ParcaCamKatmani katman = ParcaCam.katman(this);
             if (katman != null) katman.setTon(s > 0.01f ? (vurgu & 0x00FFFFFF) | (Math.round(0x70 * s) << 24) : 0);

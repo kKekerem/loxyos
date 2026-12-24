@@ -242,7 +242,7 @@ public class ParcaCevirmeDugmesi extends View implements CamliParca {
         // the disc
         disk(mR);
         if (!cam) {
-            mBoya.setColor(koyu ? 0xFF2C2C2E : 0xFFFFFFFF);
+            mBoya.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
             mBoya.setShadowLayer(10 * d, 0, 3 * d, koyu ? 0x66000000 : 0x2E000000);
             LoxySquircle.draw(c, mR, mR.width() / 2f, mBoya);
             mBoya.clearShadowLayer();

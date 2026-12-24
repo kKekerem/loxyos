@@ -341,7 +341,7 @@ public class ParcaBildirimKarti extends View implements CamliParca {
         float kay = mKay.value();
         // revealed capsules at the end while sliding left
         if (kay < -1f) seceneklerCiz(c, -kay, koyu);
-        int govde = koyu ? 0xF21C1C1E : 0xF2FFFFFF;
+        int govde = koyu ? 0xF2121214 : 0xF2FFFFFF;
         // the pile under it: one or two narrower cards peeking out
         if (mYigin > 1 && mAcik.value() < 0.5f) {
             for (int i = Math.min(2, mYigin - 1); i >= 1; i--) {
@@ -471,7 +471,7 @@ public class ParcaBildirimKarti extends View implements CamliParca {
             mR.set(x1, cy - h / 2f, x1 + en, cy + h / 2f);
             if (mR.width() < 4 * d) continue;
             mBoya.setColor(adlar[i].equals("Temizle") ? (koyu ? 0xD93A3A3C : 0xD9E5E5EA)
-                    : (koyu ? 0xD92C2C2E : 0xD9F2F2F7));
+                    : (koyu ? 0xD9222225 : 0xD9F2F2F7));
             LoxySquircle.draw(c, mR, Math.min(mR.height(), mR.width()) / 2f, mBoya);
             float gor = Math.max(0f, Math.min(1f, (mR.width() - 30 * d) / (30 * d)));
             if (gor > 0.01f) {

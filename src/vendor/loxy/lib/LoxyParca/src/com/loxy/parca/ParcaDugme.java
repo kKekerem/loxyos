@@ -165,6 +165,7 @@ public class ParcaDugme extends View implements CamliParca {
     /** A symbol: alone in a circle kind, before the label in a capsule kind. */
     public ParcaDugme sembol(int sembol) {
         mSembol = sembol < 0 ? null : ParcaSembol.of(sembol, ParcaSembol.Agirlik.YARI_KALIN);
+        if (mSembol != null && !kucukIm(sembol)) mSembol.optik();
         requestLayout();
         invalidate();
         return this;
@@ -327,6 +328,11 @@ public class ParcaDugme extends View implements CamliParca {
     private String gorunenYazi() {
         if (mBasarili && mBasariYazi != null) return mBasariYazi;
         return mYukleniyor && mYukleniyorYazi != null ? mYukleniyorYazi : mYazi;
+    }
+
+    /** Marks that are meant to be lighter than a picture: arrows, plus, tick. They keep their own size. */
+    private static boolean kucukIm(int s) {
+        return s >= ParcaSembol.ARTI && s <= ParcaSembol.DAHA || s == ParcaSembol.ONAY;
     }
 
     private boolean onSembolVar() {
@@ -511,7 +517,7 @@ public class ParcaDugme extends View implements CamliParca {
         float cy = mCizim.centerY();
         float basari = Math.max(0f, Math.min(1f, mBasari.value()));
         if (daire()) {
-            int g = Math.round(mBoy.yukseklik * 0.45f * mDensity * k);
+            int g = Math.round(mBoy.yukseklik * ParcaOlcu.DAIREDE * mDensity * k);
             if (mBasarili || basari > 0.01f) {
                 // the symbol shrinks away while the tick is written in
                 if (mSembol != null && basari < 0.99f) {

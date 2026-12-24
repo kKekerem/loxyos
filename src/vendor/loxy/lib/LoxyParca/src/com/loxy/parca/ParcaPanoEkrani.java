@@ -183,6 +183,11 @@ public final class ParcaPanoEkrani {
         bosluk(0f);
     }
 
+    /** The status bar's height, px: rows scrolled under it fade into the page. */
+    public void ustPay(int pay) {
+        mAlt.tepe(pay);
+    }
+
     private void bosluk(float sayfa) {
         mEv.altBosluk(Math.round(Math.max(mAltPay + CUBUK * d, sayfa + 20f * d)));
     }
@@ -221,9 +226,11 @@ public final class ParcaPanoEkrani {
         mEv.duzenleme(acik);
     }
 
-    /** The rows fade into the page under the bar, so that its words stay readable on them. */
+    /** The rows fade into the page under the bar and under the status bar, so that both stay readable on them. */
     private static final class Alt extends FrameLayout {
         private final Paint mP = new Paint();
+        private final Paint mTepeP = new Paint();
+        private int mTepe;
         private final int mRenk;
         private float mGolge = 1f;
         private int mPay;
@@ -247,8 +254,20 @@ public final class ParcaPanoEkrani {
             invalidate();
         }
 
+        void tepe(int p) {
+            if (p == mTepe) return;
+            mTepe = p;
+            float boy = p + 16f * getResources().getDisplayMetrics().density;
+            mTepeP.setShader(p <= 0 ? null : new LinearGradient(0, 0, 0, boy, new int[] {0xF2000000 | mRenk,
+                    0xE0000000 | mRenk, mRenk}, new float[] {0f, p / boy, 1f}, Shader.TileMode.CLAMP));
+            invalidate();
+        }
+
         @Override
         protected void onDraw(Canvas c) {
+            if (mTepe > 0) {
+                c.drawRect(0, 0, getWidth(), mTepe + 16f * getResources().getDisplayMetrics().density, mTepeP);
+            }
             int h = getHeight();
             if (h == 0 || mGolge <= 0f) return;
             float boy = mPay + 84f * getResources().getDisplayMetrics().density;

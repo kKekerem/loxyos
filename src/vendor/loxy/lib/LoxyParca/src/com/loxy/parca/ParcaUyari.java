@@ -361,7 +361,7 @@ public class ParcaUyari extends View implements CamliParca {
             if (kat != null) kat.setAlpha(Math.round(255 * alpha));
             invalidateOutline();
         } else {
-            mPaint.setColor(koyu ? 0xFF2C2C2E : 0xFFFFFFFF);
+            mPaint.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
             mPaint.setShadowLayer(20 * mDensity, 0, 6 * mDensity, 0x40000000);
             mYol.reset();
             LoxySquircle.addRect(mYol, mKart, kose, LoxySquircle.N_CARD);

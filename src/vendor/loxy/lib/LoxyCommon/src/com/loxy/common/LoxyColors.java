@@ -25,6 +25,15 @@ public final class LoxyColors {
 
     private LoxyColors() { }
 
+    /**
+     * The dark card, one value for the whole system (user, 24 Dec: "kartların rengini daha koyu yap"): just above the
+     * black page, its lit edge line shows where it ends. SystemUI's ThemeOverlayController writes the same into the
+     * system palette.
+     */
+    public static final int CELL_DARK = 0xFF121214;
+    /** What stands on a dark card without glass (menus, bubbles, wells). */
+    public static final int RAISED_DARK = 0xFF222225;
+
     /** One step of the neutral ramp for one appearance. */
     public static final class Ramp {
         public final boolean dark;
@@ -44,13 +53,13 @@ public final class LoxyColors {
         public final int labelTertiary;
         public final int fill;
 
-        Ramp(boolean dark) {
+        Ramp(boolean dark, boolean extra) {
             this.dark = dark;
             if (dark) {
                 background = 0xFF000000;
                 groupedBackground = 0xFF000000;
-                cell = 0xFF1C1C1E;
-                raised = 0xFF2C2C2E;
+                cell = extra ? 0xFF000000 : CELL_DARK;
+                raised = extra ? 0xFF1C1C1E : RAISED_DARK;
                 pressed = 0x1FFFFFFF;
                 separator = 0x2EFFFFFF;
                 labelPrimary = 0xFFFFFFFF;
@@ -72,11 +81,18 @@ public final class LoxyColors {
         }
     }
 
-    private static final Ramp DARK = new Ramp(true);
-    private static final Ramp LIGHT = new Ramp(false);
+    private static final Ramp DARK = new Ramp(true, false);
+    private static final Ramp EXTRA_DARK = new Ramp(true, true);
+    private static final Ramp LIGHT = new Ramp(false, false);
+    private static volatile boolean sExtraDark;
+
+    /** "Ekstra koyu" is on: the dark cells of this app are black, only their edge line shows. */
+    public static void extraDark(boolean on) {
+        sExtraDark = on;
+    }
 
     public static Ramp ramp(boolean dark) {
-        return dark ? DARK : LIGHT;
+        return dark ? (sExtraDark ? EXTRA_DARK : DARK) : LIGHT;
     }
 
     public static Ramp ramp(Context c) {

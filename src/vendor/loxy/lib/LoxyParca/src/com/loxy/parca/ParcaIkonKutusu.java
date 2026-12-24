@@ -99,7 +99,7 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
 
     /** [sembol] a {@link ParcaSembol} id, [renk] a system colour pair ({@link LoxyColors#BLUE}...). */
     public ParcaIkonKutusu(int sembol, int[] renk) {
-        mSembol = ParcaSembol.of(sembol, ParcaSembol.Agirlik.ORTA);
+        mSembol = ParcaSembol.of(sembol, ParcaSembol.Agirlik.ORTA).optik();
         mSembol.setCallback(this);
         mRenk = renk == null ? LoxyColors.GRAY : renk;
     }
@@ -151,18 +151,18 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
         int c = LoxyColors.pick(mRenk, k);
         switch (stil()) {
             case ACIK: {
-                int zemin = k ? LoxyColors.mix(0xFF1C1C1E, c, 0.26f) : LoxyColors.mix(0xFFFFFFFF, c, 0.16f);
+                int zemin = k ? LoxyColors.mix(LoxyColors.CELL_DARK, c, 0.26f) : LoxyColors.mix(0xFFFFFFFF, c, 0.16f);
                 int ust = k ? LoxyColors.mix(zemin, 0xFFFFFFFF, 0.04f) : LoxyColors.mix(zemin, 0xFFFFFFFF, 0.35f);
                 return new int[] {ust, zemin, c, (c & 0x00FFFFFF) | 0x5C000000};
             }
             case KOYU: {
                 int ust = k ? 0xFF3A3A3C : 0xFFFFFFFF;
-                int alt = k ? 0xFF1C1C1E : 0xFFEDEDF2;
+                int alt = k ? LoxyColors.CELL_DARK : 0xFFEDEDF2;
                 return new int[] {ust, alt, c, (c & 0x00FFFFFF) | 0x66000000};
             }
             case TONLU: {
                 int t = LoxyColors.pick(sTon, k);
-                int ust = k ? 0xFF2C2C2E : 0xFFFFFFFF;
+                int ust = k ? LoxyColors.RAISED_DARK : 0xFFFFFFFF;
                 int alt = k ? 0xFF161618 : 0xFFEFEFF4;
                 return new int[] {ust, alt, t, (t & 0x00FFFFFF) | 0x66000000};
             }

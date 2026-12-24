@@ -407,7 +407,7 @@ public class ParcaMenu extends View implements CamliParca {
             // THE glass is the card (ParcaCamKatmani follows it through the outline)
             invalidateOutline();
         } else {
-            mPaint.setColor(koyu ? 0xFF2C2C2E : 0xFFFFFFFF);
+            mPaint.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
             mPaint.setShadowLayer(24 * mDensity, 0, 8 * mDensity, 0x33000000);
             mYol.reset();
             LoxySquircle.addRect(mYol, mSimdiki, r, LoxySquircle.N_CARD);
@@ -442,7 +442,7 @@ public class ParcaMenu extends View implements CamliParca {
         int birincil = ramp.labelPrimary;
         int ikincil = ramp.labelSecondary;
         int kirmizi = LoxyColors.pick(LoxyColors.RED, koyu);
-        int bant = cam ? (koyu ? 0x29000000 : 0x14000000) : (koyu ? 0xFF1C1C1E : 0xFFF2F2F7);
+        int bant = cam ? (koyu ? 0x29000000 : 0x14000000) : (koyu ? LoxyColors.CELL_DARK : 0xFFF2F2F7);
         int ayirici = ramp.separator;
         int alpha = Math.round(255 * icerik);
         float kartSol = satirlar.get(0).left;

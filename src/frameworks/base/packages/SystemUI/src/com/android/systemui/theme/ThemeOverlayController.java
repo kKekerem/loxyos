@@ -802,28 +802,33 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                 & 0x00FFFFFF);
     }
 
-    /** Page and container colours of the three-colour system; 0 for other roles. */
+    /**
+     * Page and container colours, the ones of the Loxy parts (LoxyDesign.BG/CARD, item 348.5): black pages with a
+     * lifted card, light grey pages with a white one; 0 for other roles.
+     */
     private static int loxySurface(String name, boolean dark, boolean extraDark) {
         switch (name) {
             case "background":
             case "surface":
+                return dark ? 0xFF000000 : 0xFFF2F2F7;
             case "surface_container_lowest":
                 return dark ? 0xFF000000 : 0xFFFFFFFF;
             case "surface_dim":
-                return dark ? 0xFF000000 : 0xFFE6E6E6;
+                return dark ? 0xFF000000 : 0xFFE3E3E8;
             case "surface_bright":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF1A1A1A) : 0xFFFFFFFF;
+                // SettingsLib's cards take this role: the same card as everywhere
+                return dark ? (extraDark ? 0xFF000000 : 0xFF121214) : 0xFFFFFFFF;
             case "surface_container_low":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF0A0A0A) : 0xFFF8F8F8;
+                return dark ? (extraDark ? 0xFF000000 : 0xFF0E0E10) : 0xFFFFFFFF;
             case "surface_container":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF0F0F0F) : 0xFFF3F3F3;
+                return dark ? (extraDark ? 0xFF000000 : 0xFF121214) : 0xFFFFFFFF;
             case "surface_container_high":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF141414) : 0xFFEEEEEE;
+                return dark ? (extraDark ? 0xFF000000 : 0xFF1A1A1D) : 0xFFFFFFFF;
             case "surface_container_highest":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF1A1A1A) : 0xFFE9E9E9;
+                return dark ? (extraDark ? 0xFF000000 : 0xFF222225) : 0xFFE9E9EE;
             case "surface_variant":
                 // Chips and switch tracks keep a faint lift even in extra dark.
-                return dark ? 0xFF1A1A1A : 0xFFE9E9E9;
+                return dark ? (extraDark ? 0xFF1C1C1E : 0xFF222225) : 0xFFE9E9EE;
             case "on_background":
             case "on_surface":
                 return dark ? 0xFFFFFFFF : 0xFF000000;
@@ -861,6 +866,11 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     && res.getColor(android.R.color.system_outline_variant_light, theme)
                     == loxyArgb("outline_variant", dynamicColors.outlineVariant(),
                             mLightColorScheme, false)
+                    // Loxy: an update may bring other surfaces under the same seed colour
+                    && res.getColor(android.R.color.system_surface_container_dark, theme)
+                    == loxySurface("surface_container", true, mLoxyExtraDark)
+                    && res.getColor(android.R.color.system_surface_light, theme)
+                    == loxySurface("surface", false, false)
                     && res.getColor(android.R.color.system_primary_container_dark, theme)
                     == dynamicColors.primaryContainer().getArgb(
                     mDarkColorScheme.getMaterialScheme())

@@ -18,6 +18,7 @@ import android.text.TextPaint;
 import android.text.format.DateFormat;
 import android.view.View;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySquircle;
 
 import java.util.ArrayList;
@@ -119,7 +120,7 @@ public class ParcaMiniTelefon extends View {
             mBoya.setColor(0xFFFFFFFF);
             mBoya.setShader(mDuvarBoya);
         } else {
-            mBoya.setColor(mKoyu ? 0xFF1C1C1E : 0xFFE9E9EE);
+            mBoya.setColor(mKoyu ? LoxyColors.CELL_DARK : 0xFFE9E9EE);
         }
         LoxySquircle.draw(c, mEkran, r - pay, mBoya);
         if (mDuvarBoya != null) {

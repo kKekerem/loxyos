@@ -311,7 +311,7 @@ public class ParcaHud extends View implements CamliParca {
         float w = getWidth();
         float h = getHeight();
         if (!ParcaCam.camli(this)) {
-            mBoya.setColor(koyu ? 0xFF2C2C2E : 0xFFFFFFFF);
+            mBoya.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
             mBoya.setShadowLayer(16 * d, 0, 5 * d, koyu ? 0x66000000 : 0x24000000);
             mR.set(0, 0, w, h);
             LoxySquircle.draw(c, mR, h / 2f, mBoya);

@@ -31,7 +31,7 @@ public final class LoxyDrawerViews {
         tv.setTypeface(LoxyLauncherStyle.drawerHeaderTypeface());
         tv.setTextColor(LoxyLauncherStyle.drawerHeaderColor(context));
         tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        int h = LoxyDesign.dpi(context, LoxyDesign.PAGE_MARGIN + 4f);
+        int h = LoxyDesign.dpi(context, LoxyDesign.PAGE_MARGIN);
         int top = LoxyDesign.dpi(context, LoxyDesign.GROUP_GAP - 4f);
         int bottom = LoxyDesign.dpi(context, LoxyDesign.GROUP_HEADER_GAP);
         tv.setPaddingRelative(h, top, h, bottom);

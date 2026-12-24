@@ -409,12 +409,13 @@ class LoxyWidgetFrame(
 ) : FrameLayout(context) {
     private var full = 1f
     private var here = false
+    private var parked = false
     private val motion =
         com.loxy.common.LoxySpringValue(0f, LoxySprings.BASELINE) { v, _, settled ->
             alpha = full * v.coerceIn(0f, 1f)
             scaleX = 0.94f + 0.06f * v
             scaleY = scaleX
-            if (settled && !here) visibility = INVISIBLE
+            if (settled) see()
         }
 
     init {
@@ -452,8 +453,19 @@ class LoxyWidgetFrame(
         }
         full = alpha
         here = true
-        visibility = VISIBLE
+        see()
         motion.animateTo(1f)
+    }
+
+    /** Something covers the lock screen: it keeps its state, and nothing of it is drawn. */
+    fun park(on: Boolean) {
+        if (on == parked) return
+        parked = on
+        see()
+    }
+
+    private fun see() {
+        visibility = if (!parked && (here || motion.value() > 0.004f)) VISIBLE else INVISIBLE
     }
 
     fun leave() {
@@ -466,6 +478,7 @@ class LoxyWidgetFrame(
         if (!here && visibility != VISIBLE) return
         here = false
         motion.snapTo(0f)
+        see()
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {

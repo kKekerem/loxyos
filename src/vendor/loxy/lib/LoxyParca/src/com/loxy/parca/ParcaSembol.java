@@ -261,6 +261,7 @@ public final class ParcaSembol extends Drawable {
     private float mCizim = 1f;
     private float mOlcek = 1f;
     private float mDonme = 0f;
+    private boolean mOptik;
     private ParcaSembolEfekti mEfekt;
     private Boolean mKoyuZorla;
     /** Two-tone (user, 9 Dec: "çift renkli ikon"): second layer colour; 0 = one colour. */
@@ -369,6 +370,38 @@ public final class ParcaSembol extends Drawable {
         return this;
     }
 
+    /**
+     * Same size for the eye (item 365.2): a flat battery, a narrow padlock and a round sun drawn on the same grid look
+     * like three sizes. With this the ink of every symbol takes the same room and stands in the middle of the bounds.
+     * For symbols that stand beside each other (rows, tiles, round buttons), not for chevrons and other small marks.
+     */
+    public ParcaSembol optik() {
+        mOptik = true;
+        invalidateSelf();
+        return this;
+    }
+
+    private static final SparseArray<float[]> OPTIK = new SparseArray<>();
+    /** Units of the 24-unit grid the ink of an evened symbol takes. */
+    private static final float OPTIK_BOY = 20f;
+
+    /** {scale, centre x, centre y} of a symbol's ink. */
+    private static synchronized float[] optik(int id, Agirlik a) {
+        int key = id * 8 + a.ordinal();
+        float[] o = OPTIK.get(key);
+        if (o != null) return o;
+        RectF r = new RectF();
+        path(id, a).computeBounds(r, true);
+        // between the longer side and the side of a square with the same area
+        float boy = (Math.max(r.width(), r.height()) + (float) Math.sqrt(r.width() * r.height())) / 2f;
+        float k = boy < 1f ? 1f : Math.max(0.86f, Math.min(1.22f, OPTIK_BOY / boy));
+        // a triangle that points to the side stands on its weight, not on its box
+        boolean kutleli = id == OYNAT || id == ILERI || id == GERI_SAR;
+        o = new float[] {k, kutleli ? 12f : r.centerX(), kutleli ? 12f : r.centerY()};
+        OPTIK.put(key, o);
+        return o;
+    }
+
     public boolean ikiRenkli() {
         return mHiyerarsi > 0f || mIkinci != 0;
     }
@@ -386,8 +419,15 @@ public final class ParcaSembol extends Drawable {
         int save = c.save();
         c.translate(getBounds().exactCenterX(), getBounds().exactCenterY());
         if (mDonme != 0f) c.rotate(mDonme);
-        c.scale(s * mOlcek, s * mOlcek);
-        c.translate(-12f, -12f);
+        if (mOptik) {
+            float[] o = optik(mId, mAgirlik);
+            s *= o[0];
+            c.scale(s * mOlcek, s * mOlcek);
+            c.translate(-o[1], -o[2]);
+        } else {
+            c.scale(s * mOlcek, s * mOlcek);
+            c.translate(-12f, -12f);
+        }
         if (mEfekt != null && mEfekt.calisiyor()) mEfekt.donustur(c);
         int a = Math.round(((mColor >>> 24) / 255f) * mAlpha);
         mPaint.setColor((mColor & 0x00FFFFFF) | (a << 24));

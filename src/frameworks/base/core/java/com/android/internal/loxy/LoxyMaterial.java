@@ -1678,6 +1678,7 @@ public final class LoxyMaterial {
             mSfAlpha = a;
             // the fade is the last float of the lens numbers
             ByteBuffer.wrap(mSfUniforms).order(ByteOrder.nativeOrder()).putFloat(mSfUniforms.length - 4, a);
+            mSf.setFaded(a <= 0.004f);
             mSf.push();
         }
     }
@@ -2372,6 +2373,10 @@ public final class LoxyMaterial {
         /** 259: this layer carries a free shape's mask buffer (else a bufferless effect layer). */
         private boolean mFreeLayer;
         private HardwareBuffer mSentBuf;
+        /** 360: nothing of it is left to see: the layer is off, so that nothing blurs a ground for it. */
+        private boolean mFaded;
+        /** Its last place on the screen left something of it in sight. */
+        private boolean mInSight;
         /** 259: the window's frames, for the fade of the parents (syncSfAlpha). */
         private android.view.ViewTreeObserver mVto;
         private final android.view.ViewTreeObserver.OnPreDrawListener mFade = () -> {
@@ -2451,6 +2456,12 @@ public final class LoxyMaterial {
             }
         }
 
+        void setFaded(boolean faded) {
+            synchronized (mLock) {
+                mFaded = faded;
+            }
+        }
+
         /**
          * 332: which glass of a window lies on which: the dock at the bottom, the icons and folders on it, then all
          * that opens over the home screen (an open folder must not have the icons' glass shine through it).
@@ -2512,6 +2523,9 @@ public final class LoxyMaterial {
             synchronized (mLock) {
                 if (mSc == null) return;
                 params(t);
+                // a place that did not change is not told again (positionChanged)
+                if (mFaded) t.hide(mSc);
+                else if (mInSight) t.show(mSc);
             }
             root.applyTransactionOnDraw(t);
             mView.invalidate();
@@ -2560,13 +2574,11 @@ public final class LoxyMaterial {
                 // only the glass's own shape, and only what the parents leave visible
                 if (shouldDisableClip) mCrop.set(0, 0, nodeWidth, nodeHeight);
                 else mCrop.set(clipLeft, clipTop, clipRight, clipBottom);
-                if (!mSfShape.isEmpty() && !mCrop.intersect(Math.round(mSfShape.left), Math.round(mSfShape.top),
-                        Math.round(mSfShape.right), Math.round(mSfShape.bottom))) {
-                    mRt.hide(mSc);
-                } else {
-                    mRt.setCrop(mSc, mCrop);
-                    mRt.show(mSc);
-                }
+                mInSight = mSfShape.isEmpty() || mCrop.intersect(Math.round(mSfShape.left),
+                        Math.round(mSfShape.top), Math.round(mSfShape.right), Math.round(mSfShape.bottom));
+                if (mInSight) mRt.setCrop(mSc, mCrop);
+                if (mInSight && !mFaded) mRt.show(mSc);
+                else mRt.hide(mSc);
             }
             root.mergeWithNextTransaction(mRt, frame);
         }
@@ -2576,6 +2588,7 @@ public final class LoxyMaterial {
             ViewRootImpl root;
             synchronized (mLock) {
                 root = mRoot;
+                mInSight = false;
                 if (mSc == null || root == null) return;
                 mRt.hide(mSc);
             }

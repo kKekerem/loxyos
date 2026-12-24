@@ -88,9 +88,40 @@ fun Modifier.loxyPanelPart(alone: Boolean = false): Modifier = this then PartEle
 fun Modifier.loxyGlassOfPart(strength: () -> Float = Whole, view: () -> View?): Modifier =
     this then GlassElement(strength, view)
 
+/**
+ * On what lies under something that comes over it (the lock screen under a panel, item 360): [presence] of it is there,
+ * 1 = all .. 0 = none. Read frame by frame, without composing or measuring; the glass in it follows ([loxyGlassOfPart]).
+ */
+fun Modifier.loxyVeil(presence: () -> Float): Modifier = this then VeilElement(presence)
+
 private val Whole: () -> Float = { 1f }
 
 private object Part
+
+private object Veil
+
+private data class VeilElement(val presence: () -> Float) : ModifierNodeElement<VeilNode>() {
+    override fun create() = VeilNode(presence)
+
+    override fun update(node: VeilNode) {
+        node.presence = presence
+    }
+}
+
+private class VeilNode(var presence: () -> Float) : Modifier.Node(), LayoutModifierNode, TraversableNode {
+    override val traverseKey: Any = Veil
+
+    private val layer: GraphicsLayerScope.() -> Unit = {
+        alpha = presence()
+        // each drawing fades by itself: a layer of the whole screen would cost a second screen every frame
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.placeWithLayer(0, 0, layerBlock = layer) }
+    }
+}
 
 private data class PartElement(val alone: Boolean) : ModifierNodeElement<PartNode>() {
     override fun create() = PartNode(alone)
@@ -165,17 +196,20 @@ private data class GlassElement(val strength: () -> Float, val view: () -> View?
 
 private class GlassNode(var strength: () -> Float, var view: () -> View?) : Modifier.Node(), DrawModifierNode {
     private var part: PartNode? = null
+    private var veil: VeilNode? = null
 
     override fun onAttach() {
         part = findNearestAncestor(Part) as? PartNode
+        veil = findNearestAncestor(Veil) as? VeilNode
     }
 
     override fun onDetach() {
         part = null
+        veil = null
     }
 
     override fun ContentDrawScope.draw() {
-        val a = (part?.strength() ?: 1f) * strength()
+        val a = (part?.strength() ?: 1f) * (veil?.presence?.invoke() ?: 1f) * strength()
         val v = view()
         if (v != null && v.alpha != a && (a == 1f || a == 0f || abs(v.alpha - a) > 0.004f)) v.alpha = a
         drawContent()

@@ -231,6 +231,7 @@ public final class LoxyKeys {
     public static final String ACTIVITY_LOG = "loxy_activity_log";    // 0/1 notification/vibration/settings log
     public static final String EDGE_GESTURES = "loxy_edge_gestures";  // JSON {left_up: action, ...}, empty = off
     public static final String SETTINGS_LAYOUT = "loxy_settings_layout"; // JSON {hidden: [keys], order: [keys]}
+    public static final String SETTINGS_BOARD = "loxy_settings_board"; // live tiles: "pil:2x1 ses:2x1 ..."; unset = first
     public static final String SAVED_THEMES = "loxy_saved_themes";    // JSON [{name, keys: {k: v}}]
     public static final String UNLOCK_EFFECT = "loxy_unlock_effect";  // none|swirl|curtain|ripple|mosaic|wave
 

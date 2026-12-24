@@ -12,6 +12,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyLiquidGlass;
 
 import java.lang.ref.WeakReference;
@@ -123,7 +124,7 @@ public final class ParcaMercek {
     /** What is really behind the part, into the lens's picture whose top-left is ([ox], [oy]) in part coords. */
     private void arka(View v, boolean koyu, float ox, float oy) {
         ParcaZemin z = ParcaCam.camli(v) || ParcaZemin.bul(v) != null ? ParcaZemin.bul(v) : null;
-        mTuval.drawColor(koyu ? 0xFF1C1C1E : 0xFFFFFFFF);
+        mTuval.drawColor(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF);
         if (z == null || !z.hazir()) return;
         android.graphics.Bitmap b = z.keskin();
         View kok = z.kok();

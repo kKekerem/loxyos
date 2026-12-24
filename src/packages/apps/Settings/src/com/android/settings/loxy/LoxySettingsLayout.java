@@ -12,6 +12,7 @@ import android.util.Log;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceGroup;
 
+import com.android.settings.loxy.home.LoxyHomeBoard;
 import com.loxy.common.LoxyKeys;
 
 import org.json.JSONArray;
@@ -78,6 +79,8 @@ public final class LoxySettingsLayout {
         if (screen == null) return;
         Layout l = read(cr);
         Set<String> hide = new HashSet<>(l.hidden);
+        // a page that has its tile on the board is not listed a second time
+        hide.addAll(LoxyHomeBoard.rowsOnBoard(cr));
         if (applied != null) {
             for (String k : new ArrayList<>(applied)) {
                 if (hide.contains(k)) continue;
@@ -88,7 +91,8 @@ public final class LoxySettingsLayout {
         }
         for (String k : hide) {
             Preference p = screen.findPreference(k);
-            if (p == null) continue;
+            // one that is not on this phone stays away when it is allowed again
+            if (p == null || !p.isVisible()) continue;
             p.setVisible(false);
             if (applied != null) applied.add(k);
         }

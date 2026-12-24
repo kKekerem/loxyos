@@ -323,7 +323,7 @@ public class ParcaSekmeCubugu extends View implements CamliParca {
         int murekkep = cam ? (koyu ? 0xFFFFFFFF : 0xE6000000) : ramp.labelPrimary;
         RectF bar = cubukSimdi();
         if (!cam) {
-            mPaint.setColor(koyu ? 0xF01C1C1E : 0xF2F9F9F9);
+            mPaint.setColor(koyu ? 0xF0121214 : 0xF2F9F9F9);
             LoxySquircle.draw(c, bar, bar.height() / 2f, mPaint);
         }
         float s1 = Math.min(1f, Math.max(0f, mSisme.value())) * ParcaYay.sismeCarpani(getContext());
@@ -379,7 +379,7 @@ public class ParcaSekmeCubugu extends View implements CamliParca {
             if (cam) {
                 mMercek.cizCam(c, mArama, mArama.height() / 2f, mBasilan == -2 ? 1f : 0f);
             } else {
-                mPaint.setColor(koyu ? 0xF01C1C1E : 0xF2F9F9F9);
+                mPaint.setColor(koyu ? 0xF0121214 : 0xF2F9F9F9);
                 c.drawOval(mArama, mPaint);
             }
             int g = Math.round(24 * mDensity);

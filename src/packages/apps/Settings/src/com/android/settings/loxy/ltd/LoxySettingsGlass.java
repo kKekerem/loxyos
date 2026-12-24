@@ -87,7 +87,8 @@ public final class LoxySettingsGlass {
             } else if (v instanceof Slider || v instanceof AbsSeekBar
                     || (v instanceof CompoundButton && isSwitch(v))) {
                 knob(v);
-            } else if (v.getId() == com.android.settings.R.id.search_action_bar) {
+            } else if (v.getId() == com.android.settings.R.id.search_action_bar
+                    && v.getParent() instanceof MaterialCardView) { // the home page's own field is glass already
                 search(v);
             } else if (FLOATING_TOOLBAR.equals(v.getClass().getName())) {
                 bar(v);

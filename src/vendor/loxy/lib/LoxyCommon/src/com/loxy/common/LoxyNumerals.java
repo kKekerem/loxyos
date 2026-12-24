@@ -11,6 +11,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.function.Function;
 
@@ -108,7 +109,8 @@ public final class LoxyNumerals implements LoxyRollingText.Glyphs {
     private final Paint mPen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect mBounds = new Rect();
     private final char[] mOne = new char[1];
-    private final Path mGlyph = new Path();
+    private final HashMap<Character, Path> mWhole = new HashMap<>();
+    private String mWholeKey = "";
     private final RectF mTmp = new RectF();
     private final Matrix mM = new Matrix();
 
@@ -245,13 +247,34 @@ public final class LoxyNumerals implements LoxyRollingText.Glyphs {
         }
         mOne[0] = c;
         if (RING.equals(mDesign.id)) {
-            mMain.getTextPath(mOne, 0, 1, x, baseline, mGlyph);
             mPen.setStrokeWidth(mSize * (0.014f + 0.062f * mWeight / 1000f));
-            mPen.getFillPath(mGlyph, out);
+            mPen.getFillPath(whole(c), out);
+            out.offset(x, baseline);
             return;
         }
         paint(slot).getTextPath(mOne, 0, 1, x, baseline, out);
         if (c == ':') centreColon(baseline, out);
+    }
+
+    /**
+     * The numeral as one shape, its left end at 0 on the baseline. The strokes of a variable font are shapes that lie
+     * over each other; a pen that follows each of them draws the parts inside the numeral too.
+     */
+    private Path whole(char c) {
+        final String key = mKey + mSize;
+        if (!key.equals(mWholeKey)) {
+            mWholeKey = key;
+            mWhole.clear();
+        }
+        Path p = mWhole.get(c);
+        if (p == null) {
+            p = new Path();
+            mOne[0] = c;
+            mMain.getTextPath(mOne, 0, 1, 0f, 0f, p);
+            p.op(new Path(), Path.Op.UNION);
+            mWhole.put(c, p);
+        }
+        return p;
     }
 
     /** The colon stands in the middle of the figures, not on their baseline. */

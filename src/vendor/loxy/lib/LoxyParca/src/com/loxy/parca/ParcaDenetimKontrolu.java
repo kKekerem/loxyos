@@ -132,7 +132,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
     }
 
     public ParcaDenetimKontrolu sembol(int s) {
-        mSembol = ParcaSembol.of(s, ParcaSembol.Agirlik.YARI_KALIN);
+        mSembol = ParcaSembol.of(s, ParcaSembol.Agirlik.YARI_KALIN).optik();
         invalidate();
         return this;
     }
@@ -305,7 +305,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         if (mSembol == null) return;
         float cx = mR.centerX();
         float cy = mR.centerY();
-        int g = Math.round(mR.height() * 0.42f);
+        int g = Math.round(mR.height() * ParcaOlcu.DAIREDE);
         mSembol.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
                 Math.round(cy + g / 2f));
         mSembol.setTint(sembolRengi(f));
@@ -322,7 +322,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca {
         mBoya.setColor(LoxyColors.mix(mKartta ? ramp.fill : 0x33FFFFFF, mRenk, f));
         c.drawCircle(dcx, cy, dr, mBoya);
         if (mSembol != null) {
-            int g = Math.round(dr * 1.1f);
+            int g = Math.round(2 * dr * ParcaOlcu.DAIREDE);
             mSembol.setBounds(Math.round(dcx - g / 2f), Math.round(cy - g / 2f), Math.round(dcx + g / 2f),
                     Math.round(cy + g / 2f));
             mSembol.setTint(mKartta ? LoxyColors.mix(ramp.labelPrimary, 0xFFFFFFFF, f) : 0xFFFFFFFF);

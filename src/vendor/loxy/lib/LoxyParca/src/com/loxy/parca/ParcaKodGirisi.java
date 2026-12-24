@@ -364,7 +364,7 @@ public class ParcaKodGirisi extends View {
             mR.set(cx - en / 2f, cy - h / 2f, cx + en / 2f, cy + h / 2f);
             float b = mBasari.value();
             mBoya.setColor(LoxyColors.mix(ramp.fill | 0xFF000000 & ramp.fill,
-                    LoxyColors.mix(koyu ? 0xFF1C1C1E : 0xFFFFFFFF, vurgu, 0.25f), Math.max(0f, Math.min(1f, b))));
+                    LoxyColors.mix(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF, vurgu, 0.25f), Math.max(0f, Math.min(1f, b))));
             ParcaKenar.govde(c, mR, 16 * d, mBoya, koyu, d);
             // the current cell: an accent ring that comes in on a spring
             boolean simdiki = i == Math.min(mKod.length(), mUzunluk - 1) && isFocused() && mBasari.value() < 0.01f;

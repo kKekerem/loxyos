@@ -257,7 +257,7 @@ public class ParcaIskelet extends View {
     @Override
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
-        int taban = koyu ? 0xFF2C2C2E : 0xFFE9E9EE;
+        int taban = koyu ? LoxyColors.RAISED_DARK : 0xFFE9E9EE;
         int isik = koyu ? 0xFF3A3A3D : 0xFFF6F6F9;
         mBlok.setColor(taban);
         for (int i = 0; i < mBloklar.size(); i++) LoxySquircle.draw(c, mBloklar.get(i), mYaricap.get(i), mBlok);

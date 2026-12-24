@@ -445,7 +445,7 @@ internal class LoxyPickSource(private val view: View) {
         view.invalidate()
     }
 
-    private companion object {
+    internal companion object {
         private class Wall(val id: Int, val bitmap: Bitmap)
 
         private val walls = java.util.concurrent.ConcurrentHashMap<Int, Wall>()

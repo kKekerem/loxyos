@@ -335,7 +335,7 @@ public class ParcaPaylasimSayfasi extends LinearLayout {
                     float rx = mR.right - rs + 3 * d;
                     float ry = mR.bottom - rs + 3 * d;
                     // a ring of the sheet's colour around the badge so it reads over the photo
-                    mBoya.setColor(koyu() ? 0xFF1C1C1E : 0xFFFFFFFF);
+                    mBoya.setColor(koyu() ? LoxyColors.CELL_DARK : 0xFFFFFFFF);
                     c.drawCircle(rx + rs / 2f, ry + rs / 2f, rs / 2f + 2 * d, mBoya);
                     mRozet.setBounds(Math.round(rx), Math.round(ry), Math.round(rx + rs), Math.round(ry + rs));
                     mRozet.draw(c);

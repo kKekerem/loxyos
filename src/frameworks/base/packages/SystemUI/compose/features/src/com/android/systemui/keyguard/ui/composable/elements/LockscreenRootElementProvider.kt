@@ -17,21 +17,25 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.BaseContentScope
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
-import com.android.compose.modifiers.thenIf
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.composable.LockscreenTouchHandling
 import com.android.systemui.keyguard.ui.composable.modifier.burnInAware
@@ -40,6 +44,7 @@ import com.android.systemui.keyguard.ui.viewmodel.AodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardClockViewModel
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenRootViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.loxy.loxyVeil
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
@@ -75,6 +80,23 @@ constructor(
     private val shortcuts: ShortcutElementProvider,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(RootElement()) }
+
+    /**
+     * Loxy (item 360): the clock is a View whose numerals may be the system's glass, a layer below the window that no
+     * Compose alpha reaches. The frame it stands in is told.
+     */
+    @Composable
+    private fun LoxyClockVeil(presence: () -> Float) {
+        val clock by keyguardClockViewModel.currentClock.collectAsStateWithLifecycle()
+        LaunchedEffect(clock, presence) {
+            snapshotFlow { presence() }
+                .collect { p ->
+                    for (face in listOfNotNull(clock?.largeClock, clock?.smallClock)) {
+                        (face.view.parent as? View)?.alpha = p
+                    }
+                }
+        }
+    }
 
     private inner class RootElement : LockscreenElement {
         override val key = LockscreenElementKeys.Root
@@ -118,15 +140,17 @@ constructor(
                 // Loxy: the lock screen / AOD canvas behind the scene layout (dates, texts, LED
                 // matrices, battery at the user's grid cells); the shortcuts and widgets placed
                 // there above it, each taking touches only inside its own cells.
-                // Loxy (items 121g, 301): whatever lies over the lock screen (the PIN pad, the
-                // shade; no transition running) hides Android's elements, and these with them.
+                // Loxy (items 121g, 301, 360): a panel or the PIN pad that comes over the lock screen
+                // takes its place, with the finger: the clock, the matrix and the widgets are gone
+                // before its own texts are there. Covered: nothing of them is drawn at all.
+                val loxyPresence =
+                    androidx.compose.runtime.remember(contentScope) { { contentScope.loxyPresence() } }
                 val loxyCovered =
-                    androidx.compose.runtime.remember(contentScope) {
-                        androidx.compose.runtime.derivedStateOf {
-                            contentScope.isIdleWithOverlay()
-                        }
+                    androidx.compose.runtime.remember(loxyPresence) {
+                        androidx.compose.runtime.derivedStateOf { loxyPresence() == 0f }
                     }
-                Box(Modifier.fillMaxSize()) {
+                LoxyClockVeil(loxyPresence)
+                Box(Modifier.fillMaxSize().loxyVeil(loxyPresence)) {
                     com.android.systemui.loxy.lockscreen.LoxyCanvasLayer(
                         covered = { loxyCovered.value }
                     )
@@ -143,6 +167,24 @@ constructor(
         }
     }
 }
+
+/**
+ * Loxy (item 360): how much of the lock screen is left by what comes over it: 1 = all .. 0 = none, reached at
+ * [LOXY_GONE_AT] of the way.
+ */
+private fun BaseContentScope.loxyPresence(): Float {
+    val overlays = layoutState.currentOverlays
+    val over =
+        when (val t = layoutState.currentTransition) {
+            is TransitionState.Transition.ShowOrHideOverlay ->
+                if (overlays.any { it != t.overlay }) 1f else t.progressTo(t.overlay)
+            is TransitionState.Transition.ReplaceOverlay -> 1f
+            else -> if (overlays.isEmpty()) 0f else 1f
+        }
+    return 1f - (over / LOXY_GONE_AT).coerceIn(0f, 1f)
+}
+
+private const val LOXY_GONE_AT = 0.45f
 
 @Immutable
 interface UnfoldTranslations {
@@ -230,11 +272,8 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             LockscreenElement(Region.Lower)
             LockscreenElement(SettingsMenu)
         },
-        // Hide the lock screen elements when an overlay is shown above.
-        modifier =
-            modifier.thenIf(contentScope.isIdleWithOverlay()) {
-                Modifier.graphicsLayer { alpha = 0f }
-            },
+        // Loxy (item 360): what an overlay shown above hides goes with loxyVeil.
+        modifier = modifier,
     ) { measurables, constraints ->
         check(measurables.size == 6)
         val statusBarMeasurable = measurables[0]
@@ -326,8 +365,4 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             )
         }
     }
-}
-
-private fun BaseContentScope.isIdleWithOverlay(): Boolean {
-    return !layoutState.isTransitioning() && layoutState.currentOverlays.isNotEmpty()
 }

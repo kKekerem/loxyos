@@ -49,17 +49,17 @@ public final class LoxyDesign {
 
     // ----------------------------------------------------------------- colour
     /**
-     * Neutral surfaces [light, dark, extra dark] of the three-colour system (user decision
-     * 10 Nov): black, white and the accent. Pages are pure white / pure black; cards, menus and
-     * option backgrounds are only a step darker than white / lighter than black ("Ekstra koyu":
-     * black cards with an outline). SystemUI's ThemeOverlayController writes the same values
-     * into the system palette (surface / surface_container), so AOSP and Material components
-     * match these tables.
+     * Neutral surfaces [light, dark, extra dark], the Stüdyo's (item 348.5, the settings board the user chose
+     * on 23 Dec): the same page and card as {@link LoxyColors#ramp}, so a Stüdyo part and an ordinary card
+     * beside it are one material. Black pages with a lifted card, light grey pages with a white one;
+     * "Ekstra koyu" keeps the cards black, only their edge line shows. SystemUI's ThemeOverlayController writes the
+     * same values into the system palette (surface / surface_container), so AOSP and Material components match these
+     * tables.
      */
-    public static final int[] BG = {0xFFFFFFFF, 0xFF000000, 0xFF000000};
-    public static final int[] CARD = {0xFFF3F3F3, 0xFF0F0F0F, 0xFF000000};
+    public static final int[] BG = {0xFFF2F2F7, 0xFF000000, 0xFF000000};
+    public static final int[] CARD = {0xFFFFFFFF, LoxyColors.CELL_DARK, 0xFF000000};
     /** Pressed card / key; extra dark: white at 20 % over black (the keyboard's AMOLED keys). */
-    public static final int[] CARD_PRESSED = {0xFFE6E6E6, 0xFF1F1F1F, 0x33FFFFFF};
+    public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2A2A2D, 0x33FFFFFF};
     /** Card outline (no row dividers anywhere, user decision 27 Oct). */
     public static final int[] SEPARATOR = {0x14000000, 0x1FFFFFFF, 0x29FFFFFF};
     public static final int[] TEXT_PRIMARY = {0xFF000000, 0xFFFFFFFF, 0xFFFFFFFF};
@@ -291,9 +291,9 @@ public final class LoxyDesign {
     public static final float ROW_ONE_LINE = 58f;
     public static final float ROW_TWO_LINE = 72f;
     /** Card edge to screen edge (One UI keeps cards nearly full width). */
-    public static final float PAGE_MARGIN = 12f;
+    public static final float PAGE_MARGIN = 16f;
     /** Card edge to row text (PAGE_MARGIN + CARD_PADDING = the stock 32 dp inset). */
-    public static final float CARD_PADDING = 20f;
+    public static final float CARD_PADDING = 16f;
     public static final float GROUP_GAP = 18f;
     public static final float GROUP_HEADER_GAP = 6f;
     public static final float ICON_SIZE = 26f;       // in a row, 1.5 × its text

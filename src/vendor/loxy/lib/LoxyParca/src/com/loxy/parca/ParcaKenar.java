@@ -18,7 +18,7 @@ import com.loxy.common.LoxySquircle;
  * line from the system instead ({@link ParcaCam#serit}).
  */
 final class ParcaKenar {
-    private static final int KOYU_KART = 0xFF1C1C1E;
+    private static final int KOYU_KART = LoxyColors.CELL_DARK;
 
     private ParcaKenar() {
     }

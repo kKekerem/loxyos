@@ -81,6 +81,10 @@ public class ParcaSatir extends ViewGroup {
     private ParcaOnay mOnayCizer;
     private ParcaIkonKutusu mKutu;
     private ParcaUygulamaSimgesi mUygSimge;
+    private android.graphics.drawable.Drawable mSimge;
+    private boolean mKartta;
+    /** Side space of the content, px (none when the row sits in somebody else's card). */
+    private float mYan;
     // avatar
     private Bitmap mAvatar;
     private String mAvatarAd;
@@ -150,6 +154,7 @@ public class ParcaSatir extends ViewGroup {
     public ParcaSatir(Context context, AttributeSet attrs) {
         super(context, attrs);
         mDensity = getResources().getDisplayMetrics().density;
+        mYan = 16 * mDensity;
         mBasili = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.SATIR), (v, vel, s) -> invalidate());
         mKay = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.APPLE_SNAPPY), (v, vel, s) -> invalidate());
         mDuzen = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.APPLE_SMOOTH), (v, vel, s) -> {
@@ -197,7 +202,7 @@ public class ParcaSatir extends ViewGroup {
 
     /** Leading symbol in the accent colour (no plate). */
     public ParcaSatir sembol(int sembol) {
-        mSembol = sembol < 0 ? null : ParcaSembol.of(sembol, ParcaSembol.Agirlik.ORTA);
+        mSembol = sembol < 0 ? null : ParcaSembol.of(sembol, ParcaSembol.Agirlik.ORTA).optik();
         invalidate();
         return this;
     }
@@ -209,6 +214,35 @@ public class ParcaSatir extends ViewGroup {
         mKutu = k;
         if (k != null) k.setCallback(this);
         mSembol = null;
+        invalidate();
+        return this;
+    }
+
+    /** A drawing of the host's own in front of the title, as large as a bare symbol and in its own colours. */
+    public ParcaSatir simge(android.graphics.drawable.Drawable s) {
+        if (mSimge != null) mSimge.setCallback(null);
+        mSimge = s;
+        if (s != null) {
+            s.setCallback(this);
+            mSembol = null;
+            kutu(null);
+        }
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /**
+     * The row is the content of a card its host draws (a preference list): the card has the side space, the press and
+     * the click, the row only draws.
+     */
+    public ParcaSatir kartta(boolean k) {
+        mKartta = k;
+        mYan = k ? 0f : 16 * mDensity;
+        setClickable(!k);
+        setFocusable(!k);
+        setImportantForAccessibility(k ? IMPORTANT_FOR_ACCESSIBILITY_NO : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        requestLayout();
         invalidate();
         return this;
     }
@@ -235,7 +269,7 @@ public class ParcaSatir extends ViewGroup {
 
     @Override
     protected boolean verifyDrawable(android.graphics.drawable.Drawable who) {
-        return who == mKutu || who == mUygSimge || super.verifyDrawable(who);
+        return who == mKutu || who == mUygSimge || who == mSimge || super.verifyDrawable(who);
     }
 
     public ParcaSatir sembolRengi(int renk) {
@@ -417,8 +451,10 @@ public class ParcaSatir extends ViewGroup {
 
     /** Where the text starts (separators start here). */
     public float yaziBasi() {
-        float x = 16 * mDensity;
-        if (mSembol != null || mKutu != null || mUygSimge != null) x += 30 * mDensity + 14 * mDensity;
+        float x = mYan;
+        if (mSembol != null || mKutu != null || mUygSimge != null || mSimge != null) {
+            x += 30 * mDensity + 14 * mDensity;
+        }
         else if (mAvatarAd != null || mAvatar != null) x += 40 * mDensity + 12 * mDensity;
         x += 40 * mDensity * Math.max(0f, Math.min(1f, mDuzen.value()));
         return rtl() ? getWidth() - x : x;
@@ -445,8 +481,8 @@ public class ParcaSatir extends ViewGroup {
         int h = b - t;
         int tw = tail.getMeasuredWidth();
         int th = tail.getMeasuredHeight();
-        int right = w - Math.round(12 * mDensity);
-        int left = rtl() ? Math.round(12 * mDensity) : right - tw;
+        int right = w - Math.round(0.75f * mYan);
+        int left = rtl() ? Math.round(0.75f * mYan) : right - tw;
         int top = (h - th) / 2;
         // edit mode: the trailing view gives its place to the reorder handle
         int duz = Math.round(44 * mDensity * Math.max(0f, Math.min(1f, mDuzen.value())));
@@ -472,11 +508,11 @@ public class ParcaSatir extends ViewGroup {
         }
         boolean r2l = rtl();
         float cy = h / 2f;
-        float x = 16 * mDensity;
+        float x = mYan;
         float duzen = Math.max(0f, Math.min(1f, mDuzen.value()));
         if (duzen > 0.001f) {
-            eksiDairesi(c, r2l ? w - (16 * mDensity - 40 * mDensity * (1f - duzen)) - 11 * mDensity
-                    : 16 * mDensity - 40 * mDensity * (1f - duzen) + 11 * mDensity, cy, duzen, koyu);
+            eksiDairesi(c, r2l ? w - (mYan - 40 * mDensity * (1f - duzen)) - 11 * mDensity
+                    : mYan - 40 * mDensity * (1f - duzen) + 11 * mDensity, cy, duzen, koyu);
             x += 40 * mDensity * duzen;
         }
         if (mAvatar != null || mAvatarAd != null) {
@@ -495,14 +531,22 @@ public class ParcaSatir extends ViewGroup {
             float col = 30 * mDensity;
             float cx = r2l ? w - x - col / 2f : x + col / 2f;
             mKutu.setKoyu(koyu);
-            float g = mKutu.yalin() ? 26 * mDensity : col;
+            float g = mKutu.yalin() ? ParcaOlcu.SATIRDA * mDensity : col;
             mKutu.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
                     Math.round(cy + g / 2f));
             mKutu.draw(c);
             x += col + 14 * mDensity;
-        } else if (mSembol != null) {
-            int g = Math.round(24 * mDensity);
+        } else if (mSimge != null) {
             float col = 30 * mDensity;
+            float g = ParcaOlcu.SATIRDA * mDensity;
+            float cx = r2l ? w - x - col / 2f : x + col / 2f;
+            mSimge.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
+                    Math.round(cy + g / 2f));
+            mSimge.draw(c);
+            x += col + 14 * mDensity;
+        } else if (mSembol != null) {
+            int g = Math.round(ParcaOlcu.SATIRDA * mDensity);
+            float col = ParcaOlcu.SUTUN * mDensity;
             float cx = r2l ? w - x - col / 2f : x + col / 2f;
             mSembol.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
                     Math.round(cy + g / 2f));
@@ -512,15 +556,15 @@ public class ParcaSatir extends ViewGroup {
             x += col + 14 * mDensity;
         }
         // trailing side (edit mode: fades and gives its place to the reorder handle)
-        float right = w - 16 * mDensity;
+        float right = w - mYan;
         if (duzen > 0.001f) {
-            tutamac(c, r2l ? 16 * mDensity + 11 * mDensity : w - 16 * mDensity - 11 * mDensity, cy, duzen, ramp);
+            tutamac(c, r2l ? mYan + 11 * mDensity : w - mYan - 11 * mDensity, cy, duzen, ramp);
             right -= 44 * mDensity * duzen;
         }
         int sonuk = duzen > 0.001f ? c.saveLayerAlpha(0, 0, w, h, Math.round(255 * (1f - duzen))) : -1;
         if (mAksesuarSembol != null) {
             int cs = Math.round((mAksesuar == Aksesuar.BILGI || mAksesuar == Aksesuar.SEMBOL ? 22 : 14) * mDensity);
-            float ax = r2l ? 16 * mDensity : right - cs;
+            float ax = r2l ? mYan : right - cs;
             mAksesuarSembol.setBounds(Math.round(ax), Math.round(cy - cs / 2f), Math.round(ax + cs),
                     Math.round(cy + cs / 2f));
             mAksesuarSembol.setTint(mAksesuar == Aksesuar.BILGI ? vurgu
@@ -539,7 +583,7 @@ public class ParcaSatir extends ViewGroup {
             mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
             float bw = Math.max(24 * mDensity, mText.measureText(s) + 14 * mDensity);
             float bh = 24 * mDensity;
-            float bx = r2l ? 16 * mDensity : right - bw;
+            float bx = r2l ? mYan : right - bw;
             mPaint.setColor(LoxyColors.pick(LoxyColors.RED, koyu));
             LoxySquircle.draw(c, bx, cy - bh / 2f, bx + bw, cy + bh / 2f, bh / 2f, mPaint);
             mText.setColor(0xFFFFFFFF);
@@ -831,7 +875,7 @@ public class ParcaSatir extends ViewGroup {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (!isEnabled()) return false;
+        if (!isEnabled() || mKartta) return false;
         float x = e.getX();
         float y = e.getY();
         switch (e.getActionMasked()) {

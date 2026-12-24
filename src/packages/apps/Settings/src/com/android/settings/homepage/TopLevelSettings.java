@@ -202,8 +202,7 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
         // Loxy: hide / reorder homepage entries (loxy_settings_layout), after the controllers
         // updated their state.
         if (getContext() != null) {
-            com.android.settings.loxy.LoxySettingsLayout.apply(getPreferenceScreen(),
-                    getContext().getContentResolver(), mLoxyHidden);
+            applyLoxyLayout();
             // A new icon tint shows as soon as the user comes back to the homepage.
             String tint = com.android.settings.loxy.ltd.LoxyHomepageIcons.mode(getContext());
             if (mLoxyIconTint != null && !mLoxyIconTint.equals(tint)
@@ -212,6 +211,13 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
             }
             mLoxyIconTint = tint;
         }
+    }
+
+    /** Loxy: shows the rows the stored layout and the board of tiles leave to this list. */
+    public void applyLoxyLayout() {
+        if (getContext() == null || getPreferenceScreen() == null) return;
+        com.android.settings.loxy.LoxySettingsLayout.apply(getPreferenceScreen(),
+                getContext().getContentResolver(), mLoxyHidden);
     }
 
     void setDefaultHighlightIfNeeded() {

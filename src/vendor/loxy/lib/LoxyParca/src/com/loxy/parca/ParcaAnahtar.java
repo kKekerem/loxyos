@@ -365,7 +365,7 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
 
     /** What is around the track (for the lens edge): the list cell colour of the theme. */
     private int arkaRenk(boolean koyu) {
-        return koyu ? 0xFF1C1C1E : 0xFFFFFFFF;
+        return koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF;
     }
 
     private void sembolCiz(Canvas c, float p, boolean koyu) {

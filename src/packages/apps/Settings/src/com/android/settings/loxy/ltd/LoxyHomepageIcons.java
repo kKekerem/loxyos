@@ -15,68 +15,22 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.ShapeDrawable;
 
+import com.android.settings.loxy.home.LoxyHomeRow;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyKeys;
 
 /**
- * Loxy Tasarım Dili Settings icons (loxy_settings_icon_tint). Default (user decision 10 Nov):
- * no background at all, only the coloured glyph. The choices strip the coloured backgrounds
+ * Loxy Tasarım Dili Settings icons (loxy_settings_icon_tint). Always
+ * no background at all, only the coloured glyph (user decision 10 Nov). The choices strip the coloured backgrounds
  * (LayerDrawable, AdaptiveIconDrawable, InsetDrawable) and tint the bare glyph: one colour per
- * settings category ("category"), the accent (default), black / white ("mono") or grey; "aosp"
+ * settings category ("category", default), the accent, black / white ("mono") or grey; "aosp"
  * keeps the stock icons with their backgrounds.
  */
 public final class LoxyHomepageIcons {
-    private static final int BLUE = 0xFF387AFF;
-    private static final int GREEN = 0xFF10B981;
-    private static final int PURPLE = 0xFF8B5CF6;
-    private static final int AMBER = 0xFFF59E0B;
-    private static final int ROSE = 0xFFEC4899;
-    private static final int CYAN = 0xFF06B6D4;
-    private static final int RED = 0xFFEF4444;
-    private static final int SLATE = 0xFF64748B;
-
     private LoxyHomepageIcons() {}
 
-    /** The colour of a homepage entry's category ("Kategori tonu"). */
-    public static int categoryColor(String key) {
-        if (key == null) return SLATE;
-        switch (key) {
-            case "top_level_network":
-            case "top_level_connected_devices":
-                return BLUE;
-            case "top_level_apps":
-            case "top_level_storage":
-                return CYAN;
-            case "top_level_notifications":
-            case "top_level_priority_modes":
-            case "top_level_sound":
-                return ROSE;
-            case "top_level_battery":
-                return GREEN;
-            case "top_level_display":
-            case "top_level_wallpaper":
-            case "top_level_loxy":
-            case "top_level_communal":
-                return AMBER;
-            case "top_level_accessibility":
-            case "top_level_supervision":
-            case "top_level_loxy_ai":
-                return PURPLE;
-            case "top_level_security":
-            case "top_level_privacy":
-            case "top_level_safety_center":
-            case "top_level_location":
-                return GREEN;
-            case "top_level_emergency":
-                return RED;
-            default:
-                return SLATE; // accounts, system, about, support
-        }
-    }
-
-    /** Default of loxy_settings_icon_tint. */
-    /** Default (user decision 10 Nov): the accent glyph alone, no background (three colours). */
-    public static final String DEFAULT_MODE = "accent";
+    /** Default of loxy_settings_icon_tint: every page's symbol in its own colour (the board the user chose, 23 Dec). */
+    public static final String DEFAULT_MODE = "category";
 
     /** Current choice; the homepage re-binds its icons when it changes. */
     public static String mode(Context context) {
@@ -104,25 +58,24 @@ public final class LoxyHomepageIcons {
             Drawable clean = (cs != null
                     ? cs.newDrawable(context.getResources()) : glyph).mutate();
 
-            int tint;
-            switch (mode) {
-                case "gray":
-                    tint = LoxyDesign.icon(context);
-                    break;
-                case "accent":
-                    tint = LoxyDesign.accent(context);
-                    break;
-                case "mono":
-                    tint = LoxyDesign.textPrimary(context);
-                    break;
-                default:
-                    tint = categoryColor(key);
-                    break;
-            }
-            clean.setTintList(ColorStateList.valueOf(tint));
+            clean.setTintList(ColorStateList.valueOf(tint(context, mode, key)));
             return clean;
         } catch (RuntimeException e) {
             return icon;
+        }
+    }
+
+    /** The one colour a page's symbol has in [mode]. */
+    public static int tint(Context context, String mode, String key) {
+        switch (mode) {
+            case "gray":
+                return LoxyDesign.icon(context);
+            case "accent":
+                return LoxyDesign.accent(context);
+            case "mono":
+                return LoxyDesign.textPrimary(context);
+            default:
+                return LoxyHomeRow.color(context, key);
         }
     }
 

@@ -75,6 +75,10 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
     public static final String BLUETOOTH = "bluetooth";
     public static final String UCAK = "ucak";
 
+    /** The arrangement before the user changes anything. */
+    public static final String ILK_DUZEN =
+            "baglanti:4x1 loxyui:2x2 pil:2x1 secure:2x1 parlaklik:4x1 depolama:2x1 ses:2x1";
+
     private static final String[] RADYOLAR = {WIFI, MOBIL, BLUETOOTH, UCAK};
     private static final String[] RADYO_AD = {"Wi-Fi", "Mobil veri", "Bluetooth", "Uçak"};
     private static final int[] RADYO_SEMBOL = {ParcaSembol.WIFI, ParcaSembol.ANTEN, ParcaSembol.BLUETOOTH,
@@ -104,6 +108,16 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
     /** Sets the brightness, [k] 0..1 along the slider; false = this app may not. */
     protected boolean parlaklikYaz(float k) {
         return false;
+    }
+
+    /** The finger left the brightness slider at [k] (or a key or a screen reader set it there). */
+    protected void parlaklikBitti(float k) {
+    }
+
+    /** The wallpaper was read later than the page was built: puts {@link #duvar} on the little phone. */
+    public final void duvarGeldi() {
+        ParcaKutu k = mEkran == null ? null : mEkran.pano().kutu(LOXY_UI);
+        if (k != null && k.icerik() instanceof ParcaMiniTelefon) ((ParcaMiniTelefon) k.icerik()).duvar(duvar());
     }
 
     /** The wallpaper for the little phone, small; null = the little phone shows none. */
@@ -187,7 +201,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
     };
 
     /** Several changes at once are one refresh. */
-    private void sonraYenile() {
+    protected final void sonraYenile() {
         mUi.removeCallbacks(mYenile);
         mUi.postDelayed(mYenile, 40);
     }
@@ -247,7 +261,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
 
     @Override
     public String ilkDuzen() {
-        return "baglanti:4x1 loxyui:2x2 pil:2x1 secure:2x1 parlaklik:4x1 depolama:2x1 ses:2x1";
+        return ILK_DUZEN;
     }
 
     @Override
@@ -280,19 +294,33 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 if (boy > 1) k.icerik(guvenlikGorseli(c), false);
                 break;
             case PARLAKLIK: {
-                ParcaKaydirici s = kaydirici(c, koyu, en > 2, ParcaSembol.GUNES_KUCUK, ParcaSembol.GUNES);
-                s.setDinleyici((p, v, kullanici) -> {
-                    if (kullanici && !parlaklikYaz(v)) sonraYenile();
+                // the tile already has its symbol: no second and third sun beside the track
+                ParcaKaydirici s = kaydirici(c, koyu);
+                s.setDinleyici(new ParcaKaydirici.Dinleyici() {
+                    private float mSon;
+
+                    @Override
+                    public void degisti(ParcaKaydirici p, float v, boolean kullanici) {
+                        if (!kullanici) return;
+                        mSon = v;
+                        if (!parlaklikYaz(v)) sonraYenile();
+                        else if (!p.surukleniyor()) parlaklikBitti(v);
+                    }
+
+                    @Override
+                    public void bitti(ParcaKaydirici p) {
+                        parlaklikBitti(mSon);
+                    }
                 });
-                k.icerik(s, false).genis(en <= 2);
+                k.icerik(s, false).genis(true);
                 break;
             }
             case SES: {
-                ParcaKaydirici s = kaydirici(c, koyu, en > 2, ParcaSembol.HOPARLOR_0, ParcaSembol.HOPARLOR_3);
+                ParcaKaydirici s = kaydirici(c, koyu);
                 s.setDinleyici((p, v, kullanici) -> {
                     if (kullanici) sesYaz(v);
                 });
-                k.icerik(s, false).genis(en <= 2);
+                k.icerik(s, false).genis(true);
                 break;
             }
             case GOZ:
@@ -318,11 +346,10 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
         return k;
     }
 
-    private static ParcaKaydirici kaydirici(Context c, boolean koyu, boolean uclu, int sol, int sag) {
+    private static ParcaKaydirici kaydirici(Context c, boolean koyu) {
         ParcaKaydirici s = new ParcaKaydirici(c);
         s.setKoyu(koyu);
         s.setAralik(0f, 1f);
-        if (uclu) s.setUcSemboller(sol, sag);
         return s;
     }
 
@@ -473,13 +500,18 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
     private boolean radyo(String ne) {
         try {
             switch (ne) {
-                case WIFI:
-                    return mContext.getSystemService(WifiManager.class).isWifiEnabled();
+                // on its way to being on is on: the button does not jump back while the radio starts
+                case WIFI: {
+                    int w = mContext.getSystemService(WifiManager.class).getWifiState();
+                    return w == WifiManager.WIFI_STATE_ENABLED || w == WifiManager.WIFI_STATE_ENABLING;
+                }
                 case MOBIL:
                     return mContext.getSystemService(TelephonyManager.class).isDataEnabled();
                 case BLUETOOTH: {
                     BluetoothManager m = mContext.getSystemService(BluetoothManager.class);
-                    return m != null && m.getAdapter() != null && m.getAdapter().isEnabled();
+                    if (m == null || m.getAdapter() == null) return false;
+                    int b = m.getAdapter().getState();
+                    return b == BluetoothAdapter.STATE_ON || b == BluetoothAdapter.STATE_TURNING_ON;
                 }
                 default:
                     return Settings.Global.getInt(mContext.getContentResolver(),
@@ -564,7 +596,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 });
                 int boy = Math.round((yanyana == 4 ? 60 : 68) * d);
                 h.addView(mK[i], new LayoutParams(boy, boy));
-                mAd[i] = ParcaYazi.uygula(new TextView(c), ParcaYazi.Stil.ACIKLAMA2);
+                mAd[i] = ParcaYazi.uygula(new TextView(c), ParcaYazi.Stil.DIPNOT);
                 mAd[i].setText(RADYO_AD[i]);
                 mAd[i].setSingleLine(true);
                 mAd[i].setIncludeFontPadding(false);

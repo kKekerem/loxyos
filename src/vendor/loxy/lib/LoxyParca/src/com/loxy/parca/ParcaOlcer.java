@@ -272,7 +272,8 @@ public class ParcaOlcer extends View {
             }
             y += 20 * d;
         }
-        float kal = 8 * d;
+        // as thick as a slider's track
+        float kal = 6 * d;
         float iy = y + kal / 2f;
         float k = Math.max(0f, Math.min(1f, mYay.value()));
         if (mGradyan != null) {

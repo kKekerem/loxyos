@@ -18,6 +18,7 @@ package com.android.systemui.loxy.lockscreen
 
 import android.graphics.Rect
 import android.graphics.RectF
+import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.systemui.charging.LoxyChargeEffectState
+import com.android.systemui.loxy.loxyGlassOfPart
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.loxy.common.LoxyCanvasLayout
@@ -45,7 +47,7 @@ import kotlin.math.roundToInt
  * status bar and the navigation bar, as for the rest of the canvas ([LoxyCanvasView]). Placed
  * above the lock screen layout: each widget takes touches only inside its own frame. The
  * frames stay composed while dozing (only hidden) so a view is never re-parented. [covered]: something lies over the
- * lock screen (the PIN pad, the shade).
+ * whole lock screen (the PIN pad, the shade); on the way there the frames fade with it (loxyVeil).
  */
 @Composable
 fun LoxyCanvasWidgetsArea(
@@ -79,11 +81,14 @@ fun LoxyCanvasWidgetsArea(
                             // item 223: in on the system spring when the lock screen wakes; the charging animation
                             // writes its level where they are
                             when {
-                                !awake || covered() -> frame.hide()
+                                !awake -> frame.hide()
                                 aside -> frame.leave()
                                 else -> frame.show(s.item.element.alpha)
                             }
+                            frame.park(covered())
                         },
+                        // the glass of the frame lies outside Compose: the view that holds the frame is told
+                        modifier = Modifier.loxyGlassOfPart { s.frame.parent as? View },
                     )
                 }
             }

@@ -435,7 +435,7 @@ public class ParcaKaydirici extends View implements CamliParca {
                 float cy = mRay.centerY();
                 float gx = rtl() ? mRay.right - 12 * mDensity - g : mRay.left + 12 * mDensity;
                 mSolSembol.setBounds(Math.round(gx), Math.round(cy - g / 2f), Math.round(gx) + g, Math.round(cy + g / 2f));
-                mSolSembol.setTint(koyu ? 0xFF1C1C1E : 0xFFFFFFFF);
+                mSolSembol.setTint(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF);
                 mSolSembol.draw(c);
             }
         } else {

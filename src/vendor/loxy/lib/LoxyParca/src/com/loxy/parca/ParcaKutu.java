@@ -36,9 +36,7 @@ public class ParcaKutu extends ViewGroup {
     /** Above and below a content without a header, dp. */
     private static final float DAR_PAY = 8f;
     /** Height of the header (two lines of text), dp. */
-    private static final float PLAKA = 32f;
-    /** The bare symbol in front of it, dp. */
-    private static final float SIMGE = 26f;
+    private static final float PLAKA = 36f;
 
     private final float d;
     private final Paint mBoya = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -59,8 +57,11 @@ public class ParcaKutu extends ViewGroup {
     public ParcaKutu(Context c) {
         super(c);
         d = getResources().getDisplayMetrics().density;
-        mBaslik = ParcaYazi.boya(ParcaYazi.Stil.ALT_BASLIK_KALIN, d);
+        // the sizes of a row, so that a tile and the rows under the board read as one page
+        mBaslik = ParcaYazi.boya(ParcaYazi.Stil.GOVDE, d);
+        mBaslik.setTypeface(ParcaYazi.yuz(500));
         mAyrinti = ParcaYazi.boya(ParcaYazi.Stil.DIPNOT, d);
+        mAyrinti.setTextSize(14f * d);
         mBasili = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.SATIR), (v, h, s) -> {
             olcekle();
             invalidate();
@@ -128,7 +129,7 @@ public class ParcaKutu extends ViewGroup {
 
     private float ustPay() {
         // round controls with their names fill a tile that has no header
-        return mIkon == null ? DAR_PAY * d : (PAY + PLAKA + 8f) * d;
+        return mIkon == null ? DAR_PAY * d : (PAY + PLAKA + 6f) * d;
     }
 
     private float altPay() {
@@ -219,13 +220,15 @@ public class ParcaKutu extends ViewGroup {
         }
         if (mIkon == null) return;
         boolean r2l = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-        int s = Math.round(SIMGE * d);
-        int ix = Math.round(r2l ? mR.right - PAY * d - s : PAY * d);
+        int s = Math.round(ParcaOlcu.SATIRDA * d);
+        // in the middle of its column, as in a row
+        float kay = (ParcaOlcu.SUTUN - ParcaOlcu.SATIRDA) / 2f * d;
+        int ix = Math.round(r2l ? mR.right - PAY * d - kay - s : PAY * d + kay);
         // with nothing under it the header stands in the middle of the tile
-        int iy = Math.round(mIcerik == null ? (mR.height() - s) / 2f : (PAY + (PLAKA - SIMGE) / 2f) * d);
+        int iy = Math.round(mIcerik == null ? (mR.height() - s) / 2f : (PAY + (PLAKA - ParcaOlcu.SATIRDA) / 2f) * d);
         mIkon.setBounds(ix, iy, ix + s, iy + s);
         mIkon.draw(c);
-        float x = r2l ? ix - 10 * d : ix + s + 10 * d;
+        float x = r2l ? ix - kay - 10 * d : ix + s + kay + 10 * d;
         float en = r2l ? x - PAY * d : mR.right - PAY * d - x;
         float cy = iy + s / 2f;
         Paint.Align yon = r2l ? Paint.Align.RIGHT : Paint.Align.LEFT;
@@ -235,11 +238,11 @@ public class ParcaKutu extends ViewGroup {
         mAyrinti.setColor(ramp.labelSecondary);
         if (mAd != null) {
             c.drawText(TextUtils.ellipsize(mAd, mBaslik, en, TextUtils.TruncateAt.END).toString(), x,
-                    ParcaYazi.ortaTaban(mBaslik, mDurum == null ? cy : cy - 8.5f * d), mBaslik);
+                    ParcaYazi.ortaTaban(mBaslik, mDurum == null ? cy : cy - 9.5f * d), mBaslik);
         }
         if (mDurum != null) {
             c.drawText(TextUtils.ellipsize(mDurum, mAyrinti, en, TextUtils.TruncateAt.END).toString(), x,
-                    ParcaYazi.ortaTaban(mAyrinti, cy + 9f * d), mAyrinti);
+                    ParcaYazi.ortaTaban(mAyrinti, cy + 10.5f * d), mAyrinti);
         }
     }
 
