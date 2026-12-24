@@ -27,6 +27,7 @@ import android.os.Looper
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import com.loxy.common.LoxyGround
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
 import java.util.concurrent.ConcurrentHashMap
@@ -62,14 +63,7 @@ object LoxyPrefs {
 
     /** Keys that influence [LoxyMaterial.resolve]. */
     private val materialGlobalKeys =
-        listOf(
-            LoxyKeys.QUALITY_TIER,
-            LoxyKeys.GLASS_BLUR_RADIUS,
-            LoxyKeys.GLASS_TINT_ALPHA,
-            LoxyKeys.TRANSLUCENT_ALPHA,
-            // "Cam yoğunluğu": LoxyMaterial.resolve scales glass blur and tint by it.
-            LoxyKeys.GLASS_LIQUID,
-        )
+        listOf(LoxyKeys.QUALITY_TIER)
 
     private val observer =
         object : ContentObserver(mainHandler) {
@@ -175,6 +169,10 @@ object LoxyPrefs {
         return getBool(key, def)
     }
 
+    /** What stands behind a panel: its kind of glass, its colour and how see-through it is. */
+    @JvmStatic
+    fun ground(surface: String): LoxyGround = LoxyGround.read({ getString(it, "") }, surface)
+
     /**
      * The resolved material for a Loxy surface (see [LoxyMaterial]), or `null` before [init] (the
      * caller must then keep its stock AOSP look). Results are cached until one of the material
@@ -188,6 +186,7 @@ object LoxyPrefs {
         }
         watch(LoxyKeys.MATERIAL_PREFIX + surface)
         for (k in materialGlobalKeys) watch(k)
+        ground(surface)
         return try {
             val spec =
                 LoxyMaterial.resolve(
@@ -213,7 +212,7 @@ object LoxyPrefs {
     @JvmStatic
     fun isMaterialKey(key: String): Boolean =
         key.startsWith(LoxyKeys.MATERIAL_PREFIX) || materialGlobalKeys.contains(key) ||
-            key.startsWith(SYSTEM_MATERIAL_PREFIX)
+            key.startsWith(LoxyGround.PREFIX) || key.startsWith(SYSTEM_MATERIAL_PREFIX)
 
     /**
      * The system material (com.android.internal.loxy.LoxyMaterial, Settings → Loxy UI → Malzemeler → Sıvı cam):

@@ -70,6 +70,18 @@ object LoxyNotifStyle {
         }
     }
 
+    /**
+     * Item 340.4a: whether an app's notifications lie on each other until they are opened: the newest one in front, the
+     * edges of the cards behind it under it. The style for as many as possible at once keeps its lines.
+     */
+    @JvmStatic fun piles(): Boolean = style() != MINIMAL
+
+    /** What a card in a pile shows of itself under the card before it, in px. */
+    @JvmStatic fun pileStep(res: Resources): Int = (8f * res.displayMetrics.density).toInt()
+
+    /** How much narrower than the card before it a card in a pile is, at each side, in px. */
+    @JvmStatic fun pileSide(res: Resources): Int = (12f * res.displayMetrics.density).toInt()
+
     /** How much further in than the system places them the cards stand, in px (negative = further out). */
     @JvmStatic
     fun sideInset(res: Resources): Int {

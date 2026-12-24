@@ -10,7 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.Drawable
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
@@ -31,16 +31,18 @@ import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
 import androidx.preference.PreferenceViewHolder
 import com.android.settings.R
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyIconColors
 import com.loxy.common.LoxyKeys
-import com.loxy.drawing.pick.ColorPainter
+import com.loxy.drawing.pick.PickColors
 import com.loxy.drawing.pick.PickIcon
 import com.loxy.drawing.pick.PickKit
 import com.loxy.drawing.pick.PickScene
 import com.loxy.drawing.pick.PickScenes
 import com.loxy.drawing.pick.PickStage
 import com.loxy.drawing.pick.ThemeScene
+import com.loxy.parca.ParcaRenkNoktasi
 import java.util.Date
 import kotlin.math.max
 
@@ -54,7 +56,7 @@ object LoxyPicks {
 
     /** Whether the row [p] is chosen on a page of its own. */
     @JvmStatic
-    fun opens(p: Preference): Boolean = if (p is ListPreference) has(p.key) else p is LoxyColorRolePreference && ColorPainter.has(p.key)
+    fun opens(p: Preference): Boolean = if (p is ListPreference) has(p.key) else p is LoxyColorRolePreference && PickColors.has(p.key)
 
     /** Turns the inflated page into the page of the choice [key]; false when the page has no such choice. */
     @JvmStatic
@@ -201,15 +203,9 @@ class LoxyPickOptions(context: Context, private val list: ListPreference) : Pref
         follow()
     }
 
-    private fun dot(value: String): GradientDrawable {
-        val d = GradientDrawable()
+    private fun dot(value: String): Drawable {
         val color = LoxyIconColors.resolve(context, value, true)
-        val px = LoxyDesign.dpi(context, 24f)
-        d.shape = GradientDrawable.OVAL
-        d.setSize(px, px)
-        d.setColor(if (color != 0) color or (0xFF shl 24) else LoxyDesign.accent(context))
-        d.setStroke(LoxyDesign.dpi(context, 1f), LoxyDesign.withAlpha(LoxyDesign.textPrimary(context), 0.16f))
-        return d
+        return ParcaRenkNoktasi(context, 26f, if (color != 0) color or (0xFF shl 24) else LoxyDesign.accent(context), false)
     }
 
     private fun choose(value: String) {
@@ -256,9 +252,9 @@ class LoxyPickOptions(context: Context, private val list: ListPreference) : Pref
 }
 
 /** The one picture of a choice ([PickStage]) with what it needs from the phone; a touch plays its movement again. */
-class LoxyPickView(context: Context, key: String) : View(context) {
+class LoxyPickView(context: Context, private val choice: String) : View(context) {
     private val source = LoxyPickSource(this)
-    private val scene = PickScenes.of(key)!!
+    private val scene = PickScenes.of(choice)!!
     private var stage: PickStage? = null
     private var last = 0L
 
@@ -275,6 +271,16 @@ class LoxyPickView(context: Context, key: String) : View(context) {
         val s = stage
         if (s == null) stage = PickStage(source.kit, scene, value) else s.select(value)
         contentDescription = "Önizleme: " + (name ?: "kendi rengin")
+        invalidate()
+    }
+
+    /** The colour [value] of the setting [key], on what it colours; [moving] = a finger is still choosing it. */
+    fun color(key: String, value: String, moving: Boolean) {
+        source.stage(if (moving) mapOf(key to value) else emptyMap())
+        val look = PickColors.look(key, value, source.kit.choice(choice, PickScenes.first(choice)))
+        val s = stage
+        if (moving && s != null) s.follow(look) else select(look, null)
+        contentDescription = "Önizleme: " + PickColors.name(value)
         invalidate()
     }
 
@@ -385,7 +391,7 @@ internal class LoxyPickSource(private val view: View) {
         kit.camera(c.display?.cutout)
         kit.theme = LoxyDesign.theme(c)
         kit.accent = LoxyDesign.accent(c)
-        kit.card = if (kit.theme == LoxyDesign.THEME_LIGHT) LoxyDesign.card(c) else 0xFF161618.toInt()
+        kit.card = if (kit.theme == LoxyDesign.THEME_LIGHT) LoxyDesign.card(c) else LoxyColors.CELL_DARK
         kit.ink = LoxyDesign.textPrimary(c)
         kit.ink2 = LoxyDesign.textSecondary(c)
         kit.time = DateFormat.getTimeFormat(c).format(Date())
@@ -548,7 +554,7 @@ class LoxyPickHero(private val view: View) {
             "loxy_cat_look" to listOf(LoxyKeys.THEME_MODE, "loxy_cam_yer_bildirim"),
             "loxy_page_appearance" to listOf(LoxyKeys.THEME_MODE),
             "loxy_page_glass_places" to listOf("loxy_cam_yer_dock", "loxy_cam_yer_bildirim"),
-            "loxy_page_ground" to listOf("loxy_material_shade", "loxy_material_drawer"),
+            "loxy_page_ground" to listOf("loxy_ground_shade", "loxy_ground_drawer"),
             "loxy_page_display" to listOf("loxy_v_font"),
             "loxy_cat_screens" to listOf(LoxyKeys.HOME_GRID, LoxyKeys.ICON_MODE),
             "loxy_page_icons" to listOf(LoxyKeys.ICON_MODE, "loxy_icon_anim"),

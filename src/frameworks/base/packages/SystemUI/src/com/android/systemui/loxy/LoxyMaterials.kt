@@ -129,31 +129,30 @@ object LoxyMaterials {
     }
 
     /**
-     * Shade / QS panel colour. [aospColor] is what [com.android.systemui.shade.ui.ShadeColors]
-     * computed; Loxy only changes its alpha according to the SHADE material.
+     * The ground of the shade and of everything that takes it over from there (bouncer, unlock): the colour chosen for
+     * the panel, as much of it as the user lets cover the screen behind (item 340.7a, [com.loxy.common.LoxyGround]).
+     * Without a colour of the user's it is the palette's own page ground, never the wallpaper's hue (items 25 / 26), with
+     * the faint wash of the accent (item 45). [aospColor] stays before the settings can be read.
      */
     @JvmStatic
     fun shadePanel(context: Context, aospColor: Int, blurSupported: Boolean): Int {
         val spec = LoxyPrefs.material(context, LoxyMaterial.SHADE) ?: return aospColor
-        // Items 25 / 26 (15 Dec): the panel kept the wallpaper-derived Material You surface colour and only lost
-        // alpha, so a purple-blue wallpaper made the shade blue ("opaque colour with transparency added"). The
-        // see-through materials now lay a NEUTRAL veil over the blur: graphite on dark, frost on light, black in
-        // "Ekstra koyu"; never the wallpaper hue. Item 45 (the user's later word, 11 Nov 18:00): a very faint ~5 %
-        // wash of the accent behind the shade and the app drawer.
-        val neutral = accentWash(context, neutralVeil(context, 255))
-        return when (spec.material) {
-            LoxyMaterial.OPAQUE -> ColorUtils.setAlphaComponent(aospColor, 255)
-            LoxyMaterial.TRANSPARENT -> ColorUtils.setAlphaComponent(neutral, 0)
-            LoxyMaterial.TRANSLUCENT -> ColorUtils.setAlphaComponent(neutral, spec.fillAlpha)
-            else -> {
-                if (blurSupported && spec.needsBlur()) {
-                    ColorUtils.setAlphaComponent(neutral, spec.fillAlpha)
-                } else {
-                    // no blur here: an opaque acrylic, still neutral
-                    ColorUtils.setAlphaComponent(neutral, fillAlpha(LoxyMaterial.SHADE))
-                }
-            }
-        }
+        val night =
+            (context.resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val ground = LoxyPrefs.ground(LoxyMaterial.SHADE)
+        val color =
+            ground.paint(
+                com.loxy.common.LoxyIconColors.resolve(context, ground.color, true),
+                com.loxy.common.LoxyColors.ramp(night).groupedBackground,
+                LoxyTheme.accent(context),
+                night,
+            )
+        // what should have been blurred and cannot be now (battery saver) is covered instead
+        val cover =
+            if (spec.needsBlur() && !blurSupported) max(spec.fillAlpha, ACRYLIC_FALLBACK_ALPHA) else spec.fillAlpha
+        return ColorUtils.setAlphaComponent(color, cover)
     }
 
     /**
@@ -176,17 +175,6 @@ object LoxyMaterials {
         return ColorUtils.setAlphaComponent(base, alpha.coerceIn(0, 255))
     }
 
-    /** Item 45 (user, 11 Nov 18:00: "çok hafif %5 felan vurgu rengi"): share of the accent in the shade / drawer veil. */
-    const val ACCENT_WASH = 0.05f
-
-    /** [veil] with the faint accent wash of item 45, keeping its alpha. */
-    @JvmStatic
-    fun accentWash(context: Context, veil: Int): Int =
-        ColorUtils.setAlphaComponent(
-            ColorUtils.blendARGB(veil or (0xFF shl 24), LoxyTheme.accent(context) or (0xFF shl 24), ACCENT_WASH),
-            Color.alpha(veil),
-        )
-
     /**
      * Item 215e (16 Dec): makes [v] system glass of the Loxy UI [place] ("widget", "ses_paneli", ...) when that place is
      * glass, or takes the glass off. Returns whether [v] is glass now. Give [v] its shaped background first: the glass
@@ -204,21 +192,14 @@ object LoxyMaterials {
     internal fun appContext(): Context? = android.app.ActivityThread.currentApplication()
 
     /**
-     * Scrim behind the shade panels (user, 13 Nov: "blurlar siyahımsı oluyor daha parlak olsun
-     * daha canlı gözüksün"): with the glass or transparent shade it keeps 65 % of the AOSP alpha
-     * (#404040 at 40 % -> 26 %), so the wallpaper behind stays bright; other materials keep it.
+     * Scrim behind the shade panels: none over a ground that lets the screen show, so that its transparency is what the
+     * user set and nothing darkens it besides (user, 13 Nov: "blurlar siyahımsı oluyor daha parlak olsun").
      */
     @JvmStatic
     fun shadeScrim(aospColor: Int): Int {
         val spec = LoxyPrefs.material(LoxyMaterial.SHADE) ?: return aospColor
-        if (spec.material != LoxyMaterial.GLASS && spec.material != LoxyMaterial.TRANSPARENT) {
-            return aospColor
-        }
-        return ColorUtils.setAlphaComponent(aospColor, (android.graphics.Color.alpha(aospColor) *
-            SHADE_SCRIM_GLASS).roundToInt())
+        return if (spec.material == LoxyMaterial.OPAQUE) aospColor else ColorUtils.setAlphaComponent(aospColor, 0)
     }
-
-    private const val SHADE_SCRIM_GLASS = 0.65f
 
     /**
      * Scales the window blur requested by the expanding shade. Non glass materials do not blur

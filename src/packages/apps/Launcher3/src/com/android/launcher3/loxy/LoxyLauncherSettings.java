@@ -18,6 +18,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.loxy.common.LoxyGround;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
 
@@ -94,12 +95,12 @@ public final class LoxyLauncherSettings {
     /** Material keys of the three launcher surfaces plus the global glass parameters. */
     private static final String[] MATERIAL_KEYS = {
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DOCK,
-            LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DRAWER,
+            LoxyGround.PREFIX + LoxyMaterial.DRAWER,
+            LoxyGround.PREFIX + LoxyMaterial.DRAWER + LoxyGround.COLOR,
+            LoxyGround.PREFIX + LoxyMaterial.DRAWER + LoxyGround.THROUGH,
+            LoxyGround.PREFIX + LoxyMaterial.DRAWER + LoxyGround.THROUGH_SOLID,
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.FOLDER,
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.NAVBAR,
-            LoxyKeys.GLASS_BLUR_RADIUS,
-            LoxyKeys.GLASS_TINT_ALPHA,
-            LoxyKeys.TRANSLUCENT_ALPHA,
             LoxyKeys.GLASS_LIQUID,
             LoxyKeys.QUALITY_TIER,
     };
@@ -592,20 +593,8 @@ public final class LoxyLauncherSettings {
             return color;
         }
         int alpha = Math.round(Color.alpha(color) * (spec.fillAlpha / 255f));
-        // Item 25 (15 Dec): the see-through drawer kept the wallpaper-derived Material You hue and only lost
-        // alpha, so a purple-blue wallpaper made it blue. The veil over the blur is neutral (graphite on dark,
-        // frost on light), never the wallpaper hue. Item 45 (user, 11 Nov 18:00): the app drawer gets a very faint
-        // ~5 % wash of the accent, as the shade does (SystemUI LoxyMaterials.ACCENT_WASH).
-        int neutral = neutralVeil(color);
-        if (LoxyMaterial.DRAWER.equals(surface)) {
-            neutral = androidx.core.graphics.ColorUtils.blendARGB(neutral,
-                    com.loxy.common.LoxyDesign.accent(mContext) | 0xFF000000, ACCENT_WASH);
-        }
-        return (neutral & 0x00FFFFFF) | (clamp(alpha, 0, 255) << 24);
+        return (neutralVeil(color) & 0x00FFFFFF) | (clamp(alpha, 0, 255) << 24);
     }
-
-    /** Item 45: share of the accent in the drawer veil (the same as the shade's). */
-    private static final float ACCENT_WASH = 0.05f;
 
     /** Graphite for a dark AOSP colour, frost for a light one (black in Ekstra koyu). */
     private int neutralVeil(int aospColor) {
@@ -615,22 +604,24 @@ public final class LoxyLauncherSettings {
                 : com.loxy.common.LoxyColors.TILE_DARK;
     }
 
-    /**
-     * Wallpaper depth for the all apps drawer. GLASS keeps (and guarantees) the AOSP wallpaper
-     * blur, TRANSLUCENT / TRANSPARENT drop the blur, OPAQUE keeps AOSP.
-     */
-    public float adjustDrawerDepth(float aospDepth) {
-        Surface spec = getMaterial(LoxyMaterial.DRAWER);
-        switch (spec.material) {
-            case LoxyMaterial.GLASS:
-                // Blur reaches its maximum at depth 0.3 (BaseDepthControllerImpl).
-                return aospDepth <= 0f ? aospDepth : Math.max(aospDepth, 0.3f);
-            case LoxyMaterial.TRANSLUCENT:
-            case LoxyMaterial.TRANSPARENT:
-                return 0f;
-            default:
-                return aospDepth;
-        }
+    /** What the app drawer lies on (item 340.7a): the same ground as the shade's, with the drawer's own choices. */
+    public int drawerGround() {
+        LoxyGround ground = LoxyGround.read(mResolver, LoxyMaterial.DRAWER);
+        boolean dark = (mContext.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        int color = ground.paint(com.loxy.common.LoxyIconColors.resolve(mContext, ground.color, true),
+                com.loxy.common.LoxyColors.ramp(dark).groupedBackground, com.loxy.common.LoxyDesign.accent(mContext), dark);
+        return (color & 0x00FFFFFF) | (getMaterial(LoxyMaterial.DRAWER).fillAlpha << 24);
+    }
+
+    /** Depth at which the launcher's blur reaches its full radius (BaseDepthControllerImpl.mapDepthToBlur). */
+    private static final float FULL_BLUR_DEPTH = 0.3f;
+
+    /** The depth that blurs what is behind the drawer as much as the kind of glass chosen for it; 0 = not at all. */
+    public float drawerDepth(float fullBlurPx) {
+        int blur = getMaterial(LoxyMaterial.DRAWER).blurRadiusPx;
+        // the controller cuts the radius down to whole px: half of one keeps it from losing one
+        return fullBlurPx <= 0f || blur == 0 ? 0f : FULL_BLUR_DEPTH * Math.min(1f, (blur + 0.5f) / fullBlurPx);
     }
 
     /** True when the drawer is see-through, so the hotseat should not show through it. */

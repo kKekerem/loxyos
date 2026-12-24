@@ -5,17 +5,15 @@
 package com.android.settings.loxy;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 
-import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyIconColors;
-import com.loxy.drawing.pick.ColorPainter;
+import com.loxy.drawing.pick.PickColors;
+import com.loxy.parca.ParcaRenkNoktasi;
 
 /**
  * A colour as a row: its circle and its name. It is chosen on a page of its own ({@link LoxyPicks}). The value is a
@@ -23,6 +21,9 @@ import com.loxy.drawing.pick.ColorPainter;
  * "#RRGGBB"; empty is automatic.
  */
 public class LoxyColorRolePreference extends Preference {
+    /** dp: as large as the symbols of the other rows. */
+    private static final float DOT = 26f;
+
     private String mValue = "";
 
     public LoxyColorRolePreference(@NonNull Context context, @Nullable AttributeSet attrs) {
@@ -58,28 +59,19 @@ public class LoxyColorRolePreference extends Preference {
 
     @Override
     public CharSequence getSummary() {
-        return ColorPainter.Companion.swatchName(mValue);
+        return PickColors.name(mValue);
     }
 
     /** The colour {@code value} paints with this key; the grounds take a darker tone of the wallpaper's colours. */
     int colorOf(String value) {
         if (LoxyIconColors.isWallpaperRole(value)) {
-            return LoxyIconColors.wallpaper(getContext(), value,
-                    getKey().endsWith("_bg") || getKey().endsWith("_bg_color"));
+            return LoxyIconColors.wallpaper(getContext(), value, PickColors.ground(getKey()));
         }
         return LoxyIconRenderer.parseRole(getContext(), value);
     }
 
     private void updateLook() {
-        int color = colorOf(mValue);
-        GradientDrawable dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
-        int px = LoxyDesign.dpi(getContext(), 24);
-        dot.setSize(px, px);
-        dot.setColor(color != 0 ? color : Color.TRANSPARENT);
-        dot.setStroke(LoxyDesign.dpi(getContext(), 1), LoxyDesign.withAlpha(
-                LoxyDesign.textPrimary(getContext()), 0.25f));
-        setIcon(dot);
+        setIcon(new ParcaRenkNoktasi(getContext(), DOT, colorOf(mValue), mValue.isEmpty()));
         notifyChanged();
     }
 }

@@ -64,6 +64,13 @@ class PickStage(val k: PickKit, val scene: PickScene, chosen: String) {
         chosenAt = clock
     }
 
+    /** [to] is still changing under a finger: the picture is it at once. */
+    fun follow(to: String) {
+        from = to
+        value = to
+        swap.snap(1f)
+    }
+
     /** The movement from its beginning. */
     fun replay() {
         chosenAt = clock

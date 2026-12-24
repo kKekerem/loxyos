@@ -35,7 +35,7 @@ public final class LoxyThemes {
     public static final String OVERLAY = "theme_customization_overlay_packages";
 
     private static final String[] GROUPS = {
-        "loxy_cam_", "loxy_edge_", "loxy_glass_", "loxy_headsup_", "loxy_icon_", "loxy_island_", "loxy_kb_",
+        "loxy_cam_", "loxy_edge_", "loxy_glass_", "loxy_ground_", "loxy_headsup_", "loxy_icon_", "loxy_island_", "loxy_kb_",
         "loxy_material_", "loxy_motion_", "loxy_notif_", "loxy_parallax_", "loxy_qs_", "loxy_sb_", "loxy_volume_",
     };
     private static final Set<String> SINGLE = Set.of(
@@ -84,6 +84,12 @@ public final class LoxyThemes {
 
     /** Gives the phone the look [keys]; what the theme was saved without goes back to its default. */
     public static void apply(ContentResolver cr, JSONObject keys) {
+        try {
+            // a theme from before the grounds of the panel and the app drawer had their own kind and colour
+            LoxyGround.adopt(keys);
+        } catch (JSONException e) {
+            Log.w(TAG, "Grounds of an older theme not read", e);
+        }
         for (Iterator<String> it = current(cr).keys(); it.hasNext(); ) {
             String k = it.next();
             if (!keys.has(k) && isLook(k)) Settings.Secure.putString(cr, k, null);

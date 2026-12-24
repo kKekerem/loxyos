@@ -443,7 +443,8 @@ public class ParcaMetinAlani extends ViewGroup implements CamliParca {
 
     private void etiketYeri() {
         boolean yukari = mEtiket == null || mAlan.hasFocus() || mAlan.length() > 0 || mTur == Tur.COK_SATIR;
-        mYukari.animateTo(yukari ? 1f : 0f);
+        if (isLaidOut()) mYukari.animateTo(yukari ? 1f : 0f);
+        else mYukari.snapTo(yukari ? 1f : 0f);
         // the label is drawn by the field; the EditText shows no hint of its own while the label is in the middle
         mAlan.setHint(null);
     }

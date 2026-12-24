@@ -36,13 +36,15 @@ public final class LoxyUnits {
                 "loxy_back_tap_sensitivity", "loxy_icon_size", LoxyKeys.ICON_HL_TOP, LoxyKeys.ICON_HL_BOTTOM,
                 LoxyKeys.ICON_EDGE_DEF, LoxyKeys.ICON_REFRACTION, LoxyKeys.ICON_REFR_HEIGHT, LoxyKeys.ICON_DISPERSION,
                 LoxyKeys.ICON_TRANSLUCENCY, LoxyKeys.ICON_FROST, LoxyKeys.ICON_SHADOW_AMT, LoxyKeys.ICON_DEPTH,
-                LoxyKeys.ICON_TILT, LoxyKeys.ICON_SHADE, LoxyKeys.ICON_STRENGTH, "loxy_kb_height", "loxy_glass_liquid", "loxy_glass_tint", "loxy_translucent",
+                LoxyKeys.ICON_TILT, LoxyKeys.ICON_SHADE, LoxyKeys.ICON_STRENGTH, "loxy_kb_height",
+                "loxy_ground_shade_through", "loxy_ground_shade_through_solid", "loxy_ground_drawer_through",
+                "loxy_ground_drawer_through_solid",
                 "loxy_cam_ton_seffaf", "loxy_cam_ton_hafif", "loxy_cam_ton_yogun", "loxy_cam_serit_ton", "loxy_cam_serit",
                 "loxy_cam_serit_karsi", "loxy_cam_ayrisma", "loxy_cam_doygunluk", LoxyKeys.MOTION_SPEED,
                 LoxyKeys.MOTION_BOUNCE, LoxyKeys.MOTION_HOME_SCALE, LoxyKeys.MOTION_WALL_SCALE, LoxyKeys.MOTION_CORNER,
                 LoxyKeys.MOTION_BLUR_LEVEL, "loxy_sb_battery_size");
         put(Unit.PER_MILLE, "loxy_cam_buyutme", "loxy_cam_aydinlik");
-        put(Unit.DP, "loxy_edge_width", "loxy_glass_blur", "loxy_cam_kalinlik", "loxy_cam_kirilma");
+        put(Unit.DP, "loxy_edge_width", "loxy_cam_kalinlik", "loxy_cam_kirilma");
         put(Unit.DP_TENTHS, "loxy_cam_bulaniklik_seffaf", "loxy_cam_bulaniklik_hafif", "loxy_cam_bulaniklik_yogun");
         put(Unit.DP_HUNDREDTHS, "loxy_cam_serit_eni");
         put(Unit.DEGREES, LoxyKeys.ICON_LIGHT_ANGLE, "loxy_cam_isik");

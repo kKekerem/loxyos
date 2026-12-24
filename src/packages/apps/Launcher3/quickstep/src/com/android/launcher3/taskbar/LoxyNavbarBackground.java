@@ -23,7 +23,6 @@ import androidx.annotation.Nullable;
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
 import com.android.launcher3.loxy.LoxyLauncherSettings;
 import com.loxy.common.LoxyDesign;
-import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
 
 import java.util.function.Consumer;
@@ -58,8 +57,8 @@ final class LoxyNavbarBackground extends Drawable implements View.OnAttachStateC
     /** Glass hairline on a dark surface (specular) and on a light surface (LTD separator). */
     private static final int HAIRLINE_ON_DARK = 0x38FFFFFF;
     private static final int HAIRLINE_ON_LIGHT = LoxyDesign.SEPARATOR[LoxyDesign.THEME_LIGHT];
-    /** LoxyMaterial's TRANSLUCENT_ALPHA default (percent), used by the glass fallback. */
-    private static final int TRANSLUCENT_ALPHA_DEFAULT = 72;
+    /** How much of the bar's colour covers what is behind where glass cannot be drawn (0..255). */
+    private static final int COVER_WITHOUT_GLASS = 184;
 
     private final View mHost;
     private final Paint mPaint = new Paint();
@@ -68,7 +67,6 @@ final class LoxyNavbarBackground extends Drawable implements View.OnAttachStateC
     private final Consumer<Boolean> mBlurEnabledListener = this::onCrossWindowBlurEnabled;
 
     private LoxyLauncherSettings.Surface mSurface = LoxyLauncherSettings.Surface.OPAQUE;
-    private int mTranslucentAlpha = Math.round(TRANSLUCENT_ALPHA_DEFAULT * 2.55f);
     private int mLightTint = LoxyDesign.BG[LoxyDesign.THEME_LIGHT];
     private int mDarkTint = LoxyDesign.BG[LoxyDesign.THEME_DARK];
     private float mDarkIntensity;
@@ -105,9 +103,6 @@ final class LoxyNavbarBackground extends Drawable implements View.OnAttachStateC
         }
         Context context = mHost.getContext();
         mSurface = settings.getMaterial(LoxyMaterial.NAVBAR);
-        int translucentPct = LoxyKeys.getInt(context.getContentResolver(),
-                LoxyKeys.TRANSLUCENT_ALPHA, TRANSLUCENT_ALPHA_DEFAULT);
-        mTranslucentAlpha = Math.max(0, Math.min(255, Math.round(translucentPct * 2.55f)));
         int accent = LoxyDesign.accent(context);
         mLightTint = LoxyDesign.tint(LoxyDesign.BG[LoxyDesign.THEME_LIGHT], accent,
                 LoxyDesign.SURFACE_TINT[LoxyDesign.THEME_LIGHT] * 0.5f);
@@ -202,7 +197,7 @@ final class LoxyNavbarBackground extends Drawable implements View.OnAttachStateC
             case LoxyMaterial.GLASS:
                 // Without a real backdrop blur the light glass tint would be too see-through,
                 // fall back to the translucent material.
-                return blurring ? mSurface.fillAlpha : mTranslucentAlpha;
+                return blurring ? mSurface.fillAlpha : COVER_WITHOUT_GLASS;
             case LoxyMaterial.TRANSLUCENT:
                 return mSurface.fillAlpha;
             default:

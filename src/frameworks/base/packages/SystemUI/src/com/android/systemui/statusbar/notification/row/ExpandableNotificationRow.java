@@ -1068,6 +1068,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mChildrenContainerStub.inflate();
         }
         mChildrenContainer.setUntruncatedChildCount(childCount);
+        updateLoxyPile();
     }
 
     /**
@@ -3266,6 +3267,30 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     /**
+     * Loxy (340.4a): the cards of a closed group under its front card. As the group opens they slide in under it: how
+     * far is told by the height, so that they follow the finger and the spring alike.
+     */
+    private void updateLoxyPile() {
+        if (mBackgroundNormal == null) {
+            return;
+        }
+        final int behind = mIsSummaryWithChildren && !shouldShowPublic()
+                ? mChildrenContainer.getLoxyPile() : 0;
+        float open = 0f;
+        if (behind > 0) {
+            final float way = 64f * getResources().getDisplayMetrics().density;
+            open = (getActualHeight() - mChildrenContainer.getCollapsedHeight()) / way;
+        }
+        mBackgroundNormal.setLoxyPile(behind, 1f - Math.max(0f, Math.min(1f, open)));
+    }
+
+    /** Loxy: whether this is a closed pile of cards: a tap opens the pile, not the app. */
+    public boolean isLoxyPileClosed() {
+        return mIsSummaryWithChildren && !shouldShowPublic() && mChildrenContainer.getLoxyPile() > 0
+                && !isGroupExpanded();
+    }
+
+    /**
      * Triggers expand click listener to expand the notification.
      */
     public void expandNotification() {
@@ -3854,6 +3879,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mIsSummaryWithChildren) {
             mChildrenContainer.setActualHeight(height);
         }
+        updateLoxyPile();
         if (mGuts != null) {
             mGuts.setActualHeight(height);
         }
@@ -4042,6 +4068,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         updateOutline();
         updateBackground();
+        updateLoxyPile();
     }
 
     @Override

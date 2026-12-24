@@ -9,8 +9,6 @@
     <!-- Motion tuning preview -->
 
     <!-- Icon colour roles -->
-    <string name="loxy_color_code">Renk kodu</string>
-    <string name="loxy_gl_color_hex_error">Örnek: #38BDF8</string>
 
     <!-- Icon packs -->
     <string name="loxy_gl_pack_bundled">Sistemle gelir</string>

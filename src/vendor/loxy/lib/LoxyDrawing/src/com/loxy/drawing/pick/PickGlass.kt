@@ -10,6 +10,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
@@ -48,6 +49,7 @@ internal class PickGlass {
     private var many = false
     private val shader by lazy { RuntimeShader(LoxyGlassShape.GLASS_BOX) }
     private val back = Matrix()
+    private val seen = Rect()
 
     /** A new frame: last frame's nodes may be recorded again. */
     fun frame() {
@@ -290,6 +292,10 @@ internal class PickGlass {
         s.setFloatUniform("uRadius", reach)
         s.setFloatUniform("uN", LoxySquircle.exponent(round, reach, n))
         LoxyGlassShape.numbers(s, unit, half, kind, dark, tint)
+        // half outside the stage: what the glass bends in from there is the last row that is still seen, not black
+        if (c.getClipBounds(seen)) {
+            s.setFloatUniform("uSeen", seen.left - l + 1f, seen.top - t + 1f, seen.right - l - 1f, seen.bottom - t - 1f)
+        }
         val lens = RenderEffect.createRuntimeShaderEffect(s, "backdrop")
         g.setRenderEffect(
             if (shared || blur < 0.5f) lens

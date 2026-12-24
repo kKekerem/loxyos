@@ -23,6 +23,7 @@ import static com.android.systemui.util.ColorUtilKt.hexColorString;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -116,6 +117,14 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final float[] mLoxyBodyRadii = new float[8];
     private final Paint mLoxyBlackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+    // Loxy (340.4a): the cards of a closed group whose lower edges show under this one.
+    private int mLoxyPile;
+    private float mLoxyPileShown;
+    private final BackgroundBlurDrawable[] mLoxyPileGlass = new BackgroundBlurDrawable[2];
+    private final Path mLoxyPilePath = new Path();
+    private final RectF mLoxyPileRect = new RectF();
+    private final Paint mLoxyPilePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
     public NotificationBackgroundView(Context context, AttributeSet attrs) {
         super(context, attrs);
         mDontModifyCorners = getResources().getBoolean(R.bool.config_clipNotificationsToOutline);
@@ -166,6 +175,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                     draw(canvas, mBackground);
                 }
                 loxyDrawDecorations(canvas);
+                loxyDrawPile(canvas);
                 loxyDrawBlack(canvas);
                 canvas.restore();
                 return;
@@ -188,6 +198,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 mBackground.draw(canvas);
             }
             loxyDrawDecorations(canvas);
+            loxyDrawPile(canvas);
             loxyDrawBlack(canvas);
 
             canvas.restore();
@@ -229,11 +240,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
         int top = 0;
         int bottom = getActualHeight();
-        if (mBottomIsRounded
-                && mBottomAmountClips
-                && !mExpandAnimationRunning) {
-            bottom -= Math.max(mClipBottomAmount, mBottomOverlap);
-        }
+        bottom -= loxyBottomInset();
         final boolean alignedToRight = isAlignedToRight();
         final int width = getWidth();
         final int actualWidth = getActualWidth();
@@ -265,11 +272,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         if (drawable != null) {
             int top = 0;
             int bottom = getActualHeight();
-            if (mBottomIsRounded
-                    && mBottomAmountClips
-                    && !mExpandAnimationRunning) {
-                bottom -= Math.max(mClipBottomAmount, mBottomOverlap);
-            }
+            bottom -= loxyBottomInset();
 
             final boolean alignedToRight = isAlignedToRight();
             final int width = getWidth();
@@ -748,6 +751,101 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     }
 
+    /**
+     * Loxy (340.4a): [behind] cards of the same app lie under this one; [shown] 1 = their edges stand out under it,
+     * 0 = they are all the way behind it.
+     */
+    public void setLoxyPile(int behind, float shown) {
+        final float s = behind > 0 ? shown : 0f;
+        if (mLoxyPile == behind && mLoxyPileShown == s) {
+            return;
+        }
+        mLoxyPile = behind;
+        mLoxyPileShown = s;
+        invalidate();
+    }
+
+    /** Loxy: the height the edges of the cards behind take now. */
+    private float loxyPileRoom() {
+        return mLoxyPile * mLoxyPileShown * LoxyNotifStyle.pileStep(getResources());
+    }
+
+    /** What the card's own lower edge stays above the view's: what is cut off, or the cards behind. */
+    private int loxyBottomInset() {
+        if (mExpandAnimationRunning) {
+            return 0;
+        }
+        final int cut = mBottomIsRounded && mBottomAmountClips
+                ? Math.max(mClipBottomAmount, mBottomOverlap) : 0;
+        return Math.max(cut, Math.round(loxyPileRoom()));
+    }
+
+    /**
+     * Loxy: the cards behind, from the nearest to the farthest. Glass lets everything through, so each one is drawn
+     * only outside the card before it; it is the same glass with the same edge strip, a little paler each time.
+     */
+    private void loxyDrawPile(Canvas canvas) {
+        if (mLoxyPile == 0 || mLoxyPileShown <= 0.01f || mExpandAnimationRunning) {
+            loxyDropPileGlass();
+            return;
+        }
+        final Drawable front = mBackgroundBlurDrawable != null ? mBackgroundBlurDrawable : mBackground;
+        if (front == null || front.getBounds().isEmpty()) {
+            return;
+        }
+        final Rect b = front.getBounds();
+        final float step = LoxyNotifStyle.pileStep(getResources()) * mLoxyPileShown;
+        final float side = LoxyNotifStyle.pileSide(getResources());
+        final boolean glass = loxyBlurs();
+        canvas.save();
+        mLoxyPilePath.reset();
+        mLoxyPileRect.set(b);
+        mLoxyPilePath.addRoundRect(mLoxyPileRect, loxyRadii(), Path.Direction.CW);
+        for (int i = 0; i < mLoxyPile; i++) {
+            canvas.clipOutPath(mLoxyPilePath);
+            final float radius = Math.min(Math.max(mCornerRadii[4], mCornerRadii[0]), b.height() / 2f);
+            final float bottom = b.bottom + step * (i + 1);
+            mLoxyPileRect.set(b.left + side * (i + 1), bottom - 2f * radius, b.right - side * (i + 1), bottom);
+            mLoxyPilePath.reset();
+            mLoxyPilePath.addRoundRect(mLoxyPileRect, radius, radius, Path.Direction.CW);
+            final int alpha = Math.round(loxyAlpha() * mLoxyPileShown * (i == 0 ? 0.85f : 0.65f));
+            if (glass) {
+                if (mLoxyPileGlass[i] == null) {
+                    mLoxyPileGlass[i] = loxyNewPiece();
+                }
+                final BackgroundBlurDrawable piece = mLoxyPileGlass[i];
+                loxyDressPiece(piece);
+                piece.setCornerRadius(radius);
+                piece.setAlpha(alpha);
+                piece.setBounds(Math.round(mLoxyPileRect.left), Math.round(mLoxyPileRect.top),
+                        Math.round(mLoxyPileRect.right), Math.round(mLoxyPileRect.bottom));
+                piece.draw(canvas);
+            } else {
+                final int color = loxyPieceColor();
+                mLoxyPilePaint.setColor(color);
+                mLoxyPilePaint.setAlpha(Math.round(Color.alpha(color) * alpha / 255f));
+                canvas.drawPath(mLoxyPilePath, mLoxyPilePaint);
+            }
+            loxyEdgePiece(canvas, mLoxyPilePath, mLoxyPileRect, radius, alpha);
+        }
+        canvas.restore();
+    }
+
+    private void loxyDropPileGlass() {
+        for (int i = 0; i < mLoxyPileGlass.length; i++) {
+            if (mLoxyPileGlass[i] != null) {
+                mLoxyPileGlass[i].setCallback(null);
+                mLoxyPileGlass[i] = null;
+            }
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        loxyDropPileGlass(); // it belongs to the window that is left
+    }
+
     /** Loxy: per-app accent stripe and the 1px glass rim, drawn inside the clip. */
     private void loxyDrawDecorations(Canvas canvas) {
         final boolean accent = mLoxyAccentColor != 0;
@@ -832,7 +930,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     private Rect loxyBodyBounds() {
         final int left = Math.round((getWidth() - mLoxyBodyWidth) / 2f);
-        return new Rect(left, 0, left + Math.round(mLoxyBodyWidth), Math.round(mLoxyBodyHeight));
+        // the cards behind come out only from under a card that is nearly as wide as it will be
+        final float grown = getWidth() > 0
+                ? Math.max(0f, Math.min(1f, (mLoxyBodyWidth / getWidth() - 0.8f) / 0.2f)) : 0f;
+        return new Rect(left, 0, left + Math.round(mLoxyBodyWidth),
+                Math.max(1, Math.round(mLoxyBodyHeight - loxyPileRoom() * grown)));
     }
 
     private float[] loxyRadii() {

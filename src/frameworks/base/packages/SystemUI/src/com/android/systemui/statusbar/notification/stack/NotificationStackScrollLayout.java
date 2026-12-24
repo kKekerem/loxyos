@@ -978,6 +978,10 @@ public class NotificationStackScrollLayout
                 if (children != null) {
                     for (ExpandableNotificationRow groupChild : children) {
                         groupChild.loxyReloadCardStyle();
+                        if (styleChanged) {
+                            // a card on a pile is laid out differently from a line in a list
+                            groupChild.onDensityOrFontScaleChanged();
+                        }
                     }
                 }
             }

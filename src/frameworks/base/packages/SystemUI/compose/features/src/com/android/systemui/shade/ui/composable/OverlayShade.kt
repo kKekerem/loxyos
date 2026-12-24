@@ -90,7 +90,14 @@ fun ContentScope.OverlayShade(
         }
 
     Box(modifier) {
-        OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
+        // Loxy 340.7a: on a phone the ground chosen for the panel is the whole screen's; the panel on it has none
+        // of its own, so nothing ends where its parts do
+        val ground = Colors.panelBackground(enableTransparency)
+        OverlayScrim(
+            showBackgroundColor = isFullWidth || enableTransparency,
+            onClicked = onScrimClicked,
+            scrimBackgroundColor = if (isFullWidth) ground else Colors.ScrimBackground,
+        )
 
         Box(
             modifier =
@@ -99,7 +106,7 @@ fun ContentScope.OverlayShade(
             contentAlignment = panelAlignment,
         ) {
             Panel(
-                enableTransparency = enableTransparency,
+                ground = if (isFullWidth) Color.Transparent else ground,
                 spec = panelSpec,
                 modifier =
                     Modifier.overscroll(verticalOverscrollEffect)
@@ -166,7 +173,7 @@ fun ContentScope.OverlayShade(
 
 @Composable
 private fun ContentScope.Panel(
-    enableTransparency: Boolean,
+    ground: Color,
     spec: VerticalExpandContainerSpec,
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)?,
@@ -174,7 +181,6 @@ private fun ContentScope.Panel(
 ) {
     // Loxy 317.5: where the parts come by themselves the ground comes as a whole
     val loxyMotion = LocalLoxyPanelMotion.current
-    val ground = Colors.panelBackground(enableTransparency)
     val soft = loxyMotion != null && !loxyMotion.follows
     Box(
         modifier =

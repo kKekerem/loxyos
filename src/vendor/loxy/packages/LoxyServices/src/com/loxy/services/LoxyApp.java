@@ -115,6 +115,8 @@ public class LoxyApp extends Application {
                 new SoundThemeController(this, mWorker).start();
                 // Akıllı AOD: pocket screen off, AOD only in the hours the user looks at it.
                 new SmartAodController(this, mWorker).start();
+                // The grounds of the panel and the app drawer from their older settings (item 340.7a).
+                com.loxy.common.LoxyGround.adopt(getContentResolver());
                 // Icon shape and font overlays (SystemUI skips them when the colours match).
                 new ThemeOverlayEnforcer(this, mWorker).start();
                 // Home screen version: Loxy or the 16 Dec Launcher3 backup (item 272).

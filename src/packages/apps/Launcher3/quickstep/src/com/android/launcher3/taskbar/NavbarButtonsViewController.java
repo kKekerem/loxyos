@@ -1177,9 +1177,6 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
 
     private static boolean isLoxyNavbarMaterialKey(String key) {
         return (LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.NAVBAR).equals(key)
-                || LoxyKeys.GLASS_BLUR_RADIUS.equals(key)
-                || LoxyKeys.GLASS_TINT_ALPHA.equals(key)
-                || LoxyKeys.TRANSLUCENT_ALPHA.equals(key)
                 || LoxyKeys.QUALITY_TIER.equals(key)
                 || LoxyKeys.ACCENT_COLOR.equals(key)
                 || LoxyKeys.THEME_MODE.equals(key)

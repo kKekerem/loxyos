@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Loxy OS: a colour chosen on what it colours (item 287). -->
-<com.android.settings.loxy.LoxyColorPickView
+<!-- Loxy OS: the system's colour picker as a row of a page (items 287 and 341); the list draws the card behind it. -->
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/loxy_pick"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content" />
+    android:layout_height="wrap_content"
+    android:paddingVertical="20dp"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+    <com.loxy.parca.ParcaRenkPaneli
+        android:id="@+id/loxy_pick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</FrameLayout>

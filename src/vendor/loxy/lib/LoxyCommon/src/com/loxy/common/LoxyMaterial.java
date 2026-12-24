@@ -66,7 +66,8 @@ public final class LoxyMaterial {
         if (place != null) {
             return place.isEmpty() || camKind(cr, place) == 0 ? OPAQUE : GLASS;
         }
-        return LoxyKeys.getInt(cr, LoxyKeys.MATERIAL_PREFIX + surface, defaultFor(surface));
+        LoxyGround ground = LoxyGround.read(cr, surface);
+        return ground.isOpaque() ? OPAQUE : ground.kind == LoxyGround.NONE ? TRANSLUCENT : GLASS;
     }
 
     /** Resolved rendering parameters for a surface. */
@@ -95,9 +96,6 @@ public final class LoxyMaterial {
      * Resolve a surface into concrete render values. The quality tier written by
      * the adaptive governor downgrades glass gracefully on slow GPUs.
      */
-    /** loxy_glass_liquid value at which blur and tint are used exactly as set. */
-    private static final int LIQUID_AS_SET = 70;
-
     // ------------------------------------------------------------------ the system glass (15 Dec, item 215e / 20)
 
     /**
@@ -105,7 +103,7 @@ public final class LoxyMaterial {
      * (com.android.internal.loxy.LoxyMaterial, Settings -> Loxy UI -> Malzemeler -> "Cam nerede, hangi tur").
      * The old per-piece rows are gone; a piece maps to the place Apple uses glass for and takes that place's kind
      * (0 none, 1 clear, 2 light blur, 3 heavy blur), the kind's blur and its tint. Empty: never glass. Null: a window
-     * background (shade, app drawer), which keeps the "Panel arka planlari" values below.
+     * background (shade, app drawer): one of the same kinds with a colour and a transparency of its own (LoxyGround).
      */
     public static String placeOf(String surface) {
         switch (surface) {
@@ -177,63 +175,46 @@ public final class LoxyMaterial {
         return Math.max(0, Math.min(3, kind));
     }
 
+    /** The blur (dp) the glass of [kind] (0..3) has on this phone. */
+    public static float kindBlurDp(ContentResolver cr, int kind) {
+        if (kind <= 0) return 0f;
+        float dp = CAM_KIND_BLUR_DP[kind];
+        // "bulaniklik" is the older single knob = the light kind
+        if (kind == 2) dp = camRead(cr, "bulaniklik", dp, 10f);
+        return camRead(cr, "bulaniklik_" + CAM_KIND_KEYS[kind], dp, 10f);
+    }
+
     private static Spec resolvePlace(ContentResolver cr, String place, float density, int tier) {
         int kind = place.isEmpty() ? 0 : camKind(cr, place);
         if (kind == 0) return new Spec(OPAQUE, 255, 0, false);
-        // "bulaniklik" / "ton" are the older single knobs = the light kind
-        float blurDp = CAM_KIND_BLUR_DP[kind];
+        float blurDp = kindBlurDp(cr, kind);
+        // "ton" is the older single knob = the light kind
         float tint = CAM_KIND_TINT_PCT[kind];
-        if (kind == 2) {
-            blurDp = camRead(cr, "bulaniklik", blurDp, 10f);
-            tint = camRead(cr, "ton", tint, 1f);
-        }
-        blurDp = camRead(cr, "bulaniklik_" + CAM_KIND_KEYS[kind], blurDp, 10f);
+        if (kind == 2) tint = camRead(cr, "ton", tint, 1f);
         tint = camRead(cr, "ton_" + CAM_KIND_KEYS[kind], tint, 1f);
         if (tier >= 2) blurDp = 0f; // slow GPU: the blur goes, the transparency stays
         int px = blurDp > 0f ? Math.max(1, Math.round(blurDp * density)) : 0;
         return new Spec(GLASS, pct(Math.round(tint)), px, tier < 2);
     }
 
-    /** The least blur (dp) of a glass panel background: the blur slider's minimum (item 247). */
-    public static final int PANEL_MIN_BLUR_DP = 8;
+    /** How much of a ground's colour covers what is behind when the GPU is too slow to blur it: the panel stays readable. */
+    private static final float COVER_WITHOUT_BLUR = 0.72f;
 
     public static Spec resolve(ContentResolver cr, String surface, float density) {
         String place = placeOf(surface);
-        if (place != null) {
-            return resolvePlace(cr, place, density, LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0));
-        }
-        int m = get(cr, surface);
         int tier = LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0);
-        int blurDp = LoxyKeys.getInt(cr, LoxyKeys.GLASS_BLUR_RADIUS, 28);
-        int tint = LoxyKeys.getInt(cr, LoxyKeys.GLASS_TINT_ALPHA, 45);
-        int translucent = LoxyKeys.getInt(cr, LoxyKeys.TRANSLUCENT_ALPHA, 72);
-        if (m == GLASS) {
-            // "Cam yoğunluğu" (loxy_glass_liquid, 70 = as set): scales the frost of every glass
-            // surface, blur and tint together.
-            float k = Math.max(0f, Math.min(100, LoxyKeys.getInt(cr, LoxyKeys.GLASS_LIQUID,
-                    LIQUID_AS_SET))) / (float) LIQUID_AS_SET;
-            // Item 247 (16 Dec): "Panel arka plani yogunlugu" at 10 took the shade's blur to 2 dp (5 px on the
-            // phone) and its veil to 10 %: the app behind read clearly through the notifications. The density
-            // never takes the blur under the blur slider's own minimum (8 dp): a panel stays readable.
-            blurDp = Math.max(PANEL_MIN_BLUR_DP, Math.round(blurDp * k));
-            tint = Math.round(Math.min(100f, tint * k));
-            // Slow GPUs lose the blur, never the transparency: "Şeffaf" must not turn into an
-            // opaque surface behind the user's back.
-            if (tier >= 2) {
-                return new Spec(TRANSLUCENT, pct(translucent), 0, false);
-            } else if (tier == 1) {
-                blurDp = Math.max(8, blurDp / 2);
-            }
-            return new Spec(GLASS, pct(tint), Math.round(blurDp * density), tier == 0);
+        if (place != null) return resolvePlace(cr, place, density, tier);
+        LoxyGround ground = LoxyGround.read(cr, surface);
+        if (ground.isOpaque()) return new Spec(OPAQUE, 255, 0, false);
+        if (ground.kind == LoxyGround.NONE) return new Spec(TRANSLUCENT, Math.round(ground.cover * 255f), 0, false);
+        float blurDp = kindBlurDp(cr, ground.kind);
+        float cover = ground.cover;
+        if (tier >= 2 && blurDp > 0f) {
+            blurDp = 0f;
+            cover = Math.max(cover, COVER_WITHOUT_BLUR);
         }
-        switch (m) {
-            case TRANSLUCENT:
-                return new Spec(TRANSLUCENT, pct(translucent), 0, false);
-            case TRANSPARENT:
-                return new Spec(TRANSPARENT, 0, 0, false);
-            default:
-                return new Spec(OPAQUE, 255, 0, false);
-        }
+        int px = blurDp > 0f ? Math.max(1, Math.round(blurDp * density)) : 0;
+        return new Spec(GLASS, Math.round(cover * 255f), px, tier < 2);
     }
 
     private static int pct(int percent) {

@@ -6,21 +6,27 @@ package com.loxy.drawing.pick
 
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyGlassShape
+import com.loxy.common.LoxyGround
 import com.loxy.common.LoxyKeys
+import com.loxy.common.LoxyMaterial
 import com.loxy.drawing.pick.PickKit.Companion.clamp
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * What the pulled down panel, or the app drawer, lays over the home screen: opaque, see-through, or the home screen
- * blurred as much as the settings of the ground say (LoxyMaterial.resolve, in the panel's and the launcher's colours).
+ * What the pulled down panel, or the app drawer, lays over the home screen ([LoxyGround], as the panel and the launcher
+ * read it): the home screen seen through one of the kinds of glass or through none, and the ground's colour over it.
  */
 class GroundScene(private val drawer: Boolean) : ScreenScene(0f) {
     override val stageHeight = 330f
+    private val surface = if (drawer) LoxyMaterial.DRAWER else LoxyMaterial.SHADE
+    private val key = LoxyGround.PREFIX + surface
     private val panel = PanelPainter()
     private val list = DrawerScene()
 
@@ -40,28 +46,25 @@ class GroundScene(private val drawer: Boolean) : ScreenScene(0f) {
         }
         val look = panel.look(k)
         panel.draw(c, s, look, look, 1f, k, top = 62f)
-        k.label(c, k.time, s.left + k.dp(28f), s.top + k.dp(42f), 20f, 600, k.ink)
+        k.label(c, k.time, s.left + k.dp(28f), s.top + k.dp(42f), 20f, 600, k.ink, Paint.Align.LEFT)
     }
 
     private fun ground(c: Canvas, s: RectF, value: String, k: PickKit) {
-        val light = k.theme == LoxyDesign.THEME_LIGHT
-        val plain = if (light) 0xFFF2F2F7.toInt() else if (k.theme == LoxyDesign.THEME_EXTRA_DARK) Color.BLACK else 0xFF1C1C1E.toInt()
-        val veil = LoxyDesign.tint(plain, k.accent, WASH)
-        val much = k.number("loxy_glass_liquid", AS_SET).coerceIn(0, 100) / AS_SET.toFloat()
-        var cover = 0f
-        when (value) {
-            "0" -> cover = 1f
-            "1" -> cover = k.number("loxy_translucent", 72) / 100f
-            "2" -> Unit
-            else -> cover = clamp(k.number("loxy_glass_tint", 45) / 100f * much)
-        }
-        if (cover < 1f) {
-            val blur = if (value == "3") k.dp(max(LEAST, k.number("loxy_glass_blur", 28) * much)) else 0f
+        val ground = LoxyGround.read({ if (it == key) value else k.choice(it, "") }, surface)
+        val dark = k.theme != LoxyDesign.THEME_LIGHT
+        if (!ground.isOpaque) {
+            val blur = blur(ground.kind, k) * k.unit
             if (blur <= 0f || !k.layer(c, s, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)) { home(it, s, k) }) home(c, s, k)
-            // the panel darkens what is behind it a little, the app drawer does not
-            if (!drawer && !light) fill(c, s, LoxyDesign.withAlpha(0xFF404040.toInt(), if (value == "1") 0.4f else 0.26f), k)
         }
-        fill(c, s, LoxyDesign.withAlpha(veil, cover), k)
+        val own = if (ground.color.isEmpty()) 0 else k.colors(ground.color)
+        val color = ground.paint(own, LoxyColors.ramp(dark).groupedBackground, k.accent, dark)
+        fill(c, s, LoxyDesign.withAlpha(color, ground.cover), k)
+    }
+
+    /** The blur of the glass of [kind] in dp, as set on the page of the kinds. */
+    private fun blur(kind: Int, k: PickKit): Float {
+        if (kind == LoxyGround.NONE) return 0f
+        return k.number("loxy_cam_bulaniklik_" + NAMES[kind], (LoxyGlassShape.KIND_BLUR[kind] * 10f).roundToInt()) / 10f
     }
 
     private fun fill(c: Canvas, s: RectF, color: Int, k: PickKit) {
@@ -76,13 +79,9 @@ class GroundScene(private val drawer: Boolean) : ScreenScene(0f) {
         Home.grid(c, s, k)
     }
 
-    companion object {
-        /** "Yoğunluk" at which blur and colour are as set. */
-        private const val AS_SET = 70
-
-        /** The blur never goes below this (dp): what lies on the panel stays readable. */
-        private const val LEAST = 8f
-        private const val WASH = 0.05f
+    private companion object {
+        /** The kinds in the keys of their settings. */
+        val NAMES = arrayOf("", "seffaf", "hafif", "yogun")
     }
 }
 

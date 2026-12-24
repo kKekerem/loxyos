@@ -19,6 +19,7 @@ import androidx.preference.Preference;
 
 import com.android.settings.R;
 import com.android.settings.SettingsPreferenceFragment;
+import com.loxy.common.LoxyGround;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
 
@@ -288,7 +289,9 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         if (getListView() != null) getListView().setItemAnimator(new LoxyRowSprings());
         // item 340.3: a choice's picture stays while its options scroll below it
         Preference options = findPreference("loxy_pick");
-        if (options instanceof LoxyPickOptions) setPinnedHeaderView(((LoxyPickOptions) options).stage());
+        android.view.View stage = options instanceof LoxyPickOptions ? ((LoxyPickOptions) options).stage()
+                : options instanceof LoxyColorPickPreference ? ((LoxyColorPickPreference) options).stage() : null;
+        if (stage != null) setPinnedHeaderView(stage);
     }
 
     @Override
@@ -327,11 +330,13 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         show(LoxyKeys.KB_BG_COLOR, !"theme".equals(mStore.getString(LoxyKeys.KB_BG, "theme")));
         // Standing sliders have their own column: only lying ones are above or below the tiles.
         show(LoxyKeys.QS_SLIDER_POSITION, "horizontal".equals(mStore.getString("loxy_qs_slider_style", "vertical")));
-        // The ground of the panel and of the app drawer: only the settings of the grounds in use.
-        String shade = mStore.getString(LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.SHADE, "3");
-        String drawer = mStore.getString(LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DRAWER, "3");
-        show("lxcat_ground_glass", "3".equals(shade) || "3".equals(drawer));
-        show("lxcat_ground_translucent", "1".equals(shade) || "1".equals(drawer));
+        // How much shows through the ground of the panel and of the app drawer: glass and no glass keep their own.
+        for (String surface : new String[] {LoxyMaterial.SHADE, LoxyMaterial.DRAWER}) {
+            String key = LoxyGround.PREFIX + surface;
+            boolean solid = "0".equals(mStore.getString(key, "3"));
+            show(key + LoxyGround.THROUGH, !solid);
+            show(key + LoxyGround.THROUGH_SOLID, solid);
+        }
         // The dock material only shows when the dock has a background.
         enable(LoxyKeys.MATERIAL_PREFIX + com.loxy.common.LoxyMaterial.DOCK,
                 !"none".equals(mStore.getString(LoxyKeys.DOCK_STYLE, "none")));
@@ -539,13 +544,15 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
                 // every place back to its own kind (an unset key = the place's default kind), the panel
                 // backgrounds glass
                 for (String p : CAM_PLACES) Settings.Secure.putString(cr, "loxy_cam_yer_" + p, null);
-                Settings.Secure.putInt(cr, LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.SHADE, LoxyMaterial.GLASS);
-                Settings.Secure.putInt(cr, LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DRAWER, LoxyMaterial.GLASS);
+                Settings.Secure.putInt(cr, LoxyGround.PREFIX + LoxyMaterial.SHADE, LoxyGround.HEAVY);
+                Settings.Secure.putInt(cr, LoxyGround.PREFIX + LoxyMaterial.DRAWER, LoxyGround.HEAVY);
                 break;
             case "loxy_action_materials_all_opaque":
                 for (String p : CAM_PLACES) Settings.Secure.putInt(cr, "loxy_cam_yer_" + p, 0);
-                Settings.Secure.putInt(cr, LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.SHADE, LoxyMaterial.OPAQUE);
-                Settings.Secure.putInt(cr, LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DRAWER, LoxyMaterial.OPAQUE);
+                for (String surface : new String[] {LoxyMaterial.SHADE, LoxyMaterial.DRAWER}) {
+                    Settings.Secure.putInt(cr, LoxyGround.PREFIX + surface, LoxyGround.NONE);
+                    Settings.Secure.putString(cr, LoxyGround.PREFIX + surface + LoxyGround.THROUGH_SOLID, null);
+                }
                 break;
             // ---- Section resets: unset keys = the documented defaults (renderers' own)
             case "loxy_action_icon_glass_reset":

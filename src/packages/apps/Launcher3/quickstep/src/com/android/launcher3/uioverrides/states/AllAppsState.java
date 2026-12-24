@@ -28,11 +28,9 @@ import com.android.launcher3.LauncherState;
 import com.android.launcher3.LauncherUiState;
 import com.android.launcher3.R;
 import com.android.launcher3.loxy.LoxyLauncherSettings;
-import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
-import com.loxy.common.LoxyMaterial;
 
 import java.util.concurrent.TimeUnit;
 
@@ -126,11 +124,10 @@ public class AllAppsState extends LauncherState {
 
     @Override
     protected float getDepthUnchecked(ActivityContext context) {
-        float depth = shouldReduceWorkspaceBlurUsage(context.asContext())
-                ? 0f
-                : context.getDeviceProfile().getBottomSheetProfile().getBottomSheetDepth();
-        // Loxy: drawer material (loxy_material_drawer). GLASS keeps a full wallpaper blur.
-        return LoxyLauncherSettings.get(context.asContext()).adjustDrawerDepth(depth);
+        // Loxy 340.7a: as blurred as the kind of glass chosen for the drawer's ground
+        return shouldReduceWorkspaceBlurUsage(context.asContext()) ? 0f
+                : LoxyLauncherSettings.get(context.asContext()).drawerDepth(context.asContext().getResources()
+                        .getDimensionPixelSize(R.dimen.max_depth_blur_radius_enhanced));
     }
 
     @Override
@@ -178,10 +175,7 @@ public class AllAppsState extends LauncherState {
             // No scrim.
             return super.getWorkspaceScrimColor(launcher);
         }
-        int backgroundColor = Themes.getAttrColor(launcher, R.attr.allAppsScrimColor);
-        // Loxy: drawer material alpha over the blurred wallpaper (OPAQUE keeps AOSP).
-        backgroundColor = LoxyLauncherSettings.get(launcher)
-                .applyMaterialAlpha(LoxyMaterial.DRAWER, backgroundColor);
-        return new ScrimColors(backgroundColor, /* foregroundColor */ Color.TRANSPARENT);
+        // Loxy 340.7a: the ground chosen for the drawer
+        return new ScrimColors(LoxyLauncherSettings.get(launcher).drawerGround(), /* foregroundColor */ Color.TRANSPARENT);
     }
 }

@@ -145,10 +145,13 @@ public final class LoxyGlassShape {
         s.setFloatUniform("uEdgeBack", EDGE_BACK);
         s.setFloatUniform("uEdgeShift", EDGE_SHIFT);
         s.setFloatUniform("uAlpha", 1f);
+        s.setFloatUniform("uSeen", -1e5f, -1e5f, 1e5f, 1e5f);
     }
 
     public static final String GLASS_BOX = ""
             + "uniform shader backdrop;\n"
+            // the part of the backdrop that exists: a filter gets nothing of what lies outside the canvas' clip
+            + "uniform float4 uSeen;\n"
             + "uniform float uOx;\n"
             + "uniform float uOy;\n"
             + "uniform float uW;\n"
@@ -187,7 +190,7 @@ public final class LoxyGlassShape {
             + "  return mix(half3(l), c, half(s));\n"
             + "}\n"
             + "half3 look(float2 q) {\n"
-            + "  return backdrop.eval(q).rgb;\n"
+            + "  return backdrop.eval(clamp(q, uSeen.xy, uSeen.zw)).rgb;\n"
             + "}\n"
             + "float sdAt(float2 xy) {\n"
             + "  float2 b = float2(uW, uH) * 0.5;\n"

@@ -4,6 +4,7 @@
  */
 package com.loxy.drawing.pick
 
+import com.loxy.common.LoxyGround
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
 import com.loxy.drawing.panel.PanelPlan
@@ -47,8 +48,9 @@ object PickScenes {
             "vertical" to "Dikey", "horizontal" to "Yatay")
         add(LoxyKeys.QS_SLIDER_POSITION, { PanelScene(LoxyKeys.QS_SLIDER_POSITION) })
         add(PanelPainter.MEDIA, { PanelScene(PanelPainter.MEDIA) }, emptyList(), "large" to "Büyük")
-        for ((key, drawer) in listOf("loxy_material_shade" to false, "loxy_material_drawer" to true)) {
-            add(key, { GroundScene(drawer) }, emptyList(), "3" to "Cam", "1" to "Yarı saydam", "2" to "Şeffaf", "0" to "Opak")
+        for ((key, drawer) in listOf(LoxyGround.PREFIX + LoxyMaterial.SHADE to false, LoxyGround.PREFIX + LoxyMaterial.DRAWER to true)) {
+            add(key, { GroundScene(drawer) }, listOf(LoxyGround.COLOR, LoxyGround.THROUGH, LoxyGround.THROUGH_SOLID).map { key + it },
+                "3" to "Yoğun cam", "2" to "Hafif cam", "1" to "Şeffaf cam", "0" to "Camsız")
         }
         add(PanelPainter.LAYOUT, ::PanelLayoutScene, emptyList(), "dual" to "Bölünmüş", "unified" to "Tek panel")
         add(PanelPlan.KEY, ::PanelOpeningScene, listOf(PanelPainter.LAYOUT), "perde" to "Perde", "yay" to "Yaylı", "cam" to "Köşeden",

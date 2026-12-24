@@ -38,9 +38,10 @@ public final class LoxyKeys {
 
     // ---------------------------------------------------------------- materials
     public static final String MATERIAL_PREFIX = "loxy_material_";
-    public static final String GLASS_BLUR_RADIUS = "loxy_glass_blur";     // dp, default 28
-    public static final String GLASS_TINT_ALPHA = "loxy_glass_tint";      // 0..100, default 45
-    public static final String TRANSLUCENT_ALPHA = "loxy_translucent";    // 0..100, default 72
+    /** Before {@link LoxyGround}: only read to bring an older phone or theme over. */
+    static final String GLASS_BLUR_RADIUS = "loxy_glass_blur";
+    static final String GLASS_TINT_ALPHA = "loxy_glass_tint";
+    static final String TRANSLUCENT_ALPHA = "loxy_translucent";
 
     // ---------------------------------------------------------------- lock screen
     public static final String CLOCK_STYLE = "loxy_clock_style";          // template id
@@ -206,7 +207,7 @@ public final class LoxyKeys {
     public static final String ICON_DEPTH = "loxy_icon_depth";              // 0..100 (40) layer separation
     public static final String ICON_LIGHT_ANGLE = "loxy_icon_light_angle";  // 0..359 (90 = from above)
     public static final String ICON_TILT = "loxy_icon_tilt";                // 0..100 (0) gyro shimmer/parallax
-    public static final String GLASS_LIQUID = "loxy_glass_liquid";          // 0..100 (70) system glass intensity
+    public static final String GLASS_LIQUID = "loxy_glass_liquid";          // 0..100 (70) how strongly the icons' own glass bends and shines
 
     // ---------------------------------------------------------------- motion
     public static final String MOTION_APP_OPEN = "loxy_motion_open";      // variant id
