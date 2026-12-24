@@ -67,7 +67,6 @@ object LoxyDialogs {
             val fill = dialogFill(context)
             if (existing != null) {
                 existing.setColor(fill)
-                existing.setSpecularEnabled(LoxyMaterials.wantsSpecularEdge(LoxyMaterial.DIALOG))
             } else if (current != null && current !is ColorDrawable) {
                 val insets = current.opticalInsets
                 val bg = LoxyDialogBackground(context, fill)

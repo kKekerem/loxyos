@@ -128,6 +128,18 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
 
     // ------------------------------------------------------------------ the board
 
+    private ParcaPanoEkrani mEkran;
+
+    /** The page these tiles stand on: it opens and closes the "add a tile" sheet with the arranging. */
+    void ekran(ParcaPanoEkrani e) {
+        mEkran = e;
+    }
+
+    @Override
+    public void duzenlemeDegisti(ParcaPano p, boolean acik) {
+        if (mEkran != null) mEkran.duzenleme(acik);
+    }
+
     /** Follows the phone for [p] from now on (the page came to the front). */
     public void basla(ParcaPano p) {
         mPano = p;
@@ -214,7 +226,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 new int[] {2, 1}));
         l.add(new ParcaPano.Tur(UYGULAMA, "Uygulamalar", "Yüklü olanlar", ParcaSembol.IZGARA, LoxyColors.BLUE,
                 new int[] {2, 1}));
-        l.add(new ParcaPano.Tur(KONUM, "Konum", "Açık mı", ParcaSembol.KONUM, LoxyColors.BLUE, new int[] {2, 1}));
+        l.add(new ParcaPano.Tur(KONUM, "Konum", "Aç, kapat", ParcaSembol.KONUM, LoxyColors.BLUE, new int[] {2, 1}));
         if (durumOku(GOZ) != null) {
             l.add(new ParcaPano.Tur(GOZ, "Göz koruması", "Aç, kapat", ParcaSembol.GOZ, LoxyColors.ORANGE,
                     new int[] {2, 1}));
