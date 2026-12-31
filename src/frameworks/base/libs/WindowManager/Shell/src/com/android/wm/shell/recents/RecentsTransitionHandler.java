@@ -1813,12 +1813,14 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 // We are manipulating the window hierarchy, which should only be done with the
                 // bookend transition
                 requiresBookendTransition = true;
-            } else if (toHome && mState == STATE_NEW_TASK && !mKeyguardLocked
-                    && mRecentsTask != null) {
+            } else if (toHome && (mState == STATE_NEW_TASK || !mOpeningTasks.isEmpty())
+                    && !mKeyguardLocked && mRecentsTask != null) {
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION, "  new task sent back");
                 // Loxy: an app was launched into this transition and the user swiped it back home
                 // before it had opened. In Core that app is on top and home is going away, so a
-                // plain finish would pause home and pop the app up in full screen.
+                // plain finish would pause home and pop the app up in full screen. The same goes
+                // for the app this gesture started from, tapped while it was closing: reopening a
+                // pausing task leaves the state at STATE_NORMAL, but Core has it on top as well.
                 wct.reorder(mRecentsTask, true /* toTop */);
                 for (int i = 0; i < mOpeningTasks.size(); ++i) {
                     t.hide(mOpeningTasks.get(i).mTaskSurface);

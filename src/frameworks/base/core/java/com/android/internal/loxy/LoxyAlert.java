@@ -7,6 +7,7 @@ package com.android.internal.loxy;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.graphics.Insets;
 import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.os.Looper;
@@ -20,6 +21,11 @@ import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
@@ -31,13 +37,15 @@ import com.android.internal.dynamicanimation.animation.SpringAnimation;
  * alerts, which use the same {@code android:id/button1..3}.
  *
  * <ul>
- *   <li>The dialog's own three buttons become the system button's look ({@link LoxyButton}): 52 dp glass capsules,
- *       positive the prominent one (accent inside the glass), negative and neutral the neutral glass, 16 sp semibold,
+ *   <li>The dialog's own three buttons become the system button's look ({@link LoxyButton}): 48 dp glass capsules,
+ *       positive the prominent one (accent inside the glass), negative and neutral the neutral glass, 17 sp semibold,
  *       a spring press. They stay the dialog's own Button objects (listeners, {@code getButton()} unchanged); only
  *       their look and their row change.</li>
  *   <li>Two buttons side by side with equal widths when both labels fit; one button full width; three or more (or
  *       labels that do not fit) stacked full width — the primary on top, cancel (negative) last.</li>
- *   <li>Title 17 sp semibold, message 15 sp, both from the start edge; a 34 dp corner (Stüdyo's alert card).</li>
+ *   <li>Title 17 sp semibold, message 15 sp, both from the start edge; a 34 dp corner, 300 dp wide, everything 20 dp
+ *       from the edge (Stüdyo's alert card, {@link #dress}). The same for the windows the system itself puts up
+ *       (mobile data, "isn't responding", power, SIM ...).</li>
  *   <li>Appearing ({@link #prepareShow}): a centred dialog whose window animation and dim are its theme's own grows in
  *       from 112 % with a fade on a spring (k 600, ζ 0.80 — Stüdyo's UYARI) and the screen behind dims 20 %. Its
  *       exit stays the window manager's short fade (a window's removal cannot wait for a view spring).</li>
@@ -48,7 +56,10 @@ import com.android.internal.dynamicanimation.animation.SpringAnimation;
  */
 public final class LoxyAlert {
 
-    private static final int RED = 0xFFFF453A;
+    private static final int RED = 0xFFFF4245;
+
+    /** An alert's button, dp (Stüdyo's uyarı v2; a page's own button is {@link LoxySizes#BUTTON}). */
+    private static final float BUTTON = 48f;
 
     private LoxyAlert() {}
 
@@ -72,46 +83,285 @@ public final class LoxyAlert {
     public static void adoptDialog(View decor, Window window) {
         try {
             if (decor == null || window == null || !window.isFloating() || off()) return;
-            View p = decor.findViewById(android.R.id.button1);
-            View n = decor.findViewById(android.R.id.button2);
-            View u = decor.findViewById(android.R.id.button3);
-            if (!(p instanceof Button) || !(n instanceof Button) || !(u instanceof Button)) return;
-            if (arrange((Button) p, (Button) n, (Button) u)) face(decor);
+            // 396: somebody else's app keeps its own buttons, text and corners
+            if (!LoxyMaterial.ours(decor.getContext())) return;
+            if (dress(decor)) corner(decor);
         } catch (RuntimeException e) {
             // the dialog keeps its own buttons
         }
     }
 
+    /** Whether {@code decor} holds an alert (the framework's AlertDialog or AppCompat's / Material's copy of it). */
+    static boolean isAlert(View decor) {
+        return part(decor, "parentPanel") instanceof ViewGroup;
+    }
+
     /**
-     * The alert's text and corner as Stüdyo's alert: title 17 sp semibold and message 15 sp, both from the start
-     * edge (a title under a visible icon keeps its own alignment), and a 34 dp corner (the window's round outline
-     * is widened, never narrowed, and clips the content and the glass to it).
+     * 384 (24 Dec, "the alerts are a big trouble, mobile data and so on"): every alert of the system stands on the
+     * approved part's measures (Stüdyo's uyarı v2) before it is shown. Everything starts on ONE line, {@link #SIDE} from
+     * the card's edge (the buttons stood 20 dp further in than the title in SystemUI, 4 dp less in the other apps);
+     * title 17 sp semibold, message 15 sp in the second ink, 6 dp under it, the buttons 18 dp further down. The crash
+     * and "isn't responding" windows' list of rows with grey symbols becomes the same buttons.
+     *
+     * @return whether the dialog's buttons are the system's (false: a design of its own, left alone)
      */
-    private static void face(View decor) {
-        Context c = decor.getContext();
-        View title = decor.findViewById(com.android.internal.R.id.alertTitle);
-        if (title == null) {
-            // AppCompat / Material alerts: the library's id lives in the app's own package
-            int id = c.getResources().getIdentifier("alertTitle", "id", c.getPackageName());
-            if (id != 0) title = decor.findViewById(id);
-        }
-        View icon = decor.findViewById(android.R.id.icon);
-        boolean iconShown = icon != null && icon.getVisibility() == View.VISIBLE;
+    static boolean dress(View decor) {
+        final View root = part(decor, "parentPanel");
+        final View p = decor.findViewById(android.R.id.button1);
+        final View n = decor.findViewById(android.R.id.button2);
+        final View u = decor.findViewById(android.R.id.button3);
+        if (!(p instanceof Button) || !(n instanceof Button) || !(u instanceof Button)) return false;
+        if (!arrange((Button) p, (Button) n, (Button) u)) return false;
+        if (!(root instanceof ViewGroup)) return true;
+        final Row row = (Row) p.getParent();
+        final Row errors = errorRow(decor);
+        final float d = decor.getResources().getDisplayMetrics().density;
+        final int side = Math.round(SIDE * d);
+
+        final View head = part(decor, "title_template");
+        final View title = part(decor, "alertTitle");
+        final View message = decor.findViewById(android.R.id.message);
+        final boolean titled = shown(title, root) && title instanceof TextView
+                && !TextUtils.isEmpty(((TextView) title).getText());
+        final boolean said = shown(message, root) && message instanceof TextView
+                && !TextUtils.isEmpty(((TextView) message).getText());
         if (title instanceof TextView) {
-            TextView t = (TextView) title;
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.TITLE);
+            final TextView t = (TextView) title;
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW);
             t.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-            if (!iconShown) start(t);
+            t.setTextColor(themeColor(t.getContext(), android.R.attr.textColorPrimary, t.getCurrentTextColor()));
+            t.setLineHeight(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW * 1.28f);
+            t.setSingleLine(false);
+            t.setMaxLines(4);
+            start(t);
         }
-        View message = decor.findViewById(android.R.id.message);
         if (message instanceof TextView) {
-            TextView m = (TextView) message;
-            m.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.BODY);
-            start(m);
+            final TextView m = (TextView) message;
+            say(m);
         }
+        final View icon = decor.findViewById(android.R.id.icon);
+        if (icon != null && icon.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            ((LinearLayout.LayoutParams) icon.getLayoutParams()).gravity =
+                    head instanceof LinearLayout && ((LinearLayout) head).getOrientation() == LinearLayout.VERTICAL
+                            ? Gravity.START : Gravity.CENTER_VERTICAL;
+        }
+
+        final boolean plain = plain(decor);
+        final int top = plain ? side : -1;
+        // the title's block, the message and the buttons all begin SIDE from the card's edge
+        if (titled && head != null) lead(head, root, side, top, plain ? 0 : -1);
+        if (said) {
+            lead(message, root, side, plain ? (titled ? Math.round(6 * d) : side) : -1, plain ? 0 : -1);
+        }
+        // "always allow", or the message in a view of the window's own: the same text on the same line
+        final java.util.ArrayList<TextView> extras = plain ? extras(decor) : null;
+        if (extras != null) {
+            boolean first = !titled && !said;
+            for (TextView t : extras) {
+                if (t instanceof CheckBox) {
+                    t.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.BODY);
+                } else {
+                    say(t);
+                }
+                lead(t, root, side, first ? side : Math.round((t instanceof CheckBox ? 8 : 6) * d), 0);
+                first = false;
+            }
+            for (String box : new String[] {"customPanel", "custom"}) {
+                final View v = part(decor, box);
+                if (v != null) v.setMinimumHeight(0);
+            }
+        }
+        lead(row, root, side, plain ? Math.round(18 * d) : Math.round(12 * d), side);
+        if (errors != null) lead(errors, root, side, Math.round(18 * d), side);
+        if (plain) {
+            root.setPadding(root.getPaddingLeft(), 0, root.getPaddingRight(), 0);
+            for (String gap : new String[] {"titleDividerNoCustom", "textSpacerNoTitle", "textSpacerNoButtons"}) {
+                final View v = part(decor, gap);
+                if (v != null) v.setVisibility(View.GONE);
+            }
+            final View content = part(decor, "contentPanel");
+            if (content != null) content.setMinimumHeight(0);
+            if (row.visibleCount() == 0 && errors == null) {
+                final View last = said ? message : head;
+                if (last != null) last.setPaddingRelative(side, last.getPaddingTop(), side, side);
+            }
+        }
+        return true;
+    }
+
+    /** From the card's edge to its text and buttons (Stüdyo's uyarı v2), dp. */
+    private static final float SIDE = 20f;
+
+    /** The card's width, dp: an alert is a question, not a page. */
+    private static final float WIDTH = 300f;
+
+    /**
+     * The width in pixels, without its background's insets, of an alert that only asks something (a title, a message,
+     * buttons); 0 for one with a list or a view of its own, which keeps the width it was made for.
+     */
+    public static int width(View decor) {
+        try {
+            if (decor == null || off() || !LoxyMaterial.ours(decor.getContext()) || !isAlert(decor) || !plain(decor)) {
+                return 0;
+            }
+            return Math.round(WIDTH * decor.getResources().getDisplayMetrics().density);
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    /** Only a title, a message and buttons (or the crash windows' buttons): nothing the app built itself. */
+    private static boolean plain(View decor) {
+        final View root = part(decor, "parentPanel");
+        if (root == null) return false;
+        final View custom = part(decor, "customPanel");
+        if (custom != null && custom.getVisibility() != View.GONE
+                && decor.findViewById(com.android.internal.R.id.aerr_close) == null && extras(decor) == null) {
+            return false;
+        }
+        final View head = part(decor, "title_template");
+        final View top = part(decor, "topPanel");
+        if (top != null && top.getVisibility() != View.GONE && (head == null || head.getVisibility() == View.GONE)) {
+            return false; // a title view of its own
+        }
+        final View content = part(decor, "contentPanel");
+        // a list stands in the message's place
+        return content == null || content.getVisibility() == View.GONE
+                || shown(decor.findViewById(android.R.id.message), root);
+    }
+
+    /**
+     * The lines of the window's own view when they still only ask: up to three plain texts or check boxes under each
+     * other ("always allow from this computer"; the VPN question, whose message carries a picture). Null when there is
+     * no such view, or when it is anything more than that.
+     */
+    private static java.util.ArrayList<TextView> extras(View decor) {
+        final View panel = part(decor, "customPanel");
+        if (panel == null || panel.getVisibility() == View.GONE) return null;
+        final java.util.ArrayList<TextView> lines = new java.util.ArrayList<>();
+        return lines(panel, lines) && !lines.isEmpty() && lines.size() <= 3 ? lines : null;
+    }
+
+    private static boolean lines(View v, java.util.ArrayList<TextView> out) {
+        if (v instanceof CheckBox) {
+            out.add((CheckBox) v);
+            return true;
+        }
+        if (v instanceof TextView) {
+            final TextView t = (TextView) v;
+            // what can be typed or pressed, and large figures (a pairing code), are a design of their own
+            if (t instanceof EditText || t instanceof Button || t.getBackground() != null
+                    || t.getTextSize() > 18.5f * t.getResources().getDisplayMetrics().scaledDensity) {
+                return false;
+            }
+            out.add(t);
+            return true;
+        }
+        final boolean stack = v instanceof LinearLayout
+                ? ((LinearLayout) v).getOrientation() == LinearLayout.VERTICAL
+                : v instanceof ScrollView || v instanceof FrameLayout && ((FrameLayout) v).getChildCount() <= 1;
+        if (!stack || v.getBackground() != null || v.isClickable()) return false;
+        final ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            if (!lines(g.getChildAt(i), out)) return false;
+        }
+        return true;
+    }
+
+    /** What an alert says under its title: 15 sp in the second ink. */
+    private static void say(TextView t) {
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.BODY);
+        t.setTypeface(Typeface.DEFAULT);
+        t.setTextColor(themeColor(t.getContext(), android.R.attr.textColorSecondary, t.getCurrentTextColor()));
+        t.setLineHeight(TypedValue.COMPLEX_UNIT_SP, LoxySizes.BODY * 1.34f);
+        start(t);
+    }
+
+    /** A view of the alert by the name of its id: the framework's own, or the copy in the app's libraries. */
+    private static View part(View decor, String name) {
+        final Context c = decor.getContext();
+        int id = c.getResources().getIdentifier(name, "id", "android");
+        View v = id == 0 ? null : decor.findViewById(id);
+        if (v != null) return v;
+        id = c.getResources().getIdentifier(name, "id", c.getPackageName());
+        return id == 0 ? null : decor.findViewById(id);
+    }
+
+    /** Whether {@code v} and everything around it up to {@code root} is there to be seen. */
+    private static boolean shown(View v, View root) {
+        while (v != null) {
+            if (v.getVisibility() == View.GONE) return false;
+            if (v == root) return true;
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        return false;
+    }
+
+    /**
+     * {@code v} begins {@code side} from {@code root}'s edges: what stands around it gives up its own side space, and
+     * {@code v} carries it. {@code top} / {@code bottom}: the same for the space above and below; -1 leaves it.
+     */
+    private static void lead(View v, View root, int side, int top, int bottom) {
+        View x = v;
+        while (x != null && x != root) {
+            if (x != v) {
+                x.setPadding(0, top < 0 ? x.getPaddingTop() : 0, 0, bottom < 0 ? x.getPaddingBottom() : 0);
+            }
+            if (x.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                final ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) x.getLayoutParams();
+                final int above = top < 0 ? m.topMargin : 0;
+                final int below = bottom < 0 ? m.bottomMargin : 0;
+                if (m.topMargin != above || m.bottomMargin != below || m.leftMargin != 0 || m.rightMargin != 0
+                        || m.getMarginStart() != 0 || m.getMarginEnd() != 0) {
+                    m.setMargins(0, above, 0, below);
+                    m.setMarginStart(0);
+                    m.setMarginEnd(0);
+                    x.setLayoutParams(m);
+                }
+            }
+            x = x.getParent() instanceof View ? (View) x.getParent() : null;
+        }
+        v.setPaddingRelative(side, top < 0 ? v.getPaddingTop() : top, side, bottom < 0 ? v.getPaddingBottom() : bottom);
+    }
+
+    /**
+     * The crash and "isn't responding" windows (AppErrorDialog, AppNotRespondingDialog): their rows as the alert's
+     * buttons, the one that lets the user go on first. The buttons stay the same objects, so their clicks do too.
+     */
+    private static Row errorRow(View decor) {
+        final View close = decor.findViewById(com.android.internal.R.id.aerr_close);
+        if (!(close instanceof Button) || !(close.getParent() instanceof ViewGroup)) return null;
+        if (close.getParent() instanceof Row) return (Row) close.getParent();
+        final ViewGroup list = (ViewGroup) close.getParent();
+        final View wait = decor.findViewById(com.android.internal.R.id.aerr_wait);
+        final Row row = new Row(list.getContext());
+        row.mInOrder = true;
+        final java.util.ArrayList<Button> all = new java.util.ArrayList<>();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            if (list.getChildAt(i) instanceof Button) all.add((Button) list.getChildAt(i));
+        }
+        final View first = wait instanceof Button ? wait : close;
+        all.remove(first);
+        all.add(0, (Button) first);
+        list.removeAllViews();
+        for (Button b : all) {
+            adopt(b, b == first ? LoxyButton.KIND_PRIMARY : LoxyButton.KIND_GLASS);
+            row.addView(b);
+        }
+        list.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /**
+     * Stüdyo's alert corner, 34 dp: the window's round outline is widened, never narrowed, and clips the content and the
+     * glass to it. A window without a background (SystemUI grows some alerts out of the button that asked) has its card
+     * inside and keeps it.
+     */
+    private static void corner(View decor) {
         final ViewOutlineProvider own = decor.getOutlineProvider();
-        if (own == null) return;
-        final float radius = 34f * c.getResources().getDisplayMetrics().density;
+        if (own == null || decor.getBackground() == null) return;
+        final float radius = 34f * decor.getResources().getDisplayMetrics().density;
         decor.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View v, Outline out) {
@@ -159,6 +409,7 @@ public final class LoxyAlert {
         bar.removeView(pos);
         adopt(neu, LoxyButton.KIND_GLASS);
         adopt(neg, LoxyButton.KIND_GLASS);
+        neg.setTypeface(Typeface.DEFAULT); // the way out is said quietly, as on the approved card
         adopt(pos, LoxyButton.KIND_PRIMARY);
         // child order = the side-by-side order (cancel at the start, the action at the end, like AOSP and Apple)
         row.addView(neu);
@@ -183,10 +434,10 @@ public final class LoxyAlert {
         b.setGravity(Gravity.CENTER);
         b.setSingleLine(true);
         b.setEllipsize(TextUtils.TruncateAt.END);
-        b.setMinHeight(Math.round(LoxySizes.BUTTON * d));
-        b.setMinimumHeight(Math.round(LoxySizes.BUTTON * d));
-        b.setMinWidth(Math.round(LoxySizes.BUTTON * d));
-        b.setMinimumWidth(Math.round(LoxySizes.BUTTON * d));
+        b.setMinHeight(Math.round(BUTTON * d));
+        b.setMinimumHeight(Math.round(BUTTON * d));
+        b.setMinWidth(Math.round(BUTTON * d));
+        b.setMinimumWidth(Math.round(BUTTON * d));
         b.setPadding(Math.round(20 * d), 0, Math.round(20 * d), 0);
         b.setCompoundDrawables(null, null, null, null);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW);
@@ -203,7 +454,7 @@ public final class LoxyAlert {
         switch (kind) {
             case LoxyButton.KIND_PRIMARY:
                 LoxyButton.body(b, accent | 0xFF000000);
-                b.setTextColor(0xFFFFFFFF);
+                b.setTextColor(on(accent));
                 break;
             case LoxyButton.KIND_DESTRUCTIVE:
                 LoxyButton.body(b, RED);
@@ -215,6 +466,11 @@ public final class LoxyAlert {
                 break;
         }
         b.setAlpha(b.isEnabled() ? 1f : 0.4f);
+    }
+
+    /** The ink that reads on {@code body}: white, dark on a light accent (as the palette's onColor). */
+    private static int on(int body) {
+        return android.graphics.Color.luminance(body | 0xFF000000) > 0.3f ? 0xFF101012 : 0xFFFFFFFF;
     }
 
     private static int themeColor(Context c, int attr, int fallback) {
@@ -233,40 +489,96 @@ public final class LoxyAlert {
      * (the exit becomes a short fade) and the 20 % dim, for centred dialogs that keep the theme's own values.
      */
     public static void prepareShow(Window window, View decor, WindowManager.LayoutParams l) {
+        if (prepare(window, decor, l)) {
+            hide(decor);
+            rise(decor);
+        }
+    }
+
+    /** Alerts that are activities, dressed and still out of sight, and what brings them in if nobody says they are up. */
+    private static final java.util.WeakHashMap<View, Runnable> sWaiting = new java.util.WeakHashMap<>();
+
+    /** The longest an alert waits for word that its window is up, ms. */
+    private static final long WAIT = 250L;
+
+    /**
+     * AlertActivity, once its content stands (USB debugging, VPN, a blocked app ...): the same card, width and motion as a
+     * dialog. Its window comes up later than it is laid out, so it rises when the window manager says so
+     * ({@link #arrive}). {@code again}: only recreated, so it is simply there.
+     */
+    public static void prepareActivity(Window window, boolean again) {
+        if (window == null) return;
+        final View decor = window.getDecorView();
+        final WindowManager.LayoutParams l = window.getAttributes();
+        final boolean moves = prepare(window, decor, l);
+        window.setAttributes(l);
+        if (!moves || again || decor.isAttachedToWindow() || sWaiting.containsKey(decor)) return;
+        hide(decor);
+        final Runnable late = () -> arrive(decor);
+        sWaiting.put(decor, late);
+        decor.postDelayed(late, WAIT);
+    }
+
+    /** The window of an alert that is an activity is up. */
+    public static void arrive(View decor) {
+        final Runnable late = sWaiting.remove(decor);
+        if (late == null) return;
+        decor.removeCallbacks(late);
+        rise(decor);
+    }
+
+    private static void hide(View decor) {
+        decor.setAlpha(0f);
+        decor.setScaleX(1.12f);
+        decor.setScaleY(1.12f);
+    }
+
+    private static void rise(View decor) {
+        spring(decor, DynamicAnimation.SCALE_X, 1f, 600f, 0.80f);
+        spring(decor, DynamicAnimation.SCALE_Y, 1f, 600f, 0.80f);
+        spring(decor, DynamicAnimation.ALPHA, 1f, 600f, 1f);
+    }
+
+    /** Dresses an alert and sets its window up; whether the entrance is ours. */
+    private static boolean prepare(Window window, View decor, WindowManager.LayoutParams l) {
         try {
-            if (window == null || decor == null || l == null || !window.isFloating() || off()) return;
-            if (l.type < WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
-                    || l.type > WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
-                return;
+            if (window == null || decor == null || l == null || !window.isFloating() || off()) return false;
+            final boolean alert = LoxyMaterial.ours(decor.getContext()) && isAlert(decor);
+            if (alert) {
+                dress(decor);
+                final int w = l.width == WindowManager.LayoutParams.WRAP_CONTENT ? width(decor) : 0;
+                if (w > 0) {
+                    final Insets around = decor.getBackground() == null ? Insets.NONE
+                            : decor.getBackground().getOpticalInsets();
+                    l.width = w + around.left + around.right;
+                }
+            }
+            // 384: the system's own windows (mobile data, "isn't responding", power, SIM ...) only when they are alerts
+            if (!alert && (l.type < WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                    || l.type > WindowManager.LayoutParams.LAST_APPLICATION_WINDOW)) {
+                return false;
             }
             if (l.width == WindowManager.LayoutParams.MATCH_PARENT
                     || l.height == WindowManager.LayoutParams.MATCH_PARENT) {
-                return; // sheets and full-screen dialogs keep their own motion
+                return false; // sheets and full-screen dialogs keep their own motion
             }
             int g = l.gravity & Gravity.VERTICAL_GRAVITY_MASK;
-            if (g != 0 && g != Gravity.CENTER_VERTICAL) return;
+            if (g != 0 && g != Gravity.CENTER_VERTICAL) return false;
             TypedArray a = window.getContext().obtainStyledAttributes(new int[] {
                     android.R.attr.windowAnimationStyle, android.R.attr.backgroundDimAmount});
             int themeAnim = a.getResourceId(0, 0);
             float themeDim = a.getFloat(1, -1f);
             a.recycle();
-            if (l.windowAnimations != themeAnim) return; // the app chose its own animation
-            if (Looper.myLooper() == null || !ValueAnimator.areAnimatorsEnabled()) return;
+            if (l.windowAnimations != themeAnim) return false; // the app chose its own animation
+            if (Looper.myLooper() == null || !ValueAnimator.areAnimatorsEnabled()) return false;
             l.windowAnimations = com.android.internal.R.style.Animation_ImmersiveModeConfirmation;
             if ((l.flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0 && themeDim >= 0f
                     && Math.abs(l.dimAmount - themeDim) < 0.001f) {
                 l.dimAmount = 0.2f;
             }
-            decor.setAlpha(0f);
-            decor.setScaleX(1.12f);
-            decor.setScaleY(1.12f);
-            spring(decor, DynamicAnimation.SCALE_X, 1f, 600f, 0.80f);
-            spring(decor, DynamicAnimation.SCALE_Y, 1f, 600f, 0.80f);
-            spring(decor, DynamicAnimation.ALPHA, 1f, 600f, 1f);
+            return true;
         } catch (RuntimeException e) {
-            decor.setAlpha(1f);
-            decor.setScaleX(1f);
-            decor.setScaleY(1f);
+            return false; // it comes as the theme says
         }
     }
 
@@ -289,6 +601,8 @@ public final class LoxyAlert {
         Button mPositive;
         Button mNegative;
         Button mNeutral;
+        /** Every button under the other in the order they were added (the crash windows). */
+        boolean mInOrder;
         private boolean mStacked;
         private final int mGap;
         private final int mButtonH;
@@ -299,7 +613,7 @@ public final class LoxyAlert {
             super(c);
             float d = c.getResources().getDisplayMetrics().density;
             mGap = Math.round(8 * d);
-            mButtonH = Math.round(LoxySizes.BUTTON * d);
+            mButtonH = Math.round(BUTTON * d);
             setPadding(Math.round(20 * d), Math.round(8 * d), Math.round(20 * d), Math.round(20 * d));
             setAddStatesFromChildren(true);
             setClipChildren(false);
@@ -330,7 +644,7 @@ public final class LoxyAlert {
             return new Button[] {mPositive, mNeutral, mNegative};
         }
 
-        private int visibleCount() {
+        int visibleCount() {
             int n = 0;
             for (int i = 0; i < getChildCount(); i++) {
                 if (getChildAt(i).getVisibility() != GONE) n++;
@@ -357,7 +671,7 @@ public final class LoxyAlert {
                 setMeasuredDimension(w, 0);
                 return;
             }
-            boolean side = n <= 2;
+            boolean side = n <= 2 && !mInOrder;
             int cw = (inner - mGap * (n - 1)) / n;
             if (side && n == 2) {
                 for (int i = 0; i < getChildCount(); i++) {
@@ -384,7 +698,9 @@ public final class LoxyAlert {
             int top = getPaddingTop();
             int width = r - l;
             if (mStacked) {
-                for (Button v : stackOrder()) {
+                final Button[] three = mInOrder ? null : stackOrder();
+                for (int i = 0; i < (three == null ? getChildCount() : three.length); i++) {
+                    final View v = three == null ? getChildAt(i) : three[i];
                     if (v == null || v.getVisibility() == GONE) continue;
                     v.layout(left, top, left + v.getMeasuredWidth(), top + v.getMeasuredHeight());
                     top += v.getMeasuredHeight() + mGap;

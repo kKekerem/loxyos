@@ -163,6 +163,12 @@ public final class LoxyLauncherSettings {
         return s;
     }
 
+    /** The user's speed of all movements, for code without a context (item 400). */
+    public static float quick() {
+        final LoxyLauncherSettings s = sInstance;
+        return s == null ? com.loxy.common.LoxySprings.MOTION_SPEED_DEFAULT / 100f : LoxySettle.quick(s.mContext);
+    }
+
     /** Returns the instance if it was already created, without creating it. */
     @Nullable
     public static LoxyLauncherSettings peek() {
@@ -601,7 +607,7 @@ public final class LoxyLauncherSettings {
         boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(aospColor | 0xFF000000) < 0.5;
         if (!dark) return com.loxy.common.LoxyColors.ramp(false).groupedBackground;
         return LoxyKeys.getBool(mResolver, LoxyKeys.EXTRA_DARK_ACTIVE, false) ? 0xFF000000
-                : com.loxy.common.LoxyColors.TILE_DARK;
+                : com.loxy.common.LoxyColors.VEIL_DARK;
     }
 
     /** What the app drawer lies on (item 340.7a): the same ground as the shade's, with the drawer's own choices. */

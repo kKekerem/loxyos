@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxySquircle
+import com.loxy.drawing.lock.LockPiece
 import com.loxy.parca.ParcaSembol
 import java.util.Locale
 import androidx.compose.ui.viewinterop.AndroidView
@@ -96,7 +97,7 @@ internal val SheetShape: Shape =
 internal val TextDim = Color(0x99FFFFFF)
 internal val TextSoft = Color(0xB3FFFFFF)
 internal val ControlFill = Color(0x1FFFFFFF)
-internal val SheetColor = Color(LoxyColors.TILE_DARK)
+internal val SheetColor = Color(LoxyColors.VEIL_DARK)
 
 /** AMOLED black with the user's accent (decisions 23 Oct); the editor is always dark. */
 @Composable
@@ -357,6 +358,17 @@ internal fun LoxySectionLabel(text: String) {
     )
 }
 
+/** A sentence under a choice: what it does that cannot be seen. */
+@Composable
+internal fun LoxyNote(text: String) {
+    Text(
+        text,
+        color = TextDim,
+        fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+    )
+}
+
 @Composable
 internal fun LoxySheetHeader(
     title: String,
@@ -385,7 +397,8 @@ internal fun LoxySheetHeader(
 internal fun typeName(type: String): String = when (type) {
     LoxyCanvasLayout.CLOCK -> "Saat"
     LoxyCanvasLayout.DATE -> "Tarih"
-    LoxyCanvasLayout.LED -> "LED matris"
+    LoxyCanvasLayout.LED -> "Matris"
+    LoxyCanvasLayout.PIECE -> "Parça"
     LoxyCanvasLayout.NOTIFICATIONS -> "Bildirim alanı"
     LoxyCanvasLayout.SHORTCUT -> "Kısayol"
     LoxyCanvasLayout.WIDGET -> "Widget"
@@ -396,10 +409,16 @@ internal fun typeName(type: String): String = when (type) {
     else -> type
 }
 
+/** What [e] is called: a small piece by what it says. */
+internal fun elementName(e: LoxyCanvasLayout.Element): String =
+    if (e.type == LoxyCanvasLayout.PIECE) LockPiece.name(e.props.optString(LoxyCanvasLayout.WHAT, LockPiece.BATTERY))
+    else typeName(e.type)
+
 internal fun typeIcon(type: String): Int = when (type) {
     LoxyCanvasLayout.CLOCK -> ParcaSembol.SAAT
     LoxyCanvasLayout.DATE -> ParcaSembol.TAKVIM
     LoxyCanvasLayout.LED -> ParcaSembol.MATRIS
+    LoxyCanvasLayout.PIECE -> ParcaSembol.HEDEF
     LoxyCanvasLayout.NOTIFICATIONS -> ParcaSembol.ZIL
     LoxyCanvasLayout.SHORTCUT -> ParcaSembol.EL
     LoxyCanvasLayout.WIDGET -> ParcaSembol.YAPBOZ

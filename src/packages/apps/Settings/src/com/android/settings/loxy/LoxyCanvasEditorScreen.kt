@@ -14,6 +14,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyColors
+import com.loxy.drawing.lock.LockPiece
 import com.loxy.parca.ParcaSembol
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
@@ -534,7 +536,11 @@ private fun Catalog(
     @Suppress("UNUSED_VARIABLE")
     val revision = model.revision
     val canvasName = model.canvas
-    val types = LoxyCanvasLayout.TYPES.values.filter { it.available && it.allowedOn(canvasName) }
+    // the small pieces have a list of their own below; the battery is one of them now
+    val types = LoxyCanvasLayout.TYPES.values.filter {
+        it.available && it.allowedOn(canvasName) && it.name != LoxyCanvasLayout.PIECE && it.name != LoxyCanvasLayout.BATTERY
+    }
+    val facts = rememberLockFacts()
     Column(Modifier.fillMaxWidth()) {
         LoxySheetHeader("Öğe ekle", "Dokun ya da tuvale sürükle", onClose)
         Column(
@@ -550,7 +556,8 @@ private fun Catalog(
                     for (t in row) {
                         val count = model.layout.count(canvasName, t.name)
                         CatalogCard(
-                            t, count, backdrop, model.buttons.icon("flashlight", ""), Modifier.weight(1f),
+                            t.name, "$count / ${t.maxCount}", count >= t.maxCount, backdrop, facts,
+                            model.buttons.icon("flashlight", ""), Modifier.weight(1f),
                             onTap = { onTap(t.name) },
                             onDragStart = { x, y -> onDragStart(t.name, x, y) },
                             onDrag = onDrag,
@@ -561,15 +568,40 @@ private fun Catalog(
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+            val pieces = LoxyCanvasLayout.TYPES[LoxyCanvasLayout.PIECE]
+            if (pieces != null && pieces.allowedOn(canvasName)) {
+                val full = model.layout.count(canvasName, pieces.name) >= pieces.maxCount
+                Text("Parçalar", color = TextDim, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 6.dp))
+                for (row in LockPiece.ALL.chunked(3)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for ((what, _) in row) {
+                            val kind = pieceKind(what)
+                            CatalogCard(
+                                kind, null, full, backdrop, facts, null, Modifier.weight(1f),
+                                onTap = { onTap(kind) },
+                                onDragStart = { x, y -> onDragStart(kind, x, y) },
+                                onDrag = onDrag,
+                                onDrop = onDrop,
+                                onCancel = onCancel,
+                            )
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
         }
     }
 }
 
+/** [note]: how many of how many there are; null = it says nothing. */
 @Composable
 private fun CatalogCard(
-    t: LoxyCanvasLayout.Type,
-    count: Int,
+    kind: String,
+    note: String?,
+    full: Boolean,
     backdrop: ClockBackdrop,
+    facts: Bundle,
     flash: Drawable?,
     modifier: Modifier,
     onTap: () -> Unit,
@@ -578,7 +610,6 @@ private fun CatalogCard(
     onDrop: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val full = count >= t.maxCount
     val source = remember { MutableInteractionSource() }
     val scale = pressScale(source)
     // Where the card is in the window: drags are reported in window coordinates.
@@ -586,7 +617,7 @@ private fun CatalogCard(
     val drag = if (full) {
         Modifier
     } else {
-        Modifier.pointerInput(t.name) {
+        Modifier.pointerInput(kind) {
             detectDragGestures(
                 onDragStart = { o -> onDragStart(origin[0] + o.x, origin[1] + o.y) },
                 onDragEnd = { onDrop() },
@@ -622,19 +653,20 @@ private fun CatalogCard(
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TypeSample(t.name, backdrop, flash, Modifier.fillMaxWidth().height(56.dp))
+        TypeSample(kind, backdrop, flash, Modifier.fillMaxWidth().height(56.dp), facts)
         Spacer(Modifier.height(6.dp))
-        Text(typeName(t.name), color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp, maxLines = 1,
+        Text(kindWhat(kind)?.let { LockPiece.name(it) } ?: typeName(kind), color = Color.White, fontSize = com.loxy.common.LoxyDesign.TYPE_ROW_SUMMARY.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
-        Text("$count / ${t.maxCount}", color = TextDim, fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp)
+        if (note != null) Text(note, color = TextDim, fontSize = com.loxy.common.LoxyDesign.TYPE_LABEL.sp)
     }
 }
 
 /** A live sample of [type], drawn by the lock screen's renderer (clock: LoxyClockFace). */
 @Composable
-private fun TypeSample(type: String, backdrop: ClockBackdrop, flash: Drawable?, modifier: Modifier) {
+internal fun TypeSample(type: String, backdrop: ClockBackdrop, flash: Drawable?, modifier: Modifier, facts: Bundle = Bundle.EMPTY) {
     val context = LocalContext.current
     val painter = remember(context) { CanvasPainter(context) }
+    remember(painter, facts) { painter.know(facts) }
     val layout = remember(type) { sampleLayout(type) }
     val cells = remember(type) { defaultSampleCells(layout) }
     Canvas(modifier) {

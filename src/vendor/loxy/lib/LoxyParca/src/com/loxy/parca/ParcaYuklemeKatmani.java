@@ -52,9 +52,9 @@ public class ParcaYuklemeKatmani extends View implements CamliParca {
     private final Choreographer.FrameCallback mSaat = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long t) {
-            if (t - mSonAdim >= 83_000_000L) {
+            if (t - mSonAdim >= ParcaBekleme.ADIM_MS * 1_000_000L) {
                 mSonAdim = t;
-                mAdim = (mAdim + 1) % 8;
+                mAdim = (mAdim + 1) % ParcaBekleme.YAPRAK;
                 invalidate();
             }
             if (isAttachedToWindow() && !mGidiyor) Choreographer.getInstance().postFrameCallback(this);
@@ -213,7 +213,7 @@ public class ParcaYuklemeKatmani extends View implements CamliParca {
         int alfa = Math.round(255 * Math.max(0f, Math.min(1f, (g - 0.3f) / 0.7f)));
         float ix = mKapsul.left + 22 * d + 14 * d;
         float iy = mHedefIlerleme >= 0f ? mKapsul.top + 30 * d : mKapsul.centerY();
-        yapraklar(c, ix, iy, 12 * d, ramp.labelPrimary, alfa);
+        ParcaBekleme.ciz(c, mBoya, ix, iy, 12 * d, ramp.labelPrimary, alfa / 255f, mAdim);
         float tx = ix + 14 * d + 12 * d;
         mYazi.setColor(ramp.labelPrimary);
         mYazi.setAlpha(alfa);
@@ -238,23 +238,6 @@ public class ParcaYuklemeKatmani extends View implements CamliParca {
             }
         }
         c.restore();
-    }
-
-    /** Eight rounded leaves, the bright one stepping round, the rest fading behind it. */
-    private void yapraklar(Canvas c, float cx, float cy, float r, int renk, int alfa) {
-        mBoya.setColor(renk);
-        float uz = r * 0.5f;
-        float en = Math.max(1.6f * d, r * 0.2f);
-        for (int i = 0; i < 8; i++) {
-            int fark = (mAdim - i + 8) % 8;
-            float a = 1f - fark / 8f * 0.75f;
-            mBoya.setAlpha(Math.round(alfa * a));
-            c.save();
-            c.rotate(i * 45f, cx, cy);
-            mR.set(cx - en / 2f, cy - r, cx + en / 2f, cy - r + uz);
-            LoxySquircle.draw(c, mR, en / 2f, mBoya);
-            c.restore();
-        }
     }
 
     @Override

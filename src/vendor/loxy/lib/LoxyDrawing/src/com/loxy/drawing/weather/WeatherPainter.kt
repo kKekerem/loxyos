@@ -6,7 +6,6 @@ package com.loxy.drawing.weather
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
-import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
@@ -32,16 +31,9 @@ import kotlin.math.sqrt
  * column, where the first dark edge in the lower half is). All drops of a frame are one call: one mesh, one small texture.
  */
 class WeatherPainter {
-    private val atlas by lazy { sprites() }
-    private val sprite = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val mesh = SpriteMesh(MAX)
     private val shade = Paint()
     private val picturePaint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val verts = FloatArray(MAX * 8)
-    private val texs = FloatArray(MAX * 8)
-    private val colors = IntArray(MAX * 4)
-    private val order = ShortArray(MAX * 6)
-    private var quads = 0
-
     private val ground = FloatArray(COLUMNS) { 1f }
     private var picture: Bitmap? = null
     private var sharp: BitmapShader? = null
@@ -60,19 +52,6 @@ class WeatherPainter {
 
     /** How the phone is held, -1..1: what falls near the eye moves more than what falls far away. */
     var lean = 0f
-
-    init {
-        for (i in 0 until MAX) {
-            val v = 4 * i
-            val o = 6 * i
-            order[o] = v.toShort()
-            order[o + 1] = (v + 1).toShort()
-            order[o + 2] = (v + 2).toShort()
-            order[o + 3] = (v + 1).toShort()
-            order[o + 4] = (v + 3).toShort()
-            order[o + 5] = (v + 2).toShort()
-        }
-    }
 
     /** The picture the weather is over. It must stay valid while this draws; only small copies of it are made here. */
     fun setPicture(b: Bitmap?) {
@@ -111,7 +90,7 @@ class WeatherPainter {
     fun draw(c: Canvas, s: RectF, at: RectF, effect: String?, t: Float, unit: Float, dimmed: Boolean = false) {
         if (s.isEmpty) return
         dst.set(at)
-        quads = 0
+        mesh.clear()
         daylight = !dimmed
         when (effect) {
             RAIN -> rain(c, s, t, unit)
@@ -157,13 +136,13 @@ class WeatherPainter {
                 if (y < g) {
                     val x = x0 - WIND * fell
                     val l = long * (0.8f + 0.4f * hash(i, 3))
-                    streak(x, y, x + WIND * l / slope, y - l / slope, w, (RAIN_ALPHA[layer] * see).toInt(), RAIN_TINT)
+                    mesh.streak(x, y, x + WIND * l / slope, y - l / slope, w, (RAIN_ALPHA[layer] * see).toInt(), RAIN_TINT)
                 } else if (layer > 0) {
                     splash(x0 - WIND * (g - s.top), g, (y - g) / v, layer, i, u)
                 }
             }
         }
-        flush(c)
+        mesh.flush(c)
     }
 
     /**
@@ -177,7 +156,7 @@ class WeatherPainter {
     }
 
     /** An overcast day: a little darker and cooler, more so over a bright picture. */
-    private fun overcast(dark: Int, bright: Int): Int = tint(0x101C2C, (dark + (bright - dark) * this.bright).toInt())
+    private fun overcast(dark: Int, bright: Int): Int = SpriteMesh.tint(0x101C2C, (dark + (bright - dark) * this.bright).toInt())
 
     private var daylight = true
 
@@ -194,7 +173,7 @@ class WeatherPainter {
         if (p >= 1f || p < 0f) return
         val gone = (1f - p) * (1f - p)
         val r = (1.2f + 6f * sqrt(p)) * layer * 0.62f * u
-        quad(x - r, y - r * 0.36f, x + r, y + r * 0.36f, RING, tint(RAIN_TINT, (110 * gone).toInt()))
+        mesh.quad(x - r, y - r * 0.36f, x + r, y + r * 0.36f, SpriteMesh.RING, SpriteMesh.tint(RAIN_TINT, (110 * gone).toInt()))
         for (k in 0..1) {
             val vx = (if (k == 0) -1 else 1) * (16f + 22f * hash(i, 11 + k)) * u
             val vy = (52f + 38f * hash(i, 13 + k)) * u
@@ -202,7 +181,7 @@ class WeatherPainter {
             val by = y - vy * since + 210f * u * since * since
             if (by > y) continue
             val b = 0.55f * layer * u
-            quad(bx - b, by - b, bx + b, by + b, DOT, tint(RAIN_TINT, (190 * gone).toInt()))
+            mesh.quad(bx - b, by - b, bx + b, by + b, SpriteMesh.DOT, SpriteMesh.tint(RAIN_TINT, (190 * gone).toInt()))
         }
     }
 
@@ -231,9 +210,9 @@ class WeatherPainter {
                 val y = s.top - r + fell
                 val here = x(t)
                 val g = if (layer in 1..2) land(here, s) else s.bottom + 2f * r
-                val sprite = if (layer == 3) SOFT else DOT
+                val sprite = if (layer == 3) SpriteMesh.SOFT else SpriteMesh.DOT
                 if (y < g) {
-                    quad(here - r, y - r, here + r, y + r, sprite, tint(Color.WHITE, SNOW_ALPHA[layer]))
+                    mesh.quad(here - r, y - r, here + r, y + r, sprite, SpriteMesh.tint(Color.WHITE, SNOW_ALPHA[layer]))
                 } else {
                     // it lies where it fell, sinks a little and melts
                     val since = (y - g) / v
@@ -241,11 +220,11 @@ class WeatherPainter {
                     if (gone <= 0f) continue
                     val lay = x(t - since)
                     val q = r * (0.7f + 0.3f * gone)
-                    quad(lay - q * 1.15f, g - q * 0.8f, lay + q * 1.15f, g + q * 0.6f, DOT, tint(Color.WHITE, (SNOW_ALPHA[layer] * gone).toInt()))
+                    mesh.quad(lay - q * 1.15f, g - q * 0.8f, lay + q * 1.15f, g + q * 0.6f, SpriteMesh.DOT, SpriteMesh.tint(Color.WHITE, (SNOW_ALPHA[layer] * gone).toInt()))
                 }
             }
         }
-        flush(c)
+        mesh.flush(c)
     }
 
     // ------------------------------------------------------------------ fog, rain on the window
@@ -292,59 +271,6 @@ class WeatherPainter {
         move.setScale(dst.width() / w, dst.height() / h)
         move.postTranslate(dst.left, dst.top)
         b.setLocalMatrix(move)
-    }
-
-    // ------------------------------------------------------------------ one mesh
-
-    private fun tint(color: Int, alpha: Int) = (color and 0xFFFFFF) or (alpha.coerceIn(0, 255) shl 24)
-
-    private fun quad(l: Float, t: Float, r: Float, b: Float, of: Int, color: Int) {
-        if (quads >= MAX || color ushr 24 == 0) return
-        val i = 8 * quads
-        verts[i] = l; verts[i + 1] = t
-        verts[i + 2] = r; verts[i + 3] = t
-        verts[i + 4] = l; verts[i + 5] = b
-        verts[i + 6] = r; verts[i + 7] = b
-        texture(i, of)
-        colors.fill(color, 4 * quads, 4 * quads + 4)
-        quads++
-    }
-
-    /** From its head to its tail. */
-    private fun streak(hx: Float, hy: Float, tx: Float, ty: Float, w: Float, alpha: Int, color: Int) {
-        if (quads >= MAX) return
-        val dx = hx - tx
-        val dy = hy - ty
-        val l = max(1e-3f, sqrt(dx * dx + dy * dy))
-        val nx = -dy / l * w / 2f
-        val ny = dx / l * w / 2f
-        val i = 8 * quads
-        verts[i] = tx + nx; verts[i + 1] = ty + ny
-        verts[i + 2] = tx - nx; verts[i + 3] = ty - ny
-        verts[i + 4] = hx + nx; verts[i + 5] = hy + ny
-        verts[i + 6] = hx - nx; verts[i + 7] = hy - ny
-        texture(i, STREAK)
-        colors.fill(tint(color, alpha), 4 * quads, 4 * quads + 4)
-        quads++
-    }
-
-    private fun texture(i: Int, of: Int) {
-        val l = of * CELL + 1f
-        val r = (of + 1) * CELL - 1f
-        texs[i] = l; texs[i + 1] = 1f
-        texs[i + 2] = r; texs[i + 3] = 1f
-        texs[i + 4] = l; texs[i + 5] = CELL - 1f
-        texs[i + 6] = r; texs[i + 7] = CELL - 1f
-    }
-
-    private fun flush(c: Canvas) {
-        if (quads == 0) return
-        if (sprite.shader == null) {
-            sprite.shader = BitmapShader(atlas, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
-            sprite.blendMode = BlendMode.SRC_OVER
-        }
-        c.drawVertices(Canvas.VertexMode.TRIANGLES, 8 * quads, verts, 0, texs, 0, colors, 0, order, 0, 6 * quads, sprite)
-        quads = 0
     }
 
     // ------------------------------------------------------------------ the picture
@@ -460,39 +386,10 @@ class WeatherPainter {
         private val SNOW_SWAY = floatArrayOf(0.5f, 1f, 1.5f, 2.4f)
         private val SNOW_NEAR = floatArrayOf(4f, 10f, 20f, 44f)
 
-        // the small texture: four pictures side by side
-        private const val CELL = 64
-        private const val STREAK = 0
-        private const val DOT = 1
-        private const val SOFT = 2
-        private const val RING = 3
-
         private fun hash(i: Int, k: Int): Float {
             var h = i * 374761393 + k * 668265263
             h = (h xor (h ushr 13)) * 1274126177
             return ((h xor (h ushr 16)) and 0xFFFFFF) / 16777216f
-        }
-
-        private fun sprites(): Bitmap {
-            val px = IntArray(4 * CELL * CELL)
-            for (y in 0 until CELL) for (x in 0 until CELL) {
-                val u = ((x + 0.5f) / CELL) * 2f - 1f
-                val v = ((y + 0.5f) / CELL) * 2f - 1f
-                val r = sqrt(u * u + v * v)
-                val way = (v + 1f) / 2f
-                var along = way.pow(1.8f)
-                if (way > 0.9f) along *= 1f - (way - 0.9f) / 0.1f * 0.75f
-                val at = y * 4 * CELL
-                put(px, at + STREAK * CELL + x, along * exp(-u * u * 5f))
-                put(px, at + DOT * CELL + x, 1f - smooth(0.55f, 0.98f, r))
-                put(px, at + SOFT * CELL + x, (exp(-r * r * 3.2f) - 0.04f) / 0.96f)
-                put(px, at + RING * CELL + x, exp(-((r - 0.78f) / 0.12f).pow(2)) * (1f - smooth(0.92f, 1f, r)))
-            }
-            return Bitmap.createBitmap(px, 4 * CELL, CELL, Bitmap.Config.ARGB_8888)
-        }
-
-        private fun put(px: IntArray, at: Int, a: Float) {
-            px[at] = ((255 * a.coerceIn(0f, 1f)).roundToInt() shl 24) or 0xFFFFFF
         }
 
         private fun smooth(a: Float, b: Float, x: Float): Float {

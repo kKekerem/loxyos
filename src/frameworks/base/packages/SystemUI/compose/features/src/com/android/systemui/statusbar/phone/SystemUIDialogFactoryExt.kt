@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.annotation.GravityInt
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -48,7 +49,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -57,6 +60,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
@@ -77,10 +81,12 @@ import com.android.compose.theme.PlatformTheme
 import com.android.internal.graphics.ColorUtils
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.keyboard.shortcut.ui.composable.hasCompactWindowSize
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.loxy.ui.loxyEdge
 import com.android.systemui.res.R
 import com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 
 /**
  * Create a [SystemUIDialog] with the given [content].
@@ -202,6 +208,21 @@ fun SystemUIDialogFactory.createBottomSheet(
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 val radius = dimensionResource(R.dimen.bottom_sheet_corner_radius)
+                // Loxy (384.10): it comes up from below the screen on one spring, as soon as it has its content
+                // (until then it was an empty strip that jumped to its height)
+                val away = remember { Animatable(1f) }
+                val height = remember { mutableIntStateOf(0) }
+                val empty = with(LocalDensity.current) { EMPTY_SHEET.roundToPx() }
+                LaunchedEffect(Unit) {
+                    snapshotFlow { height.intValue }.first { it > empty }
+                    away.animateTo(0f, LoxySettle.soft(SHEET_STIFFNESS))
+                }
+                val rise =
+                    Modifier.layout { measurable, constraints ->
+                        val sheet = measurable.measure(constraints)
+                        height.intValue = sheet.height
+                        layout(sheet.width, sheet.height) { sheet.place(0, (away.value * sheet.height).roundToInt()) }
+                    }
                 val isBlurSupported by
                     dialog.blurInteractor!!.isBlurCurrentlySupported.collectAsStateWithLifecycle()
                 val isBlurEnabled = isVolumeAndPowerBlurEnabled()
@@ -270,7 +291,8 @@ fun SystemUIDialogFactory.createBottomSheet(
                 }
                 if (loxySheetGlass) {
                     Box(
-                        Modifier.bottomSheetPaddings()
+                        rise
+                            .bottomSheetPaddings()
                             // consume input so it doesn't get to the parent Composable
                             .bottomSheetClickable {}
                             .widthIn(
@@ -308,7 +330,8 @@ fun SystemUIDialogFactory.createBottomSheet(
                     }
                 Surface(
                     modifier =
-                        Modifier.bottomSheetPaddings()
+                        rise
+                            .bottomSheetPaddings()
                             // consume input so it doesn't get to the parent Composable
                             .bottomSheetClickable {}
                             .widthIn(
@@ -332,6 +355,12 @@ fun SystemUIDialogFactory.createBottomSheet(
 
 /** Loxy 215e-6j: the Loxy UI glass place of SystemUI's bottom sheets. */
 private const val LOXY_SHEET_GLASS_PLACE = "alt_sayfa"
+
+/** Loxy: as every sheet of the system ([com.loxy.common.LoxyWay.SHEET]). */
+private const val SHEET_STIFFNESS = 290f
+
+/** Loxy: a sheet lower than this has nothing on it yet. */
+private val EMPTY_SHEET = 64.dp
 
 private fun createBackgroundBlurDrawable(dialog: Dialog): BackgroundBlurDrawable {
     val blurDrawable = dialog.window!!.decorView.getViewRootImpl().createBackgroundBlurDrawable()

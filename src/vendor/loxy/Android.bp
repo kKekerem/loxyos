@@ -40,6 +40,7 @@ android_filesystem_defaults {
         "LoxyFontCursiveOverlay",
         "LoxyFontInterOverlay",
         "LoxyFontManropeOverlay",
+        "LoxyFontRubikOverlay",
         "loxy_bootanimation",
         "loxy_shutdownanimation",
         "loxy_fonts_customization.xml",
@@ -94,6 +95,12 @@ android_filesystem_defaults {
         "loxy_font_inter_variable_italic",
         "loxy_font_inter_variable",
         "loxy_font_manrope_variable",
+        "loxy_font_rubik_regular",
+        "loxy_font_rubik_italic",
+        "loxy_font_rubik_medium",
+        "loxy_font_rubik_medium_italic",
+        "loxy_font_rubik_bold",
+        "loxy_font_rubik_bold_italic",
         "loxy_font_google_sans_flex",
         "loxy_font_fraunces",
         "loxy_snd_kristal_alarm",
@@ -480,6 +487,48 @@ prebuilt_font {
 prebuilt_font {
     name: "loxy_font_manrope_variable",
     src: "prebuilt/fonts/Manrope-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_regular",
+    src: "prebuilt/fonts/Rubik-Regular.ttf",
+    filename: "Rubik-Regular.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_italic",
+    src: "prebuilt/fonts/Rubik-Italic.ttf",
+    filename: "Rubik-Italic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_medium",
+    src: "prebuilt/fonts/Rubik-Medium.ttf",
+    filename: "Rubik-Medium.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_medium_italic",
+    src: "prebuilt/fonts/Rubik-MediumItalic.ttf",
+    filename: "Rubik-MediumItalic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_bold",
+    src: "prebuilt/fonts/Rubik-Bold.ttf",
+    filename: "Rubik-Bold.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_bold_italic",
+    src: "prebuilt/fonts/Rubik-BoldItalic.ttf",
+    filename: "Rubik-BoldItalic.ttf",
     product_specific: true,
 }
 

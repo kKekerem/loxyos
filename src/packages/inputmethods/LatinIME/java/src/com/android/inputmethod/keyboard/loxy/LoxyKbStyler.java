@@ -156,6 +156,12 @@ public final class LoxyKbStyler {
         view.setBackground(p.glass ? null : new ColorDrawable(p.ground));
     }
 
+    /** Whether what lies on the keyboard's ground has to be light. */
+    public static boolean isDark(final Context context) {
+        final KeyboardLook p = lookOf(context);
+        return p == null || android.graphics.Color.luminance(p.inkOnGround | 0xFF000000) > 0.5f;
+    }
+
     /** Colour of a suggestion, {@code fallback} for AOSP. */
     public static int suggestionColor(final Context context, final int fallback) {
         final KeyboardLook p = lookOf(context);

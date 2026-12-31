@@ -104,6 +104,7 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
     private boolean mAcik;
     private Dinleyici mDinleyici;
     private float mDownX;
+    private float mDownY;
     private float mDownKonum;
     private boolean mSurukleniyor;
     private boolean mDokunuyor;
@@ -413,16 +414,20 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 mDownX = e.getX();
+                mDownY = e.getY();
                 mDownKonum = mAcik ? 1f : 0f;
                 mSurukleniyor = false;
                 mDokunuyor = true;
-                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 mBasili.animateTo(1f);
                 setPressed(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getX() - mDownX;
-                if (!mSurukleniyor && Math.abs(dx) > mTouchSlop) mSurukleniyor = true;
+                if (!mSurukleniyor && Math.abs(dx) > mTouchSlop * 0.6f && Math.abs(dx) > Math.abs(e.getY() - mDownY)) {
+                    mSurukleniyor = true;
+                    // from here on the finger is the knob's; a finger that goes up or down scrolls the page
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                }
                 if (mSurukleniyor) {
                     float yol = mRay.width() - mBicim.topuzG * mDensity;
                     float v = mDownKonum + (rtl() ? -dx : dx) / Math.max(1f, yol);

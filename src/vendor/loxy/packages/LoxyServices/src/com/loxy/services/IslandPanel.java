@@ -11,6 +11,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -19,6 +20,7 @@ import android.os.SystemClock;
 import android.telecom.Call;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +31,8 @@ import android.widget.TextView;
 
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
+import com.loxy.parca.ParcaSembol;
+import com.loxy.parca.ParcaYay;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,6 +75,9 @@ final class IslandPanel {
 
         void sendLiveAction(PendingIntent intent);
 
+        /** Ends what lasts on the phone itself: the flashlight, internet sharing. */
+        void endState(String id);
+
         IslandControls controls();
 
         /** Opens an app or runs an app action the user put on the island. */
@@ -79,6 +86,13 @@ final class IslandPanel {
 
     /** The half capsule offers this many notification actions; the full one all of them. */
     private static final int HALF_ACTIONS = 2;
+
+    /** The island opens first; what its sign does begins when it can be seen. */
+    private static final long OPENS_MS = 180;
+
+    /** The end of a timer: its time beats once a second, 14 % larger at the top of the beat. */
+    private static final long LAST_MS = 10_000;
+    private static final float BEAT = 2.8f;
 
     private static final ExecutorService sLoader = Executors.newSingleThreadExecutor();
 
@@ -150,6 +164,10 @@ final class IslandPanel {
     private List<Notification.Action> mBoundActions;
     private int mBoundActionColor;
     private boolean mAttached = true;
+    /** The ringer mode whose sign is shown; -1 = none yet. */
+    private int mRingerShown = -1;
+    /** The second of a timer that has had its beat. */
+    private long mBeaten = -1;
     private final Runnable mPositionTick = this::tickPosition;
 
     static IslandPanel create(Context ui, int kind, int stage, Host host) {
@@ -173,6 +191,10 @@ final class IslandPanel {
                 case IslandController.KIND_GENERIC:
                 case IslandController.KIND_ALARM:
                     layout = half ? R.layout.island_generic_half : R.layout.island_generic_full;
+                    break;
+                case IslandController.KIND_TORCH:
+                case IslandController.KIND_HOTSPOT:
+                    layout = R.layout.island_generic_half;
                     break;
                 default:
                     layout = half ? R.layout.island_controls_half
@@ -251,11 +273,15 @@ final class IslandPanel {
                 float s = Math.max(0.6f, Math.min(1.35f, v));
                 mIcon.setScaleX(s);
                 mIcon.setScaleY(s);
+            } else if (mTime != null && this.kind == IslandController.KIND_TIMER) {
+                beat(mTime, v);
+                if (this.stage == IslandController.STAGE_IDLE) beat(mIcon, v);
             }
         });
         if (mTime != null) {
             mTime.setOnChronometerTickListener(c -> {
                 if (this.kind == IslandController.KIND_REC) mPulse.kick(-3.5f);
+                else if (this.kind == IslandController.KIND_TIMER) lastSeconds();
             });
         }
 
@@ -264,6 +290,49 @@ final class IslandPanel {
         wireLive();
         wireControls();
         populateShortcuts();
+    }
+
+    /** The last ten seconds of a timer: its time turns warm and beats like a heart, once a second. */
+    private void lastSeconds() {
+        final LiveActivity live = mContent == null ? null : mContent.live;
+        if (live == null || !live.isCountDown() || !live.isRunning()) return;
+        final long left = mTime.getBase() - SystemClock.elapsedRealtime();
+        final long second = (left + 500) / 1000;
+        if (second < 1 || left > LAST_MS + 500) return;
+        mTime.setTextColor(mCtx.getColor(R.color.island_warm));
+        if (second == mBeaten) return;
+        mBeaten = second;
+        if (!ParcaYay.hareketAzalt(mCtx)) mPulse.kick(BEAT);
+    }
+
+    /** Grows out of the side the view stands on: the digits do not run into the camera. */
+    private static void beat(View v, float scale) {
+        if (v == null) return;
+        final float s = Math.max(0.9f, Math.min(1.25f, scale));
+        final boolean atEnd = v instanceof Chronometer && v.getParent() instanceof LinearLayout
+                && (((LinearLayout) v.getParent()).getGravity() & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)
+                == Gravity.END;
+        final boolean rtl = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        v.setPivotX(atEnd != rtl ? v.getWidth() : 0f);
+        v.setPivotY(v.getHeight() / 2f);
+        v.setScaleX(s);
+        v.setScaleY(s);
+    }
+
+    /**
+     * What became of the ringer is played, not only said (list 403, no. 48): the bell swings and the line goes across
+     * it, or comes off it again; the phone that only vibrates shakes.
+     */
+    private void playRinger(IslandController.Content c) {
+        if (!(mIcon.getDrawable() instanceof ParcaSembol) || ParcaYay.hareketAzalt(mCtx)) return;
+        final ParcaSembol sign = (ParcaSembol) mIcon.getDrawable();
+        final boolean silent = c.ringerMode == AudioManager.RINGER_MODE_SILENT;
+        if (silent || c.ringerWas == AudioManager.RINGER_MODE_SILENT) sign.cizgi(silent ? 0f : 1f);
+        play(sign, mRingerShown < 0 ? OPENS_MS : 0);
+    }
+
+    private void play(ParcaSembol sign, long wait) {
+        mHandler.postDelayed(() -> sign.oynat(mIcon), wait);
     }
 
     // ---------------------------------------------------------------- wiring
@@ -452,6 +521,10 @@ final class IslandPanel {
             case IslandController.KIND_ALARM:
                 bindGeneric(c);
                 break;
+            case IslandController.KIND_TORCH:
+            case IslandController.KIND_HOTSPOT:
+                bindState(c);
+                break;
             default:
                 bindControls();
                 break;
@@ -488,6 +561,7 @@ final class IslandPanel {
         show(mArt, false);
         show(mTime, false);
         show(mText, false);
+        if (mText != null) mText.setContentDescription(null);
         show(mLevel, false);
         show(mRing, false);
         show(mEndIcon, false);
@@ -549,12 +623,28 @@ final class IslandPanel {
             case IslandController.KIND_CHARGE:
                 setIcon(mIcon, R.drawable.ic_island_charging, mPositive);
                 showText(mText, percent(c.chargePct), mPositive);
+                if (c.chargeFull) {
+                    mRing.fill(0.8f, mPositive, mControl);
+                    break;
+                }
                 // item 145: a green level bar, like iOS charging in the Dynamic Island
                 mLevel.show(c.chargePct / 100f, mPositive, mControl);
+                break;
+            case IslandController.KIND_CHARGED:
+                setIcon(mIcon, R.drawable.ic_island_charging, mOnSurfaceVariant);
+                showText(mText, mCtx.getString(R.string.island_charged, percent(c.chargeFrom), percent(c.chargePct)),
+                        mPositive);
+                mText.setContentDescription(mCtx.getString(R.string.island_charged_said, c.chargeFrom, c.chargePct));
                 break;
             case IslandController.KIND_BATTERY_LOW:
                 setIcon(mIcon, R.drawable.ic_island_battery_alert, mNegative);
                 showText(mText, percent(c.chargePct), mNegative);
+                if (c.offerSaver && mEndIcon != null) {
+                    show(mEndIcon, true);
+                    mEndIcon.setImageDrawable(IslandSigns.sign(ParcaSembol.YAPRAK));
+                    mEndIcon.setImageTintList(ColorStateList.valueOf(mCtx.getColor(R.color.island_warm)));
+                    mText.setContentDescription(mCtx.getString(R.string.island_low_said, c.chargePct));
+                }
                 break;
             case IslandController.KIND_BT: {
                 setIcon(mIcon, R.drawable.ic_island_headset, mAccent);
@@ -590,15 +680,64 @@ final class IslandPanel {
                     icon = R.drawable.ic_island_ringer;
                     label = R.string.island_ringer_normal;
                 }
-                boolean silentish = c.ringerMode != AudioManager.RINGER_MODE_NORMAL;
-                setIcon(mIcon, icon, silentish ? mNegative : mOnSurface);
-                showText(mText, mCtx.getString(label), silentish ? mNegative : mOnSurface);
+                final int ink = c.ringerMode == AudioManager.RINGER_MODE_SILENT ? mNegative : mOnSurface;
+                if (c.ringerMode != mRingerShown) {
+                    setIcon(mIcon, icon, ink);
+                    playRinger(c);
+                    mRingerShown = c.ringerMode;
+                } else {
+                    mIcon.setImageTintList(ColorStateList.valueOf(ink));
+                }
+                showText(mText, mCtx.getString(label), ink);
                 break;
             }
+            case IslandController.KIND_TORCH:
+            case IslandController.KIND_HOTSPOT:
+            case IslandController.KIND_STATE:
+                bindSign(c);
+                showText(mText, c.word, c.on ? c.color : mOnSurface);
+                mText.setContentDescription(joinDetail(c.name, c.word));
+                break;
             default:
                 show(mIcon, false);
                 break;
         }
+    }
+
+    private void bindSign(IslandController.Content c) {
+        if (mIcon == null) return;
+        // the same symbol again would start it anew
+        if (!Integer.valueOf(c.sign).equals(mIcon.getTag())) {
+            mIcon.setTag(c.sign);
+            final Drawable sign = IslandSigns.sign(c.sign);
+            mIcon.setImageDrawable(sign);
+            // something just happened: its sign moves once the island is open
+            if (c.kind == IslandController.KIND_STATE && c.on && sign instanceof ParcaSembol
+                    && !ParcaYay.hareketAzalt(mCtx)) {
+                play((ParcaSembol) sign, OPENS_MS);
+            }
+        }
+        mIcon.setImageTintList(ColorStateList.valueOf(c.on ? c.color : mOnSurfaceVariant));
+    }
+
+    /** What lasts on the phone itself: its symbol, its name, how it stands, and the button that ends it. */
+    private void bindState(IslandController.Content c) {
+        bindSign(c);
+        setText(mTitle, c.name);
+        showText(mState, c.more, mOnSurfaceVariant);
+        show(mRing, false);
+        show(mText, false);
+        show(mTime, false);
+        show(mProgress, false);
+        if (mActions == null || !mActionButtons.isEmpty()) return;
+        IslandButton end = (IslandButton) LayoutInflater.from(mCtx).inflate(R.layout.island_action_button,
+                mActions, false);
+        end.setText(R.string.island_turn_off);
+        final String id = c.id;
+        button(end, v -> mHost.endState(id));
+        mActions.addView(end);
+        mActionButtons.add(end);
+        show(mActions, true);
     }
 
     /**
@@ -749,7 +888,7 @@ final class IslandPanel {
     private void showAvatarIcon() {
         int p = Math.round(11 * mDensity);
         mAvatar.setPadding(p, p, p, p);
-        mAvatar.setImageResource(R.drawable.ic_island_call);
+        mAvatar.setImageDrawable(IslandSigns.of(mCtx, R.drawable.ic_island_call));
         mAvatar.setImageTintList(ColorStateList.valueOf(mOnSurface));
     }
 
@@ -832,7 +971,7 @@ final class IslandPanel {
         } else {
             int p = Math.max(0, v.getLayoutParams().width / 5);
             v.setPadding(p, p, p, p);
-            v.setImageResource(R.drawable.ic_island_music);
+            v.setImageDrawable(IslandSigns.of(mCtx, R.drawable.ic_island_music));
             v.setImageTintList(ColorStateList.valueOf(mOnSurface));
         }
     }
@@ -1158,7 +1297,7 @@ final class IslandPanel {
 
     private void setIcon(ImageView v, int res, int tint) {
         if (v == null) return;
-        v.setImageResource(res);
+        v.setImageDrawable(IslandSigns.of(mCtx, res));
         v.setImageTintList(ColorStateList.valueOf(tint));
     }
 

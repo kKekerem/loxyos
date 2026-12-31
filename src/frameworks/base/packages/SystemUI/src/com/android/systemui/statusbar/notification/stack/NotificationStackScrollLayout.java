@@ -6379,20 +6379,19 @@ public class NotificationStackScrollLayout
         mShadeNeedsToClose = closeShade;
 
         InteractionJankMonitor.getInstance().begin(this, CUJ_SHADE_CLEAR_ALL);
-        // Decrease the delay for every row we animate to give the sense of
-        // accelerating the swipes
-        final int rowDelayDecrement = 5;
-        int currentDelay = 60;
+        // Loxy: from the top down, each a little sooner after the one before
+        final int rowDelayDecrement = 4;
+        int currentDelay = 52;
         int totalDelay = 0;
         final int numItems = viewsToAnimateAway.size();
-        for (int i = numItems - 1; i >= 0; i--) {
+        for (int i = 0; i < numItems; i++) {
             View view = viewsToAnimateAway.get(i);
             Consumer<Boolean> endRunnable = null;
-            if (i == 0) {
+            if (i == numItems - 1) {
                 endRunnable = dismissInBackend;
             }
             dismissViewAnimated(view, endRunnable, totalDelay, ANIMATION_DURATION_SWIPE);
-            currentDelay = Math.max(30, currentDelay - rowDelayDecrement);
+            currentDelay = Math.max(28, currentDelay - rowDelayDecrement);
             totalDelay += currentDelay;
         }
     }

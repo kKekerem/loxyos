@@ -57,7 +57,7 @@ public final class LoxyDesign {
      * tables.
      */
     public static final int[] BG = {0xFFF2F2F7, 0xFF000000, 0xFF000000};
-    public static final int[] CARD = {0xFFFFFFFF, LoxyColors.CELL_DARK, 0xFF000000};
+    public static final int[] CARD = {0xFFFFFFFF, LoxyColors.CELL_DARK, LoxyColors.CELL_DARK};
     /** Pressed card / key; extra dark: white at 20 % over black (the keyboard's AMOLED keys). */
     public static final int[] CARD_PRESSED = {0xFFEBEBEB, 0xFF2A2A2D, 0x33FFFFFF};
     /** Card outline (no row dividers anywhere, user decision 27 Oct). */
@@ -294,6 +294,8 @@ public final class LoxyDesign {
     public static final float PAGE_MARGIN = 16f;
     /** Card edge to row text (PAGE_MARGIN + CARD_PADDING = the stock 32 dp inset). */
     public static final float CARD_PADDING = 16f;
+    /** Card edge to the text of an airy settings row (ParcaSatir#ferah, item 395). */
+    public static final float ROW_SIDE = 22f;
     public static final float GROUP_GAP = 18f;
     public static final float GROUP_HEADER_GAP = 6f;
     public static final float ICON_SIZE = 26f;       // in a row, 1.5 × its text

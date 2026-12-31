@@ -24,7 +24,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.util.MathUtils.lerp
 import androidx.annotation.VisibleForTesting
-import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.internal.loxy.LoxyMaterial
 import com.android.systemui.statusbar.notification.row.NotificationBackgroundView
 import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
 
@@ -57,7 +57,7 @@ constructor(context: Context, attrs: AttributeSet? = null) :
     private val front = RectF()
     private var frontShift = 0f
     private var frontRadius = 0f
-    private val glass = arrayOfNulls<BackgroundBlurDrawable>(MAX_WAITING)
+    private val boxes = FloatArray((MAX_WAITING + 1) * LoxyMaterial.BOX_FLOATS)
     private val plain = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = RectF()
     private val shape = Path()
@@ -83,29 +83,51 @@ constructor(context: Context, attrs: AttributeSet? = null) :
             super.onDraw(canvas)
             return
         }
-        val d = resources.displayMetrics.density
+        // the card in front only covers: it has its own glass
+        box.set(front)
+        box.offset(frontShift, 0f)
+        loxyBox(boxes, 0, box.left, box.top, box.right, box.bottom, frontRadius, frontRadius, 0f)
+        var n = 1
+        for (i in 0 until waiting) {
+            val radius = place(i)
+            if (box.isEmpty) break
+            loxyBox(boxes, n++, box.left, box.top, box.right, box.bottom, radius, radius, strength(i))
+        }
+        if (loxyGlassBoxes(boxes, n)) return
         canvas.save()
         box.set(front)
         box.offset(frontShift, 0f)
         cut(canvas, frontRadius)
         for (i in 0 until waiting) {
-            val behind = i + 1
-            val inset = INSET_DP * d * behind
-            val lower = LOWER_DP * d * behind
-            box.set(
-                lerp(0f, front.left + inset, asCards),
-                lerp(0f, front.top + lower, asCards),
-                lerp(width.toFloat(), front.right - inset, asCards),
-                lerp(height.toFloat(), front.bottom + lower, asCards),
-            )
+            val radius = place(i)
             if (box.isEmpty) break
-            val radius = minOf(frontRadius, box.height() / 2f, box.width() / 2f)
-            // the first one becomes the shelf, the others go into it
-            piece(canvas, i, radius, if (i == 0) 255 else (255 * asCards).toInt())
+            outline(radius)
+            val alpha = (255 * strength(i)).toInt()
+            plain.color = loxyPieceColor()
+            plain.alpha = plain.alpha * alpha / 255
+            canvas.drawPath(shape, plain)
+            loxyEdgePiece(canvas, box, radius, alpha)
             cut(canvas, radius)
         }
         canvas.restore()
     }
+
+    /** The [i]th waiting card, into [box]; its corner radius. */
+    private fun place(i: Int): Float {
+        val d = resources.displayMetrics.density
+        val inset = INSET_DP * d * (i + 1)
+        val lower = LOWER_DP * d * (i + 1)
+        box.set(
+            lerp(0f, front.left + inset, asCards),
+            lerp(0f, front.top + lower, asCards),
+            lerp(width.toFloat(), front.right - inset, asCards),
+            lerp(height.toFloat(), front.bottom + lower, asCards),
+        )
+        return minOf(frontRadius, box.height() / 2f, box.width() / 2f)
+    }
+
+    /** The first one becomes the shelf, the others go into it. */
+    private fun strength(i: Int): Float = if (i == 0) 1f else asCards
 
     private fun outline(radius: Float) {
         shape.reset()
@@ -116,29 +138,6 @@ constructor(context: Context, attrs: AttributeSet? = null) :
     private fun cut(canvas: Canvas, radius: Float) {
         outline(radius)
         canvas.clipOutPath(shape)
-    }
-
-    private fun piece(canvas: Canvas, i: Int, radius: Float, alpha: Int) {
-        outline(radius)
-        if (loxyBlurs()) {
-            val g = glass[i] ?: loxyNewPiece().also { glass[i] = it }
-            loxyDressPiece(g)
-            g.setCornerRadius(radius)
-            g.alpha = alpha
-            g.setBounds(box.left.toInt(), box.top.toInt(), box.right.toInt(), box.bottom.toInt())
-            g.draw(canvas)
-        } else {
-            glass[i] = null
-            plain.color = loxyPieceColor()
-            plain.alpha = plain.alpha * alpha / 255
-            canvas.drawPath(shape, plain)
-        }
-        loxyEdgePiece(canvas, shape, box, radius, alpha)
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        glass.fill(null) // they belong to the window that is left
     }
 
     private companion object {

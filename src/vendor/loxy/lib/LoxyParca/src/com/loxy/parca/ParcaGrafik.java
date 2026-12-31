@@ -83,6 +83,8 @@ public class ParcaGrafik extends View {
     private Boolean mKoyuZorla;
     private int mSecili = -1;
     private boolean mIlkKez = true;
+    private boolean mKutuda;
+    private int mOne = -1;
     private float mUst = 1f;
 
     public ParcaGrafik(Context c) {
@@ -135,7 +137,7 @@ public class ParcaGrafik extends View {
         float ust = 0f;
         for (float v : mHam) ust = Math.max(ust, v);
         if (mHedef != null) ust = Math.max(ust, mHedef);
-        float yeniUst = yuvarlakUst(ust);
+        float yeniUst = tavan(ust);
         if (mIlkKez || eski.length == 0) mOlcek.snapTo(yeniUst);
         else mOlcek.animateTo(yeniUst);
         mUst = yeniUst;
@@ -184,20 +186,68 @@ public class ParcaGrafik extends View {
         return this;
     }
 
+    /**
+     * Inside a tile that has its own header: the chart starts right under it. The bubble then stands over the header
+     * while a value is held, so the tile must not clip its children.
+     */
+    public ParcaGrafik kutuda(boolean k) {
+        mKutuda = k;
+        if (mHam.length > 0) {
+            float ust = mHedef != null ? mHedef : 0f;
+            for (float v : mHam) ust = Math.max(ust, v);
+            mUst = tavan(ust);
+            mOlcek.snapTo(mUst);
+        }
+        mEtiket.setTextSize((k ? 13f : ParcaYazi.Stil.ACIKLAMA2.sp) * d);
+        invalidate();
+        return this;
+    }
+
+    /** The largest value is the one that is written over its bar: it needs its room there. */
+    boolean basliBasina() {
+        if (mOne < 0 || mOne >= mHam.length) return false;
+        for (float v : mHam) if (v > mHam[mOne]) return false;
+        return true;
+    }
+
+    /** The value the chart is about (today): the others step back. -1 = all the same. */
+    public ParcaGrafik one(int i) {
+        mOne = i;
+        invalidate();
+        return this;
+    }
+
+    /** In a picture ({@link ParcaResim}): every value at [q] of its way, 1 = there. */
+    public void resimde(float q) {
+        for (int i = 0; i < mDegerler.size(); i++) mDegerler.get(i).snapTo(mHam[i] * q);
+        invalidate();
+    }
+
+    /** The room above the plot for the bubble, dp; the host writes its heading there. */
+    static final float BALON = 46f;
+
     // ------------------------------------------------------------------ numbers
+
+    /** Where the plot ends: at a round number beside a scale; without one at the largest value (a share: at 100). */
+    private float tavan(float v) {
+        if (!mKutuda) return yuvarlakUst(v);
+        return mBirim.equals("%") ? 100f : Math.max(0.0001f, v);
+    }
 
     /** A round top for the scale: 1, 2, 2.5, 5 × 10^n just above [v]. */
     static float yuvarlakUst(float v) {
         if (v <= 0f) return 1f;
         double us = Math.pow(10, Math.floor(Math.log10(v)));
-        double[] adim = {1, 2, 2.5, 5, 10};
+        // the half of each is round too: it stands beside the middle line
+        double[] adim = {1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10};
         for (double a : adim) if (a * us >= v) return (float) (a * us);
         return (float) (10 * us);
     }
 
     private String sayi(float v) {
         String s = mSayi.format(v);
-        return mBirim.isEmpty() ? s : s + " " + mBirim;
+        // Turkish writes the sign before the number
+        return mBirim.isEmpty() ? s : mBirim.equals("%") ? "%" + s : s + " " + mBirim;
     }
 
     private String kisaSayi(float v) {
@@ -224,8 +274,13 @@ public class ParcaGrafik extends View {
 
     /** The plotting area: room for the bubble above, the scale at the trailing edge, labels below. */
     private void alan(RectF out) {
+        if (mKutuda) {
+            // straight on a page or in a tile: no scale, the value it is about is written over it
+            out.set(0, (mOne >= 0 && (mTur != Tur.CUBUK || basliBasina()) ? 30 : 8) * d, getWidth(), getHeight() - 28 * d);
+            return;
+        }
         float olcekEni = mEtiket.measureText(kisaSayi(mUst)) + 10 * d;
-        out.set(4 * d, 46 * d, getWidth() - olcekEni - 4 * d, getHeight() - 24 * d);
+        out.set(4 * d, (mKutuda ? 8 : BALON) * d, getWidth() - olcekEni - 4 * d, getHeight() - 24 * d);
     }
 
     private float x(int i) {
@@ -258,7 +313,7 @@ public class ParcaGrafik extends View {
         }
         int renk = mRenk != null ? mRenk : ParcaVurgu.renk(getContext());
         alan(mAlan);
-        olcek(c, ramp);
+        if (!mKutuda) olcek(c, ramp);
         float sec = Math.max(0f, Math.min(1f, mSecimGor.value()));
         switch (mTur) {
             case CUBUK:
@@ -269,6 +324,7 @@ public class ParcaGrafik extends View {
                 break;
         }
         etiketler(c, ramp, sec);
+        if (mKutuda && mOne >= 0 && mOne < mHam.length && sec < 0.99f) oneYazi(c, ramp, 1f - sec);
         if (mHedef != null) hedefCizgisi(c, ramp, koyu);
         if (sec > 0.01f && mSecili >= 0) balon(c, ramp, renk, koyu, sec);
     }
@@ -288,21 +344,45 @@ public class ParcaGrafik extends View {
 
     private void cubuklar(Canvas c, int renk, LoxyColors.Ramp ramp, float sec) {
         float adim = mAlan.width() / mHam.length;
-        float en = Math.min(28 * d, adim * 0.62f);
+        float en = mKutuda ? Math.min(34 * d, adim * 0.62f) : Math.min(28 * d, adim * 0.64f);
+        int geride = LoxyColors.mix(ramp.raised, 0xFF8E8E93, 0.18f);
         for (int i = 0; i < mHam.length; i++) {
             float v = mDegerler.get(i).value();
             float cx = x(i);
             float ust = y(v);
             if (mAlan.bottom - ust < 0.5f) continue;
-            mR.set(cx - en / 2f, ust, cx + en / 2f, mAlan.bottom);
-            float r = Math.min(en / 2f, 7 * d);
+            float r = en / 2f;
             mYol.rewind();
+            if (mKutuda) {
+                // a capsule: the smallest value is still a whole dot
+                mR.set(cx - r, Math.min(ust, mAlan.bottom - en), cx + r, mAlan.bottom);
+                LoxySquircle.addRect(mYol, mR, r, 2f);
+                float on = i == mSecili ? sec : 0f;
+                if (mOne < 0 || i == mOne) on = Math.max(on, i == mSecili ? 1f : 1f - sec);
+                mBoya.setColor(LoxyColors.mix(geride, renk, on));
+                c.drawPath(mYol, mBoya);
+                continue;
+            }
+            mR.set(cx - r, ust, cx + r, mAlan.bottom);
             LoxySquircle.addRect(mYol, mR, r, LoxySquircle.N_CARD, LoxySquircle.CORNER_TOP);
             boolean soluk = sec > 0.01f && mSecili >= 0 && i != mSecili;
             mBoya.setColor(renk);
             if (soluk) mBoya.setAlpha(Math.round(255 * (1f - 0.6f * sec)));
+            else if (mOne >= 0 && i != mOne) mBoya.setAlpha(Math.round(255 * (0.42f + (i == mSecili ? 0.58f * sec : 0f))));
             c.drawPath(mYol, mBoya);
         }
+    }
+
+    /** The value the chart is about, over its bar or point. */
+    private void oneYazi(Canvas c, LoxyColors.Ramp ramp, float q) {
+        String s = sayi(mHam[mOne]);
+        float yari = mBalonDeger.measureText(s) / 2f;
+        float tepe = y(mDegerler.get(mOne).value());
+        if (mTur == Tur.CUBUK) tepe = Math.min(tepe, mAlan.bottom - Math.min(34 * d, mAlan.width() / mHam.length * 0.62f));
+        mBalonDeger.setColor(ramp.labelPrimary);
+        mBalonDeger.setAlpha(Math.round(255 * q));
+        float cx = Math.max(yari, Math.min(getWidth() - yari, x(mOne)));
+        c.drawText(s, cx, tepe - (mTur == Tur.CUBUK ? 10 : 14) * d, mBalonDeger);
     }
 
     /** A smooth curve (Catmull-Rom turned into cubic Béziers) through the points; an area under it on request. */
@@ -346,9 +426,9 @@ public class ParcaGrafik extends View {
         // the points: small discs, the chosen one larger with a ring of the background
         for (int i = 0; i < n; i++) {
             boolean secili = sec > 0.01f && i == mSecili;
-            if (!secili && n > 14) continue;
+            if (!secili && (n > 14 || mKutuda && i != (mOne >= 0 ? mOne : n - 1))) continue;
             float r = (secili ? 5.5f : 3.2f) * d;
-            mBoya.setColor(ramp.background | 0xFF000000);
+            mBoya.setColor((mKutuda ? ramp.tile : ramp.background) | 0xFF000000);
             mR.set(px[i] - r - 1.5f * d, py[i] - r - 1.5f * d, px[i] + r + 1.5f * d, py[i] + r + 1.5f * d);
             LoxySquircle.draw(c, mR, mR.height() / 2f, mBoya);
             mBoya.setColor(renk);
@@ -367,8 +447,9 @@ public class ParcaGrafik extends View {
         int atla = Math.max(1, (int) Math.ceil((enGenis + 6 * d) / Math.max(1f, adim)));
         for (int i = 0; i < Math.min(mHam.length, mEtiketler.length); i++) {
             if (mEtiketler[i] == null || (i % atla != 0 && !(sec > 0.01f && i == mSecili))) continue;
-            mEtiket.setColor(sec > 0.01f && i == mSecili ? ramp.labelPrimary : ramp.labelTertiary);
-            c.drawText(mEtiketler[i], x(i), mAlan.bottom + 17 * d, mEtiket);
+            boolean parlak = sec > 0.01f ? i == mSecili : mKutuda && i == mOne;
+            mEtiket.setColor(parlak ? ramp.labelPrimary : mKutuda ? ramp.labelSecondary : ramp.labelTertiary);
+            c.drawText(mEtiketler[i], x(i), mAlan.bottom + (mKutuda ? 21 : 17) * d, mEtiket);
         }
     }
 
@@ -396,14 +477,14 @@ public class ParcaGrafik extends View {
         float h = 40 * d;
         float l = Math.max(2 * d, Math.min(getWidth() - 2 * d - w, cx - w / 2f));
         float s = 0.85f + 0.15f * sec;
-        mR.set(l, 2 * d, l + w, 2 * d + h);
+        float t = (mKutuda ? -38 : 2) * d;
+        mR.set(l, t, l + w, t + h);
         c.save();
         c.scale(s, s, cx, mR.bottom);
-        mBoya.setColor(koyu ? 0xFF3A3A3C : 0xFFFFFFFF);
+        mBoya.setColor(ramp.raised);
         mBoya.setAlpha(Math.round(255 * sec));
-        mBoya.setShadowLayer(10 * d, 0, 3 * d, (Math.round(0x33 * sec) << 24));
         LoxySquircle.draw(c, mR, h / 2f, mBoya);
-        mBoya.clearShadowLayer();
+        if (sec > 0.6f) ParcaKenar.cizgi(c, mR, h / 2f, ramp.raised, koyu, d);
         mBalonDeger.setColor(ramp.labelPrimary);
         mBalonDeger.setAlpha(Math.round(255 * sec));
         c.drawText(deger, mR.centerX(), mR.top + 18 * d, mBalonDeger);

@@ -630,8 +630,8 @@ public class NotificationShelf extends ActivatableNotificationView {
 
     public int calcActualWidth(float numViewsInShelf) {
         final float fractionToShade = SceneContainerFlag.isEnabled()
-                ? Interpolators.STANDARD.getInterpolation(mAmbientState.getLStoShadeProgress())
-                : Interpolators.STANDARD.getInterpolation(mAmbientState.getFractionToShade());
+                ? Interpolators.AT_FINGER_QUICK.getInterpolation(mAmbientState.getLStoShadeProgress())
+                : Interpolators.AT_FINGER_QUICK.getInterpolation(mAmbientState.getFractionToShade());
 
         final boolean isOnLockscreen = SceneContainerFlag.isEnabled()
                 ? mAmbientState.isCurrentSceneLockscreen()
@@ -653,7 +653,7 @@ public class NotificationShelf extends ActivatableNotificationView {
         final boolean lock = scenes
                 ? mAmbientState.isCurrentSceneLockscreen() : mAmbientState.isOnKeyguard();
         mLoxyLook = lock ? LoxyLockNotifLook.look() : LoxyLockNotifLook.LIST;
-        mLoxyLock = !lock || hidden ? 0f : 1f - Interpolators.STANDARD.getInterpolation(scenes
+        mLoxyLock = !lock || hidden ? 0f : 1f - Interpolators.AT_FINGER_QUICK.getInterpolation(scenes
                 ? mAmbientState.getLStoShadeProgress() : mAmbientState.getFractionToShade());
         final boolean count = LoxyLockNotifLook.COUNT.equals(mLoxyLook);
         final boolean stack = LoxyLockNotifLook.STACK.equals(mLoxyLook);

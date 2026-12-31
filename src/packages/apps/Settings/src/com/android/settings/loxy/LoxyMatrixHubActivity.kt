@@ -64,6 +64,7 @@ import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasStore
 import com.loxy.common.LoxyLedFrames
 import com.loxy.parca.ParcaSembol
+import com.loxy.parca.ParcaSoru
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -198,6 +199,7 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
         val arr = JSONArray()
         frames.take(LoxyLedFrames.MAX_FRAMES).forEach { arr.put(LoxyLedFrames.encode(it)) }
         e.props.put("frames", arr)
+        e.props.put(LoxyCanvasLayout.FACE, LoxyCanvasLayout.OWN)
         if (fps != null) e.props.put("fps", fps.coerceIn(1, 12))
         if (frames.size > 1) e.props.put("loop", "loop")
         revision++
@@ -284,7 +286,7 @@ internal fun LoxyMatrixHubScreen(resumeTick: Int, onDone: () -> Unit) {
                         icon = ParcaSembol.FOTO, enabled = !busy) { pick.launch("image/*") }
                     LoxyPill("Yazı", icon = ParcaSembol.YAZI_TIPI) {
                         val m = selected
-                        LoxyAsk(context, "Kayan yazı").text("${m.name} için yazı", null, 40, "Yazı boş olamaz").show("Uygula") { text, _ ->
+                        ParcaSoru(context, "Kayan yazı").text("${m.name} için yazı", null, 40, "Yazı boş olamaz").show("Uygula") { text, _ ->
                             val r = textFrames(text, m.cols, m.rows)
                             store(m, r.first, r.second, "kayan yazı")
                         }

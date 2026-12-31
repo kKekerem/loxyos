@@ -456,6 +456,12 @@ class WindowPlan(@JvmField val style: Int, private val tuning: WindowTuning, pri
         const val SPREAD = 12
         const val CAPSULE = 13
 
+        /**
+         * Item 393: an opening starts this many seconds down its way. On the iPhone the window is 45 % of the screen wide
+         * 33 ms after the tap, 62 % after 66 ms and 78 % after 100 ms: this spring, a little later on its way.
+         */
+        const val AHEAD = 0.028f
+
         /** Ways of opening behind which the home screen goes back and fades. */
         private val RECEDES = setOf(ICON, ARC, ELASTIC, DEPTH, DROP, CARD, FLOW, CAPSULE)
 

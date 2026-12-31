@@ -12,12 +12,15 @@ import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -51,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +64,11 @@ import androidx.compose.ui.unit.sp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyClockFace
+import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyNumerals
+import com.loxy.drawing.lock.LockParts
+import com.loxy.drawing.lock.LockPiece
+import com.loxy.drawing.matrix.DotFaces
 import com.loxy.parca.ParcaSembol
 import com.loxy.common.LoxyLedFrames
 import kotlinx.coroutines.Dispatchers
@@ -114,6 +122,21 @@ private const val FROM_WALLPAPER = "wallpaper"
 
 private val WIDGET_BACKGROUNDS = listOf("Cam" to "glass", "Yok" to "none")
 
+private val PIECE_GROUNDS = listOf("Cam" to LockParts.GLASS, "Yok" to LockParts.NONE)
+
+private val MATRIX_FACES = listOf(
+    "Kapsül" to LoxyCanvasLayout.CAPSULE, "Yuvarlak" to LoxyCanvasLayout.ROUND, "Kendi çizimim" to LoxyCanvasLayout.OWN,
+)
+
+private val MATRIX_GROUNDS = listOf("Koyu" to LockParts.DARK, "Cam" to LockParts.GLASS, "Yok" to LockParts.NONE)
+
+private val EVENT_WHEN = mapOf(
+    DotFaces.CHARGE to "Şarj takılınca yüzde",
+    DotFaces.NOTICE to "Yeni bildirim gelince kaç tane beklediği",
+    DotFaces.MUSIC to "Yeni şarkı başlayınca süresi",
+    DotFaces.WEATHER to "Ekran kapanınca bir kez. Yaklaşık konumla open-meteo.com'dan okunur",
+)
+
 @Composable
 internal fun LoxyElementSheet(
     model: LoxyCanvasEditorModel,
@@ -128,7 +151,7 @@ internal fun LoxyElementSheet(
     val revision = model.revision
     val subtitle = "Sütun ${e.col + 1}, satır ${e.row + 1} · ${e.w} × ${e.h} kare"
     Column(Modifier.fillMaxWidth()) {
-        LoxySheetHeader(typeName(e.type), subtitle, onClose)
+        LoxySheetHeader(elementName(e), subtitle, onClose)
         key(e.id) {
             Column(
                 Modifier
@@ -140,7 +163,8 @@ internal fun LoxyElementSheet(
                 when (e.type) {
                     LoxyCanvasLayout.CLOCK -> ClockRows(model, e)
                     LoxyCanvasLayout.DATE -> DateRows(model, e)
-                    LoxyCanvasLayout.LED -> LedRows(model, e, onDraw, onCrop)
+                    LoxyCanvasLayout.LED -> MatrixRows(model, e, onDraw, onCrop)
+                    LoxyCanvasLayout.PIECE -> PieceRows(model, e)
                     LoxyCanvasLayout.NOTIFICATIONS -> NotificationRows(model, e)
                     LoxyCanvasLayout.SHORTCUT -> ShortcutRows(model, e)
                     LoxyCanvasLayout.WIDGET -> WidgetRows(model, e, onPickWidget)
@@ -292,6 +316,116 @@ private fun BatteryRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Elemen
         model.setProp(e.id, "watts", it)
     }
     InkRows(model, e)
+}
+
+/** Item 399: what a small piece says, and on what. */
+@Composable
+private fun PieceRows(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) {
+    @Suppress("UNUSED_VARIABLE")
+    val revision = model.revision
+    val what = e.props.optString(LoxyCanvasLayout.WHAT, LockPiece.BATTERY)
+    LoxySectionLabel("Ne göstersin")
+    PieceStrip(what) { model.setPiece(e.id, it) }
+    if (what == LockPiece.WEATHER) {
+        LoxyNote("Hava open-meteo.com'dan okunur; konumun yaklaşık 10 km'ye yuvarlanarak gönderilir.")
+    }
+    if (model.canvas == LoxyCanvasLayout.LOCK) {
+        LoxySectionLabel("Zemin")
+        LoxyChips(PIECE_GROUNDS, e.props.optString(LockParts.GROUND, LockParts.GLASS), { model.setProp(e.id, LockParts.GROUND, it) })
+    }
+    PartColor(model, e)
+}
+
+/** Every piece as it looks now, side by side; the chosen one has the ring. */
+@Composable
+private fun PieceStrip(chosen: String, onChoose: (String) -> Unit) {
+    val facts = rememberLockFacts()
+    val none = remember { ClockBackdrop(null, false, null) }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for ((what, name) in LockPiece.ALL) {
+            val on = what == chosen
+            val source = remember { MutableInteractionSource() }
+            val scale = pressScale(source)
+            Column(
+                Modifier
+                    .width(if (LockPiece.wide(what)) 132.dp else 78.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clickable(source, null, role = Role.RadioButton) { onChoose(what) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(72.dp)
+                        .background(Color(0x14FFFFFF), CardShape)
+                        .border(if (on) 2.dp else 0.5.dp, if (on) MaterialTheme.colorScheme.primary else Color(0x1FFFFFFF), CardShape)
+                        .padding(8.dp),
+                ) {
+                    TypeSample(pieceKind(what), none, null, Modifier.fillMaxSize(), facts)
+                }
+                Text(
+                    name,
+                    color = if (on) Color.White else TextSoft,
+                    fontSize = LoxyDesign.TYPE_LABEL.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PartColor(model: LoxyCanvasEditorModel, e: LoxyCanvasLayout.Element) {
+    LoxySectionLabel("Renk")
+    LoxyColorRow(e.props.optString("color", "").uppercase(), "Duvar kağıdına göre") { v, settled ->
+        model.setProp(e.id, "color", v, coalesce = true)
+        if (settled) model.endGesture()
+    }
+}
+
+/** Item 399: the matrix that shows the time and what happens, or one the user draws light by light. */
+@Composable
+private fun MatrixRows(
+    model: LoxyCanvasEditorModel,
+    e: LoxyCanvasLayout.Element,
+    onDraw: (String) -> Unit,
+    onCrop: (String) -> Unit,
+) {
+    @Suppress("UNUSED_VARIABLE")
+    val revision = model.revision
+    val id = e.id
+    val live = LoxyCanvasLayout.live(e)
+    LoxySectionLabel("Tür")
+    val face = if (!live) LoxyCanvasLayout.OWN else e.props.optString(LoxyCanvasLayout.FACE, LoxyCanvasLayout.CAPSULE)
+    LoxyChips(MATRIX_FACES, face, { model.setProp(id, LoxyCanvasLayout.FACE, it) })
+    if (!live) {
+        LedRows(model, e, onDraw, onCrop)
+        return
+    }
+    if (model.canvas == LoxyCanvasLayout.LOCK) {
+        LoxySectionLabel("Zemin")
+        LoxyChips(MATRIX_GROUNDS, e.props.optString(LockParts.GROUND, LockParts.DARK), { model.setProp(id, LockParts.GROUND, it) })
+    }
+    val lights = e.props.optInt(LockParts.LIGHTS, LockParts.LIGHTS_DEFAULT).coerceIn(LockParts.LIGHTS_MIN, LockParts.LIGHTS_MAX)
+    LoxySliderRow(
+        "Işık sıklığı", lights, LockParts.LIGHTS_MIN, LockParts.LIGHTS_MAX, 1, valueText = "Karede $lights",
+        onChange = { model.setProp(id, LockParts.LIGHTS, it, coalesce = true) },
+        onDone = { model.endGesture() },
+    )
+    PartColor(model, e)
+    LoxySectionLabel("Saatin yerine kısa süre gelsin")
+    val hidden = e.props.optString(LockParts.HIDDEN, "").split(',')
+    for ((event, name) in DotFaces.EVENTS) {
+        LoxySwitchRow(name, EVENT_WHEN.getValue(event), event !in hidden) { model.setFace(id, event, it) }
+    }
 }
 
 @Composable

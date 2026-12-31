@@ -24144,6 +24144,21 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
+     * Loxy OS: a glass made of up to three rounded boxes inside this view, the first on top (a notification and the
+     * ones piled behind it); see com.android.internal.loxy.LoxyMaterial#setBoxes. To be called while drawing. Null
+     * boxes: the outline is the shape again.
+     * @return whether the glass is there; without it the view draws a body of its own
+     * @hide
+     */
+    public boolean setLoxyGlassBoxes(@Nullable float[] boxes, int count, float clipTop, float clipBottom) {
+        if (mLoxyMaterial == null) {
+            if (boxes == null) return false;
+            mLoxyMaterial = new com.android.internal.loxy.LoxyMaterial(this, mRenderNode);
+        }
+        return mLoxyMaterial.setBoxes(boxes, count, clipTop, clipBottom);
+    }
+
+    /**
      * Loxy OS: the edge strip alone — a razor-thin, flat, semi-transparent strip along this view's outline, lit
      * from the top left. Glass views have it anyway; this gives it to an object that is not glass.
      * @hide
@@ -24521,6 +24536,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                     if (sToolkitSetFrameRateReadOnlyFlagValue) {
                         votePreferredFrameRate();
                     }
+                }
+                // Loxy 400: the content slides past its end, the ground behind it stays
+                if (mBackgroundRenderNode != null
+                        && (renderNode.getLoxySlideX() != 0f || renderNode.getLoxySlideY() != 0f)) {
+                    mBackgroundRenderNode.setTranslationX(mScrollX - renderNode.getLoxySlideX());
+                    mBackgroundRenderNode.setTranslationY(mScrollY - renderNode.getLoxySlideY());
                 }
             } finally {
                 renderNode.endRecording();

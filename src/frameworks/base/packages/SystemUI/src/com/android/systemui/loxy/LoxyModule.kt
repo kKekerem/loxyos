@@ -20,15 +20,20 @@ import android.content.Context
 import android.util.Log
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.keyguard.WakefulnessLifecycle
 import com.android.systemui.loxy.edgelight.LoxyEdgeLightController
 import com.android.systemui.loxy.fx.LoxyBiometricFx
 import com.android.systemui.loxy.fx.LoxyButtonFx
 import com.android.systemui.loxy.fx.LoxyUnlockFx
+import com.android.systemui.loxy.lockscreen.LoxyLockNotices
+import com.android.systemui.loxy.lockscreen.LoxyWake
 import com.android.systemui.loxy.lockscreen.LoxyWallFlow
 import com.android.systemui.loxy.perf.LoxyPoolWatch
 import com.android.systemui.loxy.power.LoxyBootDoor
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import dagger.Binds
 import dagger.Module
@@ -36,6 +41,7 @@ import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Starts the Loxy SystemUI services: initialises the [LoxyPrefs] cache early (so every hook sees
@@ -54,6 +60,9 @@ constructor(
     private val wallFlow: LoxyWallFlow,
     private val activityStarter: ActivityStarter,
     private val headsUp: HeadsUpManager,
+    private val notifications: ActiveNotificationsInteractor,
+    private val wakefulness: WakefulnessLifecycle,
+    @Application private val scope: CoroutineScope,
     @Background private val workers: CoroutineDispatcher,
 ) : CoreStartable {
     override fun start() {
@@ -95,6 +104,8 @@ constructor(
         } catch (e: RuntimeException) {
             Log.e("LoxyCoreStartable", "The wallpaper stays where it is", e)
         }
+        LoxyWake.start(wakefulness)
+        LoxyLockNotices.start(scope, notifications)
         LoxyPoolWatch(context, workers).start()
     }
 }

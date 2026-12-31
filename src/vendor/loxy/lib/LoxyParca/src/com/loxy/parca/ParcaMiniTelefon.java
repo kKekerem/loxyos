@@ -44,6 +44,7 @@ public class ParcaMiniTelefon extends View {
     private BitmapShader mDuvarBoya;
     private boolean mKoyu;
     private float mEn = 92f;
+    private Boolean mSaat24;
     private boolean mSaatli = true;
 
     public ParcaMiniTelefon(Context c) {
@@ -78,6 +79,13 @@ public class ParcaMiniTelefon extends View {
     }
 
     /** False: the home screen, which has no big clock; its apps start higher. */
+    /** The clock's form; without this the phone's own setting. */
+    public ParcaMiniTelefon saat24(Boolean s) {
+        mSaat24 = s;
+        invalidate();
+        return this;
+    }
+
     public ParcaMiniTelefon saat(boolean s) {
         mSaatli = s;
         invalidate();
@@ -148,7 +156,7 @@ public class ParcaMiniTelefon extends View {
         mBoya.setShader(null);
         mSaat.setTextSize(w * 0.25f);
         mSaat.setColor(mDuvarBoya != null || mKoyu ? 0xFFFFFFFF : 0xFF000000);
-        if (mSaatli) c.drawText(DateFormat.format(DateFormat.is24HourFormat(getContext()) ? "HH:mm" : "h:mm", new Date())
+        if (mSaatli) c.drawText(DateFormat.format((mSaat24 != null ? mSaat24 : DateFormat.is24HourFormat(getContext())) ? "HH:mm" : "h:mm", new Date())
                 .toString(), mEkran.centerX(), mEkran.top + h * 0.155f, mSaat);
         if (mSimgeler.isEmpty()) return;
         float yan = w * 0.085f;

@@ -168,6 +168,11 @@ public final class LoxyLaunchHandoff {
         }
     }
 
+    /** Whether an app is on its way home under a swipe; a launch merges into that or waits for it. */
+    public static boolean homing() {
+        return sDefer != null;
+    }
+
     /** True when the running swipe home took {@code launch}; it runs once that swipe finished. */
     public static boolean tryDeferLaunch(@NonNull Runnable launch) {
         Predicate<Runnable> p = sDefer;
@@ -253,6 +258,27 @@ public final class LoxyLaunchHandoff {
                 return null;
             }
             return new RectF(sTapIcon);
+        }
+    }
+
+    /** Item 378: a launch frame older than this is not an opening that still runs. */
+    private static final long OPENING_FRESH_MS = 100L;
+    /** Item 378: the window counts as open once no side is further from the screen's edge than this share. */
+    private static final float OPENING_REST = 0.015f;
+
+    /**
+     * Item 378: whether an app opened from home is still visibly on its way to the full screen
+     * ({@code width} x {@code height}). The last hundredths of the spring do not count: the app fills the
+     * screen by then, and a finger that moves up scrolls it.
+     */
+    public static boolean opening(int width, int height) {
+        synchronized (sLock) {
+            if (sLiveTask == -1 || SystemClock.uptimeMillis() - sLiveTime > OPENING_FRESH_MS) {
+                return false;
+            }
+            float away = Math.max(Math.max(sLiveScreen.left, width - sLiveScreen.right),
+                    Math.max(sLiveScreen.top, height - sLiveScreen.bottom));
+            return away > OPENING_REST * height || sLiveAlpha < 0.95f;
         }
     }
 
@@ -429,6 +455,7 @@ public final class LoxyLaunchHandoff {
         private final RectF mContent;
         private final float mScreenRadius;
         private final float mIconRadius;
+        private final boolean mOutOfIcon;
         /** Item 125: window alpha at the start (0 out of an icon, the close's alpha flying back). */
         private final float mStartAlpha;
         private final android.animation.ValueAnimator mClock = android.animation.ValueAnimator.ofFloat(0f, 1f); // parca: yalnız saat, hareket yayın
@@ -451,6 +478,7 @@ public final class LoxyLaunchHandoff {
             mScreen = new RectF(window);
             mContent = new RectF(0f, 0f, window.width(), window.height());
             mScreenRadius = screenRadius;
+            mOutOfIcon = startRadius < 0f;
             mIconRadius = startRadius >= 0f
                     ? startRadius : Math.min(icon.width(), icon.height()) * LoxyWindows.ICON_RADIUS;
             mStartAlpha = Math.max(0f, Math.min(1f, startAlpha));
@@ -555,7 +583,10 @@ public final class LoxyLaunchHandoff {
         }
 
         private void run(@NonNull Runnable onEnd) {
-            mClock.setDuration(Math.round(mPlan.length * 1000f)); // parca: yalnız saat, hareket yayın
+            // out of an icon it starts as far down its way as every opening (item 393)
+            final float first = mOutOfIcon ? WindowPlan.AHEAD / mPlan.length : 0f;
+            mClock.setFloatValues(first, 1f);
+            mClock.setDuration(Math.round((1f - first) * mPlan.length * 1000f)); // parca: yalnız saat, hareket yayın
             mClock.setInterpolator(x -> x);
             mClock.addUpdateListener(a -> apply((float) a.getAnimatedValue()));
             mClock.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -567,7 +598,7 @@ public final class LoxyLaunchHandoff {
                     onEnd.run();
                 }
             });
-            apply(0f);
+            apply(first);
             mClock.start();
             Log.d(TAG, "task " + mTarget.taskId + " grows from " + mIcon + " in "
                     + mPlan.length + " s (way " + mPlan.style + ")");

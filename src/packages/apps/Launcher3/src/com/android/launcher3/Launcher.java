@@ -2268,6 +2268,11 @@ public class Launcher extends StatefulActivity<LauncherState>
     /** Called to updated any prediction info by the {@link #modelCallbacks} */
     public void bindPredictedContainerInfo(PredictedContainerInfo info) { }
 
+    /** Loxy: the apps the launcher expects to be opened now, best first; none without a prediction service. */
+    public java.util.List<com.android.launcher3.model.data.AppInfo> loxyExpectedApps() {
+        return java.util.Collections.emptyList();
+    }
+
     /** Called after an item is pinned using the context menu. */
     public void onItemPinnedFromContextMenu() {}
 

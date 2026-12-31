@@ -82,6 +82,31 @@ public final class LoxyWidgetInk {
      * @param ground what the content stands on; 0: nothing of its own, or a picture from edge to edge
      */
     public static void setTones(@NonNull View content, int plate, float strength, int ground) {
+        final float p = LoxyIconTones.PLATE / 255f;
+        final boolean light = ground == 0 || LoxyIconTones.lightInk(plate);
+        shades(content, new int[] {LoxyIconTones.at(plate, 0f, light), plate,
+                LoxyIconTones.at(plate, p + (1f - p) / 3f, light),
+                LoxyIconTones.at(plate, p + (1f - p) * 2f / 3f, light), LoxyIconTones.at(plate, 1f, light)},
+                strength, ground);
+    }
+
+    /**
+     * Item 396: a widget that paints its own ground inside itself (a picture, a card) in the icons' two colours: its
+     * light and dark stay what they are, from the plate's colour over the drawing's to a lighter one of the same. In
+     * one ink everything opaque came out as a single slab of colour.
+     */
+    public static void setTint(@NonNull View content, int plate, int glyph, int ground) {
+        shades(content, new int[] {mix(plate, 0xFF000000, 0.5f), plate, mix(plate, glyph, 0.55f), glyph,
+                mix(glyph, 0xFFFFFFFF, 0.45f)}, 1f, ground);
+    }
+
+    private static int mix(int a, int b, float q) {
+        return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * q),
+                Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * q),
+                Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * q));
+    }
+
+    private static void shades(View content, int[] five, float strength, int ground) {
         final RuntimeColorFilter f = new RuntimeColorFilter(TONES);
         final float r = Color.red(ground) / 255f, g = Color.green(ground) / 255f, b = Color.blue(ground) / 255f;
         final float gl = 0.2126f * r + 0.7152f * g + 0.0722f * b;
@@ -93,13 +118,7 @@ public final class LoxyWidgetInk {
         f.setFloatUniform("far", Math.max(0.24f, 0.88f * (way == 0f ? 0.55f : way < 0f ? gl : 1f - gl)));
         f.setFloatUniform("picture", ground == 0 ? 1f : 0f);
         f.setFloatUniform("own", 1f - Math.max(0f, Math.min(1f, strength)));
-        final float p = LoxyIconTones.PLATE / 255f;
-        final boolean light = ground == 0 || LoxyIconTones.lightInk(plate);
-        shade(f, "s0", LoxyIconTones.at(plate, 0f, light));
-        shade(f, "s1", plate);
-        shade(f, "s2", LoxyIconTones.at(plate, p + (1f - p) / 3f, light));
-        shade(f, "s3", LoxyIconTones.at(plate, p + (1f - p) * 2f / 3f, light));
-        shade(f, "s4", LoxyIconTones.at(plate, 1f, light));
+        for (int i = 0; i < 5; i++) shade(f, "s" + i, five[i]);
         final Paint paint = new Paint();
         paint.setColorFilter(f);
         content.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
@@ -161,6 +180,12 @@ public final class LoxyWidgetInk {
         } finally {
             d.setBounds(was);
         }
+        return middle(b);
+    }
+
+    /** The colour in the middle of [b] on the average; 0 when most of it lets through. */
+    private static int middle(Bitmap b) {
+        final int w = b.getWidth(), h = b.getHeight();
         final int[] px = new int[w * h];
         b.getPixels(px, 0, w, 0, 0, w, h);
         b.recycle();
@@ -179,5 +204,52 @@ public final class LoxyWidgetInk {
         }
         if (a / n < 0.35f) return 0;
         return Color.rgb(Math.round(r / a), Math.round(g / a), Math.round(bl / a));
+    }
+
+    /**
+     * Item 396: whether what a widget shows covers it even without the ground we know of ([ground] is left out): then
+     * there is nothing for the glass to show through and one ink would make it a slab.
+     *
+     * @return the colour it stands on (its most common one), 0 when it lets the wallpaper through
+     */
+    public static int inside(@NonNull View content, @Nullable View ground) {
+        final int width = content.getWidth(), height = content.getHeight();
+        if (width < 1 || height < 1) return 0;
+        final int n = 24;
+        final Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        final Drawable own = ground == null ? null : ground.getBackground();
+        final android.widget.ImageView image = own == null && ground instanceof android.widget.ImageView
+                ? (android.widget.ImageView) ground : null;
+        final int was = own != null ? own.getAlpha() : image != null ? image.getImageAlpha() : 255;
+        try {
+            if (own != null) own.setAlpha(0);
+            else if (image != null) image.setImageAlpha(0);
+            final Canvas c = new Canvas(b);
+            c.scale(n / (float) width, n / (float) height);
+            content.draw(c);
+        } catch (RuntimeException e) {
+            return 0; // a picture that only the GPU can draw
+        } finally {
+            if (own != null) own.setAlpha(was);
+            else if (image != null) image.setImageAlpha(was);
+        }
+        final int[] px = new int[n * n];
+        b.getPixels(px, 0, n, 0, 0, n, n);
+        b.recycle();
+        // colours in boxes of 32 steps: the box with the most points in it is what the rest stands on
+        final int[] box = new int[512], r = new int[512], g = new int[512], bl = new int[512];
+        int seen = 0, most = 0;
+        for (int p : px) {
+            if (Color.alpha(p) < 200) continue;
+            seen++;
+            final int k = (Color.red(p) >> 5) << 6 | (Color.green(p) >> 5) << 3 | Color.blue(p) >> 5;
+            box[k]++;
+            r[k] += Color.red(p);
+            g[k] += Color.green(p);
+            bl[k] += Color.blue(p);
+            if (box[k] > box[most]) most = k;
+        }
+        if (seen < 0.55f * px.length) return 0;
+        return Color.rgb(r[most] / box[most], g[most] / box[most], bl[most] / box[most]);
     }
 }

@@ -489,6 +489,9 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             case "loxy_action_show_volume":
                 LoxyRealTests.showVolumePanel(getContext());
                 return;
+            case "loxy_action_show_fireworks":
+                LoxyRealTests.showFireworks(getContext());
+                return;
             case "loxy_action_show_power":
                 LoxyRealTests.showPowerMenu();
                 return;

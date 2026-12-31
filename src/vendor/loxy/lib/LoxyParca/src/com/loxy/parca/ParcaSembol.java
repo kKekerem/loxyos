@@ -16,6 +16,8 @@ import android.graphics.drawable.Drawable;
 import android.util.SparseArray;
 import android.view.View;
 
+import com.loxy.common.LoxySpringValue;
+
 /**
  * Loxy's saved symbol set (item 165): solid, weighted symbols drawn the way the reference system draws its own —
  * filled shapes with cut-outs where it uses ".fill" symbols (tab bars, Control Center, toolbars), strokes with round
@@ -259,8 +261,12 @@ public final class ParcaSembol extends Drawable {
     /** The keyboard's shift and delete. */
     public static final int BUYUK_HARF = 212;
     public static final int HARF_SIL = 213;
+    /** The four bars of a mobile network; how many are lit: {@link #seviye}. */
+    public static final int SINYAL = 214;
+    /** A phone that shakes: it does not ring, it vibrates. */
+    public static final int TITRESIM = 215;
     /** One past the last id (for galleries that list every symbol). */
-    public static final int SON = 214;
+    public static final int SON = 216;
 
     /** Stroke weights on the 24-unit grid, matched to the text weight beside the symbol. */
     public enum Agirlik {
@@ -287,12 +293,24 @@ public final class ParcaSembol extends Drawable {
     private int mBoy = -1;
     private ParcaSembolEfekti mEfekt;
     private Boolean mKoyuZorla;
+    /** How far the line across the symbol has come, 0..1; below 0 = as the symbol is ({@link #cizgi}). */
+    private float mCizgi = -1f;
+    private LoxySpringValue mCizgiYay;
+    private static final float[] CIZGI_YAY = {240f, 0.9f};
     /** Two-tone (user, 9 Dec: "çift renkli ikon"): second layer colour; 0 = one colour. */
     private int mIkinci;
     /** Hierarchical: the second layer is the tint itself at this opacity (0 = off). */
     private float mHiyerarsi;
     private final Paint mIkinciBoya = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final SparseArray<Path[]> KATMAN = new SparseArray<>();
+    /** Parts of WIFI and SINYAL that are lit, 0..{@link #SEVIYE}; -1 = the symbol has no level. */
+    private int mSeviye = -1;
+    private static final int SEVIYE = 4;
+    /** How much the parts that are not lit still show. */
+    private static final float SONUK = 0.32f;
+    private static final SparseArray<Path> YANAN = new SparseArray<>();
+    /** WIFI and SINYAL: the connection is being made ({@link #arar}). */
+    private ParcaSembolArayis mArayis;
 
     public ParcaSembol(int id) {
         mId = id;
@@ -348,13 +366,86 @@ public final class ParcaSembol extends Drawable {
      */
     public ParcaSembol oynat(View host) {
         if (mEfekt == null) mEfekt = new ParcaSembolEfekti(mId, this::invalidateSelf);
+        final boolean ustuCizili = mId == kapali(mId);
+        final float bas = ustuCizili ? Math.max(0f, mCizgi) : mCizgi;
         mEfekt.oynat(host);
+        if (kapali(mId) >= 0 && bas >= 0f) {
+            if (mCizgiYay == null) {
+                mCizgiYay = new LoxySpringValue(bas, CIZGI_YAY, (v, hiz, durdu) -> {
+                    mCizgi = durdu ? -1f : Math.max(0f, Math.min(1f, v));
+                    mEfekt.yenile();
+                });
+            }
+            mCizgiYay.snapTo(bas);
+            mCizgi = bas;
+            mCizgiYay.animateTo(ustuCizili ? 1f : 0f);
+        }
         return this;
     }
 
     /** Stops a running effect. */
     public void durdur() {
         if (mEfekt != null) mEfekt.dur();
+        if (mCizgiYay != null) mCizgiYay.stop();
+        mCizgi = -1f;
+    }
+
+    /**
+     * A symbol that can be crossed out (the bell, the eye, the microphone) on its way between its two states: how far
+     * the line across it has come, 0 = open, 1 = crossed out, below 0 = as the symbol is. {@link #oynat} takes the
+     * line from here to where the symbol stands: across a crossed-out one, back off an open one.
+     */
+    public ParcaSembol cizgi(float t) {
+        mCizgi = t < 0f ? -1f : Math.min(1f, t);
+        invalidateSelf();
+        return this;
+    }
+
+    /** Takes the place of its twin: it looks like the other one first, then the line is drawn, or taken back. */
+    public ParcaSembol ikizinden(View host) {
+        return cizgi(mId == kapali(mId) ? 0f : 1f).oynat(host);
+    }
+
+    /** The same thing open and crossed out. */
+    public static boolean ikiz(int a, int b) {
+        return a != b && kapali(a) >= 0 && kapali(a) == kapali(b);
+    }
+
+    /** The crossed-out one of the two twins [id] belongs to, or -1. */
+    private static int kapali(int id) {
+        switch (id) {
+            case ZIL:
+            case ZIL_KAPALI:
+                return ZIL_KAPALI;
+            case GOZ:
+            case GOZ_KAPALI:
+                return GOZ_KAPALI;
+            case MIKROFON:
+            case MIKROFON_KAPALI:
+                return MIKROFON_KAPALI;
+            default:
+                return -1;
+        }
+    }
+
+    private static int acik(int kapali) {
+        return kapali == ZIL_KAPALI ? ZIL : kapali == GOZ_KAPALI ? GOZ : MIKROFON;
+    }
+
+    /**
+     * An open symbol with the line across it, [t] of its way from the top left to the bottom right; beside the line the
+     * symbol is cut away, so that the line reads on its own ink.
+     */
+    static Path ustuCizili(int kapali, float w, float t) {
+        final Path p = build(acik(kapali), w);
+        if (t <= 0.01f) return p;
+        final boolean zil = kapali == ZIL_KAPALI;
+        final float x0 = zil ? 3.6f : 4.2f;
+        final float x1 = x0 + ((zil ? 20.4f : 19.8f) - x0) * t;
+        final float dy = zil ? -0.4f : 0f;
+        final float ote = zil ? 0.6f : 0.8f;
+        final Path bosluk = line(x0 - ote, x0 - ote + dy, x1 + ote, x1 + ote + dy, w * (zil ? 2.4f : 2.6f));
+        return union(minus(p, bosluk), line(x0, x0 + dy, x1, x1 + dy, w));
     }
 
     /** Which colour of each system pair the effect uses; null = guessed from the tint (light tint = dark theme). */
@@ -402,6 +493,65 @@ public final class ParcaSembol extends Drawable {
         mOptik = true;
         invalidateSelf();
         return this;
+    }
+
+    /** WIFI and SINYAL: how strong the network is, 0..1; the parts above it stay faint. Below 0: no level. */
+    public ParcaSembol seviye(float guc) {
+        mSeviye = guc < 0f ? -1 : guc <= 0f ? 0 : Math.max(1, Math.round(Math.min(1f, guc) * SEVIYE));
+        if (mArayis != null) mArayis.seviye(yanik());
+        invalidateSelf();
+        return this;
+    }
+
+    /**
+     * WIFI and SINYAL: [evet] = the connection is being made, the parts light up one after the other until it is there.
+     * With reduced motion the symbol stays still. [host] is the view that draws the symbol.
+     */
+    public ParcaSembol arar(boolean evet, View host) {
+        if (mId != WIFI && mId != SINYAL) return this;
+        if (evet && !ParcaYay.hareketAzalt(host.getContext())) {
+            if (mArayis == null) mArayis = new ParcaSembolArayis(SEVIYE, yanik(), SONUK, this::invalidateSelf);
+            mArayis.basla(host);
+        } else if (mArayis != null) {
+            mArayis.bitir(yanik());
+        }
+        return this;
+    }
+
+    private int yanik() {
+        return mSeviye < 0 ? SEVIYE : mSeviye;
+    }
+
+    /** Part [i] of a symbol with a level alone (cached). */
+    private static synchronized Path kat(int id, Agirlik a, int i) {
+        if (i == 0) return yanan(id, a, 1);
+        int key = -1 - ((id * 8 + a.ordinal()) * 8 + i);
+        Path p = YANAN.get(key);
+        if (p == null) {
+            p = new Path(i + 1 >= SEVIYE ? path(id, a) : yanan(id, a, i + 1));
+            p.op(yanan(id, a, i), Path.Op.DIFFERENCE);
+            YANAN.put(key, p);
+        }
+        return p;
+    }
+
+    /** The lit part of a symbol with a level (cached). */
+    private static synchronized Path yanan(int id, Agirlik a, int n) {
+        int key = (id * 8 + a.ordinal()) * 8 + n;
+        Path p = YANAN.get(key);
+        if (p != null) return p;
+        Path bolge = new Path();
+        if (id == WIFI) {
+            // between the rings around the dot
+            float[] r = {2.3f, 6.6f, 11f};
+            bolge.addCircle(12f, 19f, r[n - 1], Path.Direction.CW);
+        } else {
+            bolge.addRect(0f, 0f, ParcaSembolEk.sinyalSonu(n - 1), 24f, Path.Direction.CW);
+        }
+        p = new Path(path(id, a));
+        p.op(bolge, Path.Op.INTERSECT);
+        YANAN.put(key, p);
+        return p;
     }
 
     /** Its own size in px, for a view that asks its picture how large it is (a row of a settings page). */
@@ -465,14 +615,27 @@ public final class ParcaSembol extends Drawable {
             float d = -4f + 32f * mCizim;
             c.clipRect(-2f, -2f, Math.min(26f, d + 2f), Math.min(26f, d + 2f));
         }
-        Path p = path(mId, mAgirlik);
+        final boolean yarim = mCizgi >= 0f && kapali(mId) >= 0;
+        Path p = yarim ? ustuCizili(kapali(mId), mAgirlik.cizgi, mCizgi) : path(mId, mAgirlik);
         int ikinci = 0;
         if (mHiyerarsi > 0f) {
             ikinci = (mColor & 0x00FFFFFF) | (Math.round(a * mHiyerarsi) << 24);
         } else if (mIkinci != 0) {
             ikinci = (mIkinci & 0x00FFFFFF) | (Math.round(((mIkinci >>> 24) / 255f) * mAlpha) << 24);
         }
-        if (ikinci != 0) {
+        if (mArayis != null) {
+            mArayis.canli();
+            for (int i = 0; i < SEVIYE; i++) {
+                mPaint.setAlpha(Math.round(a * mArayis.kat(i)));
+                c.drawPath(kat(mId, mAgirlik, i), mPaint);
+            }
+            mPaint.setAlpha(a);
+        } else if (mSeviye >= 0 && mSeviye < SEVIYE && (mId == WIFI || mId == SINYAL)) {
+            mPaint.setAlpha(Math.round(a * SONUK));
+            c.drawPath(p, mPaint);
+            mPaint.setAlpha(a);
+            if (mSeviye > 0) c.drawPath(yanan(mId, mAgirlik, mSeviye), mPaint);
+        } else if (ikinci != 0 && !yarim) {
             Path[] k = katmanlar(mId, mAgirlik);
             mIkinciBoya.setColor(ikinci);
             mIkinciBoya.setColorFilter(mPaint.getColorFilter());
@@ -1104,8 +1267,7 @@ public final class ParcaSembol extends Drawable {
                         roundPoly(0.9f, 12.4f, 6.0f, 21.2f, 12f, 12.4f, 18.0f));
             case GERI_SAR:
                 return mirroredX(build(ILERI, w));
-            case ZIL:
-            case ZIL_KAPALI: {
+            case ZIL: {
                 Path b = new Path();
                 b.moveTo(12f, 3.0f);
                 b.cubicTo(15.7f, 3.0f, 17.8f, 5.8f, 17.8f, 9.4f);
@@ -1121,12 +1283,12 @@ public final class ParcaSembol extends Drawable {
                 Path clapper = new Path();
                 clapper.addArc(new RectF(9.4f, 16.6f, 14.6f, 21.6f), 0f, 180f);
                 clapper.close();
-                Path bell = union(b, clapper);
-                if (id == ZIL) return bell;
-                Path gap = line(3.0f, 2.6f, 21.0f, 20.6f, w * 2.4f);
-                Path slash = line(3.6f, 3.2f, 20.4f, 20.0f, w);
-                return union(minus(bell, gap), slash);
+                return union(b, clapper);
             }
+            case ZIL_KAPALI:
+            case GOZ_KAPALI:
+            case MIKROFON_KAPALI:
+                return ustuCizili(id, w, 1f);
             case AMPUL: {
                 Path bulb = new Path();
                 bulb.moveTo(12f, 2.6f);

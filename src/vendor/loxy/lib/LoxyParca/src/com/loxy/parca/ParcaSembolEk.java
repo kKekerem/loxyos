@@ -139,24 +139,9 @@ final class ParcaSembolEk {
     }
 
     /** A wide cut along the diagonal (for "off" variants: eye, speaker, mic) and the slash itself. */
-    private static Path kapali(Path p, float w) {
-        return bir(eksi(p, cizgi(3.4f, 3.4f, 20.6f, 20.6f, w * 2.6f)), cizgi(4.2f, 4.2f, 19.8f, 19.8f, w));
-    }
-
     private static Path telefonGovdesi(float w) {
         float k = Math.max(1.3f, w * 0.75f);
         return bir(cerceve(6f, 2.4f, 18f, 21.6f, 3.4f, k), rr(10.2f, 4.6f, 13.8f, 5.9f, 0.65f));
-    }
-
-    private static Path goz() {
-        Path p = new Path();
-        p.moveTo(2.4f, 12f);
-        p.cubicTo(5f, 7f, 8.4f, 5f, 12f, 5f);
-        p.cubicTo(15.6f, 5f, 19f, 7f, 21.6f, 12f);
-        p.cubicTo(19f, 17f, 15.6f, 19f, 12f, 19f);
-        p.cubicTo(8.4f, 19f, 5f, 17f, 2.4f, 12f);
-        p.close();
-        return bir(eksi(p, c(12f, 12f, 4.3f)), c(12f, 12f, 2.6f));
     }
 
     private static Path kalkanYolu() {
@@ -180,6 +165,15 @@ final class ParcaSembolEk {
     // ------------------------------------------------------------------ the symbols
 
     /** The path of symbol [id] (null: not one of this set). */
+    private static final float SINYAL_X = 2.65f;
+    private static final float SINYAL_EN = 3.4f;
+    private static final float SINYAL_ARA = 1.7f;
+
+    /** The middle of the gap after bar [i] of SINYAL. */
+    static float sinyalSonu(int i) {
+        return SINYAL_X + (i + 1) * SINYAL_EN + (i + 0.5f) * SINYAL_ARA;
+    }
+
     static Path yol(int id, float w) {
         switch (id) {
             case ParcaSembol.SILGI: {
@@ -236,6 +230,14 @@ final class ParcaSembolEk {
             case ParcaSembol.HARF_SIL:
                 return bir(cokgenCerceve(3.4f, w, 4.8f, 12f, 8.8f, 7.6f, 19.2f, 7.6f, 19.2f, 16.4f, 8.8f, 16.4f),
                         cizgi(11.8f, 9.4f, 17f, 14.6f, w), cizgi(17f, 9.4f, 11.8f, 14.6f, w));
+            case ParcaSembol.SINYAL: {
+                Path[] cubuk = new Path[4];
+                for (int i = 0; i < 4; i++) {
+                    float x = SINYAL_X + i * (SINYAL_EN + SINYAL_ARA);
+                    cubuk[i] = rr(x, 15.6f - i * 4f, x + SINYAL_EN, 20.6f, 1.6f);
+                }
+                return bir(cubuk);
+            }
             case ParcaSembol.KALKAN:
                 return kalkanYolu();
             case ParcaSembol.ANAHTAR:
@@ -276,6 +278,11 @@ final class ParcaSembolEk {
             }
             case ParcaSembol.AKILLI_TELEFON:
                 return telefonGovdesi(w);
+            case ParcaSembol.TITRESIM: {
+                float k = Math.max(1.3f, w * 0.85f);
+                return bir(cerceve(7.9f, 3.4f, 16.1f, 20.6f, 2.8f, k), cizgi(4.7f, 8.8f, 4.7f, 15.2f, k),
+                        cizgi(19.3f, 8.8f, 19.3f, 15.2f, k), cizgi(1.6f, 10.8f, 1.6f, 13.2f, k), cizgi(22.4f, 10.8f, 22.4f, 13.2f, k));
+            }
             case ParcaSembol.ALARM:
                 return bir(halka(12f, 13f, 7.2f, w), cizgi(12f, 13f, 12f, 9.4f, w), cizgi(12f, 13f, 14.6f, 14.6f, w),
                         yay(6.2f, 6.2f, 3.2f, 180f, 90f, w), yay(17.8f, 6.2f, 3.2f, 270f, 90f, w),
@@ -585,14 +592,9 @@ final class ParcaSembolEk {
                 return bir(cerceve(2.4f, 7f, 19.4f, 17f, 3.2f, k), rr(20.2f, 10.2f, 21.8f, 13.8f, 0.8f),
                         cokgen(0.35f, 12.4f, 8.8f, 8.2f, 12.8f, 10.8f, 12.8f, 9.6f, 15.4f, 14.2f, 11.2f, 11.6f, 11.2f));
             }
-            case ParcaSembol.GOZ_KAPALI:
-                return kapali(goz(), w);
             case ParcaSembol.HOPARLOR_KAPALI:
                 return bir(cokgen(0.8f, 3f, 9f, 7f, 9f, 12f, 4.6f, 12f, 19.4f, 7f, 15f, 3f, 15f),
                         cizgi(15.4f, 9.4f, 20.6f, 14.6f, w), cizgi(20.6f, 9.4f, 15.4f, 14.6f, w));
-            case ParcaSembol.MIKROFON_KAPALI:
-                return kapali(bir(rr(9f, 2.6f, 15f, 14f, 3f), yay(12f, 10.6f, 6.2f, 0f, 180f, w),
-                        cizgi(12f, 16.8f, 12f, 20.6f, w)), w);
             case ParcaSembol.YON_OKU:
                 return cokgen(0.7f, 20.4f, 3.6f, 12.6f, 20.6f, 11f, 13f, 3.6f, 11.4f);
             case ParcaSembol.KISI_EKLE:
@@ -716,6 +718,7 @@ final class ParcaSembolEk {
             case ParcaSembol.EL: return "El";
             case ParcaSembol.CIP: return "Çip";
             case ParcaSembol.AKILLI_TELEFON: return "Telefon";
+            case ParcaSembol.TITRESIM: return "Titreşim";
             case ParcaSembol.ALARM: return "Alarm";
             case ParcaSembol.KRONOMETRE: return "Kronometre";
             case ParcaSembol.KUM_SAATI: return "Kum saati";
@@ -811,6 +814,7 @@ final class ParcaSembolEk {
             case ParcaSembol.DOSYA: return "Dosya";
             case ParcaSembol.BUYUK_HARF: return "Büyük harf";
             case ParcaSembol.HARF_SIL: return "Sil";
+            case ParcaSembol.SINYAL: return "Sinyal";
             default: return null;
         }
     }

@@ -47,8 +47,6 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.animation.LinearInterpolator;
-import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -58,6 +56,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
+import com.android.app.animation.Interpolators;
 import com.android.systemui.res.R;
 import com.android.systemui.screenshot.DraggableConstraintLayout;
 import com.android.systemui.screenshot.FloatingWindowUtil;
@@ -372,13 +371,13 @@ public class ClipboardOverlayView extends DraggableConstraintLayout {
     }
 
     Animator getEnterAnimation() {
-        TimeInterpolator linearInterpolator = new LinearInterpolator();
-        TimeInterpolator scaleInterpolator = new PathInterpolator(0, 0, 0, 1f);
+        TimeInterpolator linearInterpolator = Interpolators.STANDARD; // Loxy 400
+        TimeInterpolator scaleInterpolator = Interpolators.STANDARD;
         AnimatorSet enterAnim = new AnimatorSet();
 
         ValueAnimator rootAnim = ValueAnimator.ofFloat(0, 1);
         rootAnim.setInterpolator(linearInterpolator);
-        rootAnim.setDuration(66);
+        rootAnim.setDuration(160);
         rootAnim.addUpdateListener(animation -> {
             setAlpha(animation.getAnimatedFraction());
         });
@@ -447,13 +446,13 @@ public class ClipboardOverlayView extends DraggableConstraintLayout {
     }
 
     Animator getExitAnimation() {
-        TimeInterpolator linearInterpolator = new LinearInterpolator();
-        TimeInterpolator scaleInterpolator = new PathInterpolator(.3f, 0, 1f, 1f);
+        TimeInterpolator linearInterpolator = Interpolators.STANDARD; // Loxy 400
+        TimeInterpolator scaleInterpolator = Interpolators.STANDARD;
         AnimatorSet exitAnim = new AnimatorSet();
 
         ValueAnimator rootAnim = ValueAnimator.ofFloat(0, 1);
         rootAnim.setInterpolator(linearInterpolator);
-        rootAnim.setDuration(100);
+        rootAnim.setDuration(200);
         rootAnim.addUpdateListener(anim -> setAlpha(1 - anim.getAnimatedFraction()));
 
         ValueAnimator scaleAnim = ValueAnimator.ofFloat(0, 1);

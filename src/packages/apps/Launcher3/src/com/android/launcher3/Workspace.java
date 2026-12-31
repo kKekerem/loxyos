@@ -1353,11 +1353,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         super.onPageBeginTransition();
         updateChildrenLayersEnabled();
+        com.android.launcher3.loxy.LoxyWallHold.page(true);
     }
 
     protected void onPageEndTransition() {
         super.onPageEndTransition();
         updateChildrenLayersEnabled();
+        com.android.launcher3.loxy.LoxyWallHold.page(false);
 
         if (mDragController.isDragging()) {
             if (workspaceInModalState()) {
@@ -1571,6 +1573,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         mWallpaperOffset.setWindowToken(getWindowToken());
+        com.android.launcher3.loxy.LoxyWallHold.home(this);
         computeScroll();
         mLauncher.getStateManager().addStateListener(mAccessibilityDropListener);
         mLayoutTransition.addTransitionListener(mTransitionListener);

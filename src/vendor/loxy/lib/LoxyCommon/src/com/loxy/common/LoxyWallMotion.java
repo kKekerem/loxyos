@@ -17,7 +17,8 @@ import java.util.ArrayList;
  * ({@link #shade}), the movement between AOD, lock screen and home ({@link #push}, item 281) and the tilt of the phone,
  * which is drawn inside the surface ({@link #tilt}).
  *
- * <p>All of it is written by SystemUI, in the process the clock runs in. Listeners run on the main thread, only when
+ * <p>The wallpaper is drawn in a process of its own: there {@link #relay} carries the tilt and the size over to the
+ * process the clock runs in (item 356.11). Listeners run on the main thread, only when
  * something really changed.
  */
 public final class LoxyWallMotion {
@@ -53,6 +54,25 @@ public final class LoxyWallMotion {
         for (Runnable r : copy) r.run();
     };
 
+    /** Carries what the wallpaper says to the process the clock runs in; the wallpaper has a process of its own. */
+    public interface Relay {
+        void tilt(float x, float y, float zoom);
+
+        void surface(int width, int height);
+    }
+
+    private static Relay sRelay;
+
+    /** In the wallpaper's process: {@code r} hears everything from now on, first how things stand. Null = nobody. */
+    public static void relay(Relay r) {
+        synchronized (LOCK) {
+            sRelay = r;
+            if (r == null) return;
+            r.surface(sWidth, sHeight);
+            r.tilt(sTiltX, sTiltY, sTiltZoom);
+        }
+    }
+
     /** The picture is drawn {@code zoom} times as large as the surface and slid by these parts of its size. Any thread. */
     public static void tilt(float x, float y, float zoom) {
         synchronized (LOCK) {
@@ -61,6 +81,7 @@ public final class LoxyWallMotion {
             sTiltY = y;
             sTiltZoom = zoom;
             changed();
+            if (sRelay != null) sRelay.tilt(x, y, zoom);
         }
     }
 
@@ -71,6 +92,7 @@ public final class LoxyWallMotion {
             sWidth = width;
             sHeight = height;
             if (sOnSurface != null) main().post(sOnSurface);
+            if (sRelay != null) sRelay.surface(width, height);
         }
     }
 

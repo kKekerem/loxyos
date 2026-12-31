@@ -328,6 +328,7 @@ class LoxyClockView(
         clockFace.layout(faceBox, now, style, faceEnv, e.align)
         followExchange()
         rollFace(frame)
+        shineIfEqual(List(clockFace.lineCount()) { clockFace.lineText(it) }, now)
         val depth = e.props.optBoolean("depth", true)
         // matt numerals stand behind the wallpaper's subject as well, as long as the wallpaper is there
         val cut = if (depth && (aodLight > 0f || faceEnv.glassMode == com.loxy.common.LoxyClockFace.GLASS_OFF) &&
@@ -363,6 +364,38 @@ class LoxyClockView(
     }
 
     private val redrawSoon = Runnable { postInvalidateDelayed(60L) }
+
+    // Item 403.9: at 11:11, 22:22 (four equal numerals) one light passes over the clock, once in that minute.
+    private val shine = com.loxy.common.LoxyShine()
+    private val shineWay = LoxySpringValue(0f, com.loxy.common.LoxyShine.SPRING) { _, _, _ -> invalidate() }
+    private val shineBox = android.graphics.RectF()
+    private var shineOn = true
+    private var shoneAt = 0L
+    private val shineNow = Runnable {
+        shineWay.snapTo(0f)
+        if (canRoll()) shineWay.animateTo(1f)
+    }
+
+    /** [lines] are what the clock shows; its light waits until the numerals have rolled in. */
+    private fun shineIfEqual(lines: List<String>, now: Long) {
+        val said = lines.joinToString("").filter { it.isDigit() }
+        if (!shineOn || said.length != 4 || said.any { it != said[0] } || !canRoll()) return
+        val minute = now / 60_000L
+        if (minute == shoneAt) return
+        shoneAt = minute
+        removeCallbacks(shineNow)
+        postDelayed(shineNow, 900L)
+    }
+
+    /** Over the glass and over matt numerals alike: along their outline. */
+    private fun drawShine(canvas: Canvas) {
+        val p = shineWay.value()
+        if (p <= 0f || p >= 0.995f || doze > 0f) return
+        val shape = clockFace.numeralPath()
+        if (shape.isEmpty) return
+        shape.computeBounds(shineBox, true)
+        shine.draw(canvas, shape, shineBox, p, density)
+    }
 
     /** How much of the wallpaper is still behind the clock: a black AOD takes it away. */
     private fun wallpaperLeft(): Float =
@@ -527,6 +560,8 @@ class LoxyClockView(
         context.contentResolver.unregisterContentObserver(docObserver)
         Choreographer.getInstance().removeFrameCallback(ledCallback)
         removeCallbacks(placeRunnable)
+        removeCallbacks(shineNow)
+        shineWay.stop()
         stopCharge()
         if (large) {
             viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
@@ -657,6 +692,7 @@ class LoxyClockView(
         ledFps = LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_FPS, 4).coerceIn(1, 12)
         ledFlicker = LoxyKeys.getBool(cr, LoxyKeys.LED_MATRIX_FLICKER, true)
         ledAnim = LoxyLedAnimation.read(cr)
+        shineOn = LoxyKeys.getInt(cr, LoxyKeys.MOMENTS, 1) != 0
         docClock?.let { applyDoc(it) }
         if (isLedActive()) {
             ledStart = 0L
@@ -1001,6 +1037,7 @@ class LoxyClockView(
 
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
+        if (large && faceElement() != null) drawShine(canvas)
         // depth: the wallpaper's subject in front of the glass numerals
         if (!subjectOn) return
         val key = numeralKey ?: return
@@ -1381,7 +1418,8 @@ class LoxyClockView(
         private val docLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
 
         private val WATCHED = listOf(
-            LoxyKeys.CLOCK_GLASS, LoxyKeys.CLOCK_ALPHA, LoxyKeys.CLOCK_WEIGHT, LoxyKeys.CLOCK_COLOR,
+                            LoxyKeys.MOMENTS,
+LoxyKeys.CLOCK_GLASS, LoxyKeys.CLOCK_ALPHA, LoxyKeys.CLOCK_WEIGHT, LoxyKeys.CLOCK_COLOR,
             LoxyKeys.CLOCK_SIZE, LoxyKeys.CLOCK_POSITION, LoxyKeys.AOD_STYLE, LoxyKeys.LED_MATRIX_SIZE,
             LoxyKeys.CLOCK_HEIGHT, LoxyKeys.CLOCK_WIDTH, LoxyKeys.CLOCK_FROST,
             LoxyKeys.LED_MATRIX_FPS, LoxyKeys.LED_MATRIX_FLICKER, LoxyKeys.LED_MATRIX_FRAMES,

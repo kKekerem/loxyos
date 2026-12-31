@@ -2829,7 +2829,20 @@ public abstract class AbsSwipeUpHandler<
         }
     }
 
+    /**
+     * Loxy (item 377): a new swipe up came while a tap was still held for this swipe. The tapped
+     * app has not shown anything yet and the finger says home, so the tap is dropped. Started
+     * after the new swipe, the app closed and then popped up again on its own.
+     */
+    private void loxyDropPendingLaunch() {
+        if (mLoxyPendingLaunch == null) return;
+        mLoxyPendingLaunch = null;
+        mContext.getMainThreadHandler().removeCallbacks(mLoxyHoldTimeout);
+        Log.d(TAG, "Loxy: held tap dropped, a new swipe up came");
+    }
+
     public void onConsumerAboutToBeSwitched() {
+        loxyDropPendingLaunch();
         // In the off chance that the gesture ends before Launcher is started, we should clear
         // the callback here so that it doesn't update with the wrong state
         resetLauncherListeners();

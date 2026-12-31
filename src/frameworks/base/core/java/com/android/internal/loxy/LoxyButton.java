@@ -64,7 +64,7 @@ public class LoxyButton extends Button {
     static final float SWELL = 0.085f;
     static final float PRESS_STIFFNESS = 700f;
     static final float PRESS_DAMPING = 0.56f;
-    private static final int RED = 0xFFFF453A;
+    private static final int RED = 0xFFFF4245;
 
     /** The stock buttons [round] already made ours. */
     private static final WeakHashMap<View, Boolean> sRound = new WeakHashMap<>();
@@ -210,6 +210,11 @@ public class LoxyButton extends Button {
             }
         });
         body(v, 0);
+        press(v);
+    }
+
+    /** The press of a system button for a view that is none: it swells under the finger and springs back. */
+    static void press(View v) {
         final SpringAnimation sx = pressSpring(v, DynamicAnimation.SCALE_X);
         final SpringAnimation sy = pressSpring(v, DynamicAnimation.SCALE_Y);
         // never consumes: the button's own touch handling runs as before

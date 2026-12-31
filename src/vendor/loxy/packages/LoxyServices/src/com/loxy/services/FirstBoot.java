@@ -10,7 +10,9 @@ import android.provider.Settings;
 import android.util.Log;
 
 import com.loxy.common.LoxyDefaults;
+import com.loxy.common.LoxyGround;
 import com.loxy.common.LoxyKeys;
+import com.loxy.common.LoxyMaterial;
 
 /** One-time factory defaults that cannot be expressed as resource overlays. */
 final class FirstBoot {
@@ -91,6 +93,33 @@ final class FirstBoot {
                 Settings.Secure.putString(cr, key, raw.replace("\"com.loxy.overlay.font.flex\"", '"' + LoxyDefaults.FONT + '"'));
             }
             Settings.Secure.putInt(cr, MIGRATION_KEY, 7);
+        }
+        // 24 Dec (item 382): the panel's ground is light glass, its tiles and cards are the heavy one. Build 34 wrote the
+        // heavy ground itself while it brought the older rows over; without a colour of the user's it was no choice.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 8) {
+            String ground = LoxyGround.PREFIX + LoxyMaterial.SHADE;
+            if ("3".equals(Settings.Secure.getString(cr, ground))
+                    && android.text.TextUtils.isEmpty(Settings.Secure.getString(cr, ground + LoxyGround.COLOR))) {
+                Settings.Secure.putString(cr, ground, null);
+                Settings.Secure.putString(cr, ground + LoxyGround.THROUGH, null);
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 8);
+        }
+        // 24 Dec (item 340.8): Rubik is the system font. A phone without a choice, or with the default before it, gets it.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 9) {
+            final String key = Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES;
+            final String font = "android.theme.customization.font";
+            try {
+                String raw = Settings.Secure.getString(cr, key);
+                org.json.JSONObject json = raw == null || raw.isEmpty() ? new org.json.JSONObject() : new org.json.JSONObject(raw);
+                if (!json.has(font) || "com.loxy.overlay.font.round".equals(json.optString(font))) {
+                    json.put(font, LoxyDefaults.FONT);
+                    Settings.Secure.putString(cr, key, json.toString());
+                }
+            } catch (org.json.JSONException e) {
+                Log.w(LoxyApp.TAG, "Could not set the system font", e);
+            }
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 9);
         }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;

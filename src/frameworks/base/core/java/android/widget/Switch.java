@@ -52,6 +52,7 @@ import android.view.MotionEvent;
 import android.view.RemotableViewMethod;
 import android.view.SoundEffectConstants;
 import android.view.VelocityTracker;
+import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewStructure;
 import android.view.accessibility.AccessibilityEvent;
@@ -191,6 +192,15 @@ public class Switch extends CompoundButton {
     /** Loxy: the app set its own track / thumb after construction, so AOSP draws it. */
     private boolean mLoxyOwnDrawables;
     private boolean mLoxyConstructed;
+    /**
+     * Loxy (item 397): the row this touch changes. A switch in a settings row is not clickable, its row is; it used to
+     * leave every touch to the row, so its knob could not be dragged. It takes the touch now and tells the row.
+     */
+    @Nullable private View mLoxyRow;
+    /** Loxy: the row did not follow a drag (it asks first, say): the knob goes back to where the setting is. */
+    private final Runnable mLoxySettle = () -> {
+        if (mTouchMode == TOUCH_MODE_IDLE) animateThumbToCheckedState(isChecked());
+    };
 
     @SuppressWarnings("hiding")
     private final Rect mTempRect = new Rect();
@@ -1131,15 +1141,18 @@ public class Switch extends CompoundButton {
                 final float y = ev.getY();
                 // the knob turns into glass as soon as the finger lands (a switch that is not clickable never
                 // gets the UP: it follows its row's pressed state instead, see drawableStateChanged)
-                if (loxy() && isEnabled() && isClickable() && mLoxy.hit(x, y, mSwitchLeft, mSwitchTop,
+                mLoxyRow = null;
+                if (loxy() && isEnabled() && mLoxy.hit(x, y, mSwitchLeft, mSwitchTop,
                         mSwitchRight, mSwitchBottom, mTouchSlop)) {
-                    mLoxy.setPressed(true);
+                    if (!isClickable()) mLoxyRow = loxyRow();
+                    if (isClickable() || mLoxyRow != null) mLoxy.setPressed(true);
                 }
                 if (isEnabled() && hitThumb(x, y)) {
                     mTouchMode = TOUCH_MODE_DOWN;
                     mTouchX = x;
                     mTouchY = y;
                 }
+                if (mLoxyRow != null) return true;
                 break;
             }
 
@@ -1152,8 +1165,12 @@ public class Switch extends CompoundButton {
                     case TOUCH_MODE_DOWN: {
                         final float x = ev.getX();
                         final float y = ev.getY();
-                        if (Math.abs(x - mTouchX) > mTouchSlop ||
-                                Math.abs(y - mTouchY) > mTouchSlop) {
+                        // Loxy (item 397): only along the switch; a finger that goes up or down scrolls the page
+                        final boolean drag = loxy()
+                                ? Math.abs(x - mTouchX) > mTouchSlop * 0.6f
+                                        && Math.abs(x - mTouchX) > Math.abs(y - mTouchY)
+                                : Math.abs(x - mTouchX) > mTouchSlop || Math.abs(y - mTouchY) > mTouchSlop;
+                        if (drag) {
                             mTouchMode = TOUCH_MODE_DRAGGING;
                             if (mLoxy != null) mLoxy.cancel();
                             getParent().requestDisallowInterceptTouchEvent(true);
@@ -1187,6 +1204,7 @@ public class Switch extends CompoundButton {
                         return true;
                     }
                 }
+                if (mLoxyRow != null) return true;
                 break;
             }
 
@@ -1201,11 +1219,33 @@ public class Switch extends CompoundButton {
                 }
                 mTouchMode = TOUCH_MODE_IDLE;
                 mVelocityTracker.clear();
+                if (mLoxyRow != null) {
+                    // a tap on the switch is a tap on its row
+                    final View row = mLoxyRow;
+                    mLoxyRow = null;
+                    if (action == MotionEvent.ACTION_UP && isEnabled() && mLoxy.hit(ev.getX(), ev.getY(),
+                            mSwitchLeft, mSwitchTop, mSwitchRight, mSwitchBottom, mTouchSlop)) {
+                        row.performClick();
+                    }
+                    return true;
+                }
                 break;
             }
         }
 
         return super.onTouchEvent(ev);
+    }
+
+    /** Loxy (item 397): the nearest view above that is tapped to change this switch; null when there is none. */
+    @Nullable
+    private View loxyRow() {
+        for (android.view.ViewParent p = getParent(); p instanceof View; p = p.getParent()) {
+            final View v = (View) p;
+            // the items of a list are tapped through the list: there the row keeps the touch
+            if (v instanceof AdapterView) return null;
+            if (v.isClickable()) return v.isEnabled() ? v : null;
+        }
+        return null;
     }
 
     private void cancelSuperTouch(MotionEvent ev) {
@@ -1240,6 +1280,21 @@ public class Switch extends CompoundButton {
             newState = oldState;
         }
 
+        if (mLoxyRow != null) {
+            final View row = mLoxyRow;
+            mLoxyRow = null;
+            mVelocityTracker.clear();
+            removeCallbacks(mLoxySettle);
+            if (newState != oldState) {
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                row.performClick();
+                // the row shows its new state with the next layout; the knob waits for it where the finger left it
+                postDelayed(mLoxySettle, 250);
+            } else {
+                animateThumbToCheckedState(oldState);
+            }
+            return;
+        }
         if (newState != oldState) {
             playSoundEffect(SoundEffectConstants.CLICK);
         }

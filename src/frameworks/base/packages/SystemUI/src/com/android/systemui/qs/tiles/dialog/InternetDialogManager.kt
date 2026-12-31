@@ -17,7 +17,6 @@ package com.android.systemui.qs.tiles.dialog
 
 import android.os.Bundle
 import android.util.Log
-import android.view.LayoutInflater
 import android.view.WindowManager
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
@@ -28,7 +27,8 @@ import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.res.R
+import com.android.systemui.loxy.qs.LoxyInternetPage
+import com.android.systemui.loxy.qs.LoxyTileSheet
 import com.android.systemui.retail.domain.interactor.RetailModeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
@@ -75,12 +75,19 @@ constructor(
         }
 
         override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
-            val view =
-                LayoutInflater.from(dialog.context)
-                    .inflate(R.layout.internet_connectivity_dialog, null)
-            dialog.window?.setContentView(view)
-            dialog.window?.setWindowAnimations(R.style.Animation_InternetDialog)
-            contentManager.bind(view, dialog, coroutineScope)
+            // Loxy 384.9: the page of the panel; the window comes and goes on the spring of every Loxy window
+            val page = LoxyInternetPage(dialog.context)
+            val sheet = LoxyTileSheet(dialog.context, page, dialog::dismiss, contentManager::openSettings)
+            dialog.window?.setContentView(sheet)
+            contentManager.addListener(
+                object : InternetDetailsContentManager.Listener {
+                    override fun onContentDataUpdated() {
+                        sheet.title = contentManager.title
+                    }
+                }
+            )
+            contentManager.bind(page, dialog, coroutineScope)
+            sheet.title = contentManager.title
         }
 
         override fun onStart(dialog: SystemUIDialog) {

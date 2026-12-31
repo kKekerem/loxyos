@@ -143,7 +143,7 @@ public final class LoxyMaterial {
             case "kilit_dugme": case "medya_kontrol": case "tutamak":
                 return 1;
             case "kilit_saat": case "ses_paneli": case "bildirim": case "menu": case "popover": case "alt_sayfa":
-            case "uyari": case "klavye":
+            case "uyari": case "klavye": case "denetim_merkezi":
                 return 3;
             default:
                 return 2;

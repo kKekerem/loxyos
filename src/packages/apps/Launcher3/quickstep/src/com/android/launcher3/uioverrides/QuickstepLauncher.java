@@ -494,6 +494,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         predictionRowView.setPredictionUiUpdatePaused(true);
         RunnableList result = super.startActivitySafely(v, intent, item);
         if (result == null) {
+            // Loxy (item 393): nothing was started: the icon that set out goes back at once
+            if (mAppTransitionManager != null) mAppTransitionManager.loxyNothingStarts();
             predictionRowView.setPredictionUiUpdatePaused(false);
         } else {
             result.add(() -> predictionRowView.setPredictionUiUpdatePaused(false));
@@ -637,6 +639,19 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     public void onOverlayVisibilityChanged(boolean visible) {
         super.onOverlayVisibilityChanged(visible);
         mIsOverlayVisible = visible;
+    }
+
+    @Override
+    public List<com.android.launcher3.model.data.AppInfo> loxyExpectedApps() {
+        List<com.android.launcher3.model.data.AppInfo> apps = new ArrayList<>();
+        if (mAllAppsPredictions == null) return apps;
+        for (ItemInfo item : mAllAppsPredictions.getContents()) {
+            if (item.getTargetComponent() == null) continue;
+            com.android.launcher3.model.data.AppInfo app = getAppsView().getAppsStore().getApp(
+                    new com.android.launcher3.util.ComponentKey(item.getTargetComponent(), item.user));
+            if (app != null && !apps.contains(app)) apps.add(app);
+        }
+        return apps;
     }
 
     @Override

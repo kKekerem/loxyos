@@ -57,6 +57,11 @@
             android:title="@string/lxs_loxy_sb_net_speed_t"
             android:summary="@string/lxs_loxy_sb_net_speed_s"
             android:defaultValue="false" />
+        <SwitchPreferenceCompat
+            android:key="loxy_sb_to_top"
+            android:title="@string/lxs_loxy_sb_to_top_t"
+            android:summary="@string/lxs_loxy_sb_to_top_s"
+            android:defaultValue="true" />
         <Preference
             android:key="lx_sb_icons"
             android:title="@string/lxs_lx_sb_icons_t"

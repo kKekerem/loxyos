@@ -664,6 +664,11 @@ public class SystemUIDialog extends AlertDialog {
 
     static int getDefaultDialogWidth(Dialog dialog) {
         Context context = dialog.getContext();
+        // Loxy 384: a question (title, message, buttons) is Stüdyo's alert card, not a sheet as wide as the panel
+        final Window own = dialog.getWindow();
+        final int alert = own == null ? 0
+                : com.android.internal.loxy.LoxyAlert.width(own.getDecorView());
+        if (alert > 0) return alert + getHorizontalInsets(dialog);
         int flagValue = SystemProperties.getInt(FLAG_TABLET_DIALOG_WIDTH, 0);
         if (flagValue == -1) {
             // The width of bottom sheets (624dp).

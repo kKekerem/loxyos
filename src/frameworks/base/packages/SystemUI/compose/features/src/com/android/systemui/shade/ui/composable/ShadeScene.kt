@@ -89,6 +89,7 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.loxy.qs.LoxyBoardEdit
 import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
@@ -98,7 +99,6 @@ import com.android.systemui.notifications.ui.composable.NestedScrollingNotificat
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
-import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
@@ -662,8 +662,8 @@ private fun ContentScope.SplitShade(
                             scene(Edit) {
                                 Element(Edit.rootElementKey, Modifier) {
                                     GridAnchor()
-                                    EditMode(
-                                        qsContainerViewModel.editModeViewModel,
+                                    LoxyBoardEdit(
+                                        qsContainerViewModel,
                                         Modifier.testTag("edit_mode_scene")
                                             .padding(
                                                 horizontal =

@@ -4,7 +4,11 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="loxy_search_hint">Search apps, settings and contacts</string>
+    <string name="loxy_search_hint">Search</string>
+    <string name="loxy_search_expected">Suggested</string>
+    <string name="loxy_search_elsewhere">Search elsewhere</string>
+    <string name="loxy_search_web">Search the web</string>
+    <string name="loxy_search_store">Search in %1$s</string>
     <string name="loxy_search_apps">Apps</string>
     <string name="loxy_search_settings">Settings</string>
     <string name="loxy_search_contacts">Contacts</string>

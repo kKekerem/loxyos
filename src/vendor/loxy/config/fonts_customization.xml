@@ -32,6 +32,15 @@
         <font weight="700" style="normal">Manrope-Variable.ttf<axis tag="wght" stylevalue="700"/></font>
         <font weight="800" style="normal">Manrope-Variable.ttf<axis tag="wght" stylevalue="800"/></font>
     </family>
+    <!-- Rubik (OFL 1.1, prebuilt/fonts/LICENSE-Rubik-OFL.txt): the system font the user picked (item 340.8) -->
+    <family customizationType="new-named-family" name="rubik">
+        <font weight="400" style="normal">Rubik-Regular.ttf</font>
+        <font weight="500" style="normal">Rubik-Medium.ttf</font>
+        <font weight="700" style="normal">Rubik-Bold.ttf</font>
+        <font weight="400" style="italic">Rubik-Italic.ttf</font>
+        <font weight="500" style="italic">Rubik-MediumItalic.ttf</font>
+        <font weight="700" style="italic">Rubik-BoldItalic.ttf</font>
+    </family>
     <!-- Google Sans Flex (OFL 1.1, prebuilt/fonts/LICENSE-GoogleSansFlex-OFL.txt): with its round terminals, the
          phone's own font and the clock's (items 288, 310), and with straight ones. -->
     <family customizationType="new-named-family" name="loxy-sans">
@@ -106,4 +115,5 @@
     <alias name="loxy-sans-plain-medium" to="loxy-sans-plain" weight="500"/>
     <alias name="inter-medium" to="inter" weight="500"/>
     <alias name="manrope-medium" to="manrope" weight="500"/>
+    <alias name="rubik-medium" to="rubik" weight="500"/>
 </fonts-modification>

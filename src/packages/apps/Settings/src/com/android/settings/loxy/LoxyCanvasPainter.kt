@@ -29,11 +29,14 @@ import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyClockFace
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyLedFrames
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.LoxyBatteryStyle
 import com.loxy.drawing.LoxyCanvasBattery
+import com.loxy.drawing.lock.LockParts
+import com.loxy.drawing.lock.LockPiece
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.TimeZone
@@ -173,10 +176,25 @@ internal fun cropFrame(e: LoxyCanvasLayout.Element, r: RectF, crop: IntArray, ou
     return out
 }
 
-/** Cells a new element of [type] takes (as LoxyCanvasLayout.add sizes it). */
-internal fun defaultCells(type: String): IntArray {
+/** Cells a small piece that is read, not looked at, is wide. */
+internal const val PIECE_WIDE = 3
+
+/** What the catalog offers: a type, or one of the small pieces ("piece:battery"). */
+internal fun pieceKind(what: String) = LoxyCanvasLayout.PIECE + ":" + what
+
+internal fun kindType(kind: String) = kind.substringBefore(':')
+
+/** What a small piece of [kind] says; null for every other type. */
+internal fun kindWhat(kind: String): String? =
+    if (kindType(kind) == LoxyCanvasLayout.PIECE) kind.substringAfter(':', LockPiece.BATTERY) else null
+
+/** Cells a new element of [kind] takes (as LoxyCanvasLayout.add sizes it). */
+internal fun defaultCells(kind: String): IntArray {
+    kindWhat(kind)?.let { return intArrayOf(if (LockPiece.wide(it)) PIECE_WIDE else 1, 1) }
+    val type = kindType(kind)
     if (type == LoxyCanvasLayout.CLOCK) return intArrayOf(LoxyCanvasLayout.COLS, 2)
     if (type == LoxyCanvasLayout.TEXT || type == LoxyCanvasLayout.DATE) return intArrayOf(4, 1)
+    if (type == LoxyCanvasLayout.LED) return intArrayOf(LoxyCanvasLayout.COLS, 3)
     val t = LoxyCanvasLayout.TYPES[type] ?: return intArrayOf(1, 1)
     return intArrayOf(t.minW, t.minH)
 }
@@ -185,7 +203,8 @@ internal fun defaultCells(type: String): IntArray {
  * A one-element document for the catalog's live sample of [type] (§5), the element id "e1"
  * on the lock canvas; null for types the catalog does not offer.
  */
-internal fun sampleLayout(type: String): LoxyCanvasLayout? {
+internal fun sampleLayout(kind: String): LoxyCanvasLayout? {
+    val type = kindType(kind)
     val props = JSONObject()
     val size: IntArray
     when (type) {
@@ -195,18 +214,12 @@ internal fun sampleLayout(type: String): LoxyCanvasLayout? {
         }
         LoxyCanvasLayout.DATE -> size = intArrayOf(4, 1)
         LoxyCanvasLayout.LED -> {
-            size = intArrayOf(2, 2)
-            // A small pyramid that shows the five glow levels.
-            val n = 7
-            val frame = ByteArray(n * n)
-            for (y in 0 until n) {
-                for (x in 0 until n) {
-                    val d = max(kotlin.math.abs(x - n / 2), kotlin.math.abs(y - n / 2))
-                    frame[y * n + x] = max(1, LoxyLedFrames.LEVELS - d).toByte()
-                }
-            }
-            props.put("cols", n).put("rows", n)
-                .put("frames", JSONArray().put(LoxyLedFrames.encode(frame)))
+            size = intArrayOf(4, 2)
+            props.put(LoxyCanvasLayout.FACE, LoxyCanvasLayout.CAPSULE)
+        }
+        LoxyCanvasLayout.PIECE -> {
+            size = defaultCells(kind)
+            props.put(LoxyCanvasLayout.WHAT, kindWhat(kind))
         }
         LoxyCanvasLayout.NOTIFICATIONS -> size = intArrayOf(6, 3)
         LoxyCanvasLayout.SHORTCUT -> {
@@ -298,7 +311,9 @@ internal class CanvasPainter(context: Context) {
     private val notchPath: Path? =
         runCatching { context.display?.cutout?.cutoutPath }.getOrNull()
     private val renderer = LoxyCanvasRenderer()
-    private val state = LoxyCanvasRenderer.State()
+    /** The small pieces and the live matrix (item 399), as the lock screen draws them. */
+    val parts = LockParts()
+    private val state = LoxyCanvasRenderer.State().also { it.parts = parts }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wallPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -325,6 +340,7 @@ internal class CanvasPainter(context: Context) {
     /** The picture on the catalog's sample of a shortcut. */
     var sampleIcon: Drawable? = null
     private val buttonRect = RectF()
+    private val bed = RectF()
 
     private class Saved(
         val e: LoxyCanvasLayout.Element,
@@ -359,6 +375,26 @@ internal class CanvasPainter(context: Context) {
                 -1f
             }
         }
+        parts.facts.battery = state.batteryPct
+        parts.facts.charging = state.plugged
+        parts.facts.hours24 = android.text.format.DateFormat.is24HourFormat(context)
+    }
+
+    /** What LoxyServices read from the phone. */
+    fun know(b: android.os.Bundle) {
+        parts.facts.take(b)
+        parts.facts.now = System.currentTimeMillis()
+    }
+
+    /** Where a piece lies on glass: its edge line and the little the glass tints (the real one needs the lock screen). */
+    private fun drawPieceBed(c: Canvas, e: LoxyCanvasLayout.Element, cells: RectF, unit: Float) {
+        parts.body(e, cells, unit, bed)
+        val r = min(bed.width(), bed.height()) / 2f
+        val see = e.alpha.coerceIn(0.1f, 1f)
+        fill.color = if (lightWallpaper) 0x1AFFFFFF else 0x12FFFFFF
+        fill.alpha = (fill.alpha * see).roundToInt()
+        LoxySquircle.draw(c, bed, r, fill)
+        LoxyEdge.draw(c, bed, r, if (lightWallpaper) Color.WHITE else LoxyColors.INK, see, unit)
     }
 
     /** Android's two bottom buttons; one that does nothing yet is a dashed circle, only while editing. */
@@ -443,6 +479,10 @@ internal class CanvasPainter(context: Context) {
             if (!preview && !d.overTrash) d.ghost?.let { drawGhost(c, g, it, d.ghostOk) }
             // Widget backgrounds go under the drawn elements (SystemUI hosts the widget itself).
             for (e in list) {
+                if (!aod && parts.draws(e) && parts.glass(e)) {
+                    LoxyCanvasRenderer.cellRect(e, g.area, canvasName, rect)
+                    drawPieceBed(c, e, rect, density * g.scale)
+                }
                 if (e.type == LoxyCanvasLayout.WIDGET &&
                     e.props.optString("background", "glass") != "none") {
                     LoxyCanvasRenderer.cellRect(e, g.area, canvasName, rect)
@@ -461,6 +501,10 @@ internal class CanvasPainter(context: Context) {
             state.density = density * g.scale
             state.doze = if (aod) 1f else 0f
             state.shortcutIcons = icons
+            parts.ink = if (lightWallpaper) 0xDE000000.toInt() else Color.WHITE
+            // a matrix that is being pulled larger has other lights: they are there at once
+            parts.facts.now = now
+            parts.prepare(layout, canvasName, android.os.SystemClock.uptimeMillis())
             renderer.draw(c, layout, canvasName, g.area, state)
             for (e in list) {
                 when (e.type) {
@@ -524,6 +568,8 @@ internal class CanvasPainter(context: Context) {
         state.density = density * max(0.5f, scale)
         state.doze = 0f
         state.shortcutIcons = sampleIcon?.let { mapOf(id to it) } ?: emptyMap()
+        parts.facts.now = now
+        parts.prepare(layout, LoxyCanvasLayout.LOCK, android.os.SystemClock.uptimeMillis(), true)
         renderer.draw(c, layout, LoxyCanvasLayout.LOCK, area, state)
         if (e.type == LoxyCanvasLayout.CLOCK) {
             LoxyCanvasRenderer.cellRect(e, area, LoxyCanvasLayout.LOCK, rect)

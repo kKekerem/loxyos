@@ -101,10 +101,14 @@ public class NotificationBackgroundView extends View implements Dumpable,
     // Loxy: material (NOTIF_CARD), per-app accent stripe and glass rim.
     @Nullable private String mLoxyPackage;
     private int mLoxyAccentColor;
-    private boolean mLoxyOwnsBlur;
+    /** 382: the card is to be the system's glass, and whether that glass is there now (otherwise a solid body is). */
+    private boolean mLoxyGlass;
+    private boolean mLoxyGlassShown;
+    /** The card and the ones piled behind it, as {@link android.view.View#setLoxyGlassBoxes} takes them. */
+    private final float[] mLoxyBoxes = new float[com.android.internal.loxy.LoxyMaterial.MAX_BOXES
+            * com.android.internal.loxy.LoxyMaterial.BOX_FLOATS];
     private boolean mLoxyHasTint;
     private final Paint mLoxyAccentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint mLoxyEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mLoxyPath = new Path();
     private final RectF mLoxyRect = new RectF();
 
@@ -120,7 +124,6 @@ public class NotificationBackgroundView extends View implements Dumpable,
     // Loxy (340.4a): the cards of a closed group whose lower edges show under this one.
     private int mLoxyPile;
     private float mLoxyPileShown;
-    private final BackgroundBlurDrawable[] mLoxyPileGlass = new BackgroundBlurDrawable[2];
     private final Path mLoxyPilePath = new Path();
     private final RectF mLoxyPileRect = new RectF();
     private final Paint mLoxyPilePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -139,8 +142,6 @@ public class NotificationBackgroundView extends View implements Dumpable,
                     com.android.internal.R.color.materialColorSurfaceContainerHigh);
         }
         mFocusOverlayStroke = getResources().getDimension(R.dimen.notification_focus_stroke_width);
-        mLoxyEdgePaint.setStyle(Paint.Style.STROKE);
-        mLoxyEdgePaint.setStrokeWidth(1f);
         mLoxyAccentPaint.setStyle(Paint.Style.FILL);
     }
 
@@ -166,6 +167,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (!mExpandAnimationRunning && !hasLoxyBody()) {
                 canvas.clipRect(0, clipTop, getWidth(),
                         getActualHeight() - clipBottomAmount);
+                loxyFillGlass(clipTop, getActualHeight() - clipBottomAmount);
+            } else {
+                loxyFillGlass(0f, 0f);
             }
 
             if (!NotificationAddXOnHoverToDismiss.isEnabled()) {
@@ -202,6 +206,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
             loxyDrawBlack(canvas);
 
             canvas.restore();
+        } else if (mLoxyGlass) {
+            // Loxy: nothing of the card is left to see, its glass goes with it
+            setLoxyGlassBoxes(mLoxyBoxes, 0, 0f, 0f);
         }
     }
 
@@ -235,6 +242,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private Rect calculateBackgroundBounds() {
         NotificationAddXOnHoverToDismiss.isUnexpectedlyInLegacyMode();
 
+        return loxyBounds();
+    }
+
+    /** Loxy: where the card is drawn in this view; the glass, the body, the edge and the pile all start from it. */
+    private Rect loxyBounds() {
         if (hasLoxyBody()) {
             return loxyBodyBounds();
         }
@@ -270,27 +282,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         NotificationAddXOnHoverToDismiss.assertInLegacyMode();
 
         if (drawable != null) {
-            int top = 0;
-            int bottom = getActualHeight();
-            bottom -= loxyBottomInset();
-
-            final boolean alignedToRight = isAlignedToRight();
-            final int width = getWidth();
-            final int actualWidth = getActualWidth();
-
-            int left = alignedToRight ? width - actualWidth : 0;
-            int right = alignedToRight ? width : actualWidth;
-
-            if (mExpandAnimationRunning) {
-                // Horizontally center this background view inside of the container
-                left = (int) ((width - actualWidth) / 2.0f);
-                right = (int) (left + actualWidth);
-            }
-            if (hasLoxyBody()) {
-                drawable.setBounds(loxyBodyBounds());
-            } else {
-                drawable.setBounds(left, top, right, bottom);
-            }
+            drawable.setBounds(loxyBounds());
             drawable.draw(canvas);
         }
     }
@@ -356,6 +348,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         if (mBackground != null) {
             mBackground.setCallback(this);
             setTint(mTintColor);
+            loxyApplyAlpha();
         }
         if (mBackground instanceof RippleDrawable) {
             ((RippleDrawable) mBackground).setForceSoftware(true);
@@ -451,6 +444,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
         mLoxyHasTint = true;
         mTintColor = tintColor;
+        loxyUpdateGlass(); // a card in a colour of its own is not glass
         setStatefulColors();
         invalidate();
     }
@@ -545,10 +539,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
         if (mExpandAnimationRunning) {
             return;
         }
-        mBackground.setAlpha(drawableAlpha);
-        if (mBackgroundBlurDrawable != null) {
-            mBackgroundBlurDrawable.setAlpha(drawableAlpha);
-        }
+        loxyApplyAlpha();
+        invalidate();
     }
 
     /**
@@ -662,27 +654,29 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     /** Loxy (15 Dec, 215e): the card is the system material of the place "bildirim" (Sıvı cam settings). */
     private static final String LOXY_PLACE = "bildirim";
-    private final com.android.internal.loxy.LoxyMaterial.Surface mLoxySurface =
-            new com.android.internal.loxy.LoxyMaterial.Surface();
+
+    /** Loxy: the app gave the card a colour of its own; it keeps it instead of becoming glass. */
+    private static boolean loxyColourful(int color) {
+        float[] hsl = new float[3];
+        com.android.internal.graphics.ColorUtils.colorToHSL(color, hsl);
+        return hsl[1] > 0.15f && hsl[2] > 0.08f && hsl[2] < 0.92f;
+    }
 
     private int loxyCardColor(int tintColor) {
         // 0 means "no tint" for AOSP (tint optimisation); never turn it into a colour.
-        if (tintColor == 0
+        if (tintColor == 0 || loxyColourful(tintColor)
                 || !com.android.internal.loxy.LoxyMaterial.Surface.isGlass(getContext(), LOXY_PLACE)) {
             return tintColor;
         }
-        // a colourful (colorized) card keeps its colour; a neutral one becomes the glass veil
-        float[] hsl = new float[3];
-        com.android.internal.graphics.ColorUtils.colorToHSL(tintColor, hsl);
-        if (hsl[1] > 0.15f && hsl[2] > 0.08f && hsl[2] < 0.92f) return tintColor;
-        if (!LoxyMaterials.deviceSupportsBlur()) {
-            // no blur on this device / session: an opaque acrylic card, never black glass
-            boolean night = (getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            return night ? 0xF0242427 : 0xF0F2F2F7;
+        if (lockscreenBlurForNotifications()) {
+            // AOSP's own blur carries the card in this configuration: the glass veil over it
+            return com.android.internal.loxy.LoxyMaterial.Surface.tint(getContext(), LOXY_PLACE);
         }
-        return com.android.internal.loxy.LoxyMaterial.Surface.tint(getContext(), LOXY_PLACE);
+        // seen only while there is no glass (a device or a moment without it): an opaque card, never black glass
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        return night ? 0xF0242427 : 0xF0F2F2F7;
     }
 
     @Override
@@ -691,64 +685,87 @@ public class NotificationBackgroundView extends View implements Dumpable,
         loxyUpdateGlass();
     }
 
-    /** Loxy: creates or drops the backdrop blur used by the GLASS card material. */
+    /**
+     * Loxy (382): the card is the system's glass object itself (bending, blur of the chosen kind, edge strip), not a
+     * veil over a blurred region. Its shape are the boxes {@link #loxyFillGlass} gives while the card is drawn.
+     */
     private void loxyUpdateGlass() {
-        if (lockscreenBlurForNotifications()) {
-            // AOSP manages mBackgroundBlurDrawable itself in this configuration.
+        final boolean want = !lockscreenBlurForNotifications() && LoxyMaterials.deviceSupportsBlur()
+                && com.android.internal.loxy.LoxyMaterial.Surface.isGlass(getContext(), LOXY_PLACE)
+                && !loxyColourful(mTintColor);
+        if (want == mLoxyGlass) {
             return;
         }
-        final int loxyBlur =
-                com.android.internal.loxy.LoxyMaterial.Surface.blurPx(getContext(), LOXY_PLACE);
-        final boolean wantGlass = loxyBlur > 0 && LoxyMaterials.deviceSupportsBlur();
-        if (wantGlass && mBackgroundBlurDrawable == null && getViewRootImpl() != null) {
-            mBackgroundBlurDrawable = getViewRootImpl().createBackgroundBlurDrawable();
-            mBackgroundBlurDrawable.setBlurRadius(loxyBlur);
-            mBackgroundBlurDrawable.setXfermode(null);
-            mBackgroundBlurDrawable.setCallback(this);
-            mBackgroundBlurDrawable.setColor(loxyCardColor(mTintColor));
-            mLoxyOwnsBlur = true;
-            updateBackgroundRadii();
-            invalidate();
-        } else if (!wantGlass && mLoxyOwnsBlur && mBackgroundBlurDrawable != null) {
-            mBackgroundBlurDrawable.setCallback(null);
-            mBackgroundBlurDrawable = null;
-            mLoxyOwnsBlur = false;
-            invalidate();
-        } else if (wantGlass && mLoxyOwnsBlur && mBackgroundBlurDrawable != null) {
-            mBackgroundBlurDrawable.setBlurRadius(loxyBlur);
+        mLoxyGlass = want;
+        if (want) {
+            // boxes first: the view's outline is never its shape
+            setLoxyGlassBoxes(mLoxyBoxes, 0, 0f, 0f);
+            setLoxyGlassPlace(LOXY_PLACE);
+        } else {
+            setLoxyGlassPlace(null);
+            setLoxyGlassBoxes(null, 0, 0f, 0f);
+            loxyGlassShown(false);
+        }
+        invalidate();
+    }
+
+    private void loxyGlassShown(boolean shown) {
+        if (shown != mLoxyGlassShown) {
+            mLoxyGlassShown = shown;
+            loxyApplyAlpha();
         }
     }
 
-    /** Loxy (item 285): whether SurfaceFlinger softens the backdrop of this card now. */
-    protected final boolean loxyBlurs() {
-        return mBackgroundBlurDrawable != null && getViewRootImpl() != null;
+    /** Loxy: the card and the ones behind it, as they are drawn now, become the boxes of its glass. */
+    private void loxyFillGlass(float clipTop, float clipBottom) {
+        if (!mLoxyGlass) {
+            return;
+        }
+        final Rect b = loxyBounds();
+        final float[] radii = loxyRadii();
+        final float alpha = loxyAlpha() / 255f;
+        loxyBox(mLoxyBoxes, 0, b.left, b.top, b.right, b.bottom, radii[0], radii[4], alpha);
+        int n = 1;
+        if (loxyHasPile()) {
+            for (int i = 0; i < mLoxyPile && n < com.android.internal.loxy.LoxyMaterial.MAX_BOXES; i++) {
+                final float radius = loxyPileBox(b, i);
+                loxyBox(mLoxyBoxes, n++, mLoxyPileRect.left, mLoxyPileRect.top, mLoxyPileRect.right,
+                        mLoxyPileRect.bottom, radius, radius, alpha * loxyPileAlpha(i));
+            }
+        }
+        // a hole for the pointer's dismiss button cannot be cut into it: a solid body for that while
+        loxyGlassShown(setLoxyGlassBoxes(mLoxyBoxes, mDrawDismissButtonCutout ? 0 : n, clipTop, clipBottom)
+                && !mDrawDismissButtonCutout);
     }
 
-    /** Loxy: one more piece of this card's glass; {@link #loxyDressPiece} gives it its look. */
-    protected final BackgroundBlurDrawable loxyNewPiece() {
-        final BackgroundBlurDrawable piece = getViewRootImpl().createBackgroundBlurDrawable();
-        piece.setXfermode(null);
-        piece.setCallback(this);
-        return piece;
+    /** Loxy: one box of {@link android.view.View#setLoxyGlassBoxes}. */
+    protected static void loxyBox(float[] out, int i, float left, float top, float right, float bottom,
+            float topRadius, float bottomRadius, float opacity) {
+        final int at = i * com.android.internal.loxy.LoxyMaterial.BOX_FLOATS;
+        out[at] = left;
+        out[at + 1] = top;
+        out[at + 2] = right;
+        out[at + 3] = bottom;
+        out[at + 4] = topRadius;
+        out[at + 5] = bottomRadius;
+        out[at + 6] = opacity;
     }
 
-    protected final void loxyDressPiece(BackgroundBlurDrawable piece) {
-        piece.setBlurRadius(mLoxyOwnsBlur
-                ? com.android.internal.loxy.LoxyMaterial.Surface.blurPx(getContext(), LOXY_PLACE)
-                : getResources().getDimensionPixelSize(R.dimen.notification_background_blur_radius));
-        piece.setColor(loxyPieceColor());
+    /** Loxy (item 285): glass in boxes of the subclass's own (the shelf); false = it draws solid bodies. */
+    protected final boolean loxyGlassBoxes(float[] boxes, int count) {
+        final boolean shown = mLoxyGlass && setLoxyGlassBoxes(boxes, count, 0f, 0f);
+        loxyGlassShown(shown);
+        return shown;
     }
 
-    /** Loxy: the colour of this card, glass or not. */
+    /** Loxy: the colour of this card where it is not glass. */
     protected final int loxyPieceColor() {
         return loxyCardColor(mTintColor != 0 ? mTintColor : mNormalColor);
     }
 
-    /** Loxy: the system edge strip along {@code shape}, if this card is glass. */
-    protected final void loxyEdgePiece(Canvas canvas, Path shape, RectF bounds, float radius, int alpha) {
-        if (com.android.internal.loxy.LoxyMaterial.Surface.isGlass(getContext(), LOXY_PLACE)) {
-            mLoxySurface.drawEdge(canvas, getContext(), shape, bounds, radius, alpha);
-        }
+    /** Loxy: the thin lit edge of a solid body (glass has its own from the system). */
+    protected final void loxyEdgePiece(Canvas canvas, RectF bounds, float radius, int alpha) {
+        com.android.internal.loxy.LoxyEdge.draw(canvas, getContext(), bounds, radius, loxyPieceColor(), alpha / 255f);
     }
 
     /**
@@ -780,87 +797,62 @@ public class NotificationBackgroundView extends View implements Dumpable,
         return Math.max(cut, Math.round(loxyPileRoom()));
     }
 
+    private boolean loxyHasPile() {
+        return mLoxyPile > 0 && mLoxyPileShown > 0.01f && !mExpandAnimationRunning;
+    }
+
+    /** Loxy: the [i]th card behind the card at [b], into {@link #mLoxyPileRect}; its corner radius. */
+    private float loxyPileBox(Rect b, int i) {
+        final float side = LoxyNotifStyle.pileSide(getResources()) * (i + 1);
+        final float radius = Math.min(Math.max(mCornerRadii[4], mCornerRadii[0]), b.height() / 2f);
+        final float bottom = b.bottom + LoxyNotifStyle.pileStep(getResources()) * mLoxyPileShown * (i + 1);
+        mLoxyPileRect.set(b.left + side, bottom - 2f * radius, b.right - side, bottom);
+        return radius;
+    }
+
+    /** Loxy: the same material, a little paler each time. */
+    private float loxyPileAlpha(int i) {
+        return mLoxyPileShown * (i == 0 ? 0.85f : 0.65f);
+    }
+
     /**
-     * Loxy: the cards behind, from the nearest to the farthest. Glass lets everything through, so each one is drawn
-     * only outside the card before it; it is the same glass with the same edge strip, a little paler each time.
+     * Loxy: the cards behind as solid bodies, from the nearest to the farthest, each only outside the card before it.
+     * While the card is glass they are boxes of the same glass ({@link #loxyFillGlass}).
      */
     private void loxyDrawPile(Canvas canvas) {
-        if (mLoxyPile == 0 || mLoxyPileShown <= 0.01f || mExpandAnimationRunning) {
-            loxyDropPileGlass();
+        if (mLoxyGlassShown || !loxyHasPile()) {
             return;
         }
-        final Drawable front = mBackgroundBlurDrawable != null ? mBackgroundBlurDrawable : mBackground;
-        if (front == null || front.getBounds().isEmpty()) {
+        final Rect b = loxyBounds();
+        if (b.isEmpty()) {
             return;
         }
-        final Rect b = front.getBounds();
-        final float step = LoxyNotifStyle.pileStep(getResources()) * mLoxyPileShown;
-        final float side = LoxyNotifStyle.pileSide(getResources());
-        final boolean glass = loxyBlurs();
         canvas.save();
         mLoxyPilePath.reset();
         mLoxyPileRect.set(b);
         mLoxyPilePath.addRoundRect(mLoxyPileRect, loxyRadii(), Path.Direction.CW);
+        final int color = loxyPieceColor();
         for (int i = 0; i < mLoxyPile; i++) {
             canvas.clipOutPath(mLoxyPilePath);
-            final float radius = Math.min(Math.max(mCornerRadii[4], mCornerRadii[0]), b.height() / 2f);
-            final float bottom = b.bottom + step * (i + 1);
-            mLoxyPileRect.set(b.left + side * (i + 1), bottom - 2f * radius, b.right - side * (i + 1), bottom);
+            final float radius = loxyPileBox(b, i);
             mLoxyPilePath.reset();
             mLoxyPilePath.addRoundRect(mLoxyPileRect, radius, radius, Path.Direction.CW);
-            final int alpha = Math.round(loxyAlpha() * mLoxyPileShown * (i == 0 ? 0.85f : 0.65f));
-            if (glass) {
-                if (mLoxyPileGlass[i] == null) {
-                    mLoxyPileGlass[i] = loxyNewPiece();
-                }
-                final BackgroundBlurDrawable piece = mLoxyPileGlass[i];
-                loxyDressPiece(piece);
-                piece.setCornerRadius(radius);
-                piece.setAlpha(alpha);
-                piece.setBounds(Math.round(mLoxyPileRect.left), Math.round(mLoxyPileRect.top),
-                        Math.round(mLoxyPileRect.right), Math.round(mLoxyPileRect.bottom));
-                piece.draw(canvas);
-            } else {
-                final int color = loxyPieceColor();
-                mLoxyPilePaint.setColor(color);
-                mLoxyPilePaint.setAlpha(Math.round(Color.alpha(color) * alpha / 255f));
-                canvas.drawPath(mLoxyPilePath, mLoxyPilePaint);
-            }
-            loxyEdgePiece(canvas, mLoxyPilePath, mLoxyPileRect, radius, alpha);
+            final int alpha = Math.round(loxyAlpha() * loxyPileAlpha(i));
+            mLoxyPilePaint.setColor(color);
+            mLoxyPilePaint.setAlpha(Math.round(Color.alpha(color) * alpha / 255f));
+            canvas.drawPath(mLoxyPilePath, mLoxyPilePaint);
+            loxyEdgePiece(canvas, mLoxyPileRect, radius, alpha);
         }
         canvas.restore();
     }
 
-    private void loxyDropPileGlass() {
-        for (int i = 0; i < mLoxyPileGlass.length; i++) {
-            if (mLoxyPileGlass[i] != null) {
-                mLoxyPileGlass[i].setCallback(null);
-                mLoxyPileGlass[i] = null;
-            }
-        }
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        loxyDropPileGlass(); // it belongs to the window that is left
-    }
-
-    /** Loxy: per-app accent stripe and the 1px glass rim, drawn inside the clip. */
+    /** Loxy: per-app accent stripe and the thin edge of a solid card, drawn inside the clip. */
     private void loxyDrawDecorations(Canvas canvas) {
         final boolean accent = mLoxyAccentColor != 0;
-        // the system edge strip (every glass object has it; shown by colour, not width)
-        final boolean rim =
-                com.android.internal.loxy.LoxyMaterial.Surface.isGlass(getContext(), LOXY_PLACE);
-        if (!accent && !rim) {
+        if (!accent && mLoxyGlassShown) {
             return;
         }
-        final Drawable drawn =
-                mBackgroundBlurDrawable != null ? mBackgroundBlurDrawable : mBackground;
-        if (drawn == null) {
-            return;
-        }
-        final Rect b = drawn.getBounds();
+        final Rect b = loxyBounds();
         if (b.isEmpty()) {
             return;
         }
@@ -882,10 +874,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
             canvas.restore();
         }
-        if (rim) {
-            mLoxySurface.drawEdge(canvas, getContext(), mLoxyPath, mLoxyRect,
-                    hasLoxyBody() ? mLoxyBodyRadius : Math.max(mCornerRadii[0], mCornerRadii[4]),
-                    loxyAlpha());
+        if (!mLoxyGlassShown) {
+            loxyEdgePiece(canvas, mLoxyRect,
+                    hasLoxyBody() ? mLoxyBodyRadius : Math.max(mCornerRadii[0], mCornerRadii[4]), loxyAlpha());
         }
     }
 
@@ -948,6 +939,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private void loxyApplyAlpha() {
         if (mBackground != null) {
             mBackground.setAlpha(loxyAlpha());
+            if (mLoxyGlassShown && mBackground instanceof LayerDrawable) {
+                // the glass is the body; the layers over it still show the touch
+                getBaseBackgroundLayer().setAlpha(0);
+            }
         }
         if (mBackgroundBlurDrawable != null) {
             mBackgroundBlurDrawable.setAlpha(loxyAlpha());
@@ -990,6 +985,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 + " rippleColor=" + hexColorString(mRippleColor)
                 + " bgColor=" + DrawableDumpKt.getSolidColor(mBackground)
                 + " blurEnabled=" + (mBackgroundBlurDrawable != null)
+                + " loxyGlass=" + mLoxyGlassShown
                 + ">";
 
     }

@@ -10,7 +10,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import com.loxy.common.LoxyIconTones
 import com.loxy.common.LoxyKeys
-import com.loxy.common.LoxySquircle
 import com.loxy.drawing.Springs
 import com.loxy.drawing.icon.LiveIconPainter
 import java.text.SimpleDateFormat
@@ -71,7 +70,7 @@ class LiveIconScene : PickScene() {
         plate.color = look.plate
         plate.shader = if (k.choice("loxy_icon_mode", "default") == "tones") LoxyIconTones.fall(look.plate, r.top, r.bottom)
             else null
-        c.drawPath(k.outline(r, r.width() / 2f, LoxySquircle.N_ICON), plate)
+        c.drawPath(k.iconOutline(r), plate)
     }
 
     /** The colours of the icon look that is chosen. */

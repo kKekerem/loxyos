@@ -140,6 +140,16 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     private final ObjectAnimator mAltCodeKeyWhileTypingFadeinAnimator;
     private int mAltCodeKeyWhileTypingAnimAlpha = Constants.Color.ALPHA_OPAQUE;
 
+    /** Loxy (403): 1 while a finger walks the cursor, the keys are blank then; in between, a spring. */
+    private float mLoxyBlank;
+    private final com.loxy.common.LoxySpringValue mLoxyBlankSpring =
+            new com.loxy.common.LoxySpringValue(0f, new float[] {520f, 1f}, (value, speed, settled) -> {
+                final float blank = Math.max(0f, Math.min(1f, value));
+                if (blank == mLoxyBlank) return;
+                mLoxyBlank = blank;
+                invalidateAllKeys();
+            });
+
     // Drawing preview placer view
     private final DrawingPreviewPlacerView mDrawingPreviewPlacerView;
     private final int[] mOriginCoords = CoordinateUtils.newInstance();
@@ -471,9 +481,26 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         windowContentView.addView(mDrawingPreviewPlacerView);
     }
 
+    // Implements {@link DrawingProxy#onSteering(int,boolean)}.
+    @Override
+    public void onSteering(final int kind, final boolean on) {
+        if (kind == com.android.inputmethod.keyboard.loxy.LoxySteer.CURSOR) {
+            mLoxyBlankSpring.animateTo(on ? 1f : 0f);
+        }
+    }
+
+    /** Loxy (403): while a hidden password is written no key shows that it was the one. */
+    private boolean loxyTellsPassword(@Nonnull final Key key) {
+        final Keyboard keyboard = getKeyboard();
+        return keyboard != null && key.getCode() > Constants.CODE_SPACE
+                && com.android.inputmethod.latin.utils.InputTypeUtils.isPasswordInputType(
+                        keyboard.mId.mEditorInfo.inputType);
+    }
+
     // Implements {@link DrawingProxy#onKeyPressed(Key,boolean)}.
     @Override
     public void onKeyPressed(@Nonnull final Key key, final boolean withPreview) {
+        if (loxyTellsPassword(key)) return;
         key.onPressed();
         invalidateKey(key);
         final boolean letter = withPreview && !key.noKeyPreview();
@@ -854,6 +881,10 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         if (key.altCodeWhileTyping() && key.isEnabled()) {
             params.mAnimAlpha = mAltCodeKeyWhileTypingAnimAlpha;
         }
+        if (mLoxyBlank > 0f) {
+            if (mLoxyBlank >= 0.99f) return;
+            params.mAnimAlpha = Math.round(params.mAnimAlpha * (1f - mLoxyBlank));
+        }
         super.onDrawKeyTopVisuals(key, canvas, paint, params);
         final int code = key.getCode();
         if (code == Constants.CODE_SPACE) {
@@ -928,7 +959,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             paint.clearShadowLayer();
         }
         paint.setColor(mLanguageOnSpacebarTextColor);
-        paint.setAlpha(mLanguageOnSpacebarAnimAlpha);
+        paint.setAlpha(Math.round(mLanguageOnSpacebarAnimAlpha * (1f - mLoxyBlank)));
         canvas.drawText(language, width / 2, baseline - descent, paint);
         paint.clearShadowLayer();
         paint.setTextScaleX(1.0f);

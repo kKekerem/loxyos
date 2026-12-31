@@ -134,10 +134,10 @@ public class LoxyCardDrawable extends Drawable {
         return v * mDensity;
     }
 
-    /** Horizontal padding = page margin + card padding (same as the stock 32 dp). */
+    /** Horizontal padding = page margin + the side of an airy row (ParcaSatir#ferah). */
     @Override
     public boolean getPadding(Rect padding) {
-        int h = Math.round(dp(LoxyDesign.PAGE_MARGIN + LoxyDesign.CARD_PADDING));
+        int h = Math.round(dp(LoxyDesign.PAGE_MARGIN + LoxyDesign.ROW_SIDE));
         padding.set(h, 0, h, 0);
         return true;
     }

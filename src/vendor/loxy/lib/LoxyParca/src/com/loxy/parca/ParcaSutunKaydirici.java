@@ -68,6 +68,11 @@ public class ParcaSutunKaydirici extends View implements CamliParca, TahtaParcas
     private float mBasY;
     private float mBasSeviye;
     private boolean mKullanilir = true;
+    private Integer mDolu;
+    private Boolean mSayfa;
+    /** The level ends as round as the body: on a page, where it stands beside other round things. */
+    private boolean mYuvarlak;
+    private Runnable mDokunus;
     private final Runnable mUzunBasis = () -> {
         if (mKaydi || mUzun == null) return;
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -128,6 +133,29 @@ public class ParcaSutunKaydirici extends View implements CamliParca, TahtaParcas
         return mHedef;
     }
 
+    /** On a page instead of on glass: a solid well in the page's own tone. */
+    public ParcaSutunKaydirici sayfada(boolean koyu) {
+        mSayfa = koyu;
+        mYuvarlak = true;
+        mGovde.ayarla(TahtaParcasi.Zemin.MAT, -1f, koyu);
+        return this;
+    }
+
+    /** On a page that is one sheet of glass: a veil on it, never a second glass. */
+    public ParcaSutunKaydirici camda(boolean koyu) {
+        mSayfa = null;
+        mYuvarlak = true;
+        mGovde.ayarla(TahtaParcasi.Zemin.BEKLIYOR, -1f, koyu);
+        return this;
+    }
+
+    /** The level in a colour (a settings page's own) instead of the panel's white; the symbol on it stays white. */
+    public ParcaSutunKaydirici dolu(Integer renk) {
+        mDolu = renk;
+        invalidate();
+        return this;
+    }
+
     public ParcaSutunKaydirici dinleyici(Dinleyici l) {
         mDinleyici = l;
         return this;
@@ -135,6 +163,12 @@ public class ParcaSutunKaydirici extends View implements CamliParca, TahtaParcas
 
     public ParcaSutunKaydirici uzunBasinca(Runnable r) {
         mUzun = r;
+        return this;
+    }
+
+    /** A tap that does not move the level (silent and back). */
+    public ParcaSutunKaydirici dokununca(Runnable r) {
+        mDokunus = r;
         return this;
     }
 
@@ -199,12 +233,17 @@ public class ParcaSutunKaydirici extends View implements CamliParca, TahtaParcas
         float h = getHeight();
         float kose = kose();
         mR.set(0, 0, w, h);
-        mGovde.ciz(c, mR, kose, mBoya);
+        if (mSayfa != null) {
+            mBoya.setColor(mDolu != null ? LoxyColors.track(mDolu, mSayfa) : LoxyColors.ramp(mSayfa).raised);
+            ParcaKenar.govde(c, mR, kose, mBoya, mSayfa, d);
+        } else {
+            mGovde.ciz(c, mR, kose, mBoya);
+        }
         float s = goster();
         boolean dikey = dikey();
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         float boy = dikey ? h : w;
-        mBoya.setColor(DOLU);
+        mBoya.setColor(mDolu != null ? mDolu : DOLU);
         if (s >= 0.999f) {
             LoxySquircle.draw(c, mR, kose, mBoya);
         } else if (s > 0f) {
@@ -212,13 +251,21 @@ public class ParcaSutunKaydirici extends View implements CamliParca, TahtaParcas
             LoxySquircle.addRect(mKirp, mR, kose, LoxySquircle.N_CARD);
             c.save();
             c.clipPath(mKirp);
-            if (dikey) c.drawRect(0, h * (1f - s), w, h, mBoya);
+            if (mYuvarlak) {
+                // on a page the level ends as round as everything else there
+                float yum = Math.min(kose, 18 * d);
+                if (dikey) mR.set(0, h * (1f - s), w, h + 2 * yum);
+                else if (rtl) mR.set(w * (1f - s), 0, w + 2 * yum, h);
+                else mR.set(-2 * yum, 0, w * s, h);
+                LoxySquircle.draw(c, mR, yum, mBoya);
+                mR.set(0, 0, w, h);
+            } else if (dikey) c.drawRect(0, h * (1f - s), w, h, mBoya);
             else if (rtl) c.drawRect(w * (1f - s), 0, w, h, mBoya);
             else c.drawRect(0, 0, w * s, h, mBoya);
             c.restore();
         }
         // the glass under a full body lies in another layer: its edge is drawn here
-        if (s >= 0.999f && mGovde.tahtada()) ParcaKenar.cizgi(c, mR, kose, BEYAZ, mGovde.koyu(), d);
+        if (s >= 0.999f && mGovde.tahtada()) ParcaKenar.cizgi(c, mR, kose, mDolu != null ? mDolu : BEYAZ, mGovde.koyu(), d);
         float g = Math.min(dikey ? w : h, 78 * d) * 0.36f;
         float pay = 18 * d;
         float cx = dikey ? w / 2f : rtl ? w - pay - g / 2f : pay + g / 2f;
@@ -226,7 +273,7 @@ public class ParcaSutunKaydirici extends View implements CamliParca, TahtaParcas
         // where the level has passed the middle of the symbol it lies on white
         float gecti = Math.max(0f, Math.min(1f, (s * boy - pay - g * 0.25f) / (g * 0.5f)));
         int bos = mGovde.koyu() ? BEYAZ : KOYU_MUREKKEP;
-        mSembol.setTint(LoxyColors.mix(bos, KOYU_MUREKKEP, gecti));
+        mSembol.setTint(LoxyColors.mix(bos, mDolu != null ? BEYAZ : KOYU_MUREKKEP, gecti));
         mSembol.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
                 Math.round(cy + g / 2f));
         mSembol.draw(c);
@@ -291,13 +338,27 @@ public class ParcaSutunKaydirici extends View implements CamliParca, TahtaParcas
                 }
                 return true;
             }
-            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_UP: {
+                boolean dokunus = mTutuluyor && !mKaydi;
+                birak(mKaydi);
+                if (dokunus) performClick();
+                return true;
+            }
             case MotionEvent.ACTION_CANCEL:
                 birak(mKaydi);
                 return true;
             default:
                 return true;
         }
+    }
+
+    @Override
+    public boolean performClick() {
+        boolean biri = super.performClick();
+        if (mDokunus == null) return biri;
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        mDokunus.run();
+        return true;
     }
 
     private void birak(boolean bitti) {

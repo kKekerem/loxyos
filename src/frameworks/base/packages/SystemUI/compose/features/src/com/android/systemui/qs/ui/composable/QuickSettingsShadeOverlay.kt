@@ -80,13 +80,13 @@ import com.android.systemui.loxy.LocalLoxyPanelMotion
 import com.android.systemui.loxy.loxyPanelContent
 import com.android.systemui.loxy.loxyPanelList
 import com.android.systemui.loxy.loxyPanelPart
+import com.android.systemui.loxy.qs.LoxyBoardEdit
 import com.android.systemui.loxy.qs.LoxyControlBoard
 import com.android.systemui.loxy.rememberLoxyString
 import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpNotificationPlaceholder
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.flags.QsDetailedView
-import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.TileDetails
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
@@ -309,8 +309,8 @@ private fun ContentScope.QuickSettingsContainer(
     ) { state ->
         when (state) {
             ShadeBodyState.Editing -> {
-                EditMode(
-                    viewModel = containerViewModel.editModeViewModel,
+                LoxyBoardEdit(
+                    containerViewModel,
                     modifier =
                         modifier
                             .fillMaxWidth()

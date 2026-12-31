@@ -41,7 +41,7 @@ public final class ParcaPanoEkrani {
     }
 
     private static final float YAN = 16f;
-    private static final float CUBUK = 76f;
+    private static final float CUBUK = 88f;
 
     private final Context mContext;
     private final float d;
@@ -91,8 +91,8 @@ public final class ParcaPanoEkrani {
         mCubuk.setGravity(Gravity.CENTER_VERTICAL);
         mCubuk.setClipChildren(false);
         mCubuk.setClipToPadding(false);
-        mCubuk.setPadding(px(YAN), 0, px(YAN), px(6f));
-        mArama = new ParcaAramaAlani(c).koyu(koyu).yerTutucu("Ayarlarda ara").klavyeyleKay(true);
+        cubukPayi(0);
+        mArama = new ParcaAramaAlani(c).boy(56f).koyu(koyu).yerTutucu("Ayarlarda ara").klavyeyleKay(true);
         mArama.dinleyici(new ParcaAramaAlani.Dinleyici() {
             @Override
             public void metinDegisti(String metin, java.util.List<String> jetonlar) {
@@ -110,11 +110,10 @@ public final class ParcaPanoEkrani {
         yuva.setClipChildren(false);
         yuva.addView(mAramaYeri, new FrameLayout.LayoutParams(-1, -2));
         mCubuk.addView(yuva, new LinearLayout.LayoutParams(0, -2, 1f));
-        ParcaDugme duzenle = new ParcaDugme(c).tur(ParcaDugme.Tur.DAIRE).boy(ParcaDugme.Boy.ORTA)
+        ParcaDugme duzenle = new ParcaDugme(c).tur(ParcaDugme.Tur.DAIRE).boy(ParcaDugme.Boy.COK_BUYUK)
                 .sembol(ParcaSembol.AYARLAR_KAYDIRICI).aciklama("Kutuları düzenle").koyu(koyu);
         duzenle.setOnClickListener(v -> mPano.duzenle(true));
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-2, -2);
-        dp.setMarginStart(px(8f));
         mCubuk.addView(duzenle, dp);
         mAlt.addView(mCubuk, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
@@ -139,6 +138,11 @@ public final class ParcaPanoEkrani {
             mCubuk.setTranslationY(v * (mCubuk.getHeight() + mAltPay));
             mAlt.golge(1f - v);
         });
+    }
+
+    /** The bar's ends stand on the cards' edges: the field keeps 4 dp around itself and the button 8. */
+    private void cubukPayi(int alt) {
+        mCubuk.setPaddingRelative(px(YAN - 4f), 0, px(YAN - 8f), alt + px(6f));
     }
 
     private int px(float v) {
@@ -178,7 +182,7 @@ public final class ParcaPanoEkrani {
     public void altPay(int pay) {
         if (pay == mAltPay && mCubuk.getPaddingBottom() == pay + px(6f)) return;
         mAltPay = pay;
-        mCubuk.setPadding(px(YAN), 0, px(YAN), pay + px(6f));
+        cubukPayi(pay);
         mAlt.pay(pay);
         bosluk(0f);
     }
@@ -270,7 +274,7 @@ public final class ParcaPanoEkrani {
             }
             int h = getHeight();
             if (h == 0 || mGolge <= 0f) return;
-            float boy = mPay + 104f * getResources().getDisplayMetrics().density;
+            float boy = mPay + 116f * getResources().getDisplayMetrics().density;
             if (mBoy != h) {
                 mBoy = h;
                 mP.setShader(new LinearGradient(0, h - boy, 0, h, new int[] {mRenk, 0xDC000000 | mRenk,

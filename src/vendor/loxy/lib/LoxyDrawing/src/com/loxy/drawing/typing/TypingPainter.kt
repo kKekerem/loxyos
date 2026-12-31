@@ -85,7 +85,8 @@ class TypingPainter {
         s.setColorUniform("uColor", k.cap or (0xFF shl 24))
         skinPaint.shader = s
         val m = h * 0.2f
-        c.drawRect(min(r.left, box.left) - m, box.top - 2f, max(r.right, box.right) + m, r.bottom + 2f, skinPaint)
+        // the key belongs to the skin too: while the letter is still inside it, the key is what reaches highest
+        c.drawRect(min(r.left, box.left) - m, min(r.top, box.top) - m, max(r.right, box.right) + m, max(r.bottom, box.bottom) + m, skinPaint)
         val label = k.label ?: return
         text.typeface = k.face
         text.textSize = k.size * Springs.lerp(1f, 1.85f, p)

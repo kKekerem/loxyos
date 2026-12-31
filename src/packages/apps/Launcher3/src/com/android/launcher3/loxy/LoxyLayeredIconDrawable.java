@@ -82,6 +82,12 @@ public final class LoxyLayeredIconDrawable {
         LiveState.get(context);
     }
 
+    /** No window is in flight any more: the icons take the light they missed meanwhile. */
+    static void onFlightsOver() {
+        LiveState s = LiveState.peek();
+        if (s != null && s.mMissed) s.invalidateVisible();
+    }
+
     /** What the glass of the clear icons is dyed with in the look in use; 0 = no clear look. */
     static int clearTint() {
         LiveState s = LiveState.peek();
@@ -396,7 +402,14 @@ public final class LoxyLayeredIconDrawable {
             }
         }
 
+        /** The light moved while a window was in flight (item 356.8). */
+        private boolean mMissed;
+
         private void invalidateVisible() {
+            // Behind a flying window the home screen is one picture. Redrawn for the light, it
+            // cost every icon and every name in each frame of the opening.
+            mMissed = LoxyLiveIcons.isStill();
+            if (mMissed) return;
             for (Delegate d : new ArrayList<>(mDelegates)) {
                 if (d.isVisible()) {
                     d.invalidate();

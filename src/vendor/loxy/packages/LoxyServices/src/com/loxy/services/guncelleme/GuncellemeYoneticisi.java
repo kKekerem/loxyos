@@ -43,6 +43,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
@@ -52,6 +53,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,8 +61,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-
-import javax.net.ssl.HttpsURLConnection;
 
 /**
  * Loxy updates, all three kinds through one channel of the Loxy update server ({@link GuncellemeSunucusu}):
@@ -192,6 +192,52 @@ public final class GuncellemeYoneticisi {
         Settings.Secure.putInt(mC.getContentResolver(), anahtar, deger ? 1 : 0);
     }
 
+    /** The servers the user can choose from: Loxy's own first, then those the user added. */
+    List<String> sunucular() {
+        Set<String> l = new LinkedHashSet<>();
+        l.add(GuncellemeSunucusu.VARSAYILAN_ADRES);
+        for (String s : mTercih.getString("sunucular", "").split("\n")) if (!s.isEmpty()) l.add(s);
+        return new ArrayList<>(l);
+    }
+
+    /** The one that is asked. */
+    String sunucu() {
+        String s = mTercih.getString("sunucu", GuncellemeSunucusu.VARSAYILAN_ADRES);
+        return sunucular().contains(s) ? s : GuncellemeSunucusu.VARSAYILAN_ADRES;
+    }
+
+    /** Takes [adres] (added when it is new) and looks there at once; what the last one offered is no longer on offer. */
+    void sunucuSec(String adres) {
+        List<String> l = sunucular();
+        if (!l.contains(adres)) l.add(adres);
+        sunuculariYaz(l, adres);
+    }
+
+    /** Forgets a server the user added; Loxy's own always stays. */
+    void sunucuSil(String adres) {
+        List<String> l = sunucular();
+        l.remove(adres);
+        sunuculariYaz(l, sunucu().equals(adres) ? GuncellemeSunucusu.VARSAYILAN_ADRES : sunucu());
+    }
+
+    private void sunuculariYaz(List<String> l, String secili) {
+        boolean ayni = secili.equals(sunucu());
+        l.remove(GuncellemeSunucusu.VARSAYILAN_ADRES);
+        mTercih.edit().putString("sunucular", String.join("\n", l)).putString("sunucu", secili).apply();
+        if (ayni) {
+            haberVer();
+            return;
+        }
+        durdur();
+        mIs.post(() -> {
+            synchronized (this) {
+                mSunulan.clear();
+                mDurum.values().removeIf(d -> d.asama != KURULDU && d.asama != YENIDEN_BASLAT);
+            }
+            denetleIs();
+        });
+    }
+
     private void haberVer() {
         mAna.post(() -> {
             List<Dinleyici> l;
@@ -301,8 +347,9 @@ public final class GuncellemeYoneticisi {
         haberVer();
         try {
             String yol = "kanal/" + GuncellemeSunucusu.KANAL + "/bildirim.json";
-            byte[] liste = GuncellemeSunucusu.oku(yol, 1 << 20);
-            byte[] imza = GuncellemeSunucusu.oku(yol + ".imza", 1024);
+            String sunucu = sunucu();
+            byte[] liste = GuncellemeSunucusu.oku(sunucu, yol, 1 << 20);
+            byte[] imza = GuncellemeSunucusu.oku(sunucu, yol + ".imza", 1024);
             if (!GuncellemeSunucusu.imzaDogru(liste, imza)) {
                 return hata(mC.getString(R.string.guncelleme_imza_hatali));
             }
@@ -454,7 +501,7 @@ public final class GuncellemeYoneticisi {
         }
         asama(g, INIYOR, var / (float) g.boyut, null);
         if (var < g.boyut) {
-            HttpsURLConnection h = GuncellemeSunucusu.ac(g.dosya, var);
+            HttpURLConnection h = GuncellemeSunucusu.ac(sunucu(), g.dosya, var);
             try {
                 int kod = h.getResponseCode();
                 boolean ekle = kod == 206;

@@ -163,6 +163,10 @@ public final class LoxyKeys {
     public static final String SB_BATTERY_SIZE = "loxy_sb_battery_size";  // % of the status bar icon height, 80..140
     public static final String SB_CLOCK_POSITION = "loxy_sb_clock_pos";   // left|center|right
     public static final String SB_NET_SPEED = "loxy_sb_net_speed";        // 0/1
+    public static final String SB_TO_TOP = "loxy_sb_to_top";              // 0/1 a tap on the bar brings the page back to its top (default 1)
+    public static final String MOMENTS = "loxy_moments";                 // 0/1 New Year's fireworks, the light at 11:11, the names of days
+    /** The year whose fireworks were already seen; "show" from the settings plays them now. */
+    public static final String MOMENTS_YEAR = "loxy_moments_year";
     public static final String SB_HEIGHT = "loxy_sb_height";              // compact|normal|tall
     public static final String QS_LAYOUT = "loxy_qs_layout";              // dual|unified
     public static final String QS_COLUMNS = "loxy_qs_columns";

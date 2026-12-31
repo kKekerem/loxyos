@@ -10,6 +10,7 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntSize
+import com.loxy.parca.ParcaYay
 
 /**
  * Springs for the small things Android moved by the clock: parts that fold and unfold, words that change places, a
@@ -25,4 +26,10 @@ object LoxySettle {
 
     /** Something small that must not be waited for. */
     fun <T> quick(): SpringSpec<T> = spring(Spring.DampingRatioNoBouncy, 2000f)
+
+    /** "No": pushed aside at [NO_KICK], it swings back and forth and comes to rest where it was. */
+    fun no(): SpringSpec<Float> = spring(ParcaYay.SARSINTI[1], ParcaYay.SARSINTI[0])
+
+    /** In dp per second; the first swing goes about 14 dp far. */
+    const val NO_KICK = 740f
 }

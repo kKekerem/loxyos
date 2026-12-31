@@ -18,7 +18,7 @@ import com.loxy.common.LoxySpringValue;
 import java.util.function.BooleanSupplier;
 
 /** A colour one can choose: a dot ({@link ParcaRenkNoktasi}) that sinks under the finger and springs into a ring when chosen. */
-final class ParcaRenkDugmesi extends View {
+public final class ParcaRenkDugmesi extends View {
     private final float d;
     private final float mCap;
     private final ParcaRenkNoktasi.Fircalar mFircalar;
@@ -31,6 +31,15 @@ final class ParcaRenkDugmesi extends View {
     private boolean mOtomatik;
     private Paint mTayf;
     private int mBu;
+
+    /** One colour by itself: [renk] in a dot of [cap] dp, said as [ad]. */
+    public ParcaRenkDugmesi(Context c, float cap, int renk, String ad) {
+        this(c, cap, new ParcaRenkNoktasi.Fircalar(c.getResources().getDisplayMetrics().density),
+                () -> (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                        == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        mBu = renk;
+        setContentDescription(ad);
+    }
 
     ParcaRenkDugmesi(Context c, float cap, ParcaRenkNoktasi.Fircalar fircalar, BooleanSupplier koyu) {
         super(c);
@@ -58,7 +67,7 @@ final class ParcaRenkDugmesi extends View {
         return mDeger;
     }
 
-    void renk(int argb) {
+    public void renk(int argb) {
         mBu = argb;
         invalidate();
     }
@@ -81,7 +90,8 @@ final class ParcaRenkDugmesi extends View {
         mGiris.animateTo(1f);
     }
 
-    void secili(boolean s, boolean yayla) {
+    /** Whether it is the chosen one; [yayla] = its ring springs in. */
+    public void secili(boolean s, boolean yayla) {
         setSelected(s);
         if (yayla) mHalka.animateTo(s ? 1f : 0f);
         else mHalka.snapTo(s ? 1f : 0f);

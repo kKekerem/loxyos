@@ -94,6 +94,12 @@ public class LoxyApp extends Application {
         mWorker.post(() -> new RootGrants(this, mWorker).start());
         // ... and a phone that stays locked for long restarts (item 290).
         mWorker.post(() -> new LockRestart(this, mWorker).start());
+        try {
+            // What the small pieces of the lock screen and the AOD say (item 399).
+            new LockFactsKeeper(this).start();
+        } catch (Throwable e) {
+            Log.e(TAG, "The lock screen's pieces stay empty", e);
+        }
         mWorker.post(() -> {
             // Live capsule activities (timers, navigation, screen recording).
             LiveActivityListener.ensureGranted(this);

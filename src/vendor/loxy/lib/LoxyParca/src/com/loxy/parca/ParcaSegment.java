@@ -239,7 +239,7 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
         mText.setTextSize(mBicim.yazi * mDensity);
-        mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        mText.setTypeface(ParcaYazi.yuz(600));
         float enGenis = 0f;
         for (Oge o : mOgeler) enGenis = Math.max(enGenis, o.sembol != null ? 24 * mDensity : mText.measureText(o.yazi));
         float istenen;
@@ -441,7 +441,7 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
             } else {
                 mText.setTextSize(boy * buyut);
                 mText.setColor(col);
-                mText.setTypeface(Typeface.create(Typeface.DEFAULT, yakin > 0.5f ? 600 : 500, false));
+                mText.setTypeface(ParcaYazi.yuz(yakin > 0.5f ? 600 : 500));
                 Paint.FontMetrics fm = mText.getFontMetrics();
                 c.drawText(o.yazi, cx, mKuyu.centerY() - (fm.ascent + fm.descent) / 2f, mText);
             }
@@ -468,7 +468,7 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
             }
             if (!o.etkin) yazi = (yazi & 0x00FFFFFF) | 0x59000000;
             mText.setColor(yazi);
-            mText.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false));
+            mText.setTypeface(ParcaYazi.yuz(500));
             Paint.FontMetrics fm = mText.getFontMetrics();
             c.drawText(o.yazi, o.kutu.centerX(), o.kutu.centerY() - (fm.ascent + fm.descent) / 2f, mText);
         }

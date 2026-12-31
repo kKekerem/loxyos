@@ -53,6 +53,17 @@ public final class LoxyCanvasRenderer {
         void draw(Canvas c, float x, float cy, float h, int level, boolean charging, int color);
     }
 
+    /** Item 399: draws elements that are the same thing on the lock screen and on the AOD, all the way between the two. */
+    public interface Parts {
+        boolean draws(LoxyCanvasLayout.Element e);
+
+        /**
+         * Draws {@code e} into {@code cells}. {@code color}: its ink, its transparency included. {@code night}: 0 the lock
+         * screen .. 1 the AOD.
+         */
+        void draw(Canvas c, LoxyCanvasLayout.Element e, RectF cells, State s, int color, float night);
+    }
+
     /** What the caller knows about the moment being drawn. */
     public static final class State {
         public long now = System.currentTimeMillis();
@@ -66,9 +77,15 @@ public final class LoxyCanvasRenderer {
         public long ledTimeMs;
         /** The editor shows outlines and names of elements drawn by hosted views. */
         public boolean editor;
+        /** What the day is called ({@link LoxyDays}), null = nothing. It stands beside the date. */
+        public String day;
+        /** The ink of that line where the user has put no date: what is read on the wallpaper. */
+        public int dayInk = Color.WHITE;
         public float density = 1f;
         /** Draws the battery the user chose (LoxyDrawing); null = only its number is written. */
         public BatteryArt batteryArt;
+        /** Draws the small pieces and the live matrix (LoxyDrawing); null = they are not there. */
+        public Parts parts;
         /** Shortcut icons by element id (the caller resolves apps / actions); null = the shortcuts are not drawn. */
         public java.util.Map<String, Drawable> shortcutIcons;
         /** The density those icons were made for. */
@@ -83,6 +100,7 @@ public final class LoxyCanvasRenderer {
     private final RectF mDot = new RectF();
     private final Paint mGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mPath = new Path();
+    private final LoxyCanvasLayout.Element mDay = new LoxyCanvasLayout.Element();
 
     public LoxyCanvasRenderer() {
         mStroke.setStyle(Paint.Style.STROKE);
@@ -140,8 +158,50 @@ public final class LoxyCanvasRenderer {
         final boolean aod = LoxyCanvasLayout.AOD.equals(canvas);
         for (LoxyCanvasLayout.Element e : layout.canvas(canvas)) {
             cellRect(e, area, canvas, mRect);
-            element(c, e, s, aod, 1f);
+            element(c, e, s, aod, 1f, aod ? 1f : 0f);
         }
+        if (!aod) day(c, layout, area, s, 1f);
+    }
+
+    /**
+     * Item 403.9: on a day that has a name, a lock screen without a date says it for that day, in the free row above its
+     * clock (or under it). Where the user has put something it stays as it is.
+     */
+    private void day(Canvas c, LoxyCanvasLayout layout, Rect area, State s, float alpha) {
+        if (s.day == null || s.day.isEmpty() || s.editor || alpha <= 0.004f) return;
+        final java.util.List<LoxyCanvasLayout.Element> all = layout.canvas(LoxyCanvasLayout.LOCK);
+        LoxyCanvasLayout.Element clock = null;
+        for (LoxyCanvasLayout.Element e : all) {
+            if (LoxyCanvasLayout.DATE.equals(e.type)) return;
+            if (clock == null && LoxyCanvasLayout.CLOCK.equals(e.type)) clock = e;
+        }
+        if (clock == null) return;
+        int row = clock.row - 1;
+        if (!free(all, clock, row)) {
+            row = clock.row + clock.h;
+            if (!free(all, clock, row)) return;
+        }
+        final float ch = area.height() / (float) LoxyCanvasLayout.ROWS;
+        cellRect(clock, area, LoxyCanvasLayout.LOCK, mRect);
+        // on the clock, wherever that was moved to
+        if (row < clock.row) mRect.set(area.left, Math.max(area.top, mRect.top - ch), area.right, mRect.top);
+        else mRect.set(area.left, mRect.bottom, area.right, mRect.bottom + ch);
+        if (mRect.height() < ch * 0.6f) return;
+        mDay.type = LoxyCanvasLayout.DATE;
+        try {
+            mDay.props.put("color", String.format(Locale.ROOT, "#%08X", s.dayInk));
+        } catch (org.json.JSONException ex) {
+            return;
+        }
+        element(c, mDay, s, false, alpha, 0f);
+    }
+
+    private static boolean free(java.util.List<LoxyCanvasLayout.Element> all, LoxyCanvasLayout.Element clock, int row) {
+        if (row < 0 || row >= LoxyCanvasLayout.ROWS) return false;
+        for (LoxyCanvasLayout.Element e : all) {
+            if (e != clock && row >= e.row && row < e.row + e.h) return false;
+        }
+        return true;
     }
 
     /**
@@ -159,7 +219,7 @@ public final class LoxyCanvasRenderer {
             final int i = twin(e, to, met);
             cellRect(e, area, LoxyCanvasLayout.LOCK, mRect);
             if (i < 0) {
-                element(c, e, s, false, 1f - 2f * turn);
+                element(c, e, s, false, 1f - 2f * turn, turn);
                 continue;
             }
             met[i] = true;
@@ -168,15 +228,50 @@ public final class LoxyCanvasRenderer {
             mRect.set(mRect.left + (mOther.left - mRect.left) * turn, mRect.top + (mOther.top - mRect.top) * turn,
                     mRect.right + (mOther.right - mRect.right) * turn,
                     mRect.bottom + (mOther.bottom - mRect.bottom) * turn);
+            if (part(o, s)) {
+                // one thing on its way, not two that fade into each other
+                s.parts.draw(c, turn < 0.5f ? e : o, mRect, s, mix(ink(e, false), ink(o, true), turn), turn);
+                continue;
+            }
             mOther.set(mRect);
-            element(c, e, s, false, 1f - turn);
+            element(c, e, s, false, 1f - turn, turn);
             mRect.set(mOther);
-            element(c, o, s, true, turn);
+            element(c, o, s, true, turn, turn);
         }
+        day(c, layout, area, s, 1f - 2f * turn);
         for (int i = 0; i < met.length; i++) {
             if (met[i]) continue;
             cellRect(to.get(i), area, LoxyCanvasLayout.AOD, mRect);
-            element(c, to.get(i), s, true, 2f * turn - 1f);
+            element(c, to.get(i), s, true, 2f * turn - 1f, turn);
+        }
+    }
+
+    /** Item 399: told where an element of the lock screen is while it goes to the AOD. */
+    public interface Place {
+        void at(LoxyCanvasLayout.Element e, RectF cells, float alpha);
+    }
+
+    /**
+     * Where the elements of the lock screen are at {@code turn} (0 lock screen .. 1 AOD), as {@link #draw} draws them;
+     * {@code alpha}: how much of what only the lock screen has (its glass) is left there. For what a host lays under them.
+     */
+    public static void places(LoxyCanvasLayout layout, Rect area, float turn, Place out) {
+        final java.util.List<LoxyCanvasLayout.Element> to = layout.canvas(LoxyCanvasLayout.AOD);
+        final boolean[] met = new boolean[to.size()];
+        final RectF from = new RectF();
+        final RectF on = new RectF();
+        for (LoxyCanvasLayout.Element e : layout.canvas(LoxyCanvasLayout.LOCK)) {
+            cellRect(e, area, LoxyCanvasLayout.LOCK, from);
+            final int i = turn <= 0.001f ? -1 : twin(e, to, met);
+            if (i < 0) {
+                out.at(e, from, Math.max(0f, 1f - 2f * turn) * e.alpha);
+                continue;
+            }
+            met[i] = true;
+            cellRect(to.get(i), area, LoxyCanvasLayout.AOD, on);
+            from.set(from.left + (on.left - from.left) * turn, from.top + (on.top - from.top) * turn,
+                    from.right + (on.right - from.right) * turn, from.bottom + (on.bottom - from.bottom) * turn);
+            out.at(e, from, Math.max(0f, 1f - turn) * e.alpha);
         }
     }
 
@@ -189,14 +284,43 @@ public final class LoxyCanvasRenderer {
                     && !e.props.optString("text", "").equals(o.props.optString("text", ""))) {
                 continue;
             }
+            if (LoxyCanvasLayout.PIECE.equals(e.type) && !e.props.optString(LoxyCanvasLayout.WHAT, "")
+                    .equals(o.props.optString(LoxyCanvasLayout.WHAT, ""))) {
+                continue;
+            }
+            if (LoxyCanvasLayout.live(e) != LoxyCanvasLayout.live(o)) continue;
             return i;
         }
         return -1;
     }
 
-    /** {@code e} in {@link #mRect}. */
-    private void element(Canvas c, LoxyCanvasLayout.Element e, State s, boolean aod, float alpha) {
+    private static boolean part(LoxyCanvasLayout.Element e, State s) {
+        return s.parts != null && s.parts.draws(e);
+    }
+
+    /** The colour of {@code e} with its own transparency in it. */
+    private static int ink(LoxyCanvasLayout.Element e, boolean aod) {
+        return fade(color(e, aod), e.alpha);
+    }
+
+    private static int fade(int color, float by) {
+        return (color & 0x00FFFFFF) | Math.round(Color.alpha(color) * Math.max(0f, Math.min(1f, by))) << 24;
+    }
+
+    private static int mix(int a, int b, float q) {
+        return Color.argb(Math.round(Color.alpha(a) + (Color.alpha(b) - Color.alpha(a)) * q),
+                Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * q),
+                Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * q),
+                Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * q));
+    }
+
+    /** {@code e} in {@link #mRect}. {@code night}: 0 the lock screen .. 1 the AOD. */
+    private void element(Canvas c, LoxyCanvasLayout.Element e, State s, boolean aod, float alpha, float night) {
         if (alpha <= 0.004f) return;
+        if (part(e, s)) {
+            s.parts.draw(c, e, mRect, s, fade(ink(e, aod), alpha), night);
+            return;
+        }
         switch (e.type) {
             case LoxyCanvasLayout.DATE:
             case LoxyCanvasLayout.LED:
@@ -243,7 +367,15 @@ public final class LoxyCanvasRenderer {
     private void drawDate(Canvas c, LoxyCanvasLayout.Element e, State s, boolean aod) {
         String fmt = e.props.optString("format", "d MMMM EEEE");
         String text = new SimpleDateFormat(fmt, Locale.getDefault()).format(new Date(s.now));
-        textIn(c, e, text, color(e, aod), e.props.optInt("weight", 500), 0.42f);
+        final int weight = e.props.optInt("weight", 500);
+        if (s.day != null && !s.day.isEmpty()) {
+            // beside the date while both fit at the date's size, under it when they do not
+            font(weight);
+            mText.setTextSize(mRect.height() * 0.42f);
+            final String beside = text + " · " + s.day;
+            text = mText.measureText(beside) <= mRect.width() * 0.96f ? beside : text + "\n" + s.day;
+        }
+        textIn(c, e, text, color(e, aod), weight, 0.42f);
     }
 
     private void drawText(Canvas c, LoxyCanvasLayout.Element e, State s, boolean aod) {
@@ -381,7 +513,7 @@ public final class LoxyCanvasRenderer {
 
     /** props.flicker (on by default): now and then a lit LED fails for a moment. */
     public static boolean flickers(LoxyCanvasLayout.Element e) {
-        return LoxyCanvasLayout.LED.equals(e.type) && e.props.optBoolean("flicker", true);
+        return LoxyCanvasLayout.LED.equals(e.type) && !LoxyCanvasLayout.live(e) && e.props.optBoolean("flicker", true);
     }
 
     /** One failure in each of these. */

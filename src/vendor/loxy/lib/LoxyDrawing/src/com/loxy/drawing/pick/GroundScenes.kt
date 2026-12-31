@@ -49,7 +49,7 @@ class GroundScene(private val drawer: Boolean) : ScreenScene(0f) {
         k.label(c, k.time, s.left + k.dp(28f), s.top + k.dp(42f), 20f, 600, k.ink, Paint.Align.LEFT)
     }
 
-    private fun ground(c: Canvas, s: RectF, value: String, k: PickKit) {
+    internal fun ground(c: Canvas, s: RectF, value: String, k: PickKit) {
         val ground = LoxyGround.read({ if (it == key) value else k.choice(it, "") }, surface)
         val dark = k.theme != LoxyDesign.THEME_LIGHT
         if (!ground.isOpaque) {

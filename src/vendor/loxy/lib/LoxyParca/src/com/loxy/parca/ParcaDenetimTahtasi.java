@@ -5,12 +5,18 @@
 package com.loxy.parca;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.os.Bundle;
 import android.util.Log;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
@@ -72,6 +78,26 @@ public class ParcaDenetimTahtasi extends ViewGroup {
         default float cam() {
             return 1f;
         }
+    }
+
+    /** Whoever keeps what lies on the board, while the user arranges it. */
+    public interface Duzenleyen {
+        /** Whether the part may be moved among the others. */
+        boolean oynar(Object anahtar);
+
+        /** Whether the part may be taken off the board. */
+        boolean cikarilir(Object anahtar);
+
+        /** Whether the part has a second size. */
+        boolean boyutlanir(Object anahtar);
+
+        void cikar(Object anahtar);
+
+        /** The handle was pulled ([buyuk]: to the larger size) or tapped. */
+        void boyut(Object anahtar, boolean buyuk);
+
+        /** The finger let go: the movable parts in their new order. */
+        void sira(List<Object> anahtarlar);
     }
 
     /** What the board keeps about a part. */
@@ -138,9 +164,46 @@ public class ParcaDenetimTahtasi extends ViewGroup {
     private int[] mHangi = new int[0];
     private float[] mSayilar = new float[0];
 
+    // arranging
+    private final DuzenIsareti mIsaret;
+    private final LoxySpringValue mDuzenK;
+    private Duzenleyen mDuzenleyen;
+    /** Its last word on which part has which mark, while they fade out. */
+    private Duzenleyen mSonDuzenleyen;
+    private Oge mTutulan;
+    private LoxySpringValue mKalkis;
+    private int mIs;
+    private float mBasX;
+    private float mBasY;
+    private float mParmakX;
+    private float mParmakY;
+    private float mTutX;
+    private float mTutY;
+    private boolean mBuyukluk;
+    private List<Oge> mBekleyen;
+    private final int mSlop;
+    private final Runnable mTutma = this::tut;
+
+    private static final int IS_YOK = 0;
+    private static final int IS_BEKLE = 1;
+    private static final int IS_TASI = 2;
+    private static final int IS_BOY = 3;
+    private static final int IS_SIL = 4;
+
     public ParcaDenetimTahtasi(Context c) {
         super(c);
         d = getResources().getDisplayMetrics().density;
+        mSlop = ViewConfiguration.get(c).getScaledTouchSlop();
+        mIsaret = new DuzenIsareti(d);
+        mDuzenK = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.APPLE_BOUNCY), (v, h, s) -> {
+            for (Oge o : mOgeler) yerlestir(o.gorunum);
+            invalidate();
+        });
+        mKalkis = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.APPLE_BOUNCY), (v, h, s) -> {
+            if (mTutulan != null) yerlestir(mTutulan.gorunum);
+        });
+        setChildrenDrawingOrderEnabled(true);
+        setMotionEventSplittingEnabled(false);
         setClipChildren(false);
         setClipToPadding(false);
         mCam = new View(c);
@@ -209,8 +272,28 @@ public class ParcaDenetimTahtasi extends ViewGroup {
         if (b != null) b.ayarla(TahtaParcasi.Zemin.CAMDA, kose, koyu);
     }
 
+    /** Begins arranging: badges, handles, dragging go to [v] and the parts themselves do nothing; null ends it. */
+    public void duzenle(Duzenleyen v) {
+        boolean once = mDuzenleyen != null;
+        mDuzenleyen = v;
+        if (v != null) mSonDuzenleyen = v;
+        if (once == (v != null)) return;
+        birak(false);
+        mDuzenK.animateTo(v != null ? 1f : 0f);
+        for (Oge o : mOgeler) o.gorunum.setAccessibilityDelegate(v != null ? new Erisim(o.anahtar) : null);
+    }
+
     /** What lies on the board, in the order in which the parts take their places. */
     public void ogeler(List<Oge> yeni) {
+        // the finger has a part: what the host says now is out of date the moment it lets go
+        if (mIs == IS_TASI) {
+            mBekleyen = yeni;
+            return;
+        }
+        koy(yeni);
+    }
+
+    private void koy(List<Oge> yeni) {
         Set<View> kalan = new HashSet<>();
         for (Oge o : yeni) kalan.add(o.gorunum);
         for (int i = getChildCount() - 1; i >= 0; i--) {
@@ -239,6 +322,7 @@ public class ParcaDenetimTahtasi extends ViewGroup {
                         (v, h, s) -> yerlestir(o.gorunum));
             }
             soyle(o.gorunum);
+            if (mDuzenleyen != null) o.gorunum.setAccessibilityDelegate(new Erisim(o.anahtar));
             addView(o.gorunum, y);
             if (y.var != null) y.var.animateTo(1f);
         }
@@ -252,18 +336,21 @@ public class ParcaDenetimTahtasi extends ViewGroup {
     // ------------------------------------------------------------------ places
 
     private ParcaTahta tahta() {
-        if (mTahta != null) return mTahta;
-        int n = mOgeler.size();
+        if (mTahta == null) mTahta = tahtaOf(mOgeler);
+        return mTahta;
+    }
+
+    private ParcaTahta tahtaOf(List<Oge> l) {
+        int n = l.size();
         int[] en = new int[n];
         int[] boy = new int[n];
         boolean[] sag = new boolean[n];
         for (int i = 0; i < n; i++) {
-            en[i] = mOgeler.get(i).en;
-            boy[i] = mOgeler.get(i).boy;
-            sag[i] = mOgeler.get(i).sag;
+            en[i] = l.get(i).en;
+            boy[i] = l.get(i).boy;
+            sag[i] = l.get(i).sag;
         }
-        mTahta = new ParcaTahta(en, boy, sag, mSutun);
-        return mTahta;
+        return new ParcaTahta(en, boy, sag, mSutun);
     }
 
     /** Length of [n] cells with the gaps between them, px. */
@@ -322,7 +409,8 @@ public class ParcaDenetimTahtasi extends ViewGroup {
             int x = sol + bas(yer.sutun(i));
             if (rtl) x = r - l - x - g.getMeasuredWidth();
             int ust = bas(yer.satir(i));
-            if (y.yerlesti && (g.getLeft() != x || g.getTop() != ust)) {
+            boolean elde = mIs == IS_TASI && mTutulan != null && mTutulan.gorunum == g;
+            if (!elde && y.yerlesti && (g.getLeft() != x || g.getTop() != ust)) {
                 kay(g, y, g.getLeft() + kalanX(y) - x, g.getTop() + kalanY(y) - ust);
             }
             y.yerlesti = true;
@@ -379,6 +467,18 @@ public class ParcaDenetimTahtasi extends ViewGroup {
             olcek *= mDurusSonuc[2];
             guc *= mDurusSonuc[3];
         }
+        float duzen = mDuzenK.value();
+        if (duzen > 0.001f) {
+            // every part draws in by the same 3 dp a side: room for the marks, the lines stay straight
+            olcek *= 1f - Math.min(0.12f, 6f * d / Math.max(1, g.getWidth())) * duzen;
+        }
+        if (mTutulan != null && mTutulan.gorunum == g) {
+            olcek *= 1f + 0.06f * mKalkis.value();
+            if (mIs == IS_TASI) {
+                x = mTutX + mParmakX - mBasX - g.getLeft();
+                yy = mTutY + mParmakY - mBasY - g.getTop();
+            }
+        }
         if (govde != null) {
             x += govde.kaymaX;
             yy += govde.kaymaY;
@@ -393,6 +493,267 @@ public class ParcaDenetimTahtasi extends ViewGroup {
         g.setScaleX(olcek);
         g.setScaleY(olcek);
         g.setAlpha(guc);
+    }
+
+    // ------------------------------------------------------------------ arranging
+
+    @Override
+    protected int getChildDrawingOrder(int n, int i) {
+        // the part under the finger is drawn last, over the others
+        int t = mTutulan == null ? -1 : indexOfChild(mTutulan.gorunum);
+        if (t < 0) return i;
+        if (i == n - 1) return t;
+        return i >= t ? i + 1 : i;
+    }
+
+    @Override
+    protected boolean drawChild(Canvas c, View v, long zaman) {
+        boolean r = super.drawChild(c, v, zaman);
+        float k = Math.max(0f, mDuzenK.value());
+        if (k < 0.01f || v == mCam) return r;
+        for (Oge o : mOgeler) {
+            if (o.gorunum != v) continue;
+            Yer y = (Yer) v.getLayoutParams();
+            float g = k * Math.max(0f, Math.min(1f, y.guc));
+            float w = v.getWidth() * y.olcek;
+            float h = v.getHeight() * y.olcek;
+            float sol = v.getLeft() + y.x + (v.getWidth() - w) / 2f;
+            float ust = v.getTop() + y.y + (v.getHeight() - h) / 2f;
+            // on a circle the corner of the box lies outside: the badge sits on the body
+            float kose = Math.min(mHucre * mKoseOrani, Math.min(v.getWidth(), v.getHeight()) / 2f) * y.olcek;
+            float ic = Math.max(DuzenIsareti.ROZET_ICTE * d, kose * 0.293f);
+            Duzenleyen e = mDuzenleyen != null ? mDuzenleyen : mSonDuzenleyen;
+            if (e == null) return r;
+            if (e.cikarilir(o.anahtar)) mIsaret.rozet(c, sol + ic, ust + ic, mKoyu, g);
+            if (e.boyutlanir(o.anahtar)) {
+                mIsaret.tutamak(c, sol + w, ust + h, kose, mKoyu ? 0xE6FFFFFF : 0x99000000, g);
+            }
+        }
+        return r;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent e) {
+        return mDuzenleyen != null;
+    }
+
+    private Oge altinda(float x, float y) {
+        for (int i = mOgeler.size() - 1; i >= 0; i--) {
+            View g = mOgeler.get(i).gorunum;
+            if (x > g.getLeft() - 6 * d && x < g.getRight() + 6 * d && y > g.getTop() - 6 * d
+                    && y < g.getBottom() + 6 * d) return mOgeler.get(i);
+        }
+        return null;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        if (mDuzenleyen == null) return false;
+        float x = e.getX();
+        float y = e.getY();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                Oge o = altinda(x, y);
+                if (o == null) return false;
+                View g = o.gorunum;
+                boolean oynar = mDuzenleyen.oynar(o.anahtar);
+                boolean boyut = mDuzenleyen.boyutlanir(o.anahtar);
+                if (!oynar && !boyut) return false;
+                mTutulan = o;
+                mBasX = mParmakX = x;
+                mBasY = mParmakY = y;
+                mTutX = g.getLeft() + ((Yer) g.getLayoutParams()).x;
+                mTutY = g.getTop() + ((Yer) g.getLayoutParams()).y;
+                float pay = Math.min(28 * d, g.getWidth() * 0.42f);
+                if (mDuzenleyen.cikarilir(o.anahtar) && x < g.getLeft() + pay && y < g.getTop() + pay) {
+                    mIs = IS_SIL;
+                } else if (boyut && x > g.getRight() - pay && y > g.getBottom() - pay) {
+                    mIs = IS_BOY;
+                    mBuyukluk = false;
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                } else if (oynar) {
+                    // held for a moment it is lifted; a swipe before that scrolls the page
+                    mIs = IS_BEKLE;
+                    postDelayed(mTutma, 140);
+                } else {
+                    mIs = IS_YOK;
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE:
+                mParmakX = x;
+                mParmakY = y;
+                if (mIs == IS_BEKLE && Math.hypot(x - mBasX, y - mBasY) > mSlop) {
+                    removeCallbacks(mTutma);
+                    if (Math.abs(x - mBasX) > Math.abs(y - mBasY)) tut();
+                } else if (mIs == IS_TASI) {
+                    tasi();
+                } else if (mIs == IS_BOY && !mBuyukluk && mTutulan != null) {
+                    float yol = (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? mBasX - x : x - mBasX) + (y - mBasY) / 2f;
+                    if (Math.abs(yol) > mHucre * 0.4f) {
+                        // one step a pull: past half a cell the part changes and the finger is done
+                        mBuyukluk = true;
+                        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        mDuzenleyen.boyut(mTutulan.anahtar, yol > 0);
+                    }
+                }
+                return true;
+            case MotionEvent.ACTION_UP: {
+                Oge o = mTutulan;
+                int is = mIs;
+                boolean kisa = Math.hypot(x - mBasX, y - mBasY) < 2 * mSlop;
+                birak(true);
+                if (o != null && kisa && is == IS_SIL) {
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    mDuzenleyen.cikar(o.anahtar);
+                } else if (o != null && kisa && is == IS_BOY && !mBuyukluk) {
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    mDuzenleyen.boyut(o.anahtar, o.en * o.boy < 2);
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL:
+                birak(true);
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void tut() {
+        if (mTutulan == null || mIs != IS_BEKLE) return;
+        mIs = IS_TASI;
+        getParent().requestDisallowInterceptTouchEvent(true);
+        mKalkis.animateTo(1f);
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        invalidate();
+    }
+
+    /** The place whose middle is nearest to where the part is now, with a little stickiness for the present one. */
+    private void tasi() {
+        Oge k = mTutulan;
+        yerlestir(k.gorunum);
+        invalidate();
+        float cx = mTutX + mParmakX - mBasX + k.gorunum.getWidth() / 2f;
+        float cy = mTutY + mParmakY - mBasY + k.gorunum.getHeight() / 2f;
+        int simdi = mOgeler.indexOf(k);
+        List<Oge> l = new ArrayList<>(mOgeler);
+        l.remove(k);
+        int iyi = simdi;
+        float enYakin = Float.MAX_VALUE;
+        int sol = (getWidth() - uzunluk(mSutun)) / 2;
+        for (int i = 0; i <= l.size(); i++) {
+            // only among the parts that move themselves
+            boolean yer = i < l.size() && mDuzenleyen.oynar(l.get(i).anahtar)
+                    || i > 0 && mDuzenleyen.oynar(l.get(i - 1).anahtar);
+            if (!yer && i != simdi) continue;
+            List<Oge> dene = new ArrayList<>(l);
+            dene.add(i, k);
+            ParcaTahta t = tahtaOf(dene);
+            float hx = sol + bas(t.sutun(i)) + uzunluk(Math.min(k.en, mSutun)) / 2f;
+            if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) hx = getWidth() - hx;
+            float hy = bas(t.satir(i)) + uzunluk(k.boy) / 2f;
+            float uzak = (float) Math.hypot(hx - cx, hy - cy);
+            if (i == simdi) uzak -= 12 * d;
+            if (uzak < enYakin - 0.5f) {
+                enYakin = uzak;
+                iyi = i;
+            }
+        }
+        if (iyi == simdi) return;
+        l.add(iyi, k);
+        mOgeler = l;
+        mTahta = null;
+        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        requestLayout();
+    }
+
+    /** The finger is gone. [soyle]: tell the host the new order. */
+    private void birak(boolean soyle) {
+        removeCallbacks(mTutma);
+        Oge k = mTutulan;
+        int is = mIs;
+        mIs = IS_YOK;
+        if (k == null) return;
+        mKalkis.animateTo(0f);
+        if (is == IS_TASI) {
+            View g = k.gorunum;
+            // from the finger to its place
+            kay(g, (Yer) g.getLayoutParams(), mTutX + mParmakX - mBasX - g.getLeft(), mTutY + mParmakY - mBasY - g.getTop());
+            if (soyle && mDuzenleyen != null) {
+                List<Object> l = new ArrayList<>();
+                for (Oge o : mOgeler) if (mDuzenleyen.oynar(o.anahtar)) l.add(o.anahtar);
+                mBekleyen = null;
+                mDuzenleyen.sira(l);
+            } else if (mBekleyen != null) {
+                List<Oge> b = mBekleyen;
+                mBekleyen = null;
+                koy(b);
+            }
+        }
+        invalidate();
+    }
+
+    // without a finger on the glass (TalkBack)
+    private static final int E_ONCE = View.generateViewId();
+    private static final int E_SONRA = View.generateViewId();
+    private static final int E_BOY = View.generateViewId();
+    private static final int E_SIL = View.generateViewId();
+
+    private final class Erisim extends View.AccessibilityDelegate {
+        private final Object mAnahtar;
+
+        Erisim(Object anahtar) {
+            mAnahtar = anahtar;
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo i) {
+            super.onInitializeAccessibilityNodeInfo(v, i);
+            Duzenleyen e = mDuzenleyen;
+            if (e == null) return;
+            // a tap switches nothing while the board is being arranged
+            i.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+            i.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
+            if (e.oynar(mAnahtar)) {
+                i.addAction(new AccessibilityNodeInfo.AccessibilityAction(E_ONCE, "Öne al"));
+                i.addAction(new AccessibilityNodeInfo.AccessibilityAction(E_SONRA, "Geriye al"));
+            }
+            if (e.boyutlanir(mAnahtar)) {
+                i.addAction(new AccessibilityNodeInfo.AccessibilityAction(E_BOY, "Boyunu değiştir"));
+            }
+            if (e.cikarilir(mAnahtar)) {
+                i.addAction(new AccessibilityNodeInfo.AccessibilityAction(E_SIL, "Panelden kaldır"));
+            }
+        }
+
+        @Override
+        public boolean performAccessibilityAction(View v, int eylem, Bundle b) {
+            Duzenleyen e = mDuzenleyen;
+            if (e == null) return super.performAccessibilityAction(v, eylem, b);
+            if (eylem == AccessibilityNodeInfo.ACTION_CLICK || eylem == AccessibilityNodeInfo.ACTION_LONG_CLICK) {
+                return false;
+            }
+            if (eylem == E_SIL) {
+                e.cikar(mAnahtar);
+                return true;
+            }
+            if (eylem == E_BOY) {
+                for (Oge o : mOgeler) if (o.anahtar.equals(mAnahtar)) e.boyut(mAnahtar, o.en * o.boy < 2);
+                return true;
+            }
+            if (eylem == E_ONCE || eylem == E_SONRA) {
+                List<Object> l = new ArrayList<>();
+                for (Oge o : mOgeler) if (e.oynar(o.anahtar)) l.add(o.anahtar);
+                int n = l.indexOf(mAnahtar);
+                int yeni = n + (eylem == E_ONCE ? -1 : 1);
+                if (n < 0 || yeni < 0 || yeni >= l.size()) return false;
+                l.add(yeni, l.remove(n));
+                e.sira(l);
+                return true;
+            }
+            return super.performAccessibilityAction(v, eylem, b);
+        }
     }
 
     private static TahtaParcasi.Govde govde(View g) {

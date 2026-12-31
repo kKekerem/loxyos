@@ -88,7 +88,7 @@ public class ParcaPano extends ViewGroup {
 
     static final int SUTUN = 4;
     private static final float SATIR_BOYU = 100f;
-    private static final float ARA = 10f;
+    static final float ARA = 10f;
     private static final float YAN = 16f;
 
     /** A tile and where it is now (springs) and is heading ([hedef]). */
@@ -145,10 +145,8 @@ public class ParcaPano extends ViewGroup {
     private final List<Yer> mGidenler = new ArrayList<>();
     private final LoxySpringValue mDuzenK;
     private final LoxySpringValue mYukseklik;
-    private final Paint mBoya = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF mR = new RectF();
+    private final DuzenIsareti mIsaret;
     private final Rect mGorunen = new Rect();
-    private final ParcaSembol mEksi = ParcaSembol.of(ParcaSembol.EKSI, ParcaSembol.Agirlik.YARI_KALIN);
     private Boolean mKoyu;
     private boolean mDuzenle;
     private int mSatir = 1;
@@ -179,6 +177,7 @@ public class ParcaPano extends ViewGroup {
     public ParcaPano(Context c, Kaynak kaynak) {
         super(c);
         d = getResources().getDisplayMetrics().density;
+        mIsaret = new DuzenIsareti(d);
         mSlop = ViewConfiguration.get(c).getScaledTouchSlop();
         mKaynak = kaynak;
         mDuzenK = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.APPLE_BOUNCY), (v, h, s) -> {
@@ -570,28 +569,10 @@ public class ParcaPano extends ViewGroup {
         float h = y.h.value() * s;
         float x = y.x.value() + (y.w.value() - w) / 2f;
         float t = y.y.value() + (y.h.value() - h) / 2f;
-        float r = 12f * d * k;
-        float cx = x + 7f * d;
-        float cy = t + 7f * d;
-        int zemin = koyu ? 0xFF636366 : 0xFFFFFFFF;
-        mBoya.setStyle(Paint.Style.FILL);
-        mBoya.setColor(zemin);
-        c.drawCircle(cx, cy, r, mBoya);
-        ParcaKenar.daire(c, cx, cy, r, zemin, koyu, d);
-        int g = Math.round(r * 0.62f);
-        mEksi.setBounds(Math.round(cx) - g, Math.round(cy) - g, Math.round(cx) + g, Math.round(cy) + g);
-        mEksi.setTint(koyu ? 0xFFFFFFFF : 0xFF000000);
-        mEksi.draw(c);
+        mIsaret.rozet(c, x + DuzenIsareti.ROZET_ICTE * d, t + DuzenIsareti.ROZET_ICTE * d, koyu, k);
         if (y.tur.boylar.length < 2) return;
-        float kr = ParcaKutu.KOSE * d * s;
-        float ic = 1.5f * d;
-        mR.set(x + w - 2 * kr - ic, t + h - 2 * kr - ic, x + w - ic, t + h - ic);
-        mBoya.setStyle(Paint.Style.STROKE);
-        mBoya.setStrokeCap(Paint.Cap.ROUND);
-        mBoya.setStrokeWidth(4.5f * d * k);
-        mBoya.setColor(LoxyColors.mix(ramp.cell, ramp.labelPrimary, 0.55f));
-        c.drawArc(mR, 14f, 62f, false, mBoya);
-        mBoya.setStyle(Paint.Style.FILL);
+        mIsaret.tutamak(c, x + w, t + h, ParcaKutu.KOSE * d * s,
+                LoxyColors.mix(ramp.cell, ramp.labelPrimary, 0.55f), k);
     }
 
     // ------------------------------------------------------------------ the finger while arranging

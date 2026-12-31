@@ -72,6 +72,8 @@ public abstract class BaseAllAppsAdapter
     // they never collide with search provider view types.
     public static final int VIEW_TYPE_LOXY_SECTION_HEADER = 1 << 22;
     public static final int VIEW_TYPE_LOXY_PAGE_FILLER = 1 << 23;
+    // Loxy: something the search worked out by itself, a sum or a unit
+    public static final int VIEW_TYPE_LOXY_ANSWER = 1 << 24;
 
     // Common view type masks
     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
@@ -297,6 +299,9 @@ public abstract class BaseAllAppsAdapter
             case VIEW_TYPE_LOXY_SECTION_HEADER:
                 return new ViewHolder(com.android.launcher3.loxy.LoxyDrawerViews
                         .createSectionHeader(mActivityContext.asContext(), parent));
+            case VIEW_TYPE_LOXY_ANSWER:
+                return new ViewHolder(com.android.launcher3.loxy.LoxyAnswerItem
+                        .createView(mActivityContext.asContext()));
             case VIEW_TYPE_LOXY_PAGE_FILLER: {
                 View filler = new View(mActivityContext.asContext());
                 filler.setLayoutParams(new RecyclerView.LayoutParams(
@@ -394,6 +399,12 @@ public abstract class BaseAllAppsAdapter
                 }
                 break;
             }
+            case VIEW_TYPE_LOXY_ANSWER:
+                if (mApps.getAdapterItems().get(position)
+                        instanceof com.android.launcher3.loxy.LoxyAnswerItem answer) {
+                    answer.bind(holder.itemView);
+                }
+                break;
             case VIEW_TYPE_LOXY_PAGE_FILLER:
                 applyLoxyCellWidth(holder.itemView);
                 break;

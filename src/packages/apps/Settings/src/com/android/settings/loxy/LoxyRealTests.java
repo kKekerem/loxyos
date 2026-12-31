@@ -44,6 +44,15 @@ final class LoxyRealTests {
                 AudioManager.FLAG_SHOW_UI);
     }
 
+    /** The New Year's fireworks once, now, in the wallpaper of the home screen (item 403.9). */
+    static void showFireworks(Context ctx) {
+        android.provider.Settings.Secure.putString(ctx.getContentResolver(),
+                com.loxy.common.LoxyKeys.MOMENTS_YEAR, "show");
+        ctx.startActivity(new android.content.Intent(android.content.Intent.ACTION_MAIN)
+                .addCategory(android.content.Intent.CATEGORY_HOME)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
     /** Opens the power menu, the same as a long press on the power key. */
     static void showPowerMenu() {
         try {

@@ -10,9 +10,12 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.Bundle
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.core.Animatable
@@ -35,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -51,10 +55,12 @@ import androidx.compose.ui.unit.dp
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyFacts
 import com.loxy.common.LoxyGlassShader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -465,7 +471,7 @@ internal class CanvasController(private val model: LoxyCanvasEditorModel) {
         }
         val double = e.id == lastTapId &&
             time - lastTapTime <= android.view.ViewConfiguration.getDoubleTapTimeout()
-        if (double && e.type == LoxyCanvasLayout.LED) {
+        if (double && e.type == LoxyCanvasLayout.LED && !LoxyCanvasLayout.live(e)) {
             cropId = e.id
             lastTapId = null
             model.selectedId = e.id
@@ -656,6 +662,23 @@ internal fun LoxyCanvasView(
     val description = remember(revision, canvasName) { describe(model) }
     val seconds = remember(revision, canvasName) { model.hasSeconds() }
     val band = with(density) { 20.dp.toPx() }
+    val facts = rememberLockFacts()
+    var beat by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(facts, minute, revision, canvasName) {
+        // Item 399: the pieces and the live matrix go to what they show now, and nothing runs after that.
+        painter.know(facts)
+        painter.parts.prepare(model.layout, canvasName, SystemClock.uptimeMillis())
+        var last = withFrameNanos { it }
+        beat++
+        while (true) {
+            val now = withFrameNanos { it }
+            val more = painter.parts.step((now - last) / 1e9f)
+            last = now
+            beat++
+            if (!more) break
+        }
+    }
 
     LaunchedEffect(animatedLed) {
         if (animatedLed) {
@@ -713,6 +736,8 @@ internal fun LoxyCanvasView(
         val layoutRevision = model.revision
         @Suppress("UNUSED_VARIABLE")
         val tick = minute
+        @Suppress("UNUSED_VARIABLE")
+        val moved = beat
         val ledMs = ledTime
         if (controller != null && !preview) {
             controller.display(display, model.layout, canvasName)
@@ -735,6 +760,28 @@ internal fun LoxyCanvasView(
             )
         }
     }
+}
+
+/** Item 399: what the phone knows for the pieces, and again whenever LoxyServices learns something. */
+@Composable
+internal fun rememberLockFacts(): Bundle {
+    val context = LocalContext.current
+    val facts by produceState(Bundle.EMPTY, context) {
+        val news = Channel<Unit>(Channel.CONFLATED)
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                news.trySend(Unit)
+            }
+        }
+        context.contentResolver.registerContentObserver(LoxyFacts.URI, false, observer)
+        try {
+            news.trySend(Unit)
+            for (n in news) value = withContext(Dispatchers.IO) { LoxyFacts.read(context.contentResolver) }
+        } finally {
+            context.contentResolver.unregisterContentObserver(observer)
+        }
+    }
+    return facts
 }
 
 /** The picture on every shortcut of the canvas, by element id. */
@@ -795,7 +842,7 @@ private fun describe(model: LoxyCanvasEditorModel): String {
     val list = model.layout.canvas(model.canvas)
     val parts = ArrayList<String>()
     for (e in list) {
-        parts.add("${typeName(e.type)}, ${e.row + 1}. satır, genişlik ${e.w} kare")
+        parts.add("${elementName(e)}, ${e.row + 1}. satır, genişlik ${e.w} kare")
     }
     val name = if (model.canvas == LoxyCanvasLayout.AOD) "AOD" else "Kilit ekranı"
     return if (parts.isEmpty()) name else name + ": " + parts.joinToString("; ")

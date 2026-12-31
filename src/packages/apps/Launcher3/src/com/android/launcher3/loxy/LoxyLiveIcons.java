@@ -153,6 +153,7 @@ public final class LoxyLiveIcons {
     public static void setStill(boolean still) {
         sFlights = Math.max(0, sFlights + (still ? 1 : -1));
         if (still) sFlightAt = android.os.SystemClock.uptimeMillis();
+        if (sFlights == 0) LoxyLayeredIconDrawable.onFlightsOver();
     }
 
     static boolean isStill() {

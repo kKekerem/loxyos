@@ -23,6 +23,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 
+import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxySquircle;
 
 /**
@@ -64,7 +65,7 @@ public class ParcaUygulamaSimgesi extends Drawable {
         return sSistem;
     }
 
-    /** The Loxy app icon is one superellipse without a straight side (item 269: 0.2237 read as a square). */
+    /** How round an icon is for what only knows a radius (its light, the window that grows out of it). */
     public static final float KOSE = 0.5f;
 
     private final Drawable mIkon;
@@ -228,14 +229,25 @@ public class ParcaUygulamaSimgesi extends Drawable {
                 }
                 break;
         }
-        // the Loxy squircle, cut with soft edges
+        // the shape icons have in the whole system, cut with soft edges
         Path p = new Path();
         mR.set(0, 0, s, s);
-        LoxySquircle.addRect(p, mR, s * KOSE, LoxySquircle.N_APP_ICON);
+        LoxySquircle.addIcon(p, mR);
         p.setFillType(Path.FillType.INVERSE_WINDING);
         Paint kes = new Paint(Paint.ANTI_ALIAS_FLAG);
         kes.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
         cv.drawPath(p, kes);
+        if (stil != Stil.SEFFAF) {
+            // the thin lit edge every part has (glass brings its own): a white icon stays a shape on a white card
+            int kenar = out.getPixel(s / 2, Math.min(s - 1, Math.max(1, s / 24)));
+            float d = android.content.res.Resources.getSystem().getDisplayMetrics().density;
+            Path orta = new Path();
+            mR.set(0, 0, s, s);
+            mR.inset(LoxyEdge.inset(d), LoxyEdge.inset(d));
+            LoxySquircle.addIcon(orta, mR);
+            mR.set(0, 0, s, s);
+            LoxyEdge.draw(cv, orta, mR, s * KOSE, kenar | 0xFF000000, 1f, d);
+        }
         return out;
     }
 

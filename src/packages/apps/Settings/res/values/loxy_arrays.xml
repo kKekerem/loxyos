@@ -176,6 +176,7 @@
         <item>thin</item>
     </string-array>
     <string-array name="loxy_font_entries" translatable="false">
+        <item>Rubik</item>
         <item>Google Sans Yuvarlak</item>
         <item>Google Sans</item>
         <item>Roboto</item>
@@ -188,6 +189,7 @@
         <item>El yazısı başlıklar</item>
     </string-array>
     <string-array name="loxy_font_values" translatable="false">
+        <item>com.loxy.overlay.font.rubik</item>
         <item>com.loxy.overlay.font.round</item>
         <item>com.loxy.overlay.font.plain</item>
         <item>default</item>

@@ -88,6 +88,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
     private Boolean mKoyuZorla;
     private boolean mKartta;
     private boolean mIcte;
+    private boolean mGovdesiz;
     private Boolean mZeminKoyu;
     private Drawable mSimge;
     private Runnable mAyrintiAc;
@@ -147,6 +148,15 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
     public ParcaDenetimKontrolu sembol(int s) {
         mSembol = ParcaSembol.of(s, ParcaSembol.Agirlik.YARI_KALIN).optik();
         invalidate();
+        return this;
+    }
+
+    /** Wi-Fi: the connection is being made, its waves light up in turn; once it is there the symbol moves once. */
+    public ParcaDenetimKontrolu arar(boolean evet, boolean baglandi) {
+        if (mSembol != null) {
+            mSembol.arar(evet, this);
+            if (!evet && baglandi) mSembol.oynat(this);
+        }
         return this;
     }
 
@@ -229,6 +239,16 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
         ParcaCam.varsayilaniYenile(this);
         // its body on a card draws its own edge
         SistemCam.serit(this, !k);
+        invalidate();
+        return this;
+    }
+
+    /**
+     * The wide shape without a body of its own: the disc, the name and the state stand straight on the tile, on the
+     * lines of a tile's own header ({@link ParcaKutu}).
+     */
+    public ParcaDenetimKontrolu govdesiz(boolean g) {
+        mGovdesiz = g;
         invalidate();
         return this;
     }
@@ -340,6 +360,16 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
         float f = Math.max(0f, Math.min(1f, mDolum.value()));
         sekil(mR);
         float r = yaricap();
+        if (mGovdesiz) {
+            // the whole control gives in a little under the finger
+            float b = Math.max(0f, Math.min(1.2f, mBasili.value()));
+            c.save();
+            c.scale(1f - 0.03f * b, 1f - 0.03f * b, getWidth() / 2f, getHeight() / 2f);
+            mR.set(0, 0, getWidth(), getHeight());
+            genisIcerik(c, f);
+            c.restore();
+            return;
+        }
         // off: the glass (or a dark translucent body without glass)
         if (!cam) {
             if (mTahta.tahtada()) {
@@ -433,18 +463,28 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
         float dr = discYari();
         float kenar = Math.min(mR.height() / 2f - dr, 14 * d);
         float dcx = rtl ? mR.right - kenar - dr : mR.left + kenar + dr;
+        if (mGovdesiz) {
+            float sutun = (ParcaKutu.PAY + ParcaOlcu.SUTUN / 2f) * d;
+            dcx = rtl ? mR.right - sutun : mR.left + sutun;
+        }
         mBoya.setColor(LoxyColors.mix(mKartta ? ramp.fill : perde(), mRenk, f));
         c.drawCircle(dcx, cy, dr, mBoya);
         ParcaKenar.daire(c, dcx, cy, dr, mBoya.getColor(), zeminKoyu(), d);
         sembolCiz(c, dcx, cy, Math.round(2 * dr * ParcaOlcu.DAIREDE), LoxyColors.mix(murekkep(), 0xFFFFFFFF, f));
-        int yazi = LoxyColors.mix(murekkep(), 0xFF000000, f);
+        // without a body the text stays on the tile, with one it stands on the white of the on state
+        float ustunde = mGovdesiz ? 0f : f;
+        int yazi = LoxyColors.mix(murekkep(), 0xFF000000, ustunde);
         int ikincil = LoxyColors.mix(mKartta ? ramp.labelSecondary : zeminKoyu() ? 0xB3FFFFFF : 0x99000000, 0x99000000,
-                f);
+                ustunde);
         if (!isEnabled()) {
             yazi = (yazi & 0xFFFFFF) | 0x61000000;
             ikincil = (ikincil & 0xFFFFFF) | 0x4D000000;
         }
         float x = rtl ? dcx - dr - 10 * d : dcx + dr + 10 * d;
+        if (mGovdesiz) {
+            float metin = (ParcaKutu.PAY + ParcaOlcu.SUTUN + ParcaOlcu.ARA) * d;
+            x = rtl ? mR.right - metin : mR.left + metin;
+        }
         float son = rtl ? mR.left + 12 * d : mR.right - 12 * d;
         if (mBicim == Bicim.SECENEK) {
             int g = Math.round(14 * d);
@@ -478,7 +518,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
 
     /** Half of the symbol's disc in the wide shapes. */
     private float discYari() {
-        return Math.min(mR.height() * 0.36f, 22 * d);
+        return mGovdesiz ? Math.min(mR.height() / 2f - 2 * d, 19 * d) : Math.min(mR.height() * 0.36f, 22 * d);
     }
 
     /** Where a name too long for one line breaks (the last space whose first part still fits), or -1. */

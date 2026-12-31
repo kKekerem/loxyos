@@ -68,11 +68,14 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyHaptics;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
 import com.loxy.common.LoxySquircle;
 import com.loxy.drawing.island.IslandBody;
+import com.loxy.parca.ParcaSembol;
+import com.loxy.common.LoxyColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -114,6 +117,7 @@ final class IslandController implements LiveActivityListener.Callback,
     // Contract with SystemUI's LoxyIslandBridge (keep in sync).
     static final String ACTION_LEVEL = "com.loxy.services.action.ISLAND_LEVEL";
     static final String ACTION_YIELD = "com.loxy.services.action.ISLAND_YIELD";
+    static final String ACTION_COPIED = "com.loxy.services.action.ISLAND_COPIED";
     static final String EXTRA_KIND = "kind";
     static final String EXTRA_LEVEL = "level";
     static final String EXTRA_STREAM = "stream";
@@ -123,9 +127,13 @@ final class IslandController implements LiveActivityListener.Callback,
     /** The level bar gives the capsule back to the previous content after this idle time. */
     private static final long LEVEL_IDLE_MS = 1500;
     private static final long CHARGE_SHOW_MS = 2600;
-    private static final long BATTERY_LOW_SHOW_MS = 4000;
+    private static final long BATTERY_LOW_SHOW_MS = 6000;
+    private static final long CHARGED_SHOW_MS = 3600;
+    /** The second time an emptying battery is said; the first is Android's own low battery level. */
+    private static final int BATTERY_VERY_LOW = 10;
     private static final long BT_SHOW_MS = 3500;
     private static final long RINGER_SHOW_MS = 2000;
+    private static final long STATE_SHOW_MS = 2000;
 
     /** Capsule contents (identifiers; the order of the activities is their priority). */
     static final int KIND_NONE = 0;
@@ -148,6 +156,12 @@ final class IslandController implements LiveActivityListener.Callback,
     static final int KIND_BATTERY_LOW = 13;
     /** Cove connected to the PC (item 185): a short alert. */
     static final int KIND_COVE = 14;
+    /** The phone's own states ({@link IslandStates}): two that last, and one that was just switched. */
+    static final int KIND_TORCH = 15;
+    static final int KIND_HOTSPOT = 16;
+    static final int KIND_STATE = 17;
+    /** Taken off the charger: how much went in. */
+    static final int KIND_CHARGED = 18;
 
     static final int STAGE_IDLE = 0;
     static final int STAGE_HALF = 1;
@@ -205,6 +219,12 @@ final class IslandController implements LiveActivityListener.Callback,
         boolean compactOnly;
         /** Split capsule: the second activity (idle stage only). */
         Content second;
+        // a state of the phone: its symbol (ParcaSembol), its name, what is said beside the camera and under the name
+        int sign;
+        CharSequence name;
+        CharSequence word;
+        CharSequence more;
+        boolean on;
         // call
         Call call;
         CharSequence callName;
@@ -238,6 +258,12 @@ final class IslandController implements LiveActivityListener.Callback,
         float speed = 1f;
         // charging / low battery
         int chargePct;
+        /** What the battery had when it was plugged in. */
+        int chargeFrom;
+        /** The battery has just become full. */
+        boolean chargeFull;
+        /** The battery saver is off, a tap switches it on. */
+        boolean offerSaver;
         // level
         boolean brightness;
         float level;
@@ -248,6 +274,8 @@ final class IslandController implements LiveActivityListener.Callback,
         int btBattery = -1;
         // ringer mode
         int ringerMode;
+        /** The mode before: the line across the bell is taken back only where there was one. */
+        int ringerWas;
         // recording / timer / navigation / call notification / generic / alarm
         LiveActivity live;
     }
@@ -265,6 +293,7 @@ final class IslandController implements LiveActivityListener.Callback,
     private Drawable mMediaIcon;
     private int mMediaColor;
     private IslandControls mControls;
+    private IslandStates mStates;
     private String mMode = "auto";
     private boolean mSplit = true;
     /** The activity the user put in the main capsule (sideways swipe / bubble tap). */
@@ -455,6 +484,26 @@ final class IslandController implements LiveActivityListener.Callback,
         } catch (RuntimeException e) {
             Log.w(TAG, "Basic controls unavailable", e);
         }
+        mStates = new IslandStates(mContext, mHandler, mControls, new IslandStates.Listener() {
+            @Override
+            public void onStatesChanged() {
+                update();
+            }
+
+            @Override
+            public void onSwitched(Content what) {
+                IslandView v = mView;
+                // The open capsule's own buttons show it; charging and an empty battery switch the saver themselves.
+                if (v != null && v.getStage() != STAGE_IDLE) return;
+                if (mAlert != null && mAlert.kind != KIND_STATE) return;
+                showAlert(what, STATE_SHOW_MS);
+            }
+        });
+        try {
+            mStates.start();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "States of the phone unavailable", e);
+        }
         mResolver.registerContentObserver(LoxyKeys.uri(LoxyKeys.ISLAND_MODE), false,
                 new ContentObserver(mHandler) {
                     @Override
@@ -511,6 +560,23 @@ final class IslandController implements LiveActivityListener.Callback,
             }
         }, new IntentFilter(ACTION_YIELD), LEVEL_SENDER_PERMISSION, mHandler,
                 Context.RECEIVER_EXPORTED);
+        // The code of a notification was copied and its card went back into the notch.
+        mContext.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                IslandView v = mView;
+                if (v == null || v.getStage() != STAGE_IDLE) return;
+                Content a = new Content();
+                a.kind = KIND_STATE;
+                a.sign = ParcaSembol.ONAY;
+                a.color = LoxyColors.pick(LoxyColors.GREEN, true);
+                a.on = true;
+                a.name = mContext.getString(R.string.island_code);
+                a.word = mContext.getString(R.string.island_copied);
+                showAlert(a, STATE_SHOW_MS);
+            }
+        }, new IntentFilter(ACTION_COPIED), LEVEL_SENDER_PERMISSION, mHandler,
+                Context.RECEIVER_EXPORTED);
         // The expanded capsule closes with the screen, Home / Recents and system dialogs.
         IntentFilter close = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         close.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
@@ -547,33 +613,38 @@ final class IslandController implements LiveActivityListener.Callback,
 
     /** Short alerts: charging, low battery, Bluetooth audio connected, ringer mode. */
     private void registerAlerts() {
+        Intent now = mContext.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        mBatteryPct = percent(now);
+        mPluggedPct = plugged(now) ? mBatteryPct : -1;
         IntentFilter power = new IntentFilter(Intent.ACTION_POWER_CONNECTED);
+        power.addAction(Intent.ACTION_POWER_DISCONNECTED);
         power.addAction(Intent.ACTION_BATTERY_LOW);
+        power.addAction(Intent.ACTION_BATTERY_CHANGED);
         mContext.registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent i) {
-                Content a = new Content();
-                boolean low = Intent.ACTION_BATTERY_LOW.equals(i.getAction());
-                a.kind = low ? KIND_BATTERY_LOW : KIND_CHARGE;
-                a.chargePct = batteryPercent();
-                showAlert(a, low ? BATTERY_LOW_SHOW_MS : CHARGE_SHOW_MS);
+                onPower(i);
             }
         }, power, null, mHandler, Context.RECEIVER_EXPORTED);
 
         mContext.registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent i) {
+                Content a = new Content();
+                a.kind = KIND_RINGER;
+                a.ringerMode = i.getIntExtra(AudioManager.EXTRA_RINGER_MODE,
+                        AudioManager.RINGER_MODE_NORMAL);
+                a.ringerWas = mRinger;
+                mRinger = a.ringerMode;
                 // The current mode arrives once at registration: not a change.
                 if (isInitialStickyBroadcast()) return;
                 IslandView v = mView;
                 // While the capsule is open its own ringer button shows the mode.
                 if (v != null && v.getStage() != STAGE_IDLE) return;
-                Content a = new Content();
-                a.kind = KIND_RINGER;
-                a.ringerMode = i.getIntExtra(AudioManager.EXTRA_RINGER_MODE,
-                        AudioManager.RINGER_MODE_NORMAL);
                 showAlert(a, RINGER_SHOW_MS);
             }
+
+            private int mRinger = AudioManager.RINGER_MODE_NORMAL;
         }, new IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION), null, mHandler,
                 Context.RECEIVER_EXPORTED);
 
@@ -593,8 +664,61 @@ final class IslandController implements LiveActivityListener.Callback,
         }
     }
 
+    /** The battery's level as it was last heard, and as it was when the charger was plugged in (-1: it is not). */
+    private int mBatteryPct;
+    private int mPluggedPct = -1;
+
+    private void onPower(Intent i) {
+        final int before = mBatteryPct;
+        final int now = Intent.ACTION_BATTERY_CHANGED.equals(i.getAction()) ? percent(i) : batteryPercent();
+        mBatteryPct = now;
+        switch (String.valueOf(i.getAction())) {
+            case Intent.ACTION_POWER_CONNECTED:
+                mPluggedPct = now;
+                sayBattery(KIND_CHARGE, now, CHARGE_SHOW_MS);
+                break;
+            case Intent.ACTION_POWER_DISCONNECTED: {
+                final int from = mPluggedPct;
+                mPluggedPct = -1;
+                if (from < 0 || now <= from) return;
+                Content a = new Content();
+                a.kind = KIND_CHARGED;
+                a.chargeFrom = from;
+                a.chargePct = now;
+                showAlert(a, CHARGED_SHOW_MS);
+                break;
+            }
+            case Intent.ACTION_BATTERY_LOW:
+                sayBattery(KIND_BATTERY_LOW, now, BATTERY_LOW_SHOW_MS);
+                break;
+            default:
+                if (plugged(i)) {
+                    if (now >= 100 && before < 100) sayBattery(KIND_CHARGE, now, CHARGED_SHOW_MS);
+                } else if (now <= BATTERY_VERY_LOW && before > BATTERY_VERY_LOW) {
+                    sayBattery(KIND_BATTERY_LOW, now, BATTERY_LOW_SHOW_MS);
+                }
+                break;
+        }
+    }
+
+    private void sayBattery(int kind, int pct, long ms) {
+        Content a = new Content();
+        a.kind = kind;
+        a.chargePct = pct;
+        a.chargeFull = kind == KIND_CHARGE && pct >= 100;
+        a.offerSaver = kind == KIND_BATTERY_LOW && !mControls.tileOn("saver");
+        showAlert(a, ms);
+    }
+
+    private static boolean plugged(Intent b) {
+        return b != null && b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+    }
+
     private int batteryPercent() {
-        Intent b = mContext.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        return percent(mContext.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+    }
+
+    private static int percent(Intent b) {
         if (b == null) return 0;
         return b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100
                 / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
@@ -645,7 +769,7 @@ final class IslandController implements LiveActivityListener.Callback,
     /** loxy_island_show_<type> keys (1 = shown, the default). */
     static final String ISLAND_SHOW_PREFIX = "loxy_island_show_";
     static final String[] ISLAND_SHOW_TYPES = {"call", "media", "timer", "nav", "rec", "alarm",
-            "apps", "battery", "bluetooth", "ringer", "level", "cove"};
+            "apps", "battery", "bluetooth", "ringer", "level", "cove", "torch", "hotspot", "states"};
 
     /** Whether the user lets the island show content of {@code kind}. */
     private boolean shows(int kind) {
@@ -659,11 +783,15 @@ final class IslandController implements LiveActivityListener.Callback,
             case KIND_ALARM: type = "alarm"; break;
             case KIND_GENERIC: type = "apps"; break;
             case KIND_CHARGE:
+            case KIND_CHARGED:
             case KIND_BATTERY_LOW: type = "battery"; break;
             case KIND_BT: type = "bluetooth"; break;
             case KIND_COVE: type = "cove"; break;
             case KIND_RINGER: type = "ringer"; break;
             case KIND_LEVEL: type = "level"; break;
+            case KIND_TORCH: type = "torch"; break;
+            case KIND_HOTSPOT: type = "hotspot"; break;
+            case KIND_STATE: type = "states"; break;
             default: return true;
         }
         return LoxyKeys.getInt(mResolver, ISLAND_SHOW_PREFIX + type, 1) != 0;
@@ -748,6 +876,7 @@ final class IslandController implements LiveActivityListener.Callback,
     public void onControlsChanged() {
         IslandView v = mView;
         if (v != null) v.refreshControls();
+        if (mStates != null) mStates.followTorch();
     }
 
     private void pickController(List<MediaController> controllers) {
@@ -944,11 +1073,20 @@ final class IslandController implements LiveActivityListener.Callback,
             media.kind = KIND_MEDIA;
             media.id = "media";
             media.priority = MEDIA_PRIORITY;
-            int at = 0;
-            while (at < list.size() && list.get(at).priority >= MEDIA_PRIORITY) at++;
-            list.add(at, media);
+            place(list, media);
+        }
+        if (mStates != null) {
+            for (Content state : mStates.lasting()) {
+                if (shows(state.kind)) place(list, state);
+            }
         }
         return list;
+    }
+
+    private static void place(List<Content> list, Content c) {
+        int at = 0;
+        while (at < list.size() && list.get(at).priority >= c.priority) at++;
+        list.add(at, c);
     }
 
     private String defaultDialer() {
@@ -1306,11 +1444,31 @@ final class IslandController implements LiveActivityListener.Callback,
             case KIND_MEDIA:
                 openMedia();
                 break;
+            case KIND_TORCH:
+                break; // there is nothing behind the light
+            case KIND_HOTSPOT:
+                openSharing();
+                break;
             default:
                 if (c.live != null) send(c.live.contentIntent);
                 collapseAll();
                 break;
         }
+    }
+
+    private void openSharing() {
+        try {
+            mContext.startActivityAsUser(new Intent(Settings.ACTION_TETHER_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), UserHandle.CURRENT);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to open the sharing page", e);
+        }
+        collapseAll();
+    }
+
+    @Override
+    public void endState(String id) {
+        if (mStates != null) mStates.end(id);
     }
 
     @Override
@@ -1358,7 +1516,12 @@ final class IslandController implements LiveActivityListener.Callback,
 
     private static boolean isAlert(int kind) {
         return kind == KIND_LEVEL || kind == KIND_CHARGE || kind == KIND_BT || kind == KIND_COVE
-                || kind == KIND_RINGER || kind == KIND_BATTERY_LOW;
+                || kind == KIND_RINGER || kind == KIND_BATTERY_LOW || kind == KIND_CHARGED || kind == KIND_STATE;
+    }
+
+    /** What lasts on the phone itself: one stage with its end button, nothing more to unfold. */
+    private static boolean isLasting(int kind) {
+        return kind == KIND_TORCH || kind == KIND_HOTSPOT;
     }
 
     /**
@@ -1569,6 +1732,8 @@ final class IslandController implements LiveActivityListener.Callback,
                 case KIND_NAV:
                 case KIND_GENERIC:
                 case KIND_ALARM:
+                case KIND_TORCH:
+                case KIND_HOTSPOT:
                     return c.kind;
                 default:
                     return KIND_CONTROLS;
@@ -1719,7 +1884,7 @@ final class IslandController implements LiveActivityListener.Callback,
             CharSequence label = null;
             switch (s.kind) {
                 case KIND_CALL:
-                    v.setImageResource(R.drawable.ic_island_call);
+                    v.setImageDrawable(IslandSigns.of(mContext, R.drawable.ic_island_call));
                     v.setImageTintList(ColorStateList.valueOf(
                             mContext.getColor(R.color.island_positive)));
                     label = s.callName;
@@ -1731,7 +1896,7 @@ final class IslandController implements LiveActivityListener.Callback,
                     } else if (s.mediaAppIcon != null) {
                         v.setImageDrawable(s.mediaAppIcon);
                     } else {
-                        v.setImageResource(R.drawable.ic_island_music);
+                        v.setImageDrawable(IslandSigns.of(mContext, R.drawable.ic_island_music));
                         v.setImageTintList(ColorStateList.valueOf(Color.WHITE));
                     }
                     label = s.mediaApp;
@@ -1743,10 +1908,16 @@ final class IslandController implements LiveActivityListener.Callback,
                     label = mContext.getString(R.string.island_recording);
                     break;
                 case KIND_ALARM:
-                    v.setImageResource(R.drawable.ic_island_alarm);
+                    v.setImageDrawable(IslandSigns.of(mContext, R.drawable.ic_island_alarm));
                     v.setImageTintList(ColorStateList.valueOf(
                             s.color != 0 ? s.color : LoxyDesign.accent(ui())));
                     label = s.live != null ? s.live.label : null;
+                    break;
+                case KIND_TORCH:
+                case KIND_HOTSPOT:
+                    v.setImageDrawable(IslandSigns.sign(s.sign));
+                    v.setImageTintList(ColorStateList.valueOf(s.color));
+                    label = s.name;
                     break;
                 default:
                     LiveActivity a = s.live;
@@ -1882,9 +2053,21 @@ final class IslandController implements LiveActivityListener.Callback,
         }
 
         private void expandOneStage() {
+            if (mStage != STAGE_IDLE && isLasting(mC.kind)) {
+                open(mC);
+                return;
+            }
             if (mStage == STAGE_IDLE && mC.compactOnly && !isAlert(mC.kind)) {
                 // "Compact only" apps never open the capsule: the tap opens the app.
                 open(mC);
+                return;
+            }
+            if (mStage == STAGE_IDLE && mC.kind == KIND_BATTERY_LOW && mC.offerSaver) {
+                // The leaf beside the level: one tap and the saver is on, which the island then says.
+                LoxyHaptics.toggle(this);
+                mHandler.removeCallbacks(mClearAlert);
+                mAlert = null;
+                mControls.toggleTile("saver");
                 return;
             }
             if (mStage == STAGE_IDLE) {
@@ -2019,7 +2202,7 @@ final class IslandController implements LiveActivityListener.Callback,
                 } else if (isAlert(kind)) {
                     w = gap > 0 ? gap + 2 * LEVEL_SIDE * d : LEVEL_PILL * d;
                     // a name ("Galaxy Buds  %90") is shown whole; a bar takes the room there is
-                    boolean bar = kind == KIND_LEVEL || kind == KIND_CHARGE;
+                    boolean bar = kind == KIND_LEVEL || kind == KIND_CHARGE && !mC.chargeFull;
                     if (!bar && gap > 0 && mPanel != null && mPanel.hasWings()) {
                         w = Math.max(w, gap + 2 * (mPanel.endNaturalWidth()
                                 + mPanel.root.getPaddingRight() + GAP_PAD * d));

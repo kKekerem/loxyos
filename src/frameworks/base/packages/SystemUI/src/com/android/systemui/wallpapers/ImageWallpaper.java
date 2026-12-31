@@ -200,12 +200,14 @@ public class ImageWallpaper extends WallpaperService {
                     .registerDisplayListener(this, null);
             getDisplaySizeAndUpdateColorExtractor();
             loxyRegisterObserver();
+            com.loxy.common.LoxyWallPace.watch(mLoxyPaced, true);
             Trace.endSection();
         }
 
         @Override
         public void onDestroy() {
             mLoxyVisible = false;
+            com.loxy.common.LoxyWallPace.watch(mLoxyPaced, false);
             mLoxyHandler.post(() -> loxyStop(true));
             mLoxyThread.quitSafely();
             Context context = getDisplayContext();
@@ -346,7 +348,61 @@ public class ImageWallpaper extends WallpaperService {
 
         /** Something animates the still wallpaper: weather and / or tilt. */
         private boolean loxyAnimated() {
-            return com.loxy.drawing.weather.WeatherPainter.isActive(loxyEffect()) || loxyTiltOn();
+            return com.loxy.drawing.weather.WeatherPainter.isActive(loxyEffect()) || loxyTiltOn()
+                    || mLoxyParty != 0L;
+        }
+
+        // ------------------------------------------------------------------ Loxy: New Year's fireworks
+        // Item 403.9: once, in the first hour of the year, as soon as the wallpaper is seen; at midnight itself if it is
+        // being looked at. In the wallpaper and not over it, so that the glass clock bends their light.
+
+        /** When they began (elapsed real time), 0 = there are none. */
+        private volatile long mLoxyParty;
+        private com.loxy.drawing.weather.FireworkPainter mLoxyFireworks;
+        /** How bright the picture is, 0..1: over a bright one the night has to be deeper. */
+        private float mLoxyBright;
+        private final Runnable mLoxyMidnight = this::loxyParty;
+
+        /** Begins the fireworks if they are due, or waits for midnight while somebody looks. */
+        private void loxyParty() {
+            mLoxyHandler.removeCallbacks(mLoxyMidnight);
+            final Context c = getDisplayContext();
+            if (c == null || !mLoxyVisible || mLoxyParty != 0L) return;
+            // nobody watches the AOD: they wait until the phone is picked up
+            if (!c.getSystemService(android.os.PowerManager.class).isInteractive()) return;
+            final android.content.ContentResolver cr = c.getContentResolver();
+            final int user = mUserTracker.getUserId();
+            final long now = System.currentTimeMillis();
+            final String seen = android.provider.Settings.Secure.getStringForUser(cr,
+                    com.loxy.common.LoxyKeys.MOMENTS_YEAR, user);
+            // asked for from the settings: whatever day it is
+            final boolean asked = "show".equals(seen);
+            if (!asked) {
+                if (android.provider.Settings.Secure.getIntForUser(cr,
+                        com.loxy.common.LoxyKeys.MOMENTS, 1, user) == 0) return;
+                final long wait = com.loxy.common.LoxyDays.untilNewYear(now);
+                if (wait >= 0L) mLoxyHandler.postDelayed(mLoxyMidnight, wait + 200L);
+                if (!com.loxy.common.LoxyDays.newYear(now)
+                        || String.valueOf(com.loxy.common.LoxyDays.year(now)).equals(seen)) return;
+            }
+            // remembered before it begins: the lock screen's and the home screen's wallpaper do not both play it
+            android.provider.Settings.Secure.putStringForUser(cr, com.loxy.common.LoxyKeys.MOMENTS_YEAR,
+                    String.valueOf(com.loxy.common.LoxyDays.year(now)), user);
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+            mLoxyFireworks = new com.loxy.drawing.weather.FireworkPainter();
+            mLoxyParty = android.os.SystemClock.elapsedRealtime();
+        }
+
+        /** Seconds since the first rocket, -1 = no fireworks (any more). */
+        private float loxyPartyTime() {
+            if (mLoxyParty == 0L) return -1f;
+            final float t = (android.os.SystemClock.elapsedRealtime() - mLoxyParty) / 1000f;
+            if (t <= com.loxy.drawing.weather.FireworkPainter.LENGTH) return t;
+            mLoxyParty = 0L;
+            mLoxyFireworks = null;
+            // the picture lies still again
+            if (!loxyAnimated()) mLoxyHandler.post(() -> loxyStop(false));
+            return -1f;
         }
 
         private void loxyTiltListen(boolean on) {
@@ -407,6 +463,7 @@ public class ImageWallpaper extends WallpaperService {
             mLoxyObserver = new android.database.ContentObserver(mLoxyHandler) {
                 @Override
                 public void onChange(boolean selfChange) {
+                    loxyParty();
                     if (loxyAnimated()) {
                         loxyUpdateLoop();
                     } else {
@@ -420,6 +477,9 @@ public class ImageWallpaper extends WallpaperService {
             c.getContentResolver().registerContentObserver(
                     android.provider.Settings.Secure.getUriFor(LOXY_TILT_KEY), false,
                     mLoxyObserver);
+            c.getContentResolver().registerContentObserver(
+                    android.provider.Settings.Secure.getUriFor(
+                            com.loxy.common.LoxyKeys.MOMENTS_YEAR), false, mLoxyObserver);
         }
 
         /** Called with mSurfaceLock held, right after the picture was drawn. */
@@ -444,6 +504,7 @@ public class ImageWallpaper extends WallpaperService {
                 mLoxyDensity = c.getResources().getDisplayMetrics().density;
                 mLoxyScreenWidth = dw;
                 mLoxyScreenHeight = dh;
+                mLoxyBright = loxyBright(copy);
                 if (com.loxy.drawing.weather.WeatherPainter.isActive(loxyEffect())) loxyWeather(copy);
                 else mLoxyWeather = null;
                 if (dest.width() > copy.getWidth() * 1.05f) {
@@ -471,6 +532,16 @@ public class ImageWallpaper extends WallpaperService {
         private int mLoxyScreenWidth = 1;
         private int mLoxyScreenHeight = 1;
 
+        private static float loxyBright(Bitmap b) {
+            final Bitmap small = Bitmap.createScaledBitmap(b, 12, 24, true);
+            float sum = 0f;
+            for (int y = 0; y < 24; y++) {
+                for (int x = 0; x < 12; x++) sum += android.graphics.Color.luminance(small.getPixel(x, y));
+            }
+            if (small != b) small.recycle();
+            return Math.min(1f, sum / (12 * 24) * 1.4f);
+        }
+
         /** The painter for {@code frame}: it looks at the picture once, so only when weather is on. */
         private com.loxy.drawing.weather.WeatherPainter loxyWeather(Bitmap frame) {
             com.loxy.drawing.weather.WeatherPainter weather = new com.loxy.drawing.weather.WeatherPainter();
@@ -496,11 +567,12 @@ public class ImageWallpaper extends WallpaperService {
         }
 
         private void loxyUpdateLoop() {
+            loxyParty();
             String effect = loxyEffect();
             boolean weather = com.loxy.drawing.weather.WeatherPainter.isActive(effect);
             boolean tilt = loxyTiltOn();
             loxyTiltListen(mLoxyVisible && tilt);
-            if (!mLoxyVisible || (!weather && !tilt)) {
+            if (!mLoxyVisible || (!weather && !tilt && mLoxyParty == 0L)) {
                 android.view.Choreographer.getInstance().removeFrameCallback(mLoxyTick);
                 return;
             }
@@ -522,6 +594,18 @@ public class ImageWallpaper extends WallpaperService {
             android.view.Choreographer.getInstance().postFrameCallback(mLoxyTick);
         }
 
+        private final android.graphics.RectF mLoxySeen = new android.graphics.RectF();
+
+        /** The part of the surface that the screen shows when the picture is centred on it. */
+        private void loxySeen(Rect dest) {
+            final float k = Math.max(mLoxyScreenWidth / (float) dest.width(),
+                    mLoxyScreenHeight / (float) dest.height());
+            final float w = mLoxyScreenWidth / k / 2f;
+            final float h = mLoxyScreenHeight / k / 2f;
+            mLoxySeen.set(dest.exactCenterX() - w, dest.exactCenterY() - h,
+                    dest.exactCenterX() + w, dest.exactCenterY() + h);
+        }
+
         private int mLoxyDay;
 
         /** The picture is drawn through the weather's light: no second full screen of blending (356.4). */
@@ -534,12 +618,14 @@ public class ImageWallpaper extends WallpaperService {
 
         private void loxyDoFrame(long now) {
             if (!mLoxyVisible || mLoxyFrame == null) return;
-            if (mLoxyZoom > LOXY_ZOOM_PAUSE) {
+            final int pace = com.loxy.common.LoxyWallPace.now();
+            if (mLoxyZoom > LOXY_ZOOM_PAUSE || pace == com.loxy.common.LoxyWallPace.STILL) {
                 mLoxyLastFrame = 0;
                 return;
             }
             final String effect = loxyEffect();
             boolean weather = com.loxy.drawing.weather.WeatherPainter.isActive(effect);
+            final float party = loxyPartyTime();
             float dt = mLoxyLastFrame == 0 ? 1f / 60f
                     : Math.min(0.1f, (now - mLoxyLastFrame) / 1e9f);
             mLoxyLastFrame = now;
@@ -591,8 +677,19 @@ public class ImageWallpaper extends WallpaperService {
                         painter.setLean(tilt ? mLoxyTiltPos[0] : 0f);
                         painter.draw(canvas, mLoxyArea, mLoxyArea, effect, mLoxyTime, mLoxyUnit, true);
                     }
+                    if (party >= 0f) {
+                        mLoxyArea.set(dest);
+                        final float unit = mLoxyDensity / Math.max(1e-3f,
+                                Math.max(mLoxyScreenWidth / (float) dest.width(),
+                                        mLoxyScreenHeight / (float) dest.height()));
+                        canvas.drawColor(mLoxyFireworks.night(party, mLoxyBright),
+                                android.graphics.BlendMode.MULTIPLY);
+                        // the screen's part of the picture: the sides of a wide one are not seen
+                        loxySeen(dest);
+                        mLoxyFireworks.draw(canvas, mLoxySeen, party, unit, tilt ? mLoxyTiltPos[0] : 0f);
+                    }
                     canvas.restoreToCount(save);
-                    if (!weather && !moving) {
+                    if (!weather && !moving && party < 0f) {
                         // At rest: no frames until the next sensor change.
                         mLoxyLastFrame = 0;
                         return;
@@ -604,8 +701,9 @@ public class ImageWallpaper extends WallpaperService {
                     if (canvas != null) surface.unlockCanvasAndPost(canvas);
                 }
             }
-            if (!com.loxy.drawing.weather.WeatherPainter.FOG.equals(effect)
-                    || (mLoxyTiltListening && loxyTiltMoving())) {
+            if (pace != com.loxy.common.LoxyWallPace.HALF
+                    && (!com.loxy.drawing.weather.WeatherPainter.FOG.equals(effect)
+                    || (mLoxyTiltListening && loxyTiltMoving()))) {
                 android.view.Choreographer.getInstance().postFrameCallback(mLoxyTick);
             } else {
                 android.view.Choreographer.getInstance().postFrameCallbackDelayed(mLoxyTick,
@@ -665,6 +763,24 @@ public class ImageWallpaper extends WallpaperService {
             mLoxyVisible = visible;
             mLoxyHandler.post(this::loxyUpdateLoop);
         }
+
+        /** Item 356.10: the home screen says how fast the weather may run while its windows and pages move. */
+        @Override
+        public android.os.Bundle onCommand(String action, int x, int y, int z, android.os.Bundle extras,
+                boolean resultRequested) {
+            if (com.loxy.common.LoxyWallPace.COMMAND.equals(action)) {
+                com.loxy.common.LoxyWallPace.set(com.loxy.common.LoxyWallPace.HOME, x);
+                return null;
+            }
+            return super.onCommand(action, x, y, z, extras, resultRequested);
+        }
+
+        /** The pace changed, on any thread: a loop that stopped goes on, a running one sees it at its next frame. */
+        private final Runnable mLoxyPaced = () -> {
+            if (com.loxy.common.LoxyWallPace.now() != com.loxy.common.LoxyWallPace.STILL) {
+                mLoxyHandler.post(this::loxyUpdateLoop);
+            }
+        };
 
         @Override
         public void onZoomChanged(float zoom) {
@@ -981,6 +1097,10 @@ public class ImageWallpaper extends WallpaperService {
                 // the new display dimensions will be used in the next color computation
                 if (displayId == getDisplayContext().getDisplayId()) {
                     getDisplaySizeAndUpdateColorExtractor();
+                    // waking from the AOD, where the wallpaper stays "visible", says nothing else
+                    if (mLoxyVisible && com.loxy.common.LoxyDays.newYear(System.currentTimeMillis())) {
+                        mLoxyHandler.post(this::loxyUpdateLoop);
+                    }
                 }
             } finally {
                 Trace.endSection();

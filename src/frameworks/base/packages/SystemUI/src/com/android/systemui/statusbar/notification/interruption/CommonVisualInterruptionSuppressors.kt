@@ -177,6 +177,18 @@ class PeekLoxyIslandSuppressor :
             entry.sbn.notification.fullScreenIntent == null
 }
 
+/** Loxy 403.15: an app that was muted for an hour ("1 saat sustur") does not come down nor wake the screen. */
+class LoxyQuietSuppressor(private val context: android.content.Context) :
+    VisualInterruptionFilter(types = setOf(PEEK, PULSE), reason = "muted for an hour") {
+    override fun shouldSuppress(entry: NotificationEntry) =
+        com.android.internal.loxy.LoxyQuiet.mutes(
+            context,
+            entry.sbn.packageName,
+            entry.sbn.userId,
+            entry.sbn.notification,
+        )
+}
+
 class PeekNotImportantSuppressor :
     VisualInterruptionFilter(types = setOf(PEEK), reason = "importance < HIGH") {
     override fun shouldSuppress(entry: NotificationEntry) = entry.importance < IMPORTANCE_HIGH

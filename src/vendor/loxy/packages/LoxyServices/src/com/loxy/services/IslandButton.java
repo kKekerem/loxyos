@@ -19,6 +19,8 @@ import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
+import com.loxy.parca.ParcaSembol;
+import com.loxy.parca.ParcaYay;
 
 /**
  * The system's button (item 263) as it is inside the island: the same shape, press and tick, but filled with one plain
@@ -127,15 +129,21 @@ public final class IslandButton extends LoxyButton {
     /** A symbol in the button's colour. */
     void setSymbol(int res) {
         if (res == mSymbolRes) return;
-        final Drawable d = getContext().getDrawable(res);
-        replace(d, false, SYMBOL_DP);
+        final Drawable d = IslandSigns.of(getContext(), res);
+        final boolean twin = d instanceof ParcaSembol && mSymbol instanceof ParcaSembol
+                && ParcaSembol.ikiz(((ParcaSembol) mSymbol).id(), ((ParcaSembol) d).id());
+        replace(d, false, SYMBOL_DP, twin);
         mSymbolRes = res;
+        // the same sign, crossed out or no longer: only the line moves
+        if (twin && isLaidOut() && isShown() && !ParcaYay.hareketAzalt(getContext())) {
+            ((ParcaSembol) d).ikizinden(this);
+        }
     }
 
     /** A picture in its own colours, e.g. an app's icon. */
     void setPicture(Drawable d, int sizeDp) {
         if (d == mSymbol) return;
-        replace(d, true, sizeDp);
+        replace(d, true, sizeDp, false);
         mSymbolRes = 0;
     }
 
@@ -144,8 +152,8 @@ public final class IslandButton extends LoxyButton {
         invalidate();
     }
 
-    private void replace(Drawable d, boolean ownColours, int sizeDp) {
-        final boolean turn = mSymbol != null && isLaidOut() && isShown();
+    private void replace(Drawable d, boolean ownColours, int sizeDp, boolean inPlace) {
+        final boolean turn = !inPlace && mSymbol != null && isLaidOut() && isShown();
         mLeaving = turn ? mSymbol : null;
         mLeavingOwnColours = mOwnColours;
         mSymbol = d == null ? null : d.mutate();

@@ -10,7 +10,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -67,6 +66,7 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
     /** Hairlines between rows. Off by default: the user's rule (27 Oct) is no dividers at all in lists. */
     private boolean mAyirici;
     private float mKose = 26f;
+    private boolean mFerah;
     // reordering
     private SiralamaDinleyici mSiralama;
     private ParcaSatir mTasinan;
@@ -87,7 +87,7 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
         mDensity = getResources().getDisplayMetrics().density;
         setWillNotDraw(false);
         mText.setTextSize(13f * mDensity);
-        mText.setTypeface(Typeface.create(Typeface.DEFAULT, 400, false));
+        mText.setTypeface(ParcaYazi.yuz(400));
         mKalkis = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.APPLE_BOUNCY), (v, h, st) -> {
             if (mKalkan != null) {
                 float k = 1f + 0.03f * v;
@@ -140,6 +140,16 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
         return this;
     }
 
+    /** Airy rows ({@link ParcaSatir#ferah}) and a heading in their measure: the pages behind the first one. */
+    public ParcaBolum ferah(boolean f) {
+        mFerah = f;
+        mText.setTextSize((f ? 15f : 13f) * mDensity);
+        mText.setTypeface(ParcaYazi.yuz(f ? 600 : 400));
+        for (ParcaSatir s : satirlar()) s.ferah(f);
+        requestLayout();
+        return this;
+    }
+
     public ParcaBolum koyu(Boolean koyu) {
         mKoyuZorla = koyu;
         for (int i = 0; i < getChildCount(); i++) {
@@ -153,7 +163,7 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
     /** Adds a row and returns it for chaining. */
     public ParcaSatir satir(String baslik) {
         ParcaSatir s = new ParcaSatir(getContext());
-        s.baslik(baslik).koyu(mKoyuZorla);
+        s.baslik(baslik).ferah(mFerah).koyu(mKoyuZorla);
         addView(s);
         return s;
     }
@@ -326,6 +336,7 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
     }
 
     private float ustBosluk() {
+        if (mFerah) return (mBaslik != null ? 46f : 14f) * mDensity;
         return mBaslik != null ? 38f * mDensity : 12f * mDensity;
     }
 
@@ -378,8 +389,9 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
         if (mBaslik != null) {
             mText.setColor(ramp.labelSecondary);
             mText.setTextAlign(r2l ? Paint.Align.RIGHT : Paint.Align.LEFT);
-            float tx = r2l ? mKartR.right - 16 * mDensity : mKartR.left + 16 * mDensity;
-            c.drawText(mBaslik, tx, mKartR.top - 9 * mDensity, mText);
+            float ic = (mFerah ? 22f : 16f) * mDensity;
+            float tx = r2l ? mKartR.right - ic : mKartR.left + ic;
+            c.drawText(mBaslik, tx, mKartR.top - (mFerah ? 12 : 9) * mDensity, mText);
         }
         if (!mKartR.isEmpty()) {
             if (ParcaCam.camli(this)) {

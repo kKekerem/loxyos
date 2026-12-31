@@ -9,6 +9,7 @@ import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -17,31 +18,26 @@ import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.provider.ContactsContract;
 import android.provider.Settings;
-import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
+import android.view.WindowInsets;
+import android.view.WindowInsetsAnimation;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -55,20 +51,22 @@ import com.android.launcher3.R;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.views.BaseDragLayer;
 import com.loxy.common.LoxyDesign;
-import com.loxy.common.LoxyMaterial;
+import com.loxy.common.LoxyHarf;
 import com.loxy.common.LoxySpringValue;
-import com.loxy.common.LoxySquircleDrawable;
+import com.loxy.common.LoxySquircle;
+import com.loxy.parca.ParcaAramaAlani;
+import com.loxy.parca.ParcaSatir;
+import com.loxy.parca.ParcaSembol;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /**
- * Loxy home search: pulled down from anywhere on the home screen, a glass sheet (material
- * {@link LoxyMaterial#SHEET}) with a search field and results for apps, settings pages and
- * contacts. Open / close follow the finger and then the LTD baseline spring.
+ * Loxy home search: pulled down from anywhere on the home screen, {@link LoxySearchCard} comes with the finger. Before
+ * anything is typed it has the apps the launcher expects now; then apps, sums and units, settings pages, contacts and,
+ * at the end, the same words in the browser and the app store.
  */
 public class LoxySearchSheet extends AbstractFloatingView implements Insettable {
 
@@ -77,7 +75,9 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
     private static final int MAX_SETTINGS = 5;
     private static final int MAX_CONTACTS = 6;
     private static final int REQUEST_CONTACTS = 0x10C5;
-    private static final float SCRIM_MAX_ALPHA = 0.32f;
+    private static final float SCRIM_MAX_ALPHA = 0.16f;
+    /** From the sides of the screen and from the status bar to the card, dp. */
+    private static final float MARGIN = 8f;
 
     /** Settings pages offered as results; labels come (localised) from the Settings app. */
     private static final String[] SETTINGS_ACTIONS = {
@@ -102,131 +102,94 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
     };
 
     private final Launcher mLauncher;
-    private final LoxyGlassPainter mPainter;
-    private final Paint mFallbackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mScrimPaint = new Paint();
-    private final RectF mPanelRect = new RectF();
-    private final float mCornerRadius;
+    private final Path mCardPath = new Path();
+    private final Rect mCardRect = new Rect();
+    private final RectF mCardHole = new RectF();
+    private final Outline mCardOutline = new Outline();
     private final float mPullRange;
     private final int mTouchSlop;
 
-    private final LinearLayout mPanel;
-    private final EditText mField;
-    private final LinearLayout mResults;
-    private final ScrollView mScroll;
-    private LoxySpringValue mProgress;
-    @Nullable private TextView mEmptyView;
+    private final LoxySearchCard mCard;
+    private final LoxySpringValue mProgress;
+    /** What Enter opens when it is the only one: the results themselves, without the offers after them. */
+    private final List<View> mHits = new ArrayList<>();
+    @Nullable private View mEmptyView;
 
     private final Rect mInsets = new Rect();
     private float mValue;
     private boolean mClosing;
     private boolean mRemoved;
-    @Nullable private Drawable mBlur;
-    private int mBlurRadius;
     private int mQueryGeneration;
 
-    // Swipe up on the panel to close.
+    // Swipe up on the card to close.
     private float mDownY;
     private boolean mDraggingClose;
     @Nullable private VelocityTracker mVelocity;
 
     @Nullable private List<SettingEntry> mSettingEntries;
 
-    private static final class SettingEntry {
-        final Intent intent;
-        final CharSequence label;
-        final Drawable icon;
-
-        SettingEntry(Intent intent, CharSequence label, Drawable icon) {
-            this.intent = intent;
-            this.label = label;
-            this.icon = icon;
-        }
-    }
+    private record SettingEntry(Intent intent, String label, String plain) { }
 
     public LoxySearchSheet(@NonNull Context context) {
         super(context, null);
         mLauncher = Launcher.getLauncher(context);
-        setOrientation(VERTICAL);
         setWillNotDraw(false);
-        mCornerRadius = LoxyDesign.dp(context, LoxyDesign.RADIUS_XL);
         mPullRange = LoxyDesign.dp(context, 240f);
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-
-        LoxyLauncherSettings settings = LoxyLauncherSettings.get(context);
-        LoxyLauncherSettings.Surface surface = settings.getMaterial(LoxyMaterial.SHEET);
-        mPainter = new LoxyGlassPainter(getResources().getDisplayMetrics().density);
-        mPainter.setSurface(surface, LoxyDesign.bg(context));
-        mBlurRadius = surface.isGlass() ? surface.blurRadiusPx : 0;
-        mFallbackPaint.setColor(LoxyDesign.bg(context));
         mScrimPaint.setColor(Color.BLACK);
 
-        int pad = LoxyDesign.dpi(context, LoxyDesign.PAGE_MARGIN);
-        mPanel = new LinearLayout(context);
-        mPanel.setOrientation(VERTICAL);
-        mPanel.setPadding(pad, pad, pad, pad);
-        addView(mPanel, new LayoutParams(LayoutParams.MATCH_PARENT, 0));
-
-        mField = new EditText(context);
-        mField.setSingleLine(true);
-        mField.setHint(R.string.loxy_search_hint);
-        mField.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxyDesign.TYPE_ROW);
-        mField.setTextColor(LoxyDesign.textPrimary(context));
-        mField.setHintTextColor(LoxyDesign.textSecondary(context));
-        mField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        int fieldHeight = LoxyDesign.dpi(context, LoxyDesign.SEARCH_HEIGHT);
-        mField.setBackground(new LoxySquircleDrawable(LoxyDesign.card(context),
-                fieldHeight / 2f));
-        mField.setPadding(pad, 0, pad, 0);
-        mField.setGravity(Gravity.CENTER_VERTICAL);
-        mPanel.addView(mField, new LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT, fieldHeight));
-
-        mScroll = new ScrollView(context);
-        mScroll.setVerticalScrollBarEnabled(false);
-        mResults = new LinearLayout(context);
-        mResults.setOrientation(VERTICAL);
-        mScroll.addView(mResults, new ScrollView.LayoutParams(
-                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT, 0, 1f);
-        scrollLp.topMargin = LoxyDesign.dpi(context, LoxyDesign.GROUP_HEADER_GAP);
-        mPanel.addView(mScroll, scrollLp);
-
-        mField.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) { }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                runQuery(s.toString());
-            }
+        mCard = new LoxySearchCard(context);
+        mCard.onHeight(() -> {
+            placeCard();
+            invalidate();
         });
+        addView(mCard, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        mCard.field().yerTutucu(context.getString(R.string.loxy_search_hint))
+                .dinleyici(new ParcaAramaAlani.Dinleyici() {
+                    @Override
+                    public void metinDegisti(String text, List<String> tokens) {
+                        runQuery(text);
+                    }
 
-        mProgress = newSpring(0f);
-    }
+                    @Override
+                    public void arandi(String text, List<String> tokens) {
+                        if (mHits.size() == 1) mHits.get(0).performClick();
+                    }
 
-    private LoxySpringValue newSpring(float from) {
-        return new LoxySpringValue(from, LoxyLauncherStyle.RELEASE_SPRING,
-                (value, velocity, settled) -> {
-                    applyProgress(value);
-                    if (settled) {
-                        onSettled(value);
+                    @Override
+                    public void vazgecildi() {
+                        close(true);
                     }
                 });
-    }
+        mProgress = new LoxySpringValue(0f, LoxyLauncherStyle.RELEASE_SPRING, (value, velocity, settled) -> {
+            applyProgress(value);
+            if (settled && mClosing && value <= 0.001f) removeSelf();
+        });
+        // the card ends above the keyboard
+        setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(
+                WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+            @NonNull
+            @Override
+            public WindowInsetsAnimation.Bounds onStart(@NonNull WindowInsetsAnimation animation,
+                    @NonNull WindowInsetsAnimation.Bounds bounds) {
+                requestLayout();
+                return bounds;
+            }
 
-    /** Springs from the current value to {@code target} keeping {@code velocity} (units/s). */
-    private void springTo(float target, float velocity) {
-        mProgress.stop();
-        mProgress = newSpring(mValue);
-        mProgress.animateTo(target);
-        if (velocity != 0f) {
-            mProgress.kick(velocity);
-        }
+            @NonNull
+            @Override
+            public WindowInsets onProgress(@NonNull WindowInsets insets,
+                    @NonNull List<WindowInsetsAnimation> running) {
+                return insets;
+            }
+
+            @Override
+            public void onEnd(@NonNull WindowInsetsAnimation animation) {
+                requestLayout();
+            }
+        });
+        showSuggestions();
     }
 
     // ------------------------------------------------------------------------------ opening
@@ -250,9 +213,7 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
         if (p > 1f) {
             p = 1f + (p - 1f) * 0.15f;
         }
-        mProgress.stop();
-        mValue = p;
-        applyProgress(p);
+        mProgress.snapTo(p);
     }
 
     /** Ends the pull: opens or closes with the spring, keeping the finger velocity. */
@@ -260,28 +221,43 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
         float velocity = velocityY / mPullRange;
         boolean open = velocity > 1.2f || (velocity > -1.2f && mValue > 0.35f);
         mClosing = !open;
-        springTo(open ? 1f : 0f, velocity);
+        mProgress.animateTo(open ? 1f : 0f);
+        if (velocity != 0f) mProgress.kick(velocity);
+        // the keyboard comes with the card, not after it
+        if (open) {
+            mCard.field().alan().requestFocus();
+            InputMethodManager imm = getContext().getSystemService(InputMethodManager.class);
+            if (imm != null) imm.showSoftInput(mCard.field().alan(), InputMethodManager.SHOW_IMPLICIT);
+        } else {
+            hideKeyboard();
+        }
     }
 
     private void applyProgress(float value) {
         mValue = value;
-        float h = mPanel.getHeight() > 0 ? mPanel.getHeight() : getHeight() * 0.8f;
-        mPanel.setTranslationY(-(1f - Math.min(1f, value)) * (h + mCornerRadius)
-                + Math.max(0f, value - 1f) * mPullRange);
-        mPanel.setAlpha(Math.min(1f, value * 3f));
+        placeCard();
+        fadeHome(1f - 1.4f * value);
         invalidate();
     }
 
-    private void onSettled(float value) {
-        if (value <= 0.001f) {
-            removeSelf();
-        } else if (value >= 0.999f && !mClosing) {
-            mField.requestFocus();
-            InputMethodManager imm = getContext().getSystemService(InputMethodManager.class);
-            if (imm != null) {
-                imm.showSoftInput(mField, InputMethodManager.SHOW_IMPLICIT);
-            }
+    /**
+     * Icons and widgets go while the card comes: glass over them would mix them into the results. This is a factor of
+     * its own beside the alpha that an opening app gives the home screen, so the two never write over each other.
+     */
+    private void fadeHome(float alpha) {
+        float a = Math.max(0f, Math.min(1f, alpha));
+        View marks = mLauncher.getWorkspace().getPageIndicator();
+        for (View v : new View[] {mLauncher.getWorkspace(), mLauncher.getHotseat(), marks}) {
+            if (v == null) continue;
+            int layer = a > 0f && a < 1f ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE;
+            if (v.getLayerType() != layer) v.setLayerType(layer, null);
+            v.setTransitionAlpha(a);
         }
+    }
+
+    private void placeCard() {
+        float hidden = mCard.getTop() + mCard.shownHeight() + LoxyDesign.dp(getContext(), MARGIN);
+        mCard.setTranslationY(-(1f - Math.min(1f, mValue)) * hidden + Math.max(0f, mValue - 1f) * mPullRange);
     }
 
     // ------------------------------------------------------------------------------ closing
@@ -291,9 +267,8 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
         mClosing = true;
         hideKeyboard();
         if (animate && isAttachedToWindow()) {
-            springTo(0f, 0f);
+            mProgress.animateTo(0f);
         } else {
-            mProgress.stop();
             removeSelf();
         }
     }
@@ -312,10 +287,7 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
         mRemoved = true;
         mIsOpen = false;
         mProgress.stop();
-        if (mBlur != null) {
-            mBlur.setVisible(false, false);
-            mBlur = null;
-        }
+        fadeHome(1f);
         if (getParent() instanceof ViewGroup parent) {
             parent.removeView(this);
         }
@@ -335,59 +307,54 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
         return (type & TYPE_LOXY_SEARCH) != 0;
     }
 
+    // ------------------------------------------------------------------------------ measures
+
     @Override
     public void setInsets(Rect insets) {
         mInsets.set(insets);
-        int pad = LoxyDesign.dpi(getContext(), LoxyDesign.PAGE_MARGIN);
-        mPanel.setPadding(pad + insets.left, pad + insets.top, pad + insets.right, pad);
         requestLayout();
     }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        LayoutParams lp = (LayoutParams) mPanel.getLayoutParams();
-        int height = Math.round(MeasureSpec.getSize(heightMeasureSpec) * 0.78f);
-        if (lp.height != height) {
-            lp.height = height;
-        }
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        int w = MeasureSpec.getSize(widthMeasureSpec);
+        int h = MeasureSpec.getSize(heightMeasureSpec);
+        int margin = LoxyDesign.dpi(getContext(), MARGIN);
+        WindowInsets now = getRootWindowInsets();
+        int keyboard = now == null ? 0 : now.getInsets(WindowInsets.Type.ime()).bottom;
+        int room = h - mInsets.top - Math.max(mInsets.bottom, keyboard) - 2 * margin;
+        mCard.measure(MeasureSpec.makeMeasureSpec(w - mInsets.left - mInsets.right - 2 * margin, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(Math.max(0, room), MeasureSpec.EXACTLY));
+        setMeasuredDimension(w, h);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        int margin = LoxyDesign.dpi(getContext(), MARGIN);
+        int x = mInsets.left + margin;
+        int y = mInsets.top + margin;
+        mCard.layout(x, y, x + mCard.getMeasuredWidth(), y + mCard.getMeasuredHeight());
+        placeCard();
     }
 
     // ------------------------------------------------------------------------------ drawing
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        float visible = Math.min(1f, Math.max(0f, mValue));
-        mScrimPaint.setAlpha(Math.round(255 * SCRIM_MAX_ALPHA * visible));
-        canvas.drawRect(0, 0, getWidth(), getHeight(), mScrimPaint);
-
-        float bottom = mPanel.getBottom() + mPanel.getTranslationY();
-        if (bottom > 0) {
-            // Extends above the screen so only the bottom corners are rounded.
-            mPanelRect.set(0, -mCornerRadius - mPullRange, getWidth(), bottom);
-            if (mBlurRadius > 0 && canvas.isHardwareAccelerated()) {
-                if (mBlur == null) {
-                    try {
-                        mBlur = mLauncher.getActivityComponent().getBlurBackgroundHelper()
-                                .createBackdropBlurDrawable(mBlurRadius, mCornerRadius);
-                    } catch (RuntimeException e) {
-                        mBlurRadius = 0;
-                    }
-                }
-                if (mBlur != null) {
-                    mBlur.setAlpha(Math.round(255 * Math.min(1f, mValue * 3f)));
-                    mBlur.setBounds(0, Math.round(mPanelRect.top), getWidth(),
-                            Math.round(bottom));
-                    mBlur.draw(canvas);
-                }
-            }
-            if (mPainter.isVisible()) {
-                mPainter.draw(canvas, mPanelRect, mCornerRadius, Math.min(1f, mValue * 3f));
-            } else {
-                mFallbackPaint.setAlpha(Math.round(255 * Math.min(1f, mValue * 3f)));
-                canvas.drawPath(mPainter.getPath(mPanelRect, mCornerRadius), mFallbackPaint);
-            }
+        // Home gets darker around the card, never over it: glass shows what is behind it as it is.
+        mCard.getOutlineProvider().getOutline(mCard, mCardOutline);
+        canvas.save();
+        if (mCardOutline.getRect(mCardRect)) {
+            float dy = mCard.getTop() + mCard.getTranslationY();
+            mCardPath.reset();
+            mCardHole.set(mCardRect);
+            mCardHole.offset(mCard.getLeft(), dy);
+            LoxySquircle.addClipRect(mCardPath, mCardHole, mCardOutline.getRadius(), LoxySquircle.CORNER_ALL);
+            canvas.clipOutPath(mCardPath);
         }
+        mScrimPaint.setAlpha(Math.round(255 * SCRIM_MAX_ALPHA * Math.min(1f, Math.max(0f, mValue))));
+        canvas.drawRect(0, 0, getWidth(), getHeight(), mScrimPaint);
+        canvas.restore();
         super.dispatchDraw(canvas);
     }
 
@@ -397,9 +364,8 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
     public boolean onControllerInterceptTouchEvent(MotionEvent ev) {
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
-                float panelBottom = mPanel.getBottom() + mPanel.getTranslationY();
-                if (ev.getY() > panelBottom) {
-                    // Tap on the scrim closes the sheet.
+                if (ev.getY() > mCard.getY() + mCard.shownHeight()) {
+                    // Tap beside the card closes it.
                     close(true);
                     return true;
                 }
@@ -409,9 +375,8 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
             }
             case MotionEvent.ACTION_MOVE: {
                 float dy = ev.getY() - mDownY;
-                if (-dy > mTouchSlop * 2 && !mScroll.canScrollVertically(-1)) {
+                if (-dy > mTouchSlop * 2 && !mCard.scrolls()) {
                     mDraggingClose = true;
-                    mProgress.stop();
                     hideKeyboard();
                     mDownY = ev.getY();
                     obtainVelocity().addMovement(ev);
@@ -464,48 +429,78 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
 
     // ------------------------------------------------------------------------------ search
 
+    private void begin() {
+        mQueryGeneration++;
+        mCard.clear();
+        mHits.clear();
+        mEmptyView = null;
+    }
+
+    /** Nothing typed yet: the apps the launcher expects to be wanted now. */
+    private void showSuggestions() {
+        begin();
+        List<AppInfo> apps = new ArrayList<>();
+        LoxyLauncherSettings settings = LoxyLauncherSettings.get(getContext());
+        for (AppInfo info : mLauncher.loxyExpectedApps()) {
+            if (apps.size() == columns()) break;
+            if (!settings.isHiddenPackage(info.componentName.getPackageName())) apps.add(info);
+        }
+        if (apps.isEmpty()) return;
+        mCard.heading(getContext().getString(R.string.loxy_search_expected));
+        addApps(apps);
+        mHits.clear(); // Enter on an empty field opens nothing
+    }
+
     private void runQuery(String raw) {
         final String query = raw == null ? "" : raw.trim();
-        final int generation = ++mQueryGeneration;
-        mResults.removeAllViews();
         if (query.isEmpty()) {
+            showSuggestions();
             return;
         }
-        String q = query.toLowerCase(Locale.getDefault());
-        boolean any = addAppResults(q);
-        any |= addSettingResults(q);
+        begin();
+        final int generation = mQueryGeneration;
+        final String plain = LoxyHarf.sade(query);
+        LoxySearchAnswer answer = LoxySearchAnswer.of(query);
+        if (answer != null) answer.show(mCard.row());
+        addAppResults(plain);
+        addSettingResults(plain);
+        if (mHits.isEmpty() && answer == null) {
+            mEmptyView = mCard.heading(getContext().getString(R.string.loxy_search_no_results));
+        }
         if (getContext().checkSelfPermission(Manifest.permission.READ_CONTACTS)
-                != PackageManager.PERMISSION_GRANTED) {
-            addHeader(R.string.loxy_search_contacts);
-            addRow(null, getContext().getString(R.string.loxy_search_contacts_permission),
-                    v -> mLauncher.requestPermissions(
-                            new String[] {Manifest.permission.READ_CONTACTS}, REQUEST_CONTACTS));
-        } else {
+                == PackageManager.PERMISSION_GRANTED) {
             final Context app = getContext().getApplicationContext();
             UI_HELPER_EXECUTOR.execute(() -> {
                 List<String[]> contacts = queryContacts(app, query);
                 MAIN_EXECUTOR.execute(() -> {
                     if (generation == mQueryGeneration && !mRemoved) {
                         addContactResults(contacts);
+                        addOffers(query);
                     }
                 });
             });
-        }
-        mEmptyView = null;
-        if (!any) {
-            mEmptyView = makeText(R.string.loxy_search_no_results, true);
-            mResults.addView(mEmptyView);
+        } else {
+            addOffers(query);
+            mCard.row().sembol(ParcaSembol.KISI)
+                    .baslik(getContext().getString(R.string.loxy_search_contacts_permission))
+                    .setOnClickListener(v -> mLauncher.requestPermissions(
+                            new String[] {Manifest.permission.READ_CONTACTS}, REQUEST_CONTACTS));
         }
     }
 
-    private boolean addAppResults(String q) {
+    private int columns() {
+        return Math.max(4, mLauncher.getDeviceProfile().getAllAppsProfile().getNumShownAllAppsColumns());
+    }
+
+    private void addAppResults(String q) {
         AppInfo[] apps;
         try {
             apps = mLauncher.getAppsView().getAppsStore().getApps();
         } catch (RuntimeException e) {
-            return false;
+            return;
         }
         List<AppInfo> starts = new ArrayList<>();
+        List<AppInfo> words = new ArrayList<>();
         List<AppInfo> contains = new ArrayList<>();
         LoxyLauncherSettings settings = LoxyLauncherSettings.get(getContext());
         for (AppInfo info : apps) {
@@ -513,47 +508,39 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
                     || settings.isHiddenPackage(info.componentName.getPackageName())) {
                 continue;
             }
-            String title = info.title.toString().toLowerCase(Locale.getDefault());
+            String title = LoxyHarf.sade(info.title);
             if (title.startsWith(q)) {
                 starts.add(info);
+            } else if (title.contains(" " + q)) {
+                words.add(info);
             } else if (title.contains(q)) {
                 contains.add(info);
             }
         }
+        starts.addAll(words);
         starts.addAll(contains);
         if (starts.isEmpty()) {
-            return false;
+            return;
         }
-        addHeader(R.string.loxy_search_apps);
-        DeviceProfile dp = mLauncher.getDeviceProfile();
-        int columns = Math.max(4, dp.getAllAppsProfile().getNumShownAllAppsColumns());
-        LinearLayout row = null;
-        int count = Math.min(MAX_APPS, starts.size());
-        for (int i = 0; i < count; i++) {
-            if (i % columns == 0) {
-                row = new LinearLayout(getContext());
-                row.setOrientation(HORIZONTAL);
-                mResults.addView(row, new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-            }
-            BubbleTextView icon = (BubbleTextView) LayoutInflater.from(getContext())
-                    .inflate(R.layout.all_apps_icon, row, false);
-            icon.applyFromApplicationInfo(starts.get(i));
-            icon.setOnClickListener(mLauncher.getItemOnClickListener());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    dp.getAllAppsProfile().getCellHeightPx(), 1f);
-            row.addView(icon, lp);
-        }
-        // Keep the grid aligned when the last row is not full.
-        if (row != null) {
-            for (int i = count % columns; i != 0 && i < columns; i++) {
-                row.addView(new View(getContext()), new LinearLayout.LayoutParams(0, 1, 1f));
-            }
-        }
-        return true;
+        mCard.heading(getContext().getString(R.string.loxy_search_apps));
+        addApps(starts.subList(0, Math.min(MAX_APPS, starts.size())));
     }
 
-    private boolean addSettingResults(String q) {
+    private void addApps(List<AppInfo> apps) {
+        DeviceProfile dp = mLauncher.getDeviceProfile();
+        List<View> cells = new ArrayList<>();
+        for (AppInfo info : apps) {
+            BubbleTextView icon = (BubbleTextView) LayoutInflater.from(getContext())
+                    .inflate(R.layout.all_apps_icon, mCard, false);
+            icon.applyFromApplicationInfo(info);
+            icon.setOnClickListener(mLauncher.getItemOnClickListener());
+            cells.add(icon);
+            mHits.add(icon);
+        }
+        mCard.grid(cells, columns(), dp.getAllAppsProfile().getCellHeightPx());
+    }
+
+    private void addSettingResults(String q) {
         if (mSettingEntries == null) {
             mSettingEntries = loadSettingEntries();
         }
@@ -562,15 +549,16 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
             if (added >= MAX_SETTINGS) {
                 break;
             }
-            if (e.label.toString().toLowerCase(Locale.getDefault()).contains(q)) {
+            if (e.plain.contains(q)) {
                 if (added == 0) {
-                    addHeader(R.string.loxy_search_settings);
+                    mCard.heading(getContext().getString(R.string.loxy_search_settings));
                 }
-                addRow(e.icon, e.label, v -> startSafely(e.intent));
+                ParcaSatir row = mCard.row().sembol(ParcaSembol.AYARLAR).baslik(e.label);
+                row.setOnClickListener(v -> startSafely(e.intent));
+                mHits.add(row);
                 added++;
             }
         }
-        return added > 0;
     }
 
     private List<SettingEntry> loadSettingEntries() {
@@ -588,7 +576,7 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
                 if (TextUtils.isEmpty(label) || !seen.add(label.toString())) {
                     continue;
                 }
-                out.add(new SettingEntry(intent, label, ri.loadIcon(pm)));
+                out.add(new SettingEntry(intent, label.toString(), LoxyHarf.sade(label)));
             } catch (RuntimeException e) {
                 Log.w(TAG, "Settings entry unavailable: " + action, e);
             }
@@ -626,15 +614,40 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
             return;
         }
         // Results exist now: drop the "no results" line if it was shown.
-        if (mEmptyView != null) {
-            mResults.removeView(mEmptyView);
-            mEmptyView = null;
-        }
-        addHeader(R.string.loxy_search_contacts);
+        mCard.remove(mEmptyView);
+        mEmptyView = null;
+        mCard.heading(getContext().getString(R.string.loxy_search_contacts));
         for (String[] c : contacts) {
             Uri lookup = Uri.parse(c[0]);
-            addRow(null, c[1], v -> startSafely(new Intent(Intent.ACTION_VIEW, lookup)
+            ParcaSatir row = mCard.row().avatar(null, c[1]).baslik(c[1]);
+            row.setOnClickListener(v -> startSafely(new Intent(Intent.ACTION_VIEW, lookup)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+            mHits.add(row);
+        }
+    }
+
+    /** The same words in the browser and in the app store, each only where the phone has an app for it. */
+    private void addOffers(String query) {
+        Intent web = new Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query);
+        Intent store = new Intent(Intent.ACTION_VIEW,
+                new Uri.Builder().scheme("market").authority("search").appendQueryParameter("q", query).build());
+        boolean first = true;
+        for (Intent i : new Intent[] {web, store}) {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PackageManager pm = getContext().getPackageManager();
+            ResolveInfo ri = pm.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY);
+            if (ri == null || ri.activityInfo == null) continue;
+            if (first) mCard.heading(getContext().getString(R.string.loxy_search_elsewhere));
+            first = false;
+            ParcaSatir row = mCard.row();
+            if (i == web) {
+                row.sembol(ParcaSembol.DUNYA).baslik(getContext().getString(R.string.loxy_search_web));
+            } else {
+                Drawable icon = ri.activityInfo.applicationInfo.loadIcon(pm);
+                row.uygulamaSimgesi(icon).baslik(getContext().getString(R.string.loxy_search_store,
+                        ri.activityInfo.applicationInfo.loadLabel(pm)));
+            }
+            row.setOnClickListener(v -> startSafely(i));
         }
     }
 
@@ -645,61 +658,5 @@ public class LoxySearchSheet extends AbstractFloatingView implements Insettable 
         } catch (ActivityNotFoundException | SecurityException e) {
             Log.w(TAG, "Unable to open " + intent, e);
         }
-    }
-
-    // ------------------------------------------------------------------------------ rows
-
-    private TextView makeText(int textRes, boolean secondary) {
-        TextView tv = new TextView(getContext());
-        tv.setText(textRes);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP,
-                secondary ? LoxyDesign.TYPE_ROW_SUMMARY : LoxyDesign.TYPE_ROW);
-        tv.setTextColor(secondary ? LoxyDesign.textSecondary(getContext())
-                : LoxyDesign.textPrimary(getContext()));
-        int pad = LoxyDesign.dpi(getContext(), LoxyDesign.CARD_PADDING);
-        tv.setPadding(pad, pad, pad, pad);
-        return tv;
-    }
-
-    private void addHeader(int textRes) {
-        TextView tv = new TextView(getContext());
-        tv.setText(textRes);
-        tv.setAllCaps(false);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxyDesign.TYPE_GROUP_HEADER);
-        tv.setTypeface(LoxyLauncherStyle.drawerHeaderTypeface());
-        tv.setTextColor(LoxyDesign.textSecondary(getContext()));
-        int h = LoxyDesign.dpi(getContext(), LoxyDesign.CARD_PADDING);
-        tv.setPadding(h, LoxyDesign.dpi(getContext(), LoxyDesign.GROUP_GAP), h,
-                LoxyDesign.dpi(getContext(), LoxyDesign.GROUP_HEADER_GAP));
-        tv.setAccessibilityHeading(true);
-        mResults.addView(tv);
-    }
-
-    private void addRow(@Nullable Drawable icon, CharSequence text, OnClickListener click) {
-        Context ctx = getContext();
-        TextView row = new TextView(ctx);
-        row.setText(text);
-        row.setSingleLine(true);
-        row.setEllipsize(TextUtils.TruncateAt.END);
-        row.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxyDesign.TYPE_ROW);
-        row.setTextColor(LoxyDesign.textPrimary(ctx));
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = LoxyDesign.dpi(ctx, LoxyDesign.CARD_PADDING);
-        row.setPadding(pad, 0, pad, 0);
-        if (icon != null) {
-            int size = LoxyDesign.dpi(ctx, LoxyDesign.ICON_SIZE + 6f);
-            Drawable d = icon.mutate();
-            d.setBounds(0, 0, size, size);
-            row.setCompoundDrawablesRelative(d, null, null, null);
-            row.setCompoundDrawablePadding(LoxyDesign.dpi(ctx, LoxyDesign.ICON_GAP));
-        }
-        row.setBackground(new LoxySquircleDrawable(LoxyDesign.card(ctx),
-                LoxyDesign.dp(ctx, LoxyDesign.RADIUS_M)));
-        row.setOnClickListener(click);
-        LoxyPress.attach(row);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,
-                LoxyDesign.dpi(ctx, LoxyDesign.ROW_ONE_LINE));
-        lp.bottomMargin = LoxyDesign.dpi(ctx, 4f);
-        mResults.addView(row, lp);
     }
 }

@@ -191,7 +191,7 @@ internal fun CoveHomeScreen(state: CoveUiState, pairedName: String?, needs: Need
 }
 
 @Composable
-private fun Go(ink: Ink, text: String) = Text(text, color = ink.accent, fontSize = LoxyDesign.TYPE_BUTTON.sp, fontWeight = FontWeight.SemiBold)
+private fun Go(ink: Ink, text: String) = Text(text, color = ink.words, fontSize = LoxyDesign.TYPE_BUTTON.sp, fontWeight = FontWeight.SemiBold)
 
 /** One circle for the computer; its battery is the ring round it. */
 @Composable

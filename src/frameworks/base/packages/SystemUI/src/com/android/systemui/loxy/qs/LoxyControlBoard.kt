@@ -34,7 +34,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,14 +44,10 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.systemui.brightness.domain.model.GammaBrightness
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
-import com.android.systemui.brightness.ui.viewmodel.Drag
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.loxy.LocalLoxyPanelMotion
-import com.android.systemui.loxy.LoxyIslandBridge
 import com.android.systemui.loxy.LoxySysuiKeys
 import com.android.systemui.loxy.rememberLoxyString
 import com.android.systemui.loxy.ui.rememberLoxyColors
@@ -63,7 +58,6 @@ import com.android.systemui.qs.panels.ui.compose.TileListener
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
-import com.android.systemui.util.policy.PolicyRestriction
 import com.loxy.common.LoxyKeys
 import com.loxy.drawing.panel.ControlBoard
 import com.loxy.parca.ParcaDenetimTahtasi
@@ -71,7 +65,6 @@ import com.loxy.parca.ParcaMedyaKutusu
 import com.loxy.parca.ParcaSutunKaydirici
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "LoxyControlBoard"
@@ -86,6 +79,7 @@ private const val TAG = "LoxyControlBoard"
  *
  * @param strength how strong the host shows the board while its scene comes and goes (1 at rest)
  * @param onVolumeDetails a long press on the volume; null: nothing
+ * @param edit the user arranges the board: who keeps the order and the sizes; null: the controls do their work
  */
 @Composable
 fun LoxyControlBoard(
@@ -94,6 +88,7 @@ fun LoxyControlBoard(
     modifier: Modifier = Modifier,
     strength: () -> Float = { 1f },
     onVolumeDetails: (() -> Unit)? = null,
+    edit: ParcaDenetimTahtasi.Duzenleyen? = null,
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -168,6 +163,7 @@ fun LoxyControlBoard(
         // on a wide screen as many cells beside each other as there is room for
         parts.board.sutun(columns, if (wide) 8 else columns)
         parts.board.ogeler(onBoard)
+        parts.board.duzenle(edit)
     }
 
     key(parts) {
@@ -202,41 +198,25 @@ private fun TileDriver(
 @Composable
 private fun BrightnessDriver(view: ParcaSutunKaydirici, model: BrightnessSliderViewModel) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val gamma = model.currentBrightness.value
-    val low = model.minBrightness.value
-    val range = (model.maxBrightness.value - low).coerceAtLeast(1)
-    val restriction by
-        model.policyRestriction.collectAsStateWithLifecycle(initialValue = PolicyRestriction.NoRestriction)
-    val restricted = restriction as? PolicyRestriction.Restricted
-
-    DisposableEffect(view, model, range, restricted) {
-        fun gammaOf(f: Float) = GammaBrightness(low + (f * range).roundToInt())
+    val brightness = rememberLoxyBrightness(model, tellIsland = true)
+    DisposableEffect(view, brightness) {
         view.ad(context.getString(R.string.accessibility_brightness))
-        view.kullanilir(restricted == null)
         view.dinleyici(
             object : ParcaSutunKaydirici.Dinleyici {
-                override fun degisti(k: ParcaSutunKaydirici, level: Float) {
-                    scope.launch { model.onDrag(Drag.Dragging(gammaOf(level))) }
-                    LoxyIslandBridge.onBrightness(context, level)
-                }
+                override fun degisti(k: ParcaSutunKaydirici, level: Float) = brightness.drag(level)
 
-                override fun bitti(k: ParcaSutunKaydirici, level: Float) {
-                    scope.launch { model.onDrag(Drag.Stopped(gammaOf(level))) }
-                    model.emitBrightnessTouchForFalsing()
-                }
+                override fun bitti(k: ParcaSutunKaydirici, level: Float) = brightness.stop(level)
 
-                override fun kapaliyken(k: ParcaSutunKaydirici) {
-                    restricted?.let { model.showPolicyRestrictionDialog(it) }
-                }
+                override fun kapaliyken(k: ParcaSutunKaydirici) = brightness.refuse()
             }
         )
         onDispose {}
     }
+    val level = brightness.level
+    val open = brightness.open
     SideEffect {
-        if (gamma != BrightnessSliderViewModel.initialValue.value && !view.tutuluyor()) {
-            view.seviye(((gamma - low).toFloat() / range).coerceIn(0f, 1f))
-        }
+        view.kullanilir(open)
+        if (level != null && !view.tutuluyor()) view.seviye(level)
     }
 }
 

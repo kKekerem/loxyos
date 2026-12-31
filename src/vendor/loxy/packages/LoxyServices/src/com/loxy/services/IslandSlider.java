@@ -82,7 +82,7 @@ public final class IslandSlider extends View {
         if (res == mSymbolRes) return;
         final boolean first = mSymbol == null;
         mSymbolRes = res;
-        mSymbol = getContext().getDrawable(res).mutate();
+        mSymbol = IslandSigns.of(getContext(), res).mutate();
         if (first) requestLayout();
         invalidate();
     }

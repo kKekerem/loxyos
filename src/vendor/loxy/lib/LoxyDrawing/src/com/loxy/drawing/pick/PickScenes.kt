@@ -50,7 +50,8 @@ object PickScenes {
         add(PanelPainter.MEDIA, { PanelScene(PanelPainter.MEDIA) }, emptyList(), "large" to "Büyük")
         for ((key, drawer) in listOf(LoxyGround.PREFIX + LoxyMaterial.SHADE to false, LoxyGround.PREFIX + LoxyMaterial.DRAWER to true)) {
             add(key, { GroundScene(drawer) }, listOf(LoxyGround.COLOR, LoxyGround.THROUGH, LoxyGround.THROUGH_SOLID).map { key + it },
-                "3" to "Yoğun cam", "2" to "Hafif cam", "1" to "Şeffaf cam", "0" to "Camsız")
+                *(if (drawer) arrayOf("3" to "Yoğun cam", "2" to "Hafif cam") else arrayOf("2" to "Hafif cam", "3" to "Yoğun cam")),
+                "1" to "Şeffaf cam", "0" to "Camsız")
         }
         add(PanelPainter.LAYOUT, ::PanelLayoutScene, emptyList(), "dual" to "Bölünmüş", "unified" to "Tek panel")
         add(PanelPlan.KEY, ::PanelOpeningScene, listOf(PanelPainter.LAYOUT), "perde" to "Perde", "yay" to "Yaylı", "cam" to "Köşeden",
@@ -111,7 +112,7 @@ object PickScenes {
             "#22C55E" to "Çimen", "#FFFFFF" to "Beyaz")
         add(ThemeScene.ICONS, { ThemeScene(ThemeScene.ICONS) }, emptyList(), "category" to "Kategori", "accent" to "Vurgu", "mono" to "Siyah / beyaz",
             "gray" to "Gri", "aosp" to "Android")
-        add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.round" to "Google Sans",
+        add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.rubik" to "Rubik", "com.loxy.overlay.font.round" to "Google Sans",
             "com.loxy.overlay.font.plain" to "Google Sans", "default" to "Roboto",
             "com.loxy.overlay.font.inter" to "Inter", "com.loxy.overlay.font.manrope" to "Manrope", "com.loxy.overlay.font.condensed" to "Dar",
             "com.loxy.overlay.font.source" to "Source Sans", "com.android.theme.font.notoserifsource" to "Noto Serif",

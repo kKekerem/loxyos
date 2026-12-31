@@ -33,4 +33,56 @@
         <item quantity="one">notification</item>
         <item quantity="other">notifications</item>
     </plurals>
+    <!-- Arranging the panel (item 383). -->
+    <string name="loxy_panel_edit_title">Controls</string>
+    <string name="loxy_panel_edit_reset">Back to the original layout</string>
+    <string name="loxy_panel_edit_done">Done</string>
+    <string name="loxy_panel_edit_add">Add a control</string>
+    <string name="loxy_panel_edit_add_apps">From your apps</string>
+    <string name="loxy_panel_edit_add_one">Add <xliff:g id="tile">%1$s</xliff:g></string>
+    <!-- The pages the tiles of the panel open (item 384.9). -->
+    <string name="loxy_page_wifi">Wi\u2011Fi</string>
+    <string name="loxy_page_share">Share</string>
+    <string name="loxy_page_volume">Volume</string>
+    <string name="loxy_page_cast_stop">Stop casting</string>
+    <string name="loxy_sound_title">Sound</string>
+    <string name="loxy_sound_plays">%1$s is playing here</string>
+    <string name="loxy_sound_call">The call is here</string>
+    <string name="loxy_sound_idle">Sound comes out here</string>
+    <string name="loxy_sound_mic">Microphone</string>
+    <string name="loxy_sound_output">Sound output</string>
+    <string name="loxy_record_camera">Front camera</string>
+    <string name="loxy_record_touches">Show touches</string>
+    <string name="loxy_record_no_color">No color</string>
+    <string name="loxy_record_warns_screen">Everything you see and hear is recorded, passwords and messages included.</string>
+    <string name="loxy_record_warns_app">Everything this app shows and plays is recorded, passwords and messages included.</string>
+    <!-- Turning an app's notifications off (item 372). -->
+    <string name="loxy_channels_all">All notifications</string>
+    <string name="loxy_channels_this">This notification</string>
+    <!-- the button on a notification that brings a one-time code, and what it says once it is copied -->
+    <string name="loxy_code_copy">Copy code</string>
+    <string name="loxy_code_copied">Copied</string>
+    <string name="loxy_code_label">Code</string>
+
+    <!-- 403.14: a notification swiped away can be taken back -->
+    <string name="loxy_undo">Undo</string>
+    <plurals name="loxy_undo_many">
+        <item quantity="one">Bring back %d notification</item>
+        <item quantity="other">Bring back %d notifications</item>
+    </plurals>
+    <string name="loxy_undo_said">Notification deleted</string>
+    <!-- 403.15: the page of a long-pressed notification -->
+    <string name="loxy_way_first">Priority</string>
+    <string name="loxy_way_loud">Sound</string>
+    <string name="loxy_way_silent">Silent</string>
+    <string name="loxy_way_first_says">At the top of the list, with a sound.</string>
+    <string name="loxy_way_first_bubble">Opens as a bubble.</string>
+    <string name="loxy_way_first_dnd">Also comes during Do Not Disturb.</string>
+    <string name="loxy_way_loud_says">Comes with a sound or a vibration.</string>
+    <string name="loxy_way_silent_says">No sound, no vibration. It waits in the list.</string>
+    <string name="loxy_quiet_hour">Mute for 1 hour</string>
+    <string name="loxy_quiet_until">Silent until %1$s</string>
+    <string name="loxy_notif_off">Turn off notifications</string>
+    <string name="loxy_live_says">Stays in view while it is going on.</string>
+    <string name="loxy_live_off">Turn off live notifications</string>
 </resources>

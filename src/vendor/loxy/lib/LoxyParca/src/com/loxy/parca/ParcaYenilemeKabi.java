@@ -10,7 +10,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.util.AttributeSet;
-import android.view.Choreographer;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -49,16 +48,14 @@ public class ParcaYenilemeKabi extends FrameLayout {
     private boolean mCekiyor;
     private boolean mYenileniyor;
     private boolean mEsikGecildi;
-    private float mDonme;
-    private long mSonKare;
-    private final Choreographer.FrameCallback mDondur = new Choreographer.FrameCallback() {
+    private int mAdim;
+    private final Runnable mDondur = new Runnable() {
         @Override
-        public void doFrame(long t) {
+        public void run() {
             if (!mYenileniyor && mCekme.value() < 1f) return;
-            if (mSonKare != 0) mDonme = (mDonme + (t - mSonKare) / 1e9f * 1.25f) % 1f;
-            mSonKare = t;
+            mAdim = (mAdim + 1) % ParcaBekleme.YAPRAK;
             invalidate();
-            Choreographer.getInstance().postFrameCallback(this);
+            postDelayed(this, ParcaBekleme.ADIM_MS);
         }
     };
 
@@ -98,8 +95,8 @@ public class ParcaYenilemeKabi extends FrameLayout {
         if (mYenileniyor) return;
         mYenileniyor = true;
         mCekme.animateTo(tutma());
-        mSonKare = 0;
-        Choreographer.getInstance().postFrameCallback(mDondur);
+        removeCallbacks(mDondur);
+        postDelayed(mDondur, ParcaBekleme.ADIM_MS);
         announceForAccessibility("Yenileniyor");
         if (mDinleyici != null) {
             mDinleyici.yenile(this::bitti);
@@ -112,7 +109,7 @@ public class ParcaYenilemeKabi extends FrameLayout {
         if (!mYenileniyor) return;
         mYenileniyor = false;
         mCekme.animateTo(0f);
-        Choreographer.getInstance().removeFrameCallback(mDondur);
+        removeCallbacks(mDondur);
         invalidate();
     }
 
@@ -209,30 +206,14 @@ public class ParcaYenilemeKabi extends FrameLayout {
         float cx = getWidth() / 2f;
         float cy = y / 2f + 4 * d;
         float r = 13 * d;
-        // while pulling: petals appear one by one; refreshing: they turn
+        // while pulled the petals come one by one; while it refreshes they step round
         float tam = Math.min(1f, y / esik());
-        int gorunen = mYenileniyor ? 8 : (int) Math.floor(tam * 8f + 0.001f);
-        float olcek = mYenileniyor ? 1f : 0.7f + 0.3f * tam;
-        mBoya.setStrokeCap(Paint.Cap.ROUND);
-        mBoya.setStrokeWidth(r * 0.22f * olcek);
-        mBoya.setStyle(Paint.Style.STROKE);
-        int bas = (int) Math.floor(mDonme * 8f);
-        for (int i = 0; i < gorunen; i++) {
-            float a;
-            if (mYenileniyor) {
-                int yas = (i - bas + 8) % 8;
-                a = 1f - yas / 8f * 0.75f;
-            } else {
-                a = 0.35f + 0.65f * tam;
-            }
-            mBoya.setColor((renk & 0x00FFFFFF) | (Math.round(((renk >>> 24) & 0xFF) * a) << 24));
-            double ang = Math.PI * 2 * i / 8 - Math.PI / 2;
-            float ir = r * 0.45f * olcek;
-            float or = r * 0.95f * olcek;
-            c.drawLine(cx + (float) Math.cos(ang) * ir, cy + (float) Math.sin(ang) * ir,
-                    cx + (float) Math.cos(ang) * or, cy + (float) Math.sin(ang) * or, mBoya);
+        if (mYenileniyor) {
+            ParcaBekleme.ciz(c, mBoya, cx, cy, r, renk, 1f, mAdim);
+        } else {
+            ParcaBekleme.ciz(c, mBoya, cx, cy, r * (0.7f + 0.3f * tam), renk, 0.35f + 0.65f * tam, -1,
+                    (int) Math.floor(tam * ParcaBekleme.YAPRAK + 0.001f));
         }
-        mBoya.setStyle(Paint.Style.FILL);
     }
 
     // ------------------------------------------------------------------ accessibility
@@ -256,7 +237,7 @@ public class ParcaYenilemeKabi extends FrameLayout {
 
     @Override
     protected void onDetachedFromWindow() {
-        Choreographer.getInstance().removeFrameCallback(mDondur);
+        removeCallbacks(mDondur);
         mCekme.stop();
         super.onDetachedFromWindow();
     }

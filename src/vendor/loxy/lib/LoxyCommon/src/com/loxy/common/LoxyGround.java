@@ -30,8 +30,21 @@ public final class LoxyGround {
     public static final int LIGHT = 2;
     public static final int HEAVY = 3;
 
-    public static final int THROUGH_DEFAULT = 65;
     public static final int THROUGH_SOLID_DEFAULT = 0;
+
+    /**
+     * What the user has not chosen (item 382). The panel is full of glass itself, and glass on a ground that is already
+     * frosted shows nothing: light glass behind it leaves the wallpaper to be bent and frosted by the tiles and cards.
+     * The drawer holds icons and names only; they read best on the heavy one.
+     */
+    public static int kindDefault(String surface) {
+        return LoxyMaterial.SHADE.equals(surface) ? LIGHT : HEAVY;
+    }
+
+    /** Percent that shows through a glass ground when nothing is chosen. */
+    public static int throughDefault(String surface) {
+        return LoxyMaterial.SHADE.equals(surface) ? 55 : 65;
+    }
 
     /** Item 45 (user: "çok hafif %5 felan vurgu rengi"): the accent in a ground that has no colour of its own. */
     private static final float ACCENT_WASH = 0.05f;
@@ -56,9 +69,9 @@ public final class LoxyGround {
 
     /** [surface]: {@link LoxyMaterial#SHADE} or {@link LoxyMaterial#DRAWER}. */
     public static LoxyGround read(Values v, String surface) {
-        int kind = number(v, PREFIX + surface, HEAVY, HEAVY);
+        int kind = number(v, PREFIX + surface, kindDefault(surface), HEAVY);
         int through = kind == NONE ? number(v, PREFIX + surface + THROUGH_SOLID, THROUGH_SOLID_DEFAULT, 100)
-                : number(v, PREFIX + surface + THROUGH, THROUGH_DEFAULT, 100);
+                : number(v, PREFIX + surface + THROUGH, throughDefault(surface), 100);
         String color = v.get(PREFIX + surface + COLOR);
         return new LoxyGround(kind, 1f - through / 100f, color == null ? "" : color.trim());
     }
@@ -155,7 +168,9 @@ public final class LoxyGround {
             default:
                 String tint = v.get(LoxyKeys.GLASS_TINT_ALPHA);
                 String density = v.get(LoxyKeys.GLASS_LIQUID);
-                if (TextUtils.isEmpty(tint) && TextUtils.isEmpty(density)) return new String[] {"3", null};
+                if (TextUtils.isEmpty(tint) && TextUtils.isEmpty(density)) {
+                    return new String[] {String.valueOf(kindDefault(surface)), null};
+                }
                 float cover = Math.min(1f, number(v, LoxyKeys.GLASS_TINT_ALPHA, 45, 100) / 100f
                         * number(v, LoxyKeys.GLASS_LIQUID, 70, 100) / 70f);
                 // the panel used to have a grey veil of 26 % under its colour

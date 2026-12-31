@@ -207,8 +207,13 @@ public final class LoxyGlassShader {
             return Math.max(0f, Math.min(100, liquid)) / LIQUID_DEFAULT;
         }
 
+        /**
+         * How far the icon answers the phone being tilted. A flat plate has no light that could
+         * move: counted as tilting, its icons were drawn live and every one of them, name and
+         * all, was drawn again in each frame of an opening app (item 356.8).
+         */
         public float tiltEffective() {
-            return lowTier() ? 0f : tilt;
+            return lowTier() || flat() ? 0f : tilt;
         }
 
         /** Specular placement after "auto" (inside on a light base, outside on dark / glass). */

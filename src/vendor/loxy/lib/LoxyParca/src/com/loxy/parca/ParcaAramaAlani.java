@@ -84,6 +84,8 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
     }
 
     private static final float ALAN_DP = 44f;
+    /** The field's height, dp. */
+    private float mBoy = ALAN_DP;
     private static final float SATIR_DP = 46f;
 
     private final float d;
@@ -317,7 +319,7 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
         }
         int[] k = new int[2];
         getLocationInWindow(k);
-        float altKenar = k[1] - getTranslationY() + ALAN_DP * d;
+        float altKenar = k[1] - getTranslationY() + mBoy * d;
         float klavyeUst = getRootView().getHeight() - ime;
         setTranslationY(-Math.max(0f, altKenar - klavyeUst + 8 * d));
     }
@@ -372,12 +374,12 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
         int w = MeasureSpec.getSize(wSpec);
         mEn = w;
         float acik = Math.max(0f, Math.min(1f, mKapsamAcik.value()));
-        float h = ALAN_DP * d + 2 * 4 * d + kapsamYuksekligi() * acik;
+        float h = mBoy * d + 2 * 4 * d + kapsamYuksekligi() * acik;
         float odak = Math.max(0f, Math.min(1f, mOdak.value()));
         if (!mOneriler.isEmpty()) h += (mOneriler.size() * SATIR_DP * d + 8 * d) * odak;
         setMeasuredDimension(w, resolveSize(Math.round(h), hSpec));
         mAlan.measure(MeasureSpec.makeMeasureSpec(Math.max(0, Math.round(alanEni())), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(Math.round(ALAN_DP * d), MeasureSpec.EXACTLY));
+                MeasureSpec.makeMeasureSpec(Math.round(mBoy * d), MeasureSpec.EXACTLY));
         if (mKapsam != null) {
             mKapsam.measure(MeasureSpec.makeMeasureSpec(Math.max(0, w - Math.round(8 * d)), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(Math.round(40 * d), MeasureSpec.AT_MOST));
@@ -392,9 +394,9 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
         float l = 4 * d;
         float t = 4 * d;
         float w = (sag - l) * b;
-        float h = ALAN_DP * d * b;
+        float h = mBoy * d * b;
         float cx = (l + sag) / 2f;
-        float cy = t + ALAN_DP * d / 2f;
+        float cy = t + mBoy * d / 2f;
         out.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
     }
 
@@ -405,7 +407,20 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
     }
 
     private float alanSol() {
-        return 4 * d + 40 * d + jetonlarEni();
+        return 4 * d + metinSol() + jetonlarEni();
+    }
+
+    /** From the capsule's start to its text: the magnifier's room, wider in a taller field. */
+    private float metinSol() {
+        return (mBoy - 4f + (mBoy - ALAN_DP) * 0.2f) * d;
+    }
+
+    /** The field's height in dp (44 in a page, more where the field is the page's own bar). */
+    public ParcaAramaAlani boy(float dp) {
+        mBoy = Math.max(ALAN_DP, dp);
+        requestLayout();
+        invalidate();
+        return this;
     }
 
     private float alanEni() {
@@ -425,7 +440,7 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
         mAlan.layout(x, y, x + mAlan.getMeasuredWidth(), y + mAlan.getMeasuredHeight());
         if (mKapsam != null) {
             float acik = Math.max(0f, Math.min(1f, mKapsamAcik.value()));
-            int ky = Math.round(4 * d + ALAN_DP * d + 10 * d - (1f - acik) * 16 * d);
+            int ky = Math.round(4 * d + mBoy * d + 10 * d - (1f - acik) * 16 * d);
             int kx = Math.round(4 * d);
             mKapsam.layout(kx, ky, kx + mKapsam.getMeasuredWidth(), ky + mKapsam.getMeasuredHeight());
             mKapsam.setAlpha(acik);
@@ -447,18 +462,18 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
         } else {
             // the reference's tertiary fill
             mBoya.setColor(koyu ? 0x3D767680 : 0x1F767680);
-            LoxySquircle.draw(c, mKapsul, mKapsul.height() / 2f, mBoya);
+            ParcaKenar.govde(c, mKapsul, mKapsul.height() / 2f, mBoya, koyu, d);
         }
         int ikon = cam ? (koyu ? 0xCCFFFFFF : 0x99000000) : ramp.labelSecondary;
         float cy = mKapsul.centerY();
-        int g = Math.round(18 * d);
-        float bx = mKapsul.left + 22 * d;
+        int g = Math.round((mBoy > ALAN_DP ? 20 : 18) * d);
+        float bx = mKapsul.left + mBoy / 2f * d;
         mBuyutec.setBounds(Math.round(bx - g / 2f), Math.round(cy - g / 2f), Math.round(bx + g / 2f),
                 Math.round(cy + g / 2f));
         mBuyutec.setTint(ikon);
         mBuyutec.draw(c);
         // tokens
-        float x = mKapsul.left + 40 * d;
+        float x = mKapsul.left + metinSol();
         for (String j : mJetonlar) {
             float w = mJetonYazi.measureText(j) + 20 * d;
             mR.set(x, cy - 14 * d, x + w, cy + 14 * d);
@@ -497,7 +512,7 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
         }
         // suggestions
         if (!mOneriler.isEmpty() && odak > 0.01f) {
-            float y0 = 4 * d + ALAN_DP * d + 8 * d + kapsamYuksekligi() * Math.max(0f, mKapsamAcik.value());
+            float y0 = 4 * d + mBoy * d + 8 * d + kapsamYuksekligi() * Math.max(0f, mKapsamAcik.value());
             int a = Math.round(255 * odak);
             for (int i = 0; i < mOneriler.size(); i++) {
                 float ty = y0 + i * SATIR_DP * d;
@@ -521,11 +536,6 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
                 String y = TextUtils.ellipsize(mOneriler.get(i).yazi, mOneriYazi, getWidth() - 64 * d,
                         TextUtils.TruncateAt.END).toString();
                 c.drawText(y, 44 * d, ParcaYazi.ortaTaban(mOneriYazi, scy), mOneriYazi);
-                if (i > 0) {
-                    mBoya.setColor(ramp.separator);
-                    mBoya.setAlpha(Math.round(((ramp.separator >>> 24) & 0xFF) * odak));
-                    c.drawRect(44 * d, ty, getWidth() - 4 * d, ty + Math.max(1f, 0.5f * d), mBoya);
-                }
             }
         }
     }
@@ -548,7 +558,7 @@ public class ParcaAramaAlani extends ViewGroup implements CamliParca {
 
     private int oneri(float y) {
         if (mOneriler.isEmpty() || mOdak.value() < 0.5f) return -1;
-        float y0 = 4 * d + ALAN_DP * d + 8 * d + kapsamYuksekligi() * Math.max(0f, mKapsamAcik.value());
+        float y0 = 4 * d + mBoy * d + 8 * d + kapsamYuksekligi() * Math.max(0f, mKapsamAcik.value());
         int i = (int) Math.floor((y - y0) / (SATIR_DP * d));
         return y >= y0 && i >= 0 && i < mOneriler.size() ? i : -1;
     }

@@ -169,6 +169,7 @@ constructor(
         addFilter(PeekDndSuppressor())
         addFilter(PeekNotImportantSuppressor())
         addFilter(PeekLoxyIslandSuppressor())
+        addFilter(LoxyQuietSuppressor(context))
         addCondition(PeekDeviceNotInUseSuppressor(powerManager, statusBarStateController))
         addFilter(PeekOldWhenSuppressor(systemClock))
         addFilter(PulseEffectSuppressor())

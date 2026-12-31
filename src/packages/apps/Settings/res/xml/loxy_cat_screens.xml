@@ -37,4 +37,20 @@
             <extra android:name="loxy_page" android:value="loxy_page_wallpaper" />
         </Preference>
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_moments"
+        android:title="@string/lxs_cat_moments">
+        <SwitchPreferenceCompat
+            android:key="loxy_moments"
+            android:title="@string/lxs_loxy_moments_t"
+            android:summary="@string/lxs_loxy_moments_s"
+            android:defaultValue="true" />
+        <Preference
+            android:key="loxy_action_show_fireworks"
+            android:title="@string/lxs_loxy_action_show_fireworks_t"
+            android:summary="@string/lxs_loxy_action_show_fireworks_s"
+            android:dependency="loxy_moments"
+            android:persistent="false" />
+    </PreferenceCategory>
 </PreferenceScreen>

@@ -54,6 +54,16 @@ public final class LoxySeekBar {
     private static final float MAGNIFY = 0.25f;
     /** How far the glass is drawn out at most (dp). */
     private static final float TAIL_DP = 12f;
+    /**
+     * 403.65/66: pulled past its end the rail gives like rubber — it reaches a little further that way ({@link
+     * #REACH_DP}, the room there is beside a held thumb), its other end comes along ({@link #FOLLOW_DP}) and it gets
+     * thinner — and springs back when the finger lets go.
+     */
+    private static final float REACH_DP = 4f;
+    private static final float FOLLOW_DP = 9f;
+    private static final float THINNER = 0.16f;
+    /** The pull (dp) past the end at which half of the give is used up. */
+    private static final float PULL_DP = 70f;
     /** Room for the held thumb's shadow / lens above and below. */
     private static final float MIN_H = THUMB_H + GROW_H + 4f;
 
@@ -94,6 +104,9 @@ public final class LoxySeekBar {
     private boolean mJumpNext;
     private boolean mPlaced;
     private int mLastUserProgress = Integer.MIN_VALUE;
+    /** 403.67: the value before the finger came, and whether it has been left: passing it again ticks. */
+    private int mFirstProgress;
+    private boolean mLeftFirst;
     /** 317.20: the held thumb is THE system glass (place "tutamak"), bending the rail under it. */
     private final LoxyMaterial.Lens mLens = new LoxyMaterial.Lens();
     private final LoxyMaterial.Lens.Behind mUnderLens = this::rail;
@@ -108,6 +121,10 @@ public final class LoxySeekBar {
     /** Where the drop's tail is: it follows the thumb on its own spring, so the glass is drawn out along its way. */
     private final FloatValueHolder mTailValue = new FloatValueHolder(0f);
     private final SpringAnimation mTail;
+
+    /** How far the rail is drawn out: -1 (past its left end) .. 1 (past its right end). */
+    private final FloatValueHolder mGiveValue = new FloatValueHolder(0f);
+    private final SpringAnimation mGive;
 
     private LoxySeekBar(View host, String look) {
         mHost = host;
@@ -139,6 +156,10 @@ public final class LoxySeekBar {
         mTail.setSpring(new SpringForce(0f).setStiffness(420f).setDampingRatio(0.7f));
         mTail.setMinimumVisibleChange(0.0005f);
         mTail.addUpdateListener((a, v, vel) -> mHost.invalidate());
+        mGive = new SpringAnimation(mGiveValue);
+        mGive.setSpring(new SpringForce(0f).setStiffness(420f).setDampingRatio(0.5f));
+        mGive.setMinimumVisibleChange(0.002f);
+        mGive.addUpdateListener((a, v, vel) -> mHost.invalidate());
     }
 
     /** The Loxy slider for [host], or null when the device runs AOSP's slider. */
@@ -210,7 +231,37 @@ public final class LoxySeekBar {
         else mTailValue.setValue(scale);
     }
 
+    /** The finger is [px] past the rail's end: positive to the right, negative to the left, 0 on the rail. */
+    public void pull(float px) {
+        if (!canAnimate()) return;
+        float p = Math.abs(px) / mD;
+        float give = Math.signum(px) * p / (p + PULL_DP);
+        if (give == 0f) {
+            if (mGiveValue.getValue() != 0f) mGive.animateToFinalPosition(0f);
+            return;
+        }
+        if (mGive.isRunning()) mGive.cancel();
+        mGiveValue.setValue(give);
+        mHost.invalidate();
+    }
+
+    /** Lays the present give on the rail [r]. */
+    private void stretch(RectF r) {
+        float g = Math.max(-1f, Math.min(1f, mGiveValue.getValue()));
+        if (g == 0f) return;
+        float a = Math.abs(g);
+        if (g > 0f) {
+            r.right += REACH_DP * mD * g;
+            r.left += FOLLOW_DP * mD * g;
+        } else {
+            r.left += REACH_DP * mD * g;
+            r.right += FOLLOW_DP * mD * g;
+        }
+        r.inset(0f, r.height() * THINNER * a / 2f);
+    }
+
     private void setPressed(boolean pressed) {
+        if (!pressed) pull(0f);
         if (mPressed == pressed) return;
         mPressed = pressed;
         if (!canAnimate()) {
@@ -226,16 +277,29 @@ public final class LoxySeekBar {
         if (mPress.isRunning()) mPress.skipToEnd();
         if (mShown.isRunning()) mShown.skipToEnd();
         if (mTail.isRunning()) mTail.skipToEnd();
+        if (mGive.isRunning()) mGive.skipToEnd();
     }
 
-    /** The user moved the value to [progress]: a haptic tick at the ends and on every step of a stepped slider. */
+    /** The user moved the value to [progress]: a firm tick at the ends, a light one on every step in between. */
     public void userProgress(int progress, int min, int max, boolean stepped) {
         int last = mLastUserProgress;
         mLastUserProgress = progress;
         if (last == Integer.MIN_VALUE || last == progress) return;
-        if (progress == min || progress == max || stepped) {
+        if (progress == min || progress == max) {
+            mHost.performHapticFeedback(HapticFeedbackConstants.SEGMENT_TICK);
+        } else if (stepped || passedFirst(last, progress, max - min)) {
             mHost.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         }
+    }
+
+    /** From [last] to [progress] the value the slider had before the finger came was passed. */
+    private boolean passedFirst(int last, int progress, int range) {
+        if (!mLeftFirst) {
+            mLeftFirst = Math.abs(progress - mFirstProgress) > range * 0.03f;
+            return false;
+        }
+        return last != mFirstProgress && (last < mFirstProgress) != (progress < mFirstProgress)
+                || progress == mFirstProgress;
     }
 
     /** The gesture ended: the next drag starts counting again. */
@@ -246,6 +310,8 @@ public final class LoxySeekBar {
     /** Lets the haptics know where the user starts. */
     public void userStart(int progress) {
         mLastUserProgress = progress;
+        mFirstProgress = progress;
+        mLeftFirst = false;
     }
 
     // ------------------------------------------------------------------ drawing
@@ -278,8 +344,11 @@ public final class LoxySeekBar {
         float cy = pt + (h - pt - pb) / 2f;
         float th = (mTrackH + mTrackGrow * h1) * mD;
         mTrack.set(start - half, cy - th / 2f, end + half, cy + th / 2f);
+        stretch(mTrack);
         float shown = Math.max(0f, Math.min(1f, mShownValue.getValue()));
-        float x = mirror ? end - shown * (end - start) : start + shown * (end - start);
+        // the thumb goes along with the end it is pulled over
+        float x = (mirror ? end - shown * (end - start) : start + shown * (end - start))
+                + REACH_DP * mD * Math.max(-1f, Math.min(1f, mGiveValue.getValue()));
         float sec = secondary < 0f ? -1f : Math.max(0f, Math.min(1f, secondary));
         float secX = sec < 0f ? x : (mirror ? end - sec * (end - start) : start + sec * (end - start));
         int active = tint != 0 ? tint : (mAccent | 0xFF000000);

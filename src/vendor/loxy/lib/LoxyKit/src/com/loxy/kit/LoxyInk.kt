@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 
 /** The system's colours, from the shared tokens.  */
@@ -38,6 +39,9 @@ class Ink(c: Context) {
     val ground = Color(LoxyDesign.bg(c))
     val card = Color(LoxyDesign.card(c))
     val plate = text.copy(alpha = 0.09f)
+
+    /** The accent for words one can tap: a step darker on light, lighter on dark, so that they are read as easily as the rest. */
+    val words = Color(LoxyColors.words(intArrayOf(LoxyDesign.accent(c), LoxyDesign.accent(c)), ground.luminance() < 0.5f))
 }
 
 @Composable

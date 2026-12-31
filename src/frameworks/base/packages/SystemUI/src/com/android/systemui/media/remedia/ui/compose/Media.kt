@@ -19,54 +19,36 @@
 package com.android.systemui.media.remedia.ui.compose
 
 import android.util.Log
-import android.view.ViewConfiguration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.interaction.Interaction
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -76,71 +58,52 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults.colors
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
-import androidx.compose.ui.util.fastForEach
-import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastRoundToInt
 import com.android.compose.PlatformButton
 import com.android.compose.PlatformIconButton
@@ -157,7 +120,6 @@ import com.android.compose.animation.scene.transitions
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.gesture.overscrollToDismiss
 import com.android.compose.modifiers.height
-import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
@@ -168,21 +130,28 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.singleton
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.loxy.lockscreen.loxyLockInk
+import com.android.systemui.loxy.media.LoxyMediaCover
+import com.android.systemui.loxy.media.LoxyMediaPlayer
+import com.android.systemui.loxy.qs.LoxyPlaceSystemGlass
+import com.android.systemui.loxy.qs.rememberLoxyPlaceSystemGlass
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.loxy.ui.loxyEdge
-import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
+import com.android.systemui.loxy.ui.rememberLoxyColors
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCardGutsViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCardViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
-import com.android.systemui.media.remedia.ui.viewmodel.MediaDeviceChipViewModel
-import com.android.systemui.media.remedia.ui.viewmodel.MediaNavigationViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaPlayPauseActionViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaSecondaryActionViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaSettingsButtonViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.verticalSquish
 import com.android.systemui.res.R
+import com.loxy.kit.Sign
+import com.loxy.kit.rememberInk
+import com.loxy.parca.ParcaSembol
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -220,16 +189,28 @@ fun Media(
 
     viewModel.mediaUiEventLogger.logCarouselLocation(location)
 
-    CardCarousel(
-        viewModel = viewModel,
-        presentationStyle = presentationStyle,
-        behavior = behavior,
-        onDismissed = onDismissed,
-        modifier = modifier,
-        mediaSquishiness = mediaSquishiness,
-        expansion = expansion,
-    )
+    // Loxy 372: on the glass the card is written in the ink of what lies under it, on its artwork in white
+    val ink =
+        when {
+            !rememberLoxyPlaceSystemGlass(LOXY_MEDIA_GLASS_PLACE) -> Color.White
+            location == Media.Location.LOCKSCREEN -> loxyLockInk()
+            else -> rememberLoxyColors().text1
+        }
+    CompositionLocalProvider(LocalLoxyMediaInk provides ink) {
+        CardCarousel(
+            viewModel = viewModel,
+            presentationStyle = presentationStyle,
+            behavior = behavior,
+            onDismissed = onDismissed,
+            modifier = modifier,
+            mediaSquishiness = mediaSquishiness,
+            expansion = expansion,
+        )
+    }
 }
+
+/** Loxy 372: what the media card is written in. */
+private val LocalLoxyMediaInk = compositionLocalOf { Color.White }
 
 /**
  * Renders a media controls carousel of cards.
@@ -436,16 +417,28 @@ private fun Card(
     }
 
     // Loxy 215e-6h: with the "medya_kontrol" place on, the card is THE system glass (lens, the real backdrop, the
-    // edge strip) instead of the full-bleed artwork; the artwork moves into the icon slot (CardForegroundContent).
-    val loxyGlass =
-        com.android.systemui.loxy.qs.rememberLoxyPlaceSystemGlass(LOXY_MEDIA_GLASS_PLACE)
+    // edge strip) instead of the full-bleed artwork; the artwork stands beside the title (LoxyMediaPlayer).
+    val loxyGlass = rememberLoxyPlaceSystemGlass(LOXY_MEDIA_GLASS_PLACE)
     Box(modifier) {
         if (carouselStyle != MediaPresentationStyle.Compact && loxyGlass) {
-            com.android.systemui.loxy.qs.LoxyPlaceSystemGlass(
+            LoxyPlaceSystemGlass(
                 place = LOXY_MEDIA_GLASS_PLACE,
                 radius = 32.dp,
                 modifier = Modifier.matchParentSize().sysuiResTag(MediaRes.BACKGROUND),
             )
+            // Loxy 372: a card that only peeks in from the side is its artwork, not an empty pane
+            val peek by
+                animateFloatAsState(
+                    if (cardStyle == MediaPresentationStyle.Thumbnail) 1f else 0f,
+                    LoxySettle.quick(),
+                    label = "peek",
+                )
+            if (peek > 0f) {
+                LoxyMediaCover(
+                    viewModel.background,
+                    Modifier.matchParentSize().graphicsLayer { alpha = peek }.clip(RoundedCornerShape(32.dp)),
+                )
+            }
         } else if (carouselStyle != MediaPresentationStyle.Compact) {
             CardBackground(
                 image = viewModel.background,
@@ -613,7 +606,6 @@ private fun ContentScope.CardForeground(
                 cardIndex = cardIndex,
                 threeRows = threeRows,
                 fillHeight = fillHeight,
-                colorScheme = colorScheme,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardForeground).graphicsLayer {
                         compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -623,7 +615,6 @@ private fun ContentScope.CardForeground(
 
             CardGuts(
                 viewModel = viewModel.guts,
-                colorScheme = colorScheme,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardGuts).graphicsLayer {
                         compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -661,263 +652,25 @@ private fun ContentScope.CardForegroundContent(
     cardIndex: Int,
     threeRows: Boolean,
     fillHeight: Boolean,
-    colorScheme: AnimatedColorScheme,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
-    Column(
-        modifier =
-            modifier
-                .combinedClickable(
-                    onClick = { viewModel.onClick(expandable) },
-                    onLongClick = viewModel.onLongClick,
-                )
-                .semantics { contentDescription = viewModel.contentDescription }
+    // Loxy 372: Stüdyo's player, one drawing for both heights
+    Box(
+        modifier
+            .fillMaxWidth()
+            .then(
+                if (fillHeight) Modifier.fillMaxHeight()
+                else Modifier.height { (if (threeRows) Media.DEFAULT_HEIGHT else Media.COMPRESSED_HEIGHT).roundToPx() }
+            )
+            .combinedClickable(
+                onClick = { viewModel.onClick(expandable) },
+                onLongClick = viewModel.onLongClick,
+            )
+            .semantics { contentDescription = viewModel.contentDescription }
     ) {
-        // Always add the first/top row, regardless of presentation style.
-        val loxyGlass =
-            com.android.systemui.loxy.qs.rememberLoxyPlaceSystemGlass(LOXY_MEDIA_GLASS_PLACE)
-        val loxyArt =
-            if (loxyGlass) {
-                val bg = viewModel.background
-                remember(bg) { (bg as? Icon.Loaded)?.asImageBitmap() }
-            } else {
-                null
-            }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Icon.
-            Element(key = Media.Elements.AppIcon, modifier = modifier) {
-                if (loxyArt != null) {
-                    // Loxy 215e-6h: on the glass card the artwork sits in the icon slot (rounded, not cropped
-                    // to a circle) — the card itself no longer shows it.
-                    Image(
-                        bitmap = loxyArt,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier =
-                            Modifier.align(Alignment.TopStart)
-                                .padding(top = 12.dp, start = 12.dp)
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(9.dp)),
-                    )
-                } else {
-                    Icon(
-                        icon = viewModel.icon,
-                        tint = colorScheme.primary,
-                        modifier =
-                            Modifier.align(Alignment.TopStart)
-                                .padding(top = 16.dp, start = 16.dp)
-                                .size(24.dp)
-                                .clip(CircleShape),
-                    )
-                }
-            }
-
-            Element(
-                key = Media.Elements.OutputSwitcherButton,
-                modifier = Modifier.align(Alignment.TopEnd),
-            ) {
-                val cardMaxWidth = mediaViewModel.cardMaxWidth
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier =
-                        Modifier
-                            // Output switcher chip must be limited to at most 40% of the
-                            // maximum width of the card.
-                            //
-                            // This saves the maximum possible width of the card so it can be
-                            // referred to by child custom layout code below.
-                            //
-                            // The assumption is that the row can be as wide as the entire card.
-                            .layout { measurable, constraints ->
-                                mediaViewModel.cardMaxWidth =
-                                    cardMaxWidth.coerceAtLeast(constraints.maxWidth)
-                                val placeable = measurable.measure(constraints)
-
-                                layout(placeable.measuredWidth, placeable.measuredHeight) {
-                                    placeable.place(0, 0)
-                                }
-                            },
-                ) {
-                    AnimatedVisibility(
-                        visible = viewModel.deviceSuggestionChip != null,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        rememberLastNonNull(viewModel.deviceSuggestionChip)?.let {
-                            DeviceChip(
-                                viewModel = it,
-                                style =
-                                    DeviceChipStyle(
-                                        fillColor = Color.Transparent,
-                                        contentColor = colorScheme.primary,
-                                        borderColor = colorScheme.primary,
-                                    ),
-                                modifier =
-                                    Modifier.fractionalMaxWidth(
-                                            containerMaxWidth = cardMaxWidth,
-                                            fraction = 0.5f,
-                                        )
-                                        .sysuiResTag(MediaRes.SUGGESTED_DEVICE_CHIP),
-                            )
-                        }
-                    }
-
-                    DeviceChip(
-                        viewModel = viewModel.outputSwitcherChip,
-                        style =
-                            if (viewModel.outputSwitcherChip.text.isNullOrBlank()) {
-                                DeviceChipStyle(
-                                    fillColor = Color.Transparent,
-                                    contentColor = colorScheme.primary,
-                                    borderColor = colorScheme.primary,
-                                )
-                            } else {
-                                DeviceChipStyle(
-                                    fillColor = colorScheme.primary,
-                                    contentColor = colorScheme.onPrimary,
-                                )
-                            },
-                        modifier =
-                            Modifier
-                                // The chip must be limited to 40% of the width of the card at
-                                // most.
-                                //
-                                // The underlying assumption is that there'll never be more than
-                                // one chip with text and one more icon-only chip.
-                                // Only the one with text can ever end up being too wide.
-                                .fractionalMaxWidth(
-                                    containerMaxWidth = cardMaxWidth,
-                                    fraction = 0.4f,
-                                )
-                                .padding(end = 16.dp)
-                                .sysuiResTag(MediaRes.OUTPUT_CHIP),
-                    )
-                }
-            }
-        }
-
-        // If the card is taller than necessary to show all the rows, this adds spacing
-        // between the top row and the rows below, anchoring the next rows to the bottom
-        // of the card.
-        if (fillHeight) {
-            Spacer(Modifier.weight(1f))
-        }
-
-        if (threeRows) {
-            // Three row presentation style.
-            //
-            // Second row.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp).heightIn(min = 48.dp),
-            ) {
-                Metadata(
-                    title = viewModel.title,
-                    subtitle = viewModel.subtitle,
-                    isExplicit = viewModel.isExplicit,
-                    color = Color.White,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp).animateContentSize(),
-                )
-
-                if (viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause) {
-                    AnimatedVisibility(visible = viewModel.playPauseAction != null) {
-                        PlayPauseAction(
-                            viewModel = viewModel.playPauseAction,
-                            buttonColor = colorScheme.primary,
-                            iconColor = colorScheme.onPrimary,
-                            buttonCornerRadius = { isPlaying -> if (isPlaying) 16.dp else 48.dp },
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.size(width = 0.dp, height = 48.dp))
-                }
-            }
-
-            // Third row.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-                ) {
-                    val areActionsVisible =
-                        viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause
-                    Navigation(
-                        viewModel = viewModel.navigation,
-                        isSeekBarVisible = true,
-                        isLeftActionVisible = areActionsVisible,
-                        isRightActionVisible = areActionsVisible,
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    viewModel.additionalActions.fastForEachIndexed { index, action ->
-                        SecondaryAction(
-                            viewModel = action,
-                            resId = "action$index",
-                            element = Media.Elements.additionalActionButton(index),
-                        )
-                    }
-                }
-            }
-        } else {
-            // Two row presentation style.
-            //
-            // Bottom row.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            ) {
-                Metadata(
-                    title = viewModel.title,
-                    subtitle = viewModel.subtitle,
-                    isExplicit = viewModel.isExplicit,
-                    color = Color.White,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp).animateContentSize(),
-                )
-
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    val areActionsVisible =
-                        viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause
-                    Navigation(
-                        viewModel = viewModel.navigation,
-                        isSeekBarVisible = false,
-                        isLeftActionVisible = false,
-                        isRightActionVisible = areActionsVisible,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-
-                    if (
-                        viewModel.actionButtonLayout
-                            is MediaCardActionButtonLayout.SecondaryActionsOnly
-                    ) {
-                        (viewModel.actionButtonLayout
-                                as MediaCardActionButtonLayout.SecondaryActionsOnly)
-                            .indicesForCompressed
-                            .fastForEach { index ->
-                                SecondaryAction(
-                                    viewModel = viewModel.additionalActions[index],
-                                    resId = "action$index",
-                                    element = Media.Elements.additionalActionButton(index),
-                                    modifier = Modifier.padding(end = 8.dp),
-                                )
-                            }
-                    }
-                }
-
-                if (viewModel.actionButtonLayout == MediaCardActionButtonLayout.WithPlayPause) {
-                    AnimatedVisibility(visible = viewModel.playPauseAction != null) {
-                        PlayPauseAction(
-                            viewModel = viewModel.playPauseAction,
-                            buttonColor = colorScheme.primary,
-                            iconColor = colorScheme.onPrimary,
-                            buttonCornerRadius = { isPlaying -> if (isPlaying) 16.dp else 48.dp },
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.size(width = 0.dp, height = 48.dp))
-                }
-            }
+        Element(key = Media.Elements.Player, modifier = Modifier.fillMaxSize()) {
+            LoxyMediaPlayer(viewModel, expandable, LocalLoxyMediaInk.current, Modifier.fillMaxSize())
         }
     }
 }
@@ -1031,452 +784,57 @@ private fun CardBackground(
 }
 
 /**
- * Renders the navigation UI (seek bar and/or previous/next buttons).
- *
- * If [isSeekBarVisible] is `false`, the seek bar will not be included in the layout, even if it
- * would otherwise be showing based on the view-model alone. This is meant for callers to decide
- * whether they'd like to show the seek bar in addition to the prev/next buttons or just show the
- * buttons.
- *
- * If [areActionsVisible] is `false`, the left/right buttons to the left and right of the seek bar
- * will not be included in the layout.
+ * Renders the internal "guts" of a card, which has settings for the user (shown on a long press).
  */
 @Composable
-private fun ContentScope.Navigation(
-    viewModel: MediaNavigationViewModel,
-    isSeekBarVisible: Boolean,
-    isLeftActionVisible: Boolean,
-    isRightActionVisible: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    when (viewModel) {
-        is MediaNavigationViewModel.Showing -> {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = modifier,
-            ) {
-                if (viewModel.isScrubbing) {
-                    TimestampText(viewModel.progressText)
-                } else if (
-                    !isLeftActionVisible || viewModel.left is MediaSecondaryActionViewModel.None
-                ) {
-                    Spacer(Modifier.size(width = 16.dp, height = 48.dp))
-                } else {
-                    SecondaryAction(
-                        viewModel = viewModel.left,
-                        modifier = Modifier.sysuiResTag(MediaRes.PREV_BTN),
-                        element = Media.Elements.PrevButton,
-                    )
-                }
-
-                val interactionSource = remember { MutableInteractionSource() }
-                val colors =
-                    colors(
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                        thumbColor = Color.White,
-                    )
-                if (isSeekBarVisible) {
-                    // To allow the seek bar slider to fade in and out, it's tagged as an element.
-                    Element(key = Media.Elements.SeekBarSlider, modifier = Modifier.weight(1f)) {
-                        val sliderDragDelta = remember {
-                            // Not a mutableStateOf - this is never accessed in composition and
-                            // using an anonymous object avoids generics boxing of inline Offset.
-                            object {
-                                var value = Offset.Zero
-                            }
-                        }
-                        val isEnabled = viewModel.onScrubChange != null
-                        val velocityTracker = remember { VelocityTracker() }
-                        val context = LocalContext.current
-                        val flingVelocity =
-                            remember(context) {
-                                ViewConfiguration.get(context).scaledMinimumFlingVelocity * 10
-                            }
-                        var isDrag by remember { mutableStateOf(false) }
-                        var isDragStartedOnThumb by remember { mutableStateOf(false) }
-                        val currentProgress by rememberUpdatedState(viewModel.progress)
-                        Slider(
-                            interactionSource = interactionSource,
-                            value = viewModel.progress,
-                            enabled = isEnabled,
-                            onValueChange = { progress ->
-                                if (!isDrag || isDragStartedOnThumb) {
-                                    viewModel.onScrubChange?.invoke(progress)
-                                }
-                            },
-                            onValueChangeFinished = {
-                                val velocity = velocityTracker.calculateVelocity().x
-                                if (!isDrag || isDragStartedOnThumb) {
-                                    viewModel.onScrubFinished?.invoke(
-                                        sliderDragDelta.value,
-                                        abs(velocity) < abs(flingVelocity),
-                                    )
-                                }
-
-                                isDragStartedOnThumb = false
-                                isDrag = false
-                            },
-                            colors = colors,
-                            thumb = {
-                                if (isEnabled) {
-                                    SeekBarThumb(
-                                        interactionSource = interactionSource,
-                                        colors = colors,
-                                    )
-                                }
-                            },
-                            track = { sliderState ->
-                                SeekBarTrack(
-                                    sliderState = sliderState,
-                                    isSquiggly = viewModel.isSquiggly,
-                                    colors = colors,
-                                    isThumbEnabled = isEnabled,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            },
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .semantics { stateDescription = viewModel.contentDescription }
-                                    .pointerInput(Unit) {
-                                        // Track and report the drag delta to the view-model so it
-                                        // can decide whether to accept the next
-                                        // onValueChangeFinished or reject it if the drag was overly
-                                        // vertical.
-                                        awaitPointerEventScope {
-                                            var down: PointerInputChange? = null
-                                            while (true) {
-                                                val event =
-                                                    awaitPointerEvent(PointerEventPass.Initial)
-
-                                                event.changes.forEach { change ->
-                                                    // Feed the velocity tracker to detect flings
-                                                    velocityTracker.addPosition(
-                                                        change.uptimeMillis,
-                                                        change.position,
-                                                    )
-                                                }
-                                                when (event.type) {
-                                                    PointerEventType.Press -> {
-                                                        // A new gesture has begun.
-                                                        // Record the initial down input change.
-                                                        down = event.changes.last()
-                                                        isDrag = false
-                                                    }
-
-                                                    PointerEventType.Move -> {
-                                                        // The pointer has moved. If it's the same
-                                                        // pointer as the latest down, calculate and
-                                                        // report the drag delta.
-                                                        val change = event.changes.last()
-
-                                                        if (change.id == down?.id) {
-                                                            if (!isDrag) {
-                                                                val thumbX =
-                                                                    size.width * currentProgress
-                                                                // Add some forgiveness to hit
-                                                                // target by 20dp radius
-                                                                isDragStartedOnThumb =
-                                                                    abs(down.position.x - thumbX) <
-                                                                        20.dp.toPx()
-                                                            }
-                                                            isDrag = true
-                                                            if (isDragStartedOnThumb) {
-                                                                sliderDragDelta.value =
-                                                                    change.position - down.position
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    },
-                        )
-                    }
-                }
-
-                if (viewModel.isScrubbing) {
-                    TimestampText(viewModel.durationText)
-                } else if (
-                    !isRightActionVisible || viewModel.right is MediaSecondaryActionViewModel.None
-                ) {
-                    Spacer(Modifier.size(width = 16.dp, height = 48.dp))
-                } else {
-                    SecondaryAction(
-                        viewModel = viewModel.right,
-                        modifier = Modifier.sysuiResTag(MediaRes.NEXT_BTN),
-                        element = Media.Elements.NextButton,
-                    )
-                }
-            }
-        }
-
-        is MediaNavigationViewModel.Hidden -> {
-            if (!isLeftActionVisible || viewModel.left is MediaSecondaryActionViewModel.None) {
-                Spacer(Modifier.size(width = 16.dp, height = 48.dp))
-            } else {
-                SecondaryAction(
-                    viewModel = viewModel.left,
-                    modifier = Modifier.sysuiResTag(MediaRes.PREV_BTN),
-                    element = Media.Elements.PrevButton,
-                )
-            }
-            if (!isRightActionVisible || viewModel.right is MediaSecondaryActionViewModel.None) {
-                Spacer(Modifier.size(width = 16.dp, height = 48.dp))
-            } else {
-                SecondaryAction(
-                    viewModel = viewModel.right,
-                    modifier = Modifier.sysuiResTag(MediaRes.NEXT_BTN),
-                    element = Media.Elements.NextButton,
-                )
-            }
-        }
-    }
-}
-
-/** Renders the thumb of the seek bar. */
-@Composable
-private fun SeekBarThumb(
-    interactionSource: MutableInteractionSource,
-    colors: SliderColors,
-    modifier: Modifier = Modifier,
-) {
-    val interactions = remember { mutableStateListOf<Interaction>() }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> interactions.add(interaction)
-                is PressInteraction.Release -> interactions.remove(interaction.press)
-                is PressInteraction.Cancel -> interactions.remove(interaction.press)
-                is DragInteraction.Start -> interactions.add(interaction)
-                is DragInteraction.Stop -> interactions.remove(interaction.start)
-                is DragInteraction.Cancel -> interactions.remove(interaction.start)
-            }
-        }
-    }
-
-    Spacer(
-        modifier
-            .size(width = 4.dp, height = 16.dp)
-            .hoverable(interactionSource = interactionSource)
-            .background(color = colors.thumbColor, shape = RoundedCornerShape(16.dp))
-    )
-}
-
-/**
- * Renders the track of the seek bar.
- *
- * If [isSquiggly] is `true`, the part to the left of the thumb will animate a squiggly line that
- * oscillates up and down. The [waveLength] and [amplitude] control the geometry of the squiggle and
- * the [waveSpeedDpPerSec] controls the speed by which it seems to "move" horizontally.
- */
-@Composable
-private fun SeekBarTrack(
-    sliderState: SliderState,
-    isSquiggly: Boolean,
-    colors: SliderColors,
-    isThumbEnabled: Boolean,
-    modifier: Modifier = Modifier,
-    waveLength: Dp = 20.dp,
-    amplitude: Dp = 3.dp,
-    waveSpeedDpPerSec: Dp = 8.dp,
-) {
-    // Animating the amplitude allows the squiggle to gradually grow to its full height or shrink
-    // back to a flat line as needed.
-    val animatedAmplitude by
-        animateDpAsState(
-            targetValue = if (isSquiggly) amplitude else 0.dp,
-            label = "SeekBarTrack.amplitude",
-        )
-
-    // This animates the horizontal movement of the squiggle.
-    val animatedWaveOffset = remember { Animatable(0f) }
-
-    LaunchedEffect(isSquiggly) {
-        if (isSquiggly) {
-            animatedWaveOffset.snapTo(0f)
-            animatedWaveOffset.animateTo(
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        animation =
-                            tween(
-                                durationMillis = (1000 * (waveLength / waveSpeedDpPerSec)).toInt(),
-                                easing = LinearEasing,
-                            ),
-                        repeatMode = RepeatMode.Restart,
-                    ),
-            )
-        }
-    }
-
-    val path = remember { Path() }
-
-    // Render the track.
-    Canvas(modifier = modifier) {
-        val thumbPositionPx = size.width * sliderState.value
-        val amplitudePx = amplitude.toPx()
-        val animatedAmplitudePx = animatedAmplitude.toPx()
-        val waveLengthPx = waveLength.toPx()
-        val halfWaveLengthPx = waveLengthPx / 2
-
-        val offsetPx = waveLengthPx * animatedWaveOffset.value
-        val totalWidth = size.width + waveLengthPx
-        val halfWaveCount = (totalWidth / halfWaveLengthPx).toInt()
-
-        var currentX = 0f
-        path.reset()
-        path.apply {
-            repeat(halfWaveCount + 3) { index ->
-                // the position of either the peak or the trough.
-                val centerX = currentX + (halfWaveLengthPx / 2)
-
-                // We subtract offsetPx because we are shifting the whole path to the left by
-                // offsetPx, in order to calculate the new point.
-                val posDiff = centerX - (offsetPx + thumbPositionPx)
-                val transitionRatio =
-                    when {
-                        posDiff <= 0 -> 1f // Active part
-                        posDiff < waveLengthPx ->
-                            1f - (posDiff / waveLengthPx) // Active -> Inactive
-                        else -> 0f // Inactive part (flat)
-                    }
-                val calculatedAmplitude = animatedAmplitudePx * transitionRatio
-
-                // Draw a half wave (either a hill or a valley shape starting and ending on
-                // the horizontal center).
-                relativeQuadraticTo(
-                    // The control point for the bezier curve is on top of the peak of the
-                    // hill or the very center bottom of the valley shape.
-                    dx1 = halfWaveLengthPx / 2,
-                    dy1 = if (index % 2 == 0) -calculatedAmplitude else calculatedAmplitude,
-                    // Advance horizontally, half a wave length at a time.
-                    dx2 = halfWaveLengthPx,
-                    dy2 = 0f,
-                )
-
-                currentX += halfWaveLengthPx
-            }
-        }
-
-        // To handle the change in colors, we use the same path twice.
-        // Paths are shifted by offsetPx due to the translation to the left.
-        translate(left = -offsetPx, top = 0f) {
-            // Draw inactive path first.
-            if (isThumbEnabled) {
-                // The flat line after the thumb, if thumb is enabled.
-                drawLine(
-                    color = colors.inactiveTrackColor,
-                    start = Offset(thumbPositionPx + offsetPx, 0f),
-                    end = Offset(size.width + offsetPx, 0f),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            } else {
-                // Draw the full path (wave -> transition -> flat).
-                clipRect(
-                    left = offsetPx,
-                    top = -amplitudePx * 2,
-                    right = size.width + offsetPx,
-                    bottom = amplitudePx * 2,
-                ) {
-                    drawPath(
-                        path = path,
-                        color = colors.inactiveTrackColor,
-                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-                    )
-                }
-            }
-
-            // Draw the same path with active Color clipped to the thumb.
-            clipRect(
-                left = offsetPx,
-                top = -amplitudePx * 2,
-                right = thumbPositionPx + offsetPx,
-                bottom = amplitudePx * 2,
-            ) {
-                drawPath(
-                    path = path,
-                    color = colors.activeTrackColor,
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-        }
-    }
-}
-
-/** Renders the internal "guts" of a card. */
-@Composable
-private fun CardGuts(
-    viewModel: MediaCardGutsViewModel,
-    colorScheme: AnimatedColorScheme,
-    modifier: Modifier = Modifier,
-) {
+private fun CardGuts(viewModel: MediaCardGutsViewModel, modifier: Modifier = Modifier) {
+    val text = LocalLoxyMediaInk.current
     Box(
         modifier =
             modifier.pointerInput(Unit) {
                 detectTapGestures(onTap = {}, onLongPress = { viewModel.onLongClick() })
             }
     ) {
-        // Settings button.
-        Icon(
-            icon = checkNotNull(viewModel.settingsButton.icon),
-            modifier =
-                Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp).clickable {
-                    viewModel.settingsButton.onClick()
-                },
-            tint = Color.White,
-        )
-
-        //  Content.
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier =
-                Modifier.align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 32.dp, top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 60.dp),
         ) {
             Text(
                 text = viewModel.text,
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontSize = 14.sp,
+                color = text,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlatformButton(
                     onClick = viewModel.primaryAction.onClick,
                     modifier = Modifier.sysuiResTag(MediaRes.HIDE_BTN),
-                    colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
                 ) {
-                    Text(
-                        text = checkNotNull(viewModel.primaryAction.text),
-                        color = colorScheme.onPrimary,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = 14.sp,
-                    )
+                    Text(checkNotNull(viewModel.primaryAction.text))
                 }
-
                 viewModel.secondaryAction?.let { button ->
-                    PlatformOutlinedButton(
-                        onClick = button.onClick,
-                        border = BorderStroke(width = 1.dp, color = colorScheme.primary),
-                    ) {
-                        Text(
-                            text = checkNotNull(button.text),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontSize = 14.sp,
-                        )
+                    PlatformOutlinedButton(onClick = button.onClick) {
+                        Text(checkNotNull(button.text), color = text)
                     }
                 }
             }
+        }
+
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable { viewModel.settingsButton.onClick() },
+        ) {
+            Sign(ParcaSembol.AYARLAR, 24.dp, text, says = stringResource(R.string.controls_media_settings_button))
         }
     }
 }
@@ -1530,93 +888,6 @@ private fun ContentScope.Metadata(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeviceChip(
-    viewModel: MediaDeviceChipViewModel,
-    style: DeviceChipStyle,
-    modifier: Modifier = Modifier,
-) {
-    // For accessibility reasons, the touch area for the chip needs to be at least 48dp in height.
-    // At the same time, the rounded corner chip should only be as tall as it needs to be to contain
-    // its contents and look like a nice design; also, the ripple effect should only be shown within
-    // the bounds of the chip.
-    //
-    // This is achieved by sharing this InteractionSource between the outer and inner composables.
-    //
-    // The outer composable hosts that clickable that writes user events into the InteractionSource.
-    // The inner composable consumes the user events from the InteractionSource and feeds them into
-    // its indication.
-    val clickInteractionSource = remember { MutableInteractionSource() }
-    val expandable = remember { Expandable() }
-    Box(
-        modifier =
-            modifier
-                .padding(top = 16.dp, bottom = 0.dp)
-                .heightIn(min = 48.dp)
-                .clickable(interactionSource = clickInteractionSource, indication = null) {
-                    viewModel.onClick(expandable)
-                }
-                .clearAndSetSemantics {
-                    contentDescription = viewModel.text?.toString() ?: viewModel.defaultDescription
-                }
-    ) {
-        Expandable(
-            expandable = expandable,
-            controller =
-                rememberExpandableController(
-                    color = style.fillColor,
-                    shape = RoundedCornerShape(12.dp),
-                ),
-            useModifierBasedImplementation = false,
-            defaultMinSize = false,
-            modifier = Modifier.wrapContentSize(),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(style.fillColor)
-                        .loxyEdge(RoundedCornerShape(12.dp), style.fillColor)
-                        .thenIf(style.borderColor != null) {
-                            Modifier.border(
-                                width = 1.dp,
-                                color = style.borderColor!!,
-                                shape = RoundedCornerShape(12.dp),
-                            )
-                        }
-                        .indication(clickInteractionSource, ripple())
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                if (viewModel.isConnecting) {
-                    CircularProgressIndicator(
-                        color = style.contentColor,
-                        modifier = Modifier.size(12.dp),
-                        strokeWidth = 1.dp,
-                    )
-                } else {
-                    Icon(
-                        icon = viewModel.icon,
-                        tint = style.contentColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-                AnimatedVisibility(visible = viewModel.text != null) {
-                    rememberLastNonNull(viewModel.text)?.let {
-                        Text(
-                            text = it.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = style.contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                    }
                 }
             }
         }
@@ -1769,19 +1040,6 @@ private fun SecondaryActionContent(
     }
 }
 
-@Composable
-private fun TimestampText(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.widthIn(min = 48.dp).padding(4.dp),
-        color = Color.White,
-        style = MaterialTheme.typography.labelMedium,
-        fontSize = 12.sp,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-    )
-}
-
 /**
  * Renders the revealed content on the sides of the horizontal pager.
  *
@@ -1805,13 +1063,14 @@ private fun RevealedContent(
         content = {
             val revealAlpha =
                 revealAmount().let { if (it.isNaN()) 0f else abs(it).fastCoerceIn(0f, 1f) }
-            Icon(
-                icon = viewModel.icon,
+            val ink = rememberInk()
+            Sign(
+                ParcaSembol.AYARLAR,
+                24.dp,
+                ink.text,
                 modifier =
-                    Modifier.background(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = revealAlpha),
-                            shape = CircleShape,
-                        )
+                    Modifier.background(ink.card.copy(alpha = revealAlpha), CircleShape)
+                        .loxyEdge(CircleShape, ink.card)
                         .layoutId(Media.LayoutId.CardRevealedContent)
                         .size(48.dp)
                         .padding(12.dp)
@@ -1820,7 +1079,7 @@ private fun RevealedContent(
                             rotationZ = revealAmount() * 90
                         }
                         .clickable { viewModel.onClick() },
-                tint = MaterialTheme.colorScheme.onSurface,
+                says = stringResource(R.string.controls_media_settings_button),
             )
         },
         modifier = modifier,
@@ -1930,7 +1189,7 @@ object Media {
         fade(Elements.Metadata)
         fade(Elements.PrevButton)
         fade(Elements.NextButton)
-        fade(Elements.SeekBarSlider)
+        fade(Elements.Player)
         fade(Elements.OutputSwitcherButton)
         for (i in 0..5) {
             fade(Elements.additionalActionButton(i))
@@ -1941,17 +1200,10 @@ object Media {
     val Transitions = transitions {
         from(Scenes.Default, to = Scenes.Compact) {}
         from(Scenes.Default, to = Scenes.Large) {}
-        from(Scenes.Default, to = Scenes.Compressed) { fade(Elements.SeekBarSlider) }
-        from(Scenes.Compressed, to = Scenes.Default) {
-            fractionRange(start = 0.35f) {
-                fade(Elements.SeekBarSlider)
-                fade(Elements.PrevButton)
-                for (i in 0..5) {
-                    fade(Elements.additionalActionButton(i))
-                }
-            }
-        }
-        from(Scenes.Compact, to = Scenes.Compressed) { fade(Elements.SeekBarSlider) }
+        // Loxy 372: the player is one thing in both heights; it draws what lies between them itself
+        from(Scenes.Default, to = Scenes.Compressed) {}
+        from(Scenes.Compressed, to = Scenes.Default) {}
+        from(Scenes.Compact, to = Scenes.Compressed) {}
         from(Scenes.Thumbnail, to = Scenes.Default) { fadeAll() }
         from(Scenes.Thumbnail, to = Scenes.Compact) { fadeAll() }
         from(Scenes.Thumbnail, to = Scenes.Large) { fadeAll() }
@@ -1974,7 +1226,7 @@ object Media {
         val Metadata = ElementKey("metadata")
         val PrevButton = ElementKey("prev")
         val NextButton = ElementKey("next")
-        val SeekBarSlider = ElementKey("seek_bar_slider")
+        val Player = ElementKey("loxy_player")
         val OutputSwitcherButton = ElementKey("output_switcher")
         val MediaCarousel = ElementKey("media_carousel")
 
@@ -2015,21 +1267,6 @@ private fun MediaPresentationStyle.toScene(): SceneKey {
     }
 }
 
-/** Allows to set the maxWidth constraint as a fractional value. */
-private fun Modifier.fractionalMaxWidth(containerMaxWidth: Int, fraction: Float): Modifier {
-    return layout { measurable, constraints ->
-        val placeable =
-            measurable.measure(
-                constraints.copy(
-                    maxWidth =
-                        min((containerMaxWidth * fraction).fastRoundToInt(), constraints.maxWidth)
-                )
-            )
-
-        layout(placeable.measuredWidth, placeable.measuredHeight) { placeable.place(0, 0) }
-    }
-}
-
 @Composable
 fun <T> rememberLastNonNull(value: T?): T? {
     val ref = remember { Ref<T?>() }
@@ -2037,8 +1274,3 @@ fun <T> rememberLastNonNull(value: T?): T? {
     return ref.value
 }
 
-private data class DeviceChipStyle(
-    val fillColor: Color,
-    val contentColor: Color,
-    val borderColor: Color? = null,
-)

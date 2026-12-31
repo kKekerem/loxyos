@@ -94,7 +94,7 @@ public final class LoxyMaterial {
             "bildirim", "menu", "popover", "alt_sayfa", "uyari", "klavye", "simge"};
     private static final int[] PLACE_DEFAULTS = {
             KIND_HEAVY, KIND_CLEAR, KIND_CLEAR, KIND_CLEAR,
-            KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_HEAVY, KIND_LIGHT, KIND_LIGHT,
+            KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_HEAVY, KIND_HEAVY, KIND_LIGHT,
             KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_LIGHT};
 
     /** The kind a place uses when the user has not chosen one. */
@@ -124,6 +124,7 @@ public final class LoxyMaterial {
             case "kilit_saat":
             case "kilit_dugme":
             case "medya_kontrol":
+            case "bildirim":
                 return true;
             default:
                 return false;
@@ -213,17 +214,25 @@ public final class LoxyMaterial {
     /**
      * The glass over OTHER windows, run by SurfaceFlinger on a layer under this window (post-process "behind"):
      * [backdrop] is what lies behind, blurred by the layer's background blur; [sharp] is the same unblurred, kept
-     * outside the shape. Layer-local pixels. Uniforms are plain floats (packed in declaration order).
+     * outside the shape. Layer-local pixels. Uniforms are packed in declaration order ({@link #boxFloats}).
+     *
+     * 382: one layer holds up to three rounded boxes, the first on top: a notification and the edges of the ones piled
+     * behind it. A box's top and bottom corners may differ. The razor-thin edge strip is drawn here when the window does
+     * not draw it itself (uEdge.x > 0).
      */
     private static final String GLASS_SF = ""
             + "uniform shader backdrop;\n"
             + "uniform shader sharp;\n"
-            + "uniform float uOx;\n"
-            + "uniform float uOy;\n"
-            + "uniform float uW;\n"
-            + "uniform float uH;\n"
-            + "uniform float uRadius;\n"
-            + "uniform float uN;\n"
+            // centre x, y; half width, half height
+            + "uniform float4 uBox0;\n"
+            + "uniform float4 uBox1;\n"
+            + "uniform float4 uBox2;\n"
+            // the top corners' reach and exponent, the bottom corners' (see corner())
+            + "uniform float4 uCor0;\n"
+            + "uniform float4 uCor1;\n"
+            + "uniform float4 uCor2;\n"
+            // the opacity of each; how many there are
+            + "uniform float4 uOp;\n"
             + "uniform float uBezel;\n"
             + "uniform float uRefract;\n"
             + "uniform float uDisperse;\n"
@@ -236,15 +245,17 @@ public final class LoxyMaterial {
             + "uniform float uTintA;\n"
             + "uniform float uRead;\n"
             + "uniform float uClear;\n"
+            // the strip: width in px, the light's gain on its side and on the other, the plain shift
+            + "uniform float4 uEdge;\n"
+            + "uniform float2 uLight;\n"
             + "uniform float uAlpha;\n"
-            + "float sdShape(float2 p, float2 b, float r) {\n"
-            + "  float2 q = abs(p) - b + r;\n"
-            + "  if (uN > 2.01 && q.x > 0.0 && q.y > 0.0) {\n"
-            + "    float2 m = q / max(r, 1e-3);\n"
-            + "    float l = pow(pow(m.x, uN) + pow(m.y, uN), 1.0 / uN);\n"
-            + "    return (l - 1.0) * r + min(max(q.x, q.y), 0.0);\n"
+            + "float sdShape(float2 p, float2 b, float2 c) {\n"
+            + "  float2 q = abs(p) - b + c.x;\n"
+            + "  if (c.y > 2.01 && q.x > 0.0 && q.y > 0.0) {\n"
+            + "    float2 m = q / max(c.x, 1e-3);\n"
+            + "    return (pow(pow(m.x, c.y) + pow(m.y, c.y), 1.0 / c.y) - 1.0) * c.x;\n"
             + "  }\n"
-            + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
+            + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - c.x;\n"
             + "}\n"
             // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
             // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
@@ -263,33 +274,89 @@ public final class LoxyMaterial {
             + "  return uClear > 0.5 ? sharp.eval(q).rgb : backdrop.eval(q).rgb;\n"
             + "}\n"
             + "half4 main(float2 xy) {\n"
-            + "  float2 hb = float2(uW, uH) * 0.5;\n"
-            + "  float2 p = xy - float2(uOx, uOy) - hb;\n"
-            + "  float r = min(uRadius, min(hb.x, hb.y));\n"
-            + "  float d = sdShape(p, hb, r);\n"
+            + "  float2 p = xy - uBox0.xy;\n"
+            + "  float2 b = uBox0.zw;\n"
+            + "  float2 c = p.y < 0.0 ? uCor0.xy : uCor0.zw;\n"
+            + "  float d = sdShape(p, b, c);\n"
+            + "  float a = uOp.x;\n"
+            + "  if (d > 0.5 && uOp.w > 1.5) {\n"
+            + "    p = xy - uBox1.xy;\n"
+            + "    b = uBox1.zw;\n"
+            + "    c = p.y < 0.0 ? uCor1.xy : uCor1.zw;\n"
+            + "    d = sdShape(p, b, c);\n"
+            + "    a = uOp.y;\n"
+            + "    if (d > 0.5 && uOp.w > 2.5) {\n"
+            + "      p = xy - uBox2.xy;\n"
+            + "      b = uBox2.zw;\n"
+            + "      c = p.y < 0.0 ? uCor2.xy : uCor2.zw;\n"
+            + "      d = sdShape(p, b, c);\n"
+            + "      a = uOp.z;\n"
+            + "    }\n"
+            + "  }\n"
             + "  half4 outside = sharp.eval(xy);\n"
-            + "  if (d > 1.0) return outside;\n"
-            + "  float e = 0.75;\n"
-            + "  float2 g = float2(sdShape(p + float2(e, 0.0), hb, r) - sdShape(p - float2(e, 0.0), hb, r),\n"
-            + "                    sdShape(p + float2(0.0, e), hb, r) - sdShape(p - float2(0.0, e), hb, r));\n"
-            + "  float2 n = g / max(length(g), 1e-4);\n"
-            + "  float t = clamp(1.0 + d / max(uBezel, 1.0), 0.0, 1.0);\n"
-            + "  float u = min(t, 0.985);\n"
-            + "  float prof = clamp(u / sqrt(1.0 - u * u) / 3.2, 0.0, 1.0);\n"
-            + "  float2 off = -n * prof * uRefract - p * uMag * (1.0 - 0.4 * t);\n"
+            + "  if (d > 1.0 || a <= 0.0) return outside;\n"
             + "  half3 col;\n"
-            + "  if (uDisperse > 0.001) {\n"
-            + "    float2 sp = n * prof * uRefract * 0.2 * uDisperse;\n"
-            + "    col = half3(look(xy + off - sp).r, look(xy + off).g, look(xy + off + sp).b);\n"
+            + "  float2 n = float2(0.0);\n"
+            + "  float s = d;\n"
+            // past the rim nothing is bent: most of a large glass, and one reading of the backdrop is enough there
+            + "  if (d < -uBezel) {\n"
+            + "    col = look(xy - p * uMag);\n"
             + "  } else {\n"
-            + "    col = look(xy + off);\n"
+            + "    float e = 0.75;\n"
+            + "    float2 g = float2(sdShape(p + float2(e, 0.0), b, c) - sdShape(p - float2(e, 0.0), b, c),\n"
+            + "                      sdShape(p + float2(0.0, e), b, c) - sdShape(p - float2(0.0, e), b, c));\n"
+            + "    float len = max(length(g), 1e-4);\n"
+            + "    n = g / len;\n"
+            // a continuous corner's field is a little flat: the distance in pixels
+            + "    s = d / clamp(len / (2.0 * e), 0.5, 1.0);\n"
+            + "    float t = clamp(1.0 + d / max(uBezel, 1.0), 0.0, 1.0);\n"
+            + "    float u = min(t, 0.985);\n"
+            + "    float prof = clamp(u / sqrt(1.0 - u * u) / 3.2, 0.0, 1.0);\n"
+            + "    float2 off = -n * prof * uRefract - p * uMag * (1.0 - 0.4 * t);\n"
+            + "    if (uDisperse > 0.001) {\n"
+            + "      float2 sp = n * prof * uRefract * 0.2 * uDisperse;\n"
+            + "      col = half3(look(xy + off - sp).r, look(xy + off).g, look(xy + off + sp).b);\n"
+            + "    } else {\n"
+            + "      col = look(xy + off);\n"
+            + "    }\n"
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
             + "  col = legible(mix(col, half3(uTintR, uTintG, uTintB), half(uTintA)), uRead);\n"
-            + "  half cov = half(clamp(0.5 - d, 0.0, 1.0) * uAlpha);\n"
+            + "  float band = uEdge.x > 0.0 ? clamp(uEdge.x + 0.5 + s, 0.0, 1.0) : 0.0;\n"
+            + "  if (band > 0.001) {\n"
+            + "    float facing = max(0.0, dot(n, -uLight));\n"
+            + "    float away = max(0.0, dot(n, uLight));\n"
+            + "    half h = half(clamp(uEdge.y * pow(facing, 1.6) + uEdge.z * pow(away, 1.6), 0.0, 1.0));\n"
+            + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
+            + "    half sh = half(uEdge.w);\n"
+            + "    half3 o;\n"
+            + "    if (l > 0.62) { o = col * (1.0 - sh * (1.0 - 0.6 * h)); }\n"
+            + "    else { o = col + (1.0 - col) * min(sh + h, 1.0); }\n"
+            + "    col = mix(col, o, half(band));\n"
+            + "  }\n"
+            + "  half cov = half(clamp(0.5 - s, 0.0, 1.0) * a * uAlpha);\n"
             + "  return mix(outside, half4(col, 1.0), cov);\n"
             + "}\n";
+
+    /** How far a continuous corner reaches along the edge, in circular radii (Apple's curve, {@link #shapePath}). */
+    private static final float REACH = 1.52866483f;
+    /** The exponent that gives such a corner the same point at 45 degrees as a circular one of that radius. */
+    private static final float CONTINUOUS = 3.259f;
+
+    /**
+     * 382: the corner the lens draws for a corner of [radius] where [room] is free along the edge: how far it reaches and
+     * its exponent. With room enough it is the continuous curve of {@link #shapePath}, with none a circular arc (the end
+     * of a capsule), smoothly in between. (It used to get the radius with the exponent 4: that corner stood up to a fifth
+     * of the radius outside the edge strip and looked square.)
+     */
+    private static void corner(float radius, float room, float[] out, int at) {
+        float r = Math.max(0f, Math.min(radius, room));
+        float reach = Math.min(r * REACH, room);
+        out[at] = reach;
+        out[at + 1] = r <= 0f ? 2f
+                : (float) Math.max(2.0, Math.log(0.5) / Math.log(1.0 - 0.292893 * r / Math.max(reach, 1e-3f)));
+    }
 
     /** The SurfaceFlinger handles of GLASS_SF and GLASS_SF_MASK as this process knows them (null: not asked, or none). */
     private static final IBinder[] sSfShader = new IBinder[2];
@@ -699,6 +766,13 @@ public final class LoxyMaterial {
     private float mMaskBezel = 1f;
     /** 332: the shape is made of stamps ({@link #setStamps}); the outline says nothing. */
     private boolean mStamped;
+    /** 382: the shape is the boxes of {@link #setBoxes}; the outline says nothing. */
+    private boolean mBoxed;
+    private int mBoxCount;
+    private final float[] mBoxes = new float[MAX_BOXES * BOX_FLOATS];
+    private float mBoxTop;
+    private float mBoxBottom;
+    private boolean mBoxDark;
     private boolean mDirty = true;
 
     private final Outline mOutline = new Outline();
@@ -858,6 +932,7 @@ public final class LoxyMaterial {
 
     /** View: the outline was rebuilt. */
     public void onOutlineChanged() {
+        if (mBoxed) return;
         mDirty = true;
         if (!isEdge()) return;
         checkShape();
@@ -941,7 +1016,7 @@ public final class LoxyMaterial {
      */
     private void clip() {
         // stamps: nothing is drawn in the view itself, so there is nothing to cut
-        boolean want = (mGlass && !mStamped) || mOwnShape;
+        boolean want = (mGlass && !mStamped && !mBoxed) || mOwnShape;
         if (want && !mClipOwned) {
             mPrevClip = mView.getClipToOutline();
             mClipOwned = true;
@@ -957,7 +1032,7 @@ public final class LoxyMaterial {
      * (a capsule when small). Views not laid out yet are decided at their first size.
      */
     private void checkShape() {
-        if (mOwnShape || mStamped) return;
+        if (mOwnShape || mStamped || mBoxed) return;
         if (mView.getWidth() <= 0 || mView.getHeight() <= 0) return;
         ViewOutlineProvider prov = mView.getOutlineProvider();
         boolean square = true;
@@ -995,6 +1070,18 @@ public final class LoxyMaterial {
             mRect.set(0, 0, w, h);
             return true;
         }
+        if (mBoxed) {
+            // the first box that is seen gives the rim its size
+            mFree = false;
+            mContinuous = false;
+            mRadius = 0f;
+            mRect.setEmpty();
+            for (int i = 0; i < mBoxCount && mRect.isEmpty(); i++) {
+                final int at = i * BOX_FLOATS;
+                if (mBoxes[at + 6] > 0f) mRect.set(mBoxes[at], mBoxes[at + 1], mBoxes[at + 2], mBoxes[at + 3]);
+            }
+            return !mRect.isEmpty();
+        }
         mOutline.setEmpty();
         mOutline.setAlpha(1f);
         ViewOutlineProvider prov = mView.getOutlineProvider();
@@ -1029,9 +1116,9 @@ public final class LoxyMaterial {
                 mMaskDirty = true;
                 return !mRect.isEmpty();
             }
-            // a drawn shape (continuous corners): its corner, estimated for the lens
-            mRadius = Math.min(mRect.width(), mRect.height()) * 0.22f;
-            mContinuous = true;
+            // a drawn shape: the lens gets the corner it was drawn with
+            mRadius = cornerOf(mPath, mRect);
+            mContinuous = mRadius < Math.min(mRect.width(), mRect.height()) / 2f - 1f;
         } else {
             mRect.set(0, 0, w, h);
             mRadius = defaultRadius(w, h, d);
@@ -1039,6 +1126,15 @@ public final class LoxyMaterial {
             shapePath(mPath, mRect, mRadius);
         }
         return !mRect.isEmpty();
+    }
+
+    /** The radius of a circular corner that comes as near to the box's top left corner as this path does. */
+    private static float cornerOf(Path path, RectF box) {
+        final float[] p = path.approximate(0.5f);
+        float near = Float.MAX_VALUE;
+        for (int i = 0; i + 2 < p.length; i += 3) near = Math.min(near, p[i + 1] - box.left + p[i + 2] - box.top);
+        // the flat pieces between two points lie a little inside the curve
+        return Math.max(0f, Math.min(Math.min(box.width(), box.height()) / 2f, near / 0.585786f));
     }
 
     /** Builds and sets the backdrop effect for the current shape and numbers. */
@@ -1060,13 +1156,14 @@ public final class LoxyMaterial {
             if (mGlassShader == null) mGlassShader = new RuntimeShader(GLASS);
             RuntimeShader s = mGlassShader;
             float half = Math.min(mRect.width(), mRect.height()) / 2f;
+            final float reach = mContinuous ? Math.min(half, mRadius * REACH) : mRadius;
             // the rim fits the object: never more than 80 % of its half size, the bend shrinks with it
             float bez = Math.min(p.bezelDp * d, half * 0.8f);
             float k = p.bezelDp > 0f ? bez / (p.bezelDp * d) : 1f;
             s.setFloatUniform("uOrigin", mRect.left, mRect.top);
             s.setFloatUniform("uSize", mRect.width(), mRect.height());
-            s.setFloatUniform("uRadius", mRadius);
-            s.setFloatUniform("uN", mContinuous ? 4f : 2f);
+            s.setFloatUniform("uRadius", reach);
+            s.setFloatUniform("uN", mContinuous ? CONTINUOUS : 2f);
             s.setFloatUniform("uBezel", bez);
             s.setFloatUniform("uRefract", p.refractDp * d * Math.max(0.55f, k));
             s.setFloatUniform("uDisperse", half < 30f * d ? p.dispersion * 0.4f : p.dispersion);
@@ -1125,22 +1222,37 @@ public final class LoxyMaterial {
                             tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
                             Math.max(1f, p.edgeWidthDp * d), 0.45f * p.edgeGain, 0.45f * p.edgeBack, p.edgeShift,
                             FREE_SHADOW, mSfAlpha);
-                    if (mStamped || mMaskBuf != null) mSf.push();
+                    if (mStamped || mMaskBuf != null) mSf.push(true);
                 } else {
                 // a circular corner inside the continuous one (the shader draws the exact shape, this only bounds the blur)
-                mSfCorner = mContinuous ? mRadius * 0.5f : mRadius;
-                mSfShape.set(mRect);
-                mSfUniforms = floats(mRect.left, mRect.top, mRect.width(), mRect.height(), mRadius,
-                        mContinuous ? 4f : 2f, bez, p.refractDp * d * Math.max(0.55f, k),
+                mSfCorner = mBoxed ? 0f : mContinuous ? mRadius * 0.9f : mRadius;
+                final float[] shape = new float[SHAPE_FLOATS];
+                if (mBoxed) {
+                    boxFloats(shape);
+                } else {
+                    mSfShape.set(mRect);
+                    shape[0] = mRect.centerX();
+                    shape[1] = mRect.centerY();
+                    shape[2] = mRect.width() / 2f;
+                    shape[3] = mRect.height() / 2f;
+                    shape[12] = shape[14] = reach;
+                    shape[13] = shape[15] = mContinuous ? CONTINUOUS : 2f;
+                    shape[24] = shape[27] = 1f;
+                }
+                final double la = Math.toRadians(p.lightDeg);
+                // a view that is glass draws its strip itself, boxes get it from the lens
+                final float strip = mBoxed && p.edgeWidthDp > 0f ? Math.max(1f, p.edgeWidthDp * d) : 0f;
+                mSfUniforms = floats(shape, bez, p.refractDp * d * Math.max(0.55f, k),
                         half < 30f * d ? p.dispersion * 0.4f : p.dispersion, p.magnify, saturation, p.lift,
-                        tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, mSfAlpha);
-                mSf.push();
+                        tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, strip, 0.45f * p.edgeGain,
+                        0.45f * p.edgeBack, p.edgeShift, (float) Math.cos(la), (float) Math.sin(la), mSfAlpha);
+                mSf.push(!mBoxed);
                 }
             }
             // stamps lie behind the whole content of their window: only SurfaceFlinger's part shows
             // 356.3: nor does a glass that has none of its own window behind it need the second pass. It bent an empty
             // picture on every frame (a snapshot of the window, a flush and a blur for each of them).
-            boolean outside = mStamped || (sf && nothingBehind());
+            boolean outside = mStamped || mBoxed || (sf && nothingBehind());
             RenderEffect e = outside ? null : RenderEffect.createRuntimeShaderEffect(s, "backdrop");
             float blur = p.kindBlurDp[kind] * d;
             if (e != null && blur >= 0.5f) {
@@ -1151,6 +1263,7 @@ public final class LoxyMaterial {
             mEffectSet = true;
             mBuiltParams = p;
             mBuiltDark = dark;
+            mBoxDark = dark;
             mBuiltKind = kind;
             mBuiltTint = mTintColor;
             mBuiltMaskGen = mMaskGen;
@@ -1364,6 +1477,88 @@ public final class LoxyMaterial {
             mPieces = new Pieces(paths, mW, mH, mMaskBezel);
         }
         return mPieces.show(null, state);
+    }
+
+    // ------------------------------------------------------------------ 382: rounded boxes inside one view
+
+    /** Numbers per box in {@link #setBoxes}: left, top, right, bottom; top and bottom corner radius; opacity. */
+    public static final int BOX_FLOATS = 7;
+    public static final int MAX_BOXES = 3;
+    /** The first uniforms of GLASS_SF: three boxes, their corners, their opacities and number. */
+    private static final int SHAPE_FLOATS = 28;
+
+    /**
+     * 382 (a notification and the ones piled behind it): over other windows this glass is up to {@link #MAX_BOXES}
+     * rounded boxes in the view's own pixels, the first on top; of a later one only what the ones before it leave is
+     * seen, and a box of opacity 0 only covers. One layer, one lens, one edge strip for all of them; the view draws
+     * nothing of the glass itself and its outline is not used. To be called while the view draws: the change is on the
+     * screen with that very frame. Rows between [clipTop] and [clipBottom] are shown; clipBottom &lt;= clipTop: the boxes
+     * may reach past the view (a card that grows into its app). Null: the outline is the shape again.
+     *
+     * @return whether the glass is there (the caller draws a solid body when it is not)
+     */
+    public boolean setBoxes(float[] boxes, int count, float clipTop, float clipBottom) {
+        final boolean on = boxes != null;
+        if (on != mBoxed) {
+            mBoxed = on;
+            mBoxCount = 0;
+            mDirty = true;
+            mBuiltW = -1f;
+            if (on && mOwnShape) {
+                mOwnShape = false;
+                mView.setOutlineProvider(mPrevProvider);
+            }
+            if (isEdge()) {
+                checkShape();
+                clip();
+                if (!on && mGlass) update();
+            }
+        }
+        if (!on || !mGlass) return false;
+        if (mSf == null || !mSf.attached()) syncSf();
+        if (mSf == null || !mSf.attached()) return false;
+        final int n = Math.max(0, Math.min(MAX_BOXES, count));
+        final boolean dark = (mView.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean same = n == mBoxCount && clipTop == mBoxTop && clipBottom == mBoxBottom && dark == mBoxDark
+                && mBuiltW >= 0f;
+        for (int i = 0; same && i < n * BOX_FLOATS; i++) same = boxes[i] == mBoxes[i];
+        if (same) return true;
+        System.arraycopy(boxes, 0, mBoxes, 0, n * BOX_FLOATS);
+        mBoxCount = n;
+        mBoxTop = clipTop;
+        mBoxBottom = clipBottom;
+        mBoxDark = dark;
+        mDirty = true;
+        mBuiltW = -1f;
+        if (measure()) update();
+        else mSf.empty();
+        return true;
+    }
+
+    /** The boxes as the lens takes them, and what of the layer they need ([mSfShape]). */
+    private void boxFloats(float[] out) {
+        final RectF all = new RectF();
+        for (int i = 0; i < mBoxCount; i++) {
+            final int at = i * BOX_FLOATS;
+            final float l = mBoxes[at];
+            final float t = mBoxes[at + 1];
+            final float r = mBoxes[at + 2];
+            final float b = mBoxes[at + 3];
+            out[i * 4] = (l + r) / 2f;
+            out[i * 4 + 1] = (t + b) / 2f;
+            out[i * 4 + 2] = Math.max(0f, r - l) / 2f;
+            out[i * 4 + 3] = Math.max(0f, b - t) / 2f;
+            final float room = Math.min(out[i * 4 + 2], out[i * 4 + 3]);
+            corner(mBoxes[at + 4], room, out, 12 + i * 4);
+            corner(mBoxes[at + 5], room, out, 14 + i * 4);
+            out[24 + i] = mBoxes[at + 6];
+            if (mBoxes[at + 6] > 0f && r > l && b > t) all.union(l, t, r, b);
+        }
+        out[27] = mBoxCount;
+        final boolean loose = mBoxBottom <= mBoxTop;
+        if (!loose && !all.isEmpty() && !all.intersect(all.left, mBoxTop, all.right, mBoxBottom)) all.setEmpty();
+        mSf.shape(all, loose);
     }
 
     /** One stamp's distance field, shared by every glass of the process that uses the same path object. */
@@ -1679,18 +1874,19 @@ public final class LoxyMaterial {
             // the fade is the last float of the lens numbers
             ByteBuffer.wrap(mSfUniforms).order(ByteOrder.nativeOrder()).putFloat(mSfUniforms.length - 4, a);
             mSf.setFaded(a <= 0.004f);
-            mSf.push();
+            mSf.push(!mBoxed);
         }
     }
 
     /** View.draw, last: the edge strip along the outline. */
     public void drawEdge(Canvas canvas) {
-        if (!isEdge() || !measure()) return;
-        if (mStamped) {
+        if (!isEdge()) return;
+        if (mBoxed || (mStamped && measure())) {
             // the strip of every copy is drawn with its glass
             syncSfAlpha();
             return;
         }
+        if (!measure()) return;
         Context c = mView.getContext();
         Params p = params(c);
         if (p.edgeWidthDp <= 0f) return;
@@ -1999,7 +2195,7 @@ public final class LoxyMaterial {
      */
     public static void popupGlass(View bgView, android.graphics.drawable.Drawable bg, View content,
             WindowManager.LayoutParams p) {
-        if (bgView == null || bg == null || content == null || bgView == content) return;
+        if (bgView == null || bg == null || content == null || bgView == content || !ours(bgView.getContext())) return;
         try {
             Integer prev = sPopupAlpha.get(bg);
             if (prev == null && bg.getOpacity() == PixelFormat.TRANSPARENT) return;
@@ -2030,6 +2226,27 @@ public final class LoxyMaterial {
             Log.w(TAG, "popup glass", e);
         }
     }
+
+    /**
+     * 396 (24 Dec, "the glass makes trouble in WhatsApp"): whether the app in this process is a part of the system. Only
+     * there menus, sheets and dialogs become the system's glass: their colours, corners and inner layers are known and
+     * looked at. An app somebody else designed keeps its windows exactly as it drew them (its lists and headers have
+     * grounds of their own that stood as patches on the glass, and its text was picked for its own box), as on iOS,
+     * where an app gets the new glass only when its maker builds it with the system's parts.
+     */
+    static boolean ours(android.content.Context c) {
+        Boolean known = sOurs;
+        if (known != null) return known;
+        final android.content.pm.ApplicationInfo a = c == null ? null : c.getApplicationInfo();
+        if (a == null) return false;
+        final String name = a.packageName;
+        known = a.isSignedWithPlatformKey() || (a.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                && name != null && (name.startsWith("com.loxy.") || name.startsWith("com.android."));
+        sOurs = known;
+        return known;
+    }
+
+    private static volatile Boolean sOurs;
 
     /** 1: the content holds the framework's own list, 2: another (an app's) AbsListView, 0: no list. */
     static int listKind(View v, int depth) {
@@ -2089,7 +2306,7 @@ public final class LoxyMaterial {
      * layout. Never throws into DecorView.
      */
     public static void sheetGlass(View decor, android.view.Window window) {
-        if (decor == null || window == null || window.isFloating()) return;
+        if (decor == null || window == null || window.isFloating() || !ours(decor.getContext())) return;
         try {
             WindowManager.LayoutParams a = window.getAttributes();
             if (a == null || a.type != WindowManager.LayoutParams.TYPE_APPLICATION) return;
@@ -2132,11 +2349,13 @@ public final class LoxyMaterial {
      * app drew it. Called by DecorView after its first layout. Never throws into DecorView.
      */
     public static void dialogGlass(View decor, android.view.Window window) {
-        if (decor == null || window == null || !window.isFloating()) return;
+        if (decor == null || window == null || !window.isFloating() || !ours(decor.getContext())) return;
         try {
             WindowManager.LayoutParams a = window.getAttributes();
-            if (a == null || a.type < WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
-                    || a.type > WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
+            // 384: a system window (mobile data, "isn't responding" ...) when it is an alert; SystemUI's own dialogs
+            // have dressed their card by now
+            if (a == null || decor.isLoxyGlass() || (a.type < WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                    || a.type > WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) && !LoxyAlert.isAlert(decor)) {
                 return;
             }
             android.graphics.drawable.Drawable bg = decor.getBackground();
@@ -2348,7 +2567,12 @@ public final class LoxyMaterial {
 
     /** Floats in declaration order, as SurfaceFlinger hands them to GLASS_SF. */
     private static byte[] floats(float... v) {
-        ByteBuffer b = ByteBuffer.allocate(v.length * 4).order(ByteOrder.nativeOrder());
+        return floats(new float[0], v);
+    }
+
+    private static byte[] floats(float[] first, float... v) {
+        ByteBuffer b = ByteBuffer.allocate((first.length + v.length) * 4).order(ByteOrder.nativeOrder());
+        for (float f : first) b.putFloat(f);
         for (float f : v) b.putFloat(f);
         return b.array();
     }
@@ -2361,13 +2585,18 @@ public final class LoxyMaterial {
      */
     /** SurfaceFlinger glass layers per window: at most SF_SINIR (a safety bound; the rest stays in-window glass). */
     private static final java.util.WeakHashMap<ViewRootImpl, int[]> sSfSayisi = new java.util.WeakHashMap<>();
-    private static final int SF_SINIR = 12;
+    // 382: every notification is one; consecutive ones share one picture of the ground and its blur (356.1)
+    private static final int SF_SINIR = 32;
 
     private final class Sf implements RenderNode.PositionUpdateListener,
             ViewRootImpl.SurfaceChangedCallback {
         private final Object mLock = new Object();
         private final SurfaceControl.Transaction mRt = new SurfaceControl.Transaction();
         private final android.graphics.Rect mCrop = new android.graphics.Rect();
+        /** What the parents left of the node when it was last placed; empty while the node is not drawn. */
+        private final android.graphics.Rect mClip = new android.graphics.Rect();
+        /** 382: boxes that may reach past their view. */
+        private boolean mLoose;
         private ViewRootImpl mRoot;
         private SurfaceControl mSc;
         /** 259: this layer carries a free shape's mask buffer (else a bufferless effect layer). */
@@ -2456,6 +2685,42 @@ public final class LoxyMaterial {
             }
         }
 
+        /** 382: what of the layer the boxes need; empty: nothing. */
+        void shape(RectF shape, boolean loose) {
+            synchronized (mLock) {
+                if (shape.isEmpty()) mSfShape.set(0f, 0f, -1f, -1f);
+                else mSfShape.set(shape);
+                mLoose = loose;
+            }
+        }
+
+        /** 382: no box is seen in this frame. */
+        void empty() {
+            shape(new RectF(), false);
+            push(false);
+        }
+
+        /** The part of the layer to show: the glass's own shape, of what the parents leave visible (caller holds mLock). */
+        private void cut() {
+            if (mClip.isEmpty()) {
+                mInSight = false;
+                return;
+            }
+            final int l = (int) Math.floor(mSfShape.left);
+            final int t = (int) Math.floor(mSfShape.top);
+            final int r = (int) Math.ceil(mSfShape.right);
+            final int b = (int) Math.ceil(mSfShape.bottom);
+            if (mBoxed && (r <= l || b <= t)) {
+                mInSight = false;
+            } else if (mLoose) {
+                mCrop.set(l, t, r, b);
+                mInSight = true;
+            } else {
+                mCrop.set(mClip);
+                mInSight = mSfShape.isEmpty() || mCrop.intersect(l, t, r, b);
+            }
+        }
+
         void setFaded(boolean faded) {
             synchronized (mLock) {
                 mFaded = faded;
@@ -2505,8 +2770,11 @@ public final class LoxyMaterial {
             }
         }
 
-        /** New numbers (UI thread): they arrive with the next frame of the window. */
-        void push() {
+        /**
+         * New numbers (UI thread): they arrive with the next frame of the window. [redraw]: ask for that frame; not
+         * needed while the view is being drawn, or before a frame that is on its way.
+         */
+        void push(boolean redraw) {
             ViewRootImpl root = mRoot;
             if (root == null) return;
             // 259: the shape turned free (or back): a layer of the other sort
@@ -2524,11 +2792,15 @@ public final class LoxyMaterial {
                 if (mSc == null) return;
                 params(t);
                 // a place that did not change is not told again (positionChanged)
-                if (mFaded) t.hide(mSc);
+                if (mBoxed) {
+                    cut();
+                    if (mInSight) t.setCrop(mSc, mCrop);
+                }
+                if (mFaded || (mBoxed && !mInSight)) t.hide(mSc);
                 else if (mInSight) t.show(mSc);
             }
             root.applyTransactionOnDraw(t);
-            mView.invalidate();
+            if (redraw) mView.invalidate();
         }
 
         @Override
@@ -2572,10 +2844,9 @@ public final class LoxyMaterial {
                 mRt.setPosition(mSc, left, top);
                 mRt.setMatrix(mSc, sx, 0f, 0f, sy);
                 // only the glass's own shape, and only what the parents leave visible
-                if (shouldDisableClip) mCrop.set(0, 0, nodeWidth, nodeHeight);
-                else mCrop.set(clipLeft, clipTop, clipRight, clipBottom);
-                mInSight = mSfShape.isEmpty() || mCrop.intersect(Math.round(mSfShape.left),
-                        Math.round(mSfShape.top), Math.round(mSfShape.right), Math.round(mSfShape.bottom));
+                if (shouldDisableClip) mClip.set(0, 0, nodeWidth, nodeHeight);
+                else mClip.set(clipLeft, clipTop, clipRight, clipBottom);
+                cut();
                 if (mInSight) mRt.setCrop(mSc, mCrop);
                 if (mInSight && !mFaded) mRt.show(mSc);
                 else mRt.hide(mSc);
@@ -2589,6 +2860,7 @@ public final class LoxyMaterial {
             synchronized (mLock) {
                 root = mRoot;
                 mInSight = false;
+                mClip.setEmpty();
                 if (mSc == null || root == null) return;
                 mRt.hide(mSc);
             }

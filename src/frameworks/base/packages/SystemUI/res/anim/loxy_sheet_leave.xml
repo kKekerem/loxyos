@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 Loxy OS; SPDX-License-Identifier: Apache-2.0
+     A bottom sheet leaves on the curve of the system's spring. The window is as high as the screen, the sheet about half
+     of it: it is out of sight long before the end. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="600"
+    android:fromYDelta="0"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:toYDelta="100%" />

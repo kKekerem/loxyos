@@ -16,6 +16,7 @@
 
 package com.android.systemui.brightness.ui.compose
 
+import com.android.systemui.loxy.ui.LoxySettle
 import android.content.Context
 import android.view.MotionEvent
 import androidx.annotation.VisibleForTesting
@@ -24,7 +25,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
@@ -440,8 +440,8 @@ private object InternalDimensions {
 }
 
 private object AnimationSpecs {
-    val IconAppearSpec = tween<Float>(durationMillis = 100, delayMillis = 33)
-    val IconDisappearSpec = tween<Float>(durationMillis = 50)
+    val IconAppearSpec = LoxySettle.quick<Float>()
+    val IconDisappearSpec = LoxySettle.quick<Float>()
 }
 
 private suspend fun Animatable<Float, AnimationVector1D>.appear() =

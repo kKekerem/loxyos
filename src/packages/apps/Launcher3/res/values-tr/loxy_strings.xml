@@ -4,7 +4,11 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="loxy_search_hint">Uygulama, ayar ve kişi ara</string>
+    <string name="loxy_search_hint">Ara</string>
+    <string name="loxy_search_expected">Önerilenler</string>
+    <string name="loxy_search_elsewhere">Başka yerde ara</string>
+    <string name="loxy_search_web">Web\'de ara</string>
+    <string name="loxy_search_store">%1$s içinde ara</string>
     <string name="loxy_search_apps">Uygulamalar</string>
     <string name="loxy_search_settings">Ayarlar</string>
     <string name="loxy_search_contacts">Kişiler</string>

@@ -216,6 +216,18 @@ class PickKit(val context: Context) {
         }
     }
 
+    private val iconShape by lazy { Path().also { LoxySquircle.addIcon(it, RectF(0f, 0f, 1f, 1f)) } }
+    private val iconAt = Path()
+    private val iconPlace = Matrix()
+
+    /** The outline of an app icon on [r], in the shape icons have in the whole system. The path is good until the next call. */
+    fun iconOutline(r: RectF): Path {
+        iconPlace.setScale(r.width(), r.height())
+        iconPlace.postTranslate(r.left, r.top)
+        iconShape.transform(iconPlace, iconAt)
+        return iconAt
+    }
+
     /** What is left of [r] around its rounded body: the four corners. */
     private fun corners(r: RectF, radius: Float): Path {
         val n = LoxySquircle.N_CARD
@@ -358,7 +370,7 @@ class PickKit(val context: Context) {
         val own = iconPainter
         if (own != null) return own(c, r, i, key, value)
         val n = c.save()
-        c.clipPath(outline(r, r.width() / 2f, LoxySquircle.N_ICON))
+        c.clipPath(iconOutline(r))
         fill.shader = null
         fill.color = Color.BLACK
         c.drawBitmap(icons[i].bitmap, null, r, fill)

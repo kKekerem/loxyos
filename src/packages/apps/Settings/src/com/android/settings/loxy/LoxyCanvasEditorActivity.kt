@@ -29,6 +29,8 @@ import com.loxy.common.LoxyCanvasRenderer
 import com.loxy.common.LoxyCanvasStore
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyLedFrames
+import com.loxy.drawing.lock.LockParts
+import com.loxy.drawing.lock.LockPiece
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -249,7 +251,9 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------------ elements
 
-    fun add(type: String): Boolean {
+    /** [kind]: a type, or one of the small pieces. */
+    fun add(kind: String): Boolean {
+        val type = kindType(kind)
         val t = LoxyCanvasLayout.TYPES[type] ?: return false
         if (layout.count(canvas, type) >= t.maxCount) {
             say(limitText(t.maxCount))
@@ -257,11 +261,17 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
         }
         var added: LoxyCanvasLayout.Element? = null
         val ok = edit { l ->
-            added = l.add(canvas, type)
+            added = put(l, kind)
             added != null
         }
         if (ok) selectedId = added?.id else say("Yer yok")
         return ok
+    }
+
+    private fun put(l: LoxyCanvasLayout, kind: String): LoxyCanvasLayout.Element? {
+        val what = kindWhat(kind) ?: return l.add(canvas, kind)
+        val cells = defaultCells(kind)
+        return l.add(canvas, LoxyCanvasLayout.PIECE, cells[0], cells[1])?.also { it.props.put(LoxyCanvasLayout.WHAT, what) }
     }
 
     fun duplicate(id: String) {
@@ -303,10 +313,11 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Adds [type] with its top left near ([col], [row]) (dropped from the catalog, §5); when
+     * Adds [kind] with its top left near ([col], [row]) (dropped from the catalog, §5); when
      * that place cannot be made, the element stays in the first free place.
      */
-    fun addAt(type: String, col: Int, row: Int): Boolean {
+    fun addAt(kind: String, col: Int, row: Int): Boolean {
+        val type = kindType(kind)
         val t = LoxyCanvasLayout.TYPES[type] ?: return false
         if (layout.count(canvas, type) >= t.maxCount) {
             say(limitText(t.maxCount))
@@ -314,7 +325,7 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
         }
         var added: LoxyCanvasLayout.Element? = null
         val ok = edit { l ->
-            val e = l.add(canvas, type) ?: return@edit false
+            val e = put(l, kind) ?: return@edit false
             added = e
             l.place(canvas, e.id, col, row, e.w, e.h)
             true
@@ -671,12 +682,34 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
     fun setLedFrames(id: String, frames: List<ByteArray>) {
         val arr = JSONArray()
         for (f in frames) arr.put(LoxyLedFrames.encode(f))
-        setProp(id, "frames", arr)
+        editElement(id) {
+            it.props.put("frames", arr)
+            // what the user draws is what they want to see there
+            it.props.put(LoxyCanvasLayout.FACE, LoxyCanvasLayout.OWN)
+        }
+    }
+
+    /** Item 399: what a small piece says; one that only says it in words gets the width for them. */
+    fun setPiece(id: String, what: String) {
+        val done = edit { l ->
+            val e = l.find(canvas, id) ?: return@edit false
+            e.props.put(LoxyCanvasLayout.WHAT, what)
+            if (!LockPiece.wide(what) || e.w >= PIECE_WIDE) return@edit true
+            val left = e.col.coerceAtMost(LoxyCanvasLayout.COLS - PIECE_WIDE)
+            l.place(canvas, id, left, e.row, PIECE_WIDE, e.h)
+        }
+        if (!done) say("Yanında yer yok")
+    }
+
+    /** Item 399: which of the matrix's events come; [on] = this one does. */
+    fun setFace(id: String, face: String, on: Boolean) = editElement(id) {
+        val hidden = it.props.optString(LockParts.HIDDEN, "").split(',').filter { f -> f.isNotEmpty() && f != face }
+        it.props.put(LockParts.HIDDEN, (if (on) hidden else hidden + face).joinToString(","))
     }
 
     /** One frame after another; without it a matrix changes only when one of its LEDs fails ([flickering]). */
     fun hasAnimatedLed(): Boolean = layout.canvas(canvas).any {
-        it.type == LoxyCanvasLayout.LED && (it.props.optJSONArray("frames")?.length() ?: 0) > 1
+        it.type == LoxyCanvasLayout.LED && !LoxyCanvasLayout.live(it) && (it.props.optJSONArray("frames")?.length() ?: 0) > 1
     }
 
     /** The matrices of the lock screen whose LEDs fail now and then. */

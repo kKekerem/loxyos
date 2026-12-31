@@ -12,7 +12,6 @@ import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.AttributeSet;
-import android.view.Choreographer;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -97,18 +96,17 @@ public class ParcaDugme extends View implements CamliParca {
     private boolean mBasarili;
     private String mBasariYazi;
     private boolean mSecili;
+    private boolean mCamda;
     private boolean mYukleniyor;
     private boolean mTamGenislik;
-    private float mDonme;
-    private long mSonKare;
-    private final Choreographer.FrameCallback mDondur = new Choreographer.FrameCallback() {
+    private int mAdim;
+    private final Runnable mDondur = new Runnable() {
         @Override
-        public void doFrame(long t) {
-            if (!mYukleniyor) return;
-            if (mSonKare != 0) mDonme = (mDonme + (t - mSonKare) / 1e9f * 1.25f) % 1f;
-            mSonKare = t;
+        public void run() {
+            if (!mYukleniyor || !isAttachedToWindow()) return;
+            mAdim = (mAdim + 1) % ParcaBekleme.YAPRAK;
             invalidate();
-            Choreographer.getInstance().postFrameCallback(this);
+            postDelayed(this, ParcaBekleme.ADIM_MS);
         }
     };
 
@@ -293,6 +291,17 @@ public class ParcaDugme extends View implements CamliParca {
         return this;
     }
 
+    /**
+     * The button lies on a sheet of glass. Glass on glass shows nothing (both have the same picture behind them), so its
+     * body is a light veil with the edge line, the same as the discs of the rows there.
+     */
+    public ParcaDugme camda(boolean s) {
+        mCamda = s;
+        if (s) setLiquidGlass(false);
+        invalidate();
+        return this;
+    }
+
     /** Circle kinds: the selected look (white disc, dark symbol). */
     public ParcaDugme secili(boolean s) {
         mSecili = s;
@@ -304,9 +313,8 @@ public class ParcaDugme extends View implements CamliParca {
     public ParcaDugme yukleniyor(boolean y, String yazi) {
         mYukleniyor = y;
         mYukleniyorYazi = yazi;
-        mSonKare = 0;
-        if (y) Choreographer.getInstance().postFrameCallback(mDondur);
-        else Choreographer.getInstance().removeFrameCallback(mDondur);
+        removeCallbacks(mDondur);
+        if (y) post(mDondur);
         setEnabled(!y);
         requestLayout();
         invalidate();
@@ -436,6 +444,8 @@ public class ParcaDugme extends View implements CamliParca {
                 // filled buttons darken a little under the finger
                 mPaint.setColor(LoxyColors.mix(dolgu, 0xFF000000, 0.12f * b1));
                 LoxySquircle.draw(c, mCizim, r, mPaint);
+                ParcaKenar.cizgi(c, mCizim, r, mPaint.getColor(), koyu, mDensity);
+                mPaint.setAlpha(255);
             }
             if (mTur == Tur.CERCEVELI || mTur == Tur.KENAR) {
                 // the ring: accent for outlined, a hairline of the label colour for clear; a press fills a tint
@@ -489,7 +499,7 @@ public class ParcaDugme extends View implements CamliParca {
             case IKINCIL:
             case YIKICI:
             case DAIRE:
-                return ramp.fill | 0xFF000000 & ramp.fill;
+                return mCamda ? (koyu ? 0x2EFFFFFF : 0x1F000000) : ramp.fill;
             default:
                 return 0;
         }
@@ -564,7 +574,7 @@ public class ParcaDugme extends View implements CamliParca {
             mTik.setTint(renk);
             mTik.draw(c);
         } else if (mYukleniyor) {
-            yaprakli(c, x0 + onde / 2f, cy, onde / 2f, renk);
+            ParcaBekleme.ciz(c, mPaint, x0 + onde / 2f, cy, onde / 2f, renk, 1f, mAdim);
         } else if (mSembol != null) {
             int g = Math.round(onde);
             mSembol.setBounds(Math.round(x0), Math.round(cy - g / 2f), Math.round(x0) + g, Math.round(cy + g / 2f));
@@ -590,26 +600,6 @@ public class ParcaDugme extends View implements CamliParca {
             mSonSembol.setTint(renk);
             mSonSembol.draw(c);
         }
-    }
-
-    /** The reference's eight-petal activity indicator, the bright petal turning. */
-    private void yaprakli(Canvas c, float cx, float cy, float r, int renk) {
-        mPaint.setStrokeCap(Paint.Cap.ROUND);
-        mPaint.setStrokeWidth(r * 0.24f);
-        mPaint.setStyle(Paint.Style.STROKE);
-        int bas = (int) Math.floor(mDonme * 8f);
-        for (int i = 0; i < 8; i++) {
-            int yas = (i - bas + 8) % 8;
-            float a = 1f - yas / 8f * 0.75f;
-            mPaint.setColor((renk & 0x00FFFFFF) | (Math.round(255 * a) << 24));
-            double ang = Math.PI * 2 * i / 8 - Math.PI / 2;
-            float ix = cx + (float) Math.cos(ang) * r * 0.45f;
-            float iy = cy + (float) Math.sin(ang) * r * 0.45f;
-            float ox = cx + (float) Math.cos(ang) * r * 0.92f;
-            float oy = cy + (float) Math.sin(ang) * r * 0.92f;
-            c.drawLine(ix, iy, ox, oy, mPaint);
-        }
-        mPaint.setStyle(Paint.Style.FILL);
     }
 
     // ------------------------------------------------------------------ input
@@ -682,14 +672,17 @@ public class ParcaDugme extends View implements CamliParca {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (mYukleniyor) Choreographer.getInstance().postFrameCallback(mDondur);
+        if (mYukleniyor) {
+            removeCallbacks(mDondur);
+            post(mDondur);
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
         mBasili.stop();
         mBasili.snapTo(0f);
-        Choreographer.getInstance().removeFrameCallback(mDondur);
+        removeCallbacks(mDondur);
         super.onDetachedFromWindow();
     }
 

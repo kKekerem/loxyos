@@ -80,7 +80,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
             "baglanti:4x1 loxyui:2x2 pil:2x1 secure:2x1 parlaklik:4x1 depolama:2x1 ses:2x1";
 
     private static final String[] RADYOLAR = {WIFI, MOBIL, BLUETOOTH, UCAK};
-    private static final String[] RADYO_AD = {"Wi-Fi", "Mobil veri", "Bluetooth", "Uçak"};
+    private static final String[] RADYO_AD = {"Wi-Fi", "Mobil veri", "Bluetooth", "Uçak modu"};
     private static final int[] RADYO_SEMBOL = {ParcaSembol.WIFI, ParcaSembol.ANTEN, ParcaSembol.BLUETOOTH,
             ParcaSembol.UCAK};
     private static final int[][] RADYO_RENK = {LoxyColors.BLUE, LoxyColors.GREEN, LoxyColors.BLUE,
@@ -127,6 +127,14 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
 
     /** The big picture of the large security tile; null = that tile has only its small size. */
     protected View guvenlikGorseli(Context c) {
+        return null;
+    }
+
+    /**
+     * What a connection that is on is doing ("Ev ağı", "Turkcell", "Kulaklık"); null = this app may not know, the
+     * control says only that it is on.
+     */
+    protected String baglantiOku(String ne) {
         return null;
     }
 
@@ -277,7 +285,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
         switch (ne) {
             case BAGLANTI:
                 k.ad("Bağlantılar");
-                k.icerik(new Baglantilar(c, boy > 1 ? 2 : 4, koyu), false);
+                k.icerik(new Baglantilar(c, boy > 1, koyu), false).tam(boy == 1);
                 k.setClickable(false);
                 break;
             case LOXY_UI:
@@ -374,8 +382,7 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 break;
             case GUVENLIK: {
                 String s = durumOku(GUVENLIK);
-                k.durum(s != null ? s : mContext.getSystemService(KeyguardManager.class).isDeviceSecure()
-                        ? "Korunuyor" : "Ekran kilidi yok");
+                k.durum(s != null ? s : kilitli() ? "Korunuyor" : "Ekran kilidi yok");
                 break;
             }
             case PARLAKLIK: {
@@ -383,23 +390,21 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                 if (ic instanceof ParcaKaydirici && !((ParcaKaydirici) ic).surukleniyor()) {
                     ((ParcaKaydirici) ic).setDeger(v, ic.isLaidOut());
                 }
-                k.durum(Settings.System.getInt(mContext.getContentResolver(),
-                        Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == 1 ? "Kendiliğinden" : "%" + Math.round(v * 100));
+                k.durum(parlaklikKendi() ? "Kendiliğinden" : "%" + Math.round(v * 100));
                 break;
             }
             case DEPOLAMA:
                 depolama(k, ic);
                 break;
             case SES: {
-                AudioManager a = mContext.getSystemService(AudioManager.class);
-                int cok = Math.max(1, a.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                int[] a = ses();
+                float v = a[0] / (float) Math.max(1, a[1]);
                 if (ic instanceof ParcaKaydirici && !((ParcaKaydirici) ic).surukleniyor()) {
-                    ((ParcaKaydirici) ic).setDeger(a.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) cok,
-                            ic.isLaidOut());
+                    ((ParcaKaydirici) ic).setDeger(v, ic.isLaidOut());
                 }
-                int m = a.getRingerMode();
+                int m = a[2];
                 // the slider is the media volume; the ringer is named only when it is not simply on
-                String yuzde = "%" + Math.round(100f * a.getStreamVolume(AudioManager.STREAM_MUSIC) / cok);
+                String yuzde = "%" + Math.round(100f * v);
                 k.durum(m == AudioManager.RINGER_MODE_NORMAL ? yuzde
                         : yuzde + (m == AudioManager.RINGER_MODE_VIBRATE ? ", titreşim" : ", zil sessiz"));
                 break;
@@ -464,14 +469,37 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
     }
 
     private void depolama(ParcaKutu k, View ic) {
-        StatFs f = new StatFs(Environment.getDataDirectory().getPath());
-        long hepsi = Math.max(1, f.getTotalBytes());
-        long bos = f.getAvailableBytes();
+        long[] yer = yer();
+        long bos = yer[0];
+        long hepsi = Math.max(1, yer[1]);
         int dolu = Math.round(100f * (hepsi - bos) / hepsi);
         k.durum(Formatter.formatShortFileSize(mContext, bos) + " boş");
         if (!(ic instanceof ParcaOlcer)) return;
         ((ParcaOlcer) ic).renk(dolu >= 95 ? LoxyColors.RED : dolu >= 85 ? LoxyColors.ORANGE : LoxyColors.TEAL)
                 .deger(dolu, "%" + dolu);
+    }
+
+    /** The storage's free and whole size in bytes. */
+    protected long[] yer() {
+        StatFs f = new StatFs(Environment.getDataDirectory().getPath());
+        return new long[] {f.getAvailableBytes(), f.getTotalBytes()};
+    }
+
+    /** The media volume, its largest step and the ringer mode. */
+    protected int[] ses() {
+        AudioManager a = mContext.getSystemService(AudioManager.class);
+        return new int[] {a.getStreamVolume(AudioManager.STREAM_MUSIC),
+                a.getStreamMaxVolume(AudioManager.STREAM_MUSIC), a.getRingerMode()};
+    }
+
+    /** Whether the phone has a screen lock. */
+    protected boolean kilitli() {
+        return mContext.getSystemService(KeyguardManager.class).isDeviceSecure();
+    }
+
+    /** Whether the phone sets the brightness itself. */
+    protected boolean parlaklikKendi() {
+        return Settings.System.getInt(mContext.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == 1;
     }
 
     /** The brightness where the system's own slider has it (its curve is the eye's, not the panel's). */
@@ -502,7 +530,8 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
         }
     }
 
-    private boolean radyo(String ne) {
+    /** Whether the connection [ne] is on. */
+    protected boolean radyo(String ne) {
         try {
             switch (ne) {
                 // on its way to being on is on: the button does not jump back while the radio starts
@@ -563,32 +592,35 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
 
     // ------------------------------------------------------------------ the four connections
 
-    /** Round controls with their names: four in a row, or two by two on the square tile. */
+    /**
+     * The phone's four connections. On the wide tile two by two, each with its name and what it is doing, on the same
+     * lines as every other tile's header; on the square tile round controls with their names.
+     */
     private final class Baglantilar extends LinearLayout {
         private final ParcaDenetimKontrolu[] mK = new ParcaDenetimKontrolu[RADYOLAR.length];
         private final TextView[] mAd = new TextView[RADYOLAR.length];
         private final boolean mKoyuTema;
+        private final boolean mKare;
 
-        Baglantilar(Context c, int yanyana, boolean koyu) {
+        Baglantilar(Context c, boolean kare, boolean koyu) {
             super(c);
             mKoyuTema = koyu;
+            mKare = kare;
+            final int yanyana = 2;
             float d = getResources().getDisplayMetrics().density;
             setOrientation(VERTICAL);
             setClipChildren(false);
+            if (!kare) setPadding(0, Math.round(5 * d), 0, Math.round(5 * d));
             LinearLayout satir = null;
             for (int i = 0; i < RADYOLAR.length; i++) {
                 if (i % yanyana == 0) {
                     satir = new LinearLayout(c);
                     satir.setClipChildren(false);
                     LayoutParams sp = new LayoutParams(-1, -2);
-                    if (i > 0) sp.topMargin = Math.round(8 * d);
+                    if (i > 0) sp.topMargin = Math.round((kare ? 8 : 2) * d);
                     addView(satir, sp);
                 }
                 final String ne = RADYOLAR[i];
-                LinearLayout h = new LinearLayout(c);
-                h.setOrientation(VERTICAL);
-                h.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-                h.setClipChildren(false);
                 mK[i] = new ParcaDenetimKontrolu(c).kartta(true).koyu(koyu).baglanti(true).sembol(RADYO_SEMBOL[i])
                         .ad(RADYO_AD[i]).renk(LoxyColors.pick(RADYO_RENK[i], koyu)).uzunBasinca(() -> ac(ne));
                 mK[i].dinleyici((k, istenen) -> {
@@ -599,7 +631,19 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
                     ac(ne);
                     sonraYenile();
                 });
-                int boy = Math.round((yanyana == 4 ? 60 : 68) * d);
+                if (!kare) {
+                    mK[i].bicim(ParcaDenetimKontrolu.Bicim.ORTA).govdesiz(true);
+                    LayoutParams kp = new LayoutParams(0, Math.round(44 * d), 1f);
+                    // the second column starts where the right one of two tiles does
+                    if (i % yanyana > 0) kp.setMarginStart(Math.round(ParcaPano.ARA * d));
+                    satir.addView(mK[i], kp);
+                    continue;
+                }
+                LinearLayout h = new LinearLayout(c);
+                h.setOrientation(VERTICAL);
+                h.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+                h.setClipChildren(false);
+                int boy = Math.round(68 * d);
                 h.addView(mK[i], new LayoutParams(boy, boy));
                 mAd[i] = ParcaYazi.uygula(new TextView(c), ParcaYazi.Stil.DIPNOT);
                 mAd[i].setText(RADYO_AD[i]);
@@ -617,7 +661,9 @@ public abstract class ParcaAyarKutulari implements ParcaPano.Kaynak {
             for (int i = 0; i < RADYOLAR.length; i++) {
                 boolean a = radyo(RADYOLAR[i]);
                 mK[i].acik(a);
-                mAd[i].setTextColor(a ? ramp.labelPrimary : ramp.labelSecondary);
+                String ne = a ? baglantiOku(RADYOLAR[i]) : null;
+                mK[i].ayrinti(ne != null ? ne : a ? "Açık" : "Kapalı");
+                if (mKare) mAd[i].setTextColor(a ? ramp.labelPrimary : ramp.labelSecondary);
             }
         }
     }

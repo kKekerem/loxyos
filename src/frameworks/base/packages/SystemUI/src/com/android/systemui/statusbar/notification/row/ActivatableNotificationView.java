@@ -632,7 +632,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
             final View child = getChildAt(i);
             if (child != mBackgroundNormal) {
                 child.setAnimationMatrix(mLoxyContents);
-                child.setTransitionAlpha(content * alpha);
+                child.setTransitionAlpha(content * alpha * loxyThere(child));
             }
         }
     }
@@ -649,9 +649,14 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
             final View child = getChildAt(i);
             if (child != mBackgroundNormal) {
                 child.setAnimationMatrix(null);
-                child.setTransitionAlpha(1f);
+                child.setTransitionAlpha(loxyThere(child));
             }
         }
+    }
+
+    /** Loxy 403.15: the strength of [child] without an arrival: the page of a long press may have taken its place. */
+    protected float loxyThere(View child) {
+        return 1f;
     }
 
     private void cancelAppearAnimation() {

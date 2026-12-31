@@ -79,9 +79,15 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     private int mLoxyInk;
     private int mLoxyGround;
     private int mLoxyTint;
+    /** Loxy (item 396): how often the widget was filled, and what it stood on inside itself the last time (0: nothing). */
+    private int mLoxyFills;
+    private int mLoxyMeasured;
+    private int mLoxyInside;
     /** Loxy (item 366): the light from above on a widget in the shades of one colour; null when there is none. */
     @androidx.annotation.Nullable private android.graphics.Paint mLoxyLight;
     private int mLoxyLightPlate;
+    /** Loxy (item 356.9): an endless animation in the widget plays a little and rests. */
+    private final com.android.launcher3.loxy.LoxyWidgetRest mLoxyRest = new com.android.launcher3.loxy.LoxyWidgetRest(this);
     private final android.graphics.RectF mLoxyLit = new android.graphics.RectF();
 
     public BaseLauncherAppWidgetHostView(Context context) {
@@ -134,6 +140,21 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         com.android.launcher3.graphics.ThemeManager.INSTANCE.get(getContext()).removeChangeListener(mLoxyLook);
     }
 
+    @Override
+    public void updateAppWidget(RemoteViews remoteViews) {
+        mLoxyFills++;
+        super.updateAppWidget(remoteViews);
+        // the constructor of the class above may fill the view before our fields are there
+        if (mLoxyRest != null && isAttachedToWindow()) mLoxyRest.changed();
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        if (mLoxyRest == null) return;
+        if (isVisible) mLoxyRest.arrived(); else mLoxyRest.gone();
+    }
+
     /** Loxy (item 109): applies the widget's shape after the user picked one. */
     @UiThread
     public void loxyRefreshShape() {
@@ -164,8 +185,16 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             look = com.android.launcher3.loxy.LoxyWidgetInk.of(getContext(),
                     com.loxy.common.LoxyKeys.getString(getContext().getContentResolver(),
                             com.loxy.common.LoxyKeys.ICON_MODE, ""));
-            // a widget that is one photo stays that photo
-            glass = body && !picture && (look != null || "loxy_glass".equals(says))
+            // Item 396: a widget that covers itself (a picture, a card inside it) has nothing to let the glass through
+            final View content = look != null && getChildCount() > 0 ? getChildAt(0) : null;
+            final int now = content == null ? 0 : java.util.Objects.hash(System.identityHashCode(content),
+                    content.getWidth(), content.getHeight(), mLoxyFills);
+            if (now != mLoxyMeasured) {
+                mLoxyMeasured = now;
+                mLoxyInside = content == null ? 0
+                        : com.android.launcher3.loxy.LoxyWidgetInk.inside(content, picture ? null : background);
+            }
+            glass = body && !picture && (look != null ? mLoxyInside == 0 : "loxy_glass".equals(says))
                     && com.android.launcher3.loxy.LoxySystemGlass.supported()
                     && com.android.launcher3.loxy.LoxySystemGlass.placeOn(this, "widget");
         } catch (RuntimeException e) {
@@ -195,7 +224,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             mLoxyTint = tint;
             com.android.launcher3.loxy.LoxySystemGlass.setTint(this, tint);
         }
-        if (!loxyTones(background, picture)) loxyInk(glass && look != null ? look[0] : 0);
+        if (!loxyTones(background, picture) && !loxyTinted(look)) loxyInk(glass && look != null ? look[0] : 0);
         if (mLoxyEdge != body && com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, body)) {
             mLoxyEdge = body;
         }
@@ -261,6 +290,22 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         mLoxyInked = content;
         mLoxyInk = key;
         com.android.launcher3.loxy.LoxyWidgetInk.setTones(content, r.bg, strength, ground);
+        return true;
+    }
+
+    /**
+     * Loxy (item 396): with the tinted icons a widget that covers itself is shown in their two colours, its light and
+     * dark kept. False when it is not one, or when the icons have another look (the clear ones leave it as it is).
+     */
+    private boolean loxyTinted(@androidx.annotation.Nullable int[] look) {
+        final View content = getChildCount() > 0 ? getChildAt(0) : null;
+        if (look == null || look[1] == 0 || mLoxyInside == 0 || content == null) return false;
+        final int key = java.util.Objects.hash(look[0], look[1], mLoxyInside);
+        if (content == mLoxyInked && key == mLoxyInk) return true;
+        if (mLoxyInked != null && mLoxyInked != content) mLoxyInked.setLayerType(LAYER_TYPE_NONE, null);
+        mLoxyInked = content;
+        mLoxyInk = key;
+        com.android.launcher3.loxy.LoxyWidgetInk.setTint(content, look[1] | 0xFF000000, look[0], mLoxyInside);
         return true;
     }
 

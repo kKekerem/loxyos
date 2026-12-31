@@ -26,6 +26,8 @@ import com.loxy.parca.ParcaBolum;
 import com.loxy.parca.ParcaDugme;
 import com.loxy.parca.ParcaIndirmeHalkasi;
 import com.loxy.parca.ParcaSatir;
+import com.loxy.parca.ParcaSembol;
+import com.loxy.parca.ParcaSoru;
 import com.loxy.parca.ParcaYazi;
 import com.loxy.services.R;
 
@@ -36,7 +38,7 @@ import java.util.Map;
 /**
  * Settings → Sistem → Sistem güncellemesi (android.settings.SYSTEM_UPDATE_SETTINGS): the one place for every Loxy
  * update — system, features, apps. The top third is the viewing area (title + state, nothing to touch); below it
- * the updates on offer, the two actions and the three update settings. No version strings, nothing invented: only
+ * the updates on offer, the two actions, the three update settings and the server they come from. No version strings, nothing invented: only
  * what the signed list on the server offers. Every piece is a part of Loxy Stüdyo: lists, switches, the download ring.
  */
 public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.Dinleyici {
@@ -48,6 +50,8 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
     /** What the rows show now; the same rows stay while only their bars move. */
     private String mGorunen = "";
     private ParcaBolum mAyarlar;
+    private LinearLayout mSunucular;
+    private String mGorunenSunucu;
     /** The rings on show, by update: their springs run on between two reports. */
     private final Map<String, ParcaIndirmeHalkasi> mHalkalar = new HashMap<>();
 
@@ -117,6 +121,11 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         anahtar(R.string.guncelleme_yalniz_wifi, 0, GuncellemeYoneticisi.AYAR_WIFI);
         sutun.addView(mAyarlar, new LinearLayout.LayoutParams(-1, -2));
 
+        // where updates come from
+        mSunucular = new LinearLayout(c);
+        mSunucular.setOrientation(LinearLayout.VERTICAL);
+        sutun.addView(mSunucular, new LinearLayout.LayoutParams(-1, -2));
+
         kok.setOnApplyWindowInsetsListener((v, ins) -> {
             android.graphics.Insets s = ins.getInsets(WindowInsets.Type.systemBars());
             kaydir.setPadding(s.left, s.top, s.right, s.bottom);
@@ -169,6 +178,7 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
             mListe.removeAllViews();
             for (int i = 0; i < l.size(); i++) mListe.addView(oge(i, l.get(i), mY.durum(l.get(i))));
         }
+        sunucular();
         String durum;
         if (mY.denetleniyor()) durum = getString(R.string.guncelleme_denetleniyor);
         else if (mY.denetimHatasi() != null) durum = mY.denetimHatasi();
@@ -182,6 +192,44 @@ public class GuncellemeEkrani extends Activity implements GuncellemeYoneticisi.D
         mAyarlar.dipnot(getString(R.string.guncelleme_son_denetim, son > 0
                 ? DateUtils.getRelativeTimeSpanString(son, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
                 : getString(R.string.guncelleme_hic)));
+    }
+
+    /** The servers, one of them chosen: Loxy's own by its name, the user's by their addresses (held: change or remove). */
+    private void sunucular() {
+        List<String> l = mY.sunucular();
+        String gorunen = l + mY.sunucu();
+        if (gorunen.equals(mGorunenSunucu)) return;
+        mGorunenSunucu = gorunen;
+        mSunucular.removeAllViews();
+        ParcaBolum b = new ParcaBolum(this).baslik(getString(R.string.guncelleme_sunucu)).ayirici(false);
+        for (String s : l) {
+            ParcaSatir r = b.satir(s.equals(GuncellemeSunucusu.VARSAYILAN_ADRES)
+                    ? getString(R.string.guncelleme_sunucu_loxy) : s.substring(s.indexOf("://") + 3));
+            if (s.equals(GuncellemeSunucusu.VARSAYILAN_ADRES)) continue;
+            r.setOnLongClickListener(v -> {
+                sunucuSor(s);
+                return true;
+            });
+        }
+        b.tekSecim(l.indexOf(mY.sunucu()), (bolum, i) -> mY.sunucuSec(l.get(i)));
+        mSunucular.addView(b, new LinearLayout.LayoutParams(-1, -2));
+        ParcaBolum ekle = new ParcaBolum(this).ayirici(false).dipnot(getString(R.string.guncelleme_sunucu_not));
+        ekle.satir(getString(R.string.guncelleme_sunucu_ekle)).sembol(ParcaSembol.ARTI)
+                .setOnClickListener(v -> sunucuSor(null));
+        mSunucular.addView(ekle, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Asks for a server's address; [eski] = the one being changed. */
+    private void sunucuSor(String eski) {
+        ParcaSoru s = new ParcaSoru(this, getString(eski == null ? R.string.guncelleme_sunucu_ekle : R.string.guncelleme_sunucu_degistir))
+                .text(getString(R.string.guncelleme_sunucu_adres), eski, 200, getString(R.string.guncelleme_sunucu_bos))
+                .address(a -> GuncellemeSunucusu.duzelt(a) == null ? getString(R.string.guncelleme_sunucu_yanlis) : null);
+        if (eski != null) s.remove(getString(R.string.guncelleme_sunucu_sil), () -> mY.sunucuSil(eski));
+        s.show(getString(R.string.guncelleme_sunucu_kullan), (adres, i) -> {
+            String yeni = GuncellemeSunucusu.duzelt(adres);
+            if (eski != null && !eski.equals(yeni)) mY.sunucuSil(eski);
+            mY.sunucuSec(yeni);
+        });
     }
 
     /** One update: its name, what it is and how large, its button or ring; under the card what it brings, or why it failed. */

@@ -19,6 +19,7 @@ import androidx.preference.PreferenceScreen;
 import com.android.settings.R;
 import com.android.settings.SettingsPreferenceFragment;
 import com.loxy.common.LoxyKeys;
+import com.loxy.parca.ParcaSoru;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -101,14 +102,14 @@ public class LoxyNotifFiltersFragment extends SettingsPreferenceFragment {
     /** Add (index -1) or change / delete one filter. */
     private void edit(int index, JSONObject current) {
         ContentResolver cr = getPrefContext().getContentResolver();
-        LoxyAsk ask = new LoxyAsk(getPrefContext(),
+        ParcaSoru ask = new ParcaSoru(getPrefContext(),
                 getString(index < 0 ? R.string.loxy_gl_filter_add : R.string.loxy_gl_filter_edit))
                 .text(getString(R.string.loxy_gl_filter_keyword), current != null ? current.optString("kw") : null,
                         MAX_KEYWORD, getString(R.string.loxy_gl_filter_keyword_error))
                 .choice(current != null && HIGHLIGHT.equals(current.optString("action")) ? 1 : 0,
                         getString(R.string.loxy_gl_filter_hide), getString(R.string.loxy_gl_filter_highlight));
         if (index >= 0) {
-            ask.remove(() -> {
+            ask.remove(getString(R.string.loxy_gl_delete), () -> {
                 remove(cr, index);
                 rebuild();
             });

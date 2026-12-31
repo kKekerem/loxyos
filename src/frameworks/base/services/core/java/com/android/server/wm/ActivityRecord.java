@@ -2453,7 +2453,8 @@ final class ActivityRecord extends WindowToken {
         // Loxy (item 348.7): the system closed the app in the background, but the user goes back to the page they left.
         // The activity is made again from its saved state, so the page is there from the first frame and not an empty sheet.
         if (!newTask && taskSwitch && !processRunning && allowTaskSnapshot && !isActivityHome
-                && getSavedState() != null && isSnapshotCompatible(snapshot)) {
+                && getSavedState() != null && task.loxyHasPictureAttrs()
+                && isSnapshotCompatible(snapshot)) {
             return STARTING_WINDOW_TYPE_SNAPSHOT;
         }
         if ((newTask || !processRunning || (taskSwitch && !activityCreated))

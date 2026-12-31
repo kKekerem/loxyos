@@ -31,6 +31,7 @@ import android.util.Log
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
+import com.loxy.common.LoxyKeys
 
 /**
  * Mirrors volume and brightness changes into the live capsule (LoxyServices' IslandController)
@@ -54,11 +55,15 @@ object LoxyIslandBridge {
     const val ACTION_LEVEL = "com.loxy.services.action.ISLAND_LEVEL"
     /** A notification came down from the top: an open island makes itself small again. */
     const val ACTION_YIELD = "com.loxy.services.action.ISLAND_YIELD"
+    /** A code was copied out of a notification. */
+    const val ACTION_COPIED = "com.loxy.services.action.ISLAND_COPIED"
     const val EXTRA_KIND = "kind"
     const val EXTRA_LEVEL = "level"
     const val EXTRA_STREAM = "stream"
     const val EXTRA_MUTED = "muted"
     private const val MIN_INTERVAL_MS = 48L
+    /** The card is back in the notch by then. */
+    private const val AFTER_CARD_MS = 260L
 
     private val handler = Handler(Looper.getMainLooper())
     @Volatile private var appContext: Context? = null
@@ -113,6 +118,15 @@ object LoxyIslandBridge {
                 }
             }
         )
+    }
+
+    /** "Kopyalandı" from the island, where the card just went. False: the island is off or does not say such things. */
+    fun sayCopied(): Boolean {
+        val ctx = appContext ?: return false
+        if (LoxyPrefs.getString(LoxyKeys.ISLAND_MODE, "auto") == "off") return false
+        if (LoxyPrefs.getInt("loxy_island_show_states", 1) == 0) return false
+        handler.postDelayed({ deliver(ctx, Intent(ACTION_COPIED).setPackage(ISLAND_PACKAGE)) }, AFTER_CARD_MS)
+        return true
     }
 
     private fun islandVisible(): Boolean = LoxyPrefs.getBool(LoxySysuiKeys.ISLAND_VISIBLE, false)

@@ -46,6 +46,7 @@ import android.util.Printer;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup.LayoutParams;
@@ -84,6 +85,7 @@ import com.android.inputmethod.latin.define.ProductionFlags;
 import com.android.inputmethod.latin.inputlogic.InputLogic;
 import com.android.inputmethod.latin.permissions.PermissionsManager;
 import com.android.inputmethod.latin.personalization.PersonalizationHelper;
+import com.android.inputmethod.keyboard.loxy.LoxySteer;
 import com.android.inputmethod.latin.settings.Settings;
 import com.android.inputmethod.latin.settings.SettingsActivity;
 import com.android.inputmethod.latin.settings.SettingsValues;
@@ -608,6 +610,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         super.onCreate();
 
         mHandler.onCreate();
+        mClip = new LoxyClip(this, this::clipNews);
 
         // TODO: Resolve mutual dependencies of {@link #loadSettings()} and
         // {@link #resetDictionaryFacilitatorIfNecessary()}.
@@ -756,6 +759,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onDestroy() {
+        mClip.close();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
         unregisterReceiver(mHideSoftInputReceiver);
@@ -1072,6 +1076,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             switcher.requestUpdatingShiftState(getCurrentAutoCapsState(),
                     getCurrentRecapitalizeState());
         }
+        mClip.askAgain();
         // This will set the punctuation suggestions if next word suggestion is off;
         // otherwise it will clear the suggestion strip.
         setNeutralSuggestionStrip();
@@ -1144,6 +1149,12 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
             Log.i(TAG, "onUpdateSelection: oss=" + oldSelStart + ", ose=" + oldSelEnd
                     + ", nss=" + newSelStart + ", nse=" + newSelEnd
                     + ", cs=" + composingSpanStart + ", ce=" + composingSpanEnd);
+        }
+
+        if (mSteering) {
+            // Loxy (403): the finger moves the cursor; the keyboard catches up when it is lifted.
+            mTextSteer.seen(newSelStart);
+            return;
         }
 
         // This call happens whether our view is displayed or not, but if it's not then we should
@@ -1419,6 +1430,110 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         return false;
     }
 
+    /** Loxy (403, detail 79): what has just been copied. */
+    private LoxyClip mClip;
+
+    private void clipNews() {
+        if (isInputViewShown() && !mSteering) setNeutralSuggestionStrip();
+    }
+
+    /** Something is typed: the copy was not what was wanted. */
+    private void passOverClip() {
+        if (mClip == null || !hasSuggestionStripView() || !mSuggestionStripView.isOfferingClip()) {
+            return;
+        }
+        mClip.done();
+        mSuggestionStripView.dropClip();
+    }
+
+    private void pasteClip() {
+        final CharSequence text = mClip.text();
+        mClip.done();
+        if (text != null) {
+            mInputLogic.settleTyping();
+            final RichInputConnection connection = mInputLogic.mConnection;
+            if (text.length() > CLIP_AT_ONCE) {
+                // too much for one message to the app: it fetches the text itself
+                getCurrentInputConnection().performContextMenuAction(android.R.id.paste);
+            } else {
+                connection.beginBatchEdit();
+                connection.commitText(text, 1);
+                connection.endBatchEdit();
+            }
+            mKeyboardSwitcher.requestUpdatingShiftState(getCurrentAutoCapsState(),
+                    getCurrentRecapitalizeState());
+        }
+        setNeutralSuggestionStrip();
+    }
+
+    private static final int CLIP_AT_ONCE = 100_000;
+
+    /** Loxy (403, details 77 and 78): the text's half of a steering finger. */
+    private final LoxyTextSteer mTextSteer = new LoxyTextSteer(this::sendDownUpKeyEvents);
+    private boolean mSteering;
+
+    @Override
+    public boolean onSteerStart(final int kind) {
+        final EditorInfo info = getCurrentInputEditorInfo();
+        if (isShowingOptionDialog() || info == null) return false;
+        final boolean manyLines = (info.inputType & InputType.TYPE_MASK_CLASS)
+                == InputType.TYPE_CLASS_TEXT
+                && (info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+        if (!mTextSteer.begin(getCurrentInputConnection(), kind == LoxySteer.WORDS,
+                info.inputType == InputType.TYPE_NULL,
+                mInputLogic.mConnection.getExpectedSelectionStart(), manyLines,
+                mRichImm.getCurrentSubtype().isRtlSubtype())) {
+            return false;
+        }
+        mSteering = true;
+        mInputLogic.settleTyping();
+        setNeutralSuggestionStrip();
+        if (kind == LoxySteer.CURSOR) steerTick(HapticFeedbackConstants.LONG_PRESS);
+        return true;
+    }
+
+    @Override
+    public void onSteerCursor(final int letters, final int lines) {
+        if (lines != 0 ? mTextSteer.lines(lines) : mTextSteer.letters(letters)) {
+            steerTick(HapticFeedbackConstants.TEXT_HANDLE_MOVE);
+        }
+    }
+
+    @Override
+    public void onSteerWords(final int count) {
+        if (mTextSteer.words(count)) steerTick(HapticFeedbackConstants.TEXT_HANDLE_MOVE);
+    }
+
+    @Override
+    public void onSteerEnd(final int kind, final boolean lifted, final boolean stayed) {
+        final int start = mTextSteer.place();
+        final int end = mTextSteer.end();
+        mTextSteer.finish();
+        mSteering = false;
+        if (stayed && lifted) {
+            // held and let go: what a long press on the space bar has always done
+            onCustomRequest(Constants.CUSTOM_CODE_SHOW_INPUT_METHOD_PICKER);
+        }
+        if (start < 0) return;
+        final RichInputConnection connection = mInputLogic.mConnection;
+        connection.beginBatchEdit();
+        connection.setSelection(end, end);
+        if (kind == LoxySteer.WORDS && lifted && start < end) {
+            connection.deleteTextBeforeCursor(end - start);
+        }
+        connection.endBatchEdit();
+        mKeyboardSwitcher.requestUpdatingShiftState(getCurrentAutoCapsState(),
+                getCurrentRecapitalizeState());
+        mHandler.postResumeSuggestions(true /* shouldDelay */);
+    }
+
+    private void steerTick(final int haptic) {
+        final MainKeyboardView keyboardView = mKeyboardSwitcher.getMainKeyboardView();
+        if (keyboardView != null && mSettings.getCurrent().mVibrateOn) {
+            keyboardView.performHapticFeedback(haptic);
+        }
+    }
+
     private boolean isShowingOptionDialog() {
         return mOptionsDialog != null && mOptionsDialog.isShowing();
     }
@@ -1475,6 +1590,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
         if (Constants.CODE_SHORTCUT == event.mKeyCode) {
             mRichImm.switchToShortcutIme(this);
         }
+        passOverClip();
         final InputTransaction completeInputTransaction =
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event,
                         mKeyboardSwitcher.getKeyboardShiftMode(),
@@ -1505,6 +1621,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
     @Override
     public void onTextInput(final String rawText) {
         // TODO: have the keyboard pass the correct key code when we need it.
+        passOverClip();
         final Event event = Event.createSoftwareTextEvent(rawText, Constants.CODE_OUTPUT_TEXT);
         final InputTransaction completeInputTransaction =
                 mInputLogic.onTextInput(mSettings.getCurrent(), event,
@@ -1515,6 +1632,7 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
 
     @Override
     public void onStartBatchInput() {
+        passOverClip();
         mInputLogic.onStartBatchInput(mSettings.getCurrent(), mKeyboardSwitcher, mHandler);
         mGestureConsumer.onGestureStarted(
                 mRichImm.getCurrentSubtypeLocale(),
@@ -1601,7 +1719,18 @@ public class LatinIME extends InputMethodService implements KeyboardActionListen
                 || currentSettingsValues.isApplicationSpecifiedCompletionsOn();
         final boolean shouldShowSuggestionsStrip = shouldShowSuggestionsStripUnlessPassword
                 && !currentSettingsValues.mInputAttributes.mIsPasswordField;
-        mSuggestionStripView.updateVisibility(shouldShowSuggestionsStrip, isFullscreenMode());
+        // Loxy (403): a new copy is offered in every field, a password's too.
+        final boolean offersClip = mClip != null && !mSteering && mClip.ready();
+        mSuggestionStripView.updateVisibility(shouldShowSuggestionsStrip || offersClip,
+                isFullscreenMode());
+        if (offersClip) {
+            final String shown = mClip.shown();
+            final String paste = getString(android.R.string.paste);
+            mSuggestionStripView.offerClip(shown, mClip.secret() ? paste : paste + ": " + shown,
+                    this::pasteClip);
+            return;
+        }
+        mSuggestionStripView.dropClip();
         if (!shouldShowSuggestionsStrip) {
             return;
         }

@@ -635,6 +635,9 @@ public final class LoxyGlassIconRenderer {
     /** Strip width against the icon: 0.5 dp of a ~60 dp icon (razor thin, never under one pixel). */
     private static final float EDGE_WIDTH = 0.5f / 60f;
     private static final Paint sEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** The light round an icon by plate colour, size and alpha: a home screen has only a few. */
+    private static final android.util.LruCache<Long, Shader> sEdgeLights =
+            new android.util.LruCache<>(48);
 
     /**
      * The edge strip on a flat icon (user, 15 Dec main directive: every object, glass on or off, carries a
@@ -649,6 +652,27 @@ public final class LoxyGlassIconRenderer {
         if (Color.alpha(plate) == 0 || alpha == 0) {
             return;
         }
+        float sw = Math.max(1f, size * EDGE_WIDTH);
+        long key = (plate & 0xFFFFFFFFL) | ((long) (size & 0xFFFF) << 32) | ((long) alpha << 48);
+        synchronized (sEdgePaint) {
+            Shader round = sEdgeLights.get(key);
+            if (round == null) {
+                round = edgeLight(size, plate, alpha);
+                sEdgeLights.put(key, round);
+            }
+            sEdgePaint.setStyle(Paint.Style.STROKE);
+            // twice as wide, clipped to the shape: exactly [sw] lies inside, along the edge
+            sEdgePaint.setStrokeWidth(sw * 2f);
+            sEdgePaint.setShader(round);
+            int save = canvas.save();
+            canvas.clipPath(shapePath);
+            canvas.drawPath(shapePath, sEdgePaint);
+            canvas.restoreToCount(save);
+            sEdgePaint.setShader(null);
+        }
+    }
+
+    private static Shader edgeLight(int size, int plate, int alpha) {
         int n = 48;
         int[] cols = new int[n + 1];
         float[] pos = new float[n + 1];
@@ -672,18 +696,7 @@ public final class LoxyGlassIconRenderer {
                             edgeTone(cb, light, h));
             pos[i] = i / (float) n;
         }
-        float sw = Math.max(1f, size * EDGE_WIDTH);
-        synchronized (sEdgePaint) {
-            sEdgePaint.setStyle(Paint.Style.STROKE);
-            // twice as wide, clipped to the shape: exactly [sw] lies inside, along the edge
-            sEdgePaint.setStrokeWidth(sw * 2f);
-            sEdgePaint.setShader(new android.graphics.SweepGradient(size / 2f, size / 2f, cols, pos));
-            int save = canvas.save();
-            canvas.clipPath(shapePath);
-            canvas.drawPath(shapePath, sEdgePaint);
-            canvas.restoreToCount(save);
-            sEdgePaint.setShader(null);
-        }
+        return new android.graphics.SweepGradient(size / 2f, size / 2f, cols, pos);
     }
 
     private static int edgeTone(float c, boolean lightPlate, float h) {

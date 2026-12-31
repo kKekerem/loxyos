@@ -153,6 +153,28 @@ class LoxyHomeBoard(private val activity: SettingsHomepageActivity) : DefaultLif
             else -> null
         }
 
+        /** What the connection itself reports; an unknown name stays unknown. */
+        override fun baglantiOku(ne: String): String? = try {
+            when (ne) {
+                WIFI -> {
+                    val info = activity.getSystemService(WifiManager::class.java).connectionInfo
+                    when {
+                        info == null || info.networkId == -1 -> "Bağlı değil"
+                        else -> info.ssid?.removeSurrounding("\"")?.takeIf { it.isNotBlank() && it != WifiManager.UNKNOWN_SSID }
+                    }
+                }
+                MOBIL -> activity.getSystemService(TelephonyManager::class.java)
+                    .createForSubscriptionId(SubscriptionManager.getDefaultDataSubscriptionId())
+                    .networkOperatorName?.takeIf { it.isNotBlank() }
+                BLUETOOTH -> activity.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices
+                    ?.filter { it.isConnected }?.map { it.alias ?: it.name }?.let { if (it.size > 1) "${it.size} cihaz" else it.firstOrNull() }
+                else -> null
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "state of $ne", e)
+            null
+        }
+
         override fun acikMi(ne: String): Boolean = ne == GOZ && colors.isNightDisplayActivated
 
         // -------------------------------------------------------------- switching

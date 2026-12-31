@@ -44,7 +44,7 @@ class AppWindowScene(private val opening: Boolean) : PhoneScene() {
         held.set(s.centerX() - s.width() * scale / 2f, y - s.height() * scale / 2f, s.centerX() + s.width() * scale / 2f, y + s.height() * scale / 2f)
         when {
             t < TAP -> return painter.home(c, s, k)
-            t < LIFT -> plan(if (opening) chosen else other, true, k).open(t - TAP, icon, size * AppWindowPainter.ICON_RADIUS, s, corner, frame)
+            t < LIFT -> plan(if (opening) chosen else other, true, k).open(t - TAP + WindowPlan.AHEAD, icon, size * AppWindowPainter.ICON_RADIUS, s, corner, frame)
             t < LET_GO -> {
                 val plan = plan(if (opening) other else chosen, false, k)
                 frame.window.set(held)

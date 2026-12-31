@@ -33,7 +33,7 @@ public class ParcaKutu extends ViewGroup {
     /** Corner radius, dp: the section card's ({@link ParcaBolum}). */
     static final float KOSE = 26f;
     /** The same inner margin as a row, so that symbols and texts of a page stand on one line. */
-    private static final float PAY = 16f;
+    static final float PAY = 16f;
     /** From the side to what is under the header: where the ink of the symbol above it starts, dp. */
     private static final float ICERIK_YAN = 18f;
     /** The side margin a slider keeps in itself, dp. */
@@ -42,6 +42,8 @@ public class ParcaKutu extends ViewGroup {
     private static final float DAR_PAY = 8f;
     /** Height of the header (two lines of text), dp. */
     private static final float PLAKA = 36f;
+    /** From this height on a tile without content sets its symbol and its words apart, dp. */
+    private static final float AYRI = 84f;
 
     private final float d;
     private final Paint mBoya = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -53,8 +55,10 @@ public class ParcaKutu extends ViewGroup {
     private String mAd;
     private String mDurum;
     private View mIcerik;
+    private View mSag;
     private boolean mTasar;
     private boolean mGenis;
+    private boolean mTam;
     private Integer mGovde;
     private Boolean mKoyu;
     private float mDis = 1f;
@@ -122,6 +126,18 @@ public class ParcaKutu extends ViewGroup {
         return mIcerik;
     }
 
+    /** A control at the end of the header (a switch, a small button), as at the end of a row. */
+    public ParcaKutu sag(View v) {
+        if (mSag != null) removeView(mSag);
+        mSag = v;
+        if (v != null) addView(v);
+        return this;
+    }
+
+    public View sag() {
+        return mSag;
+    }
+
     /**
      * The content keeps its own side margin (a slider: its held thumb needs it), so it gets the tile's full width and
      * its track lines up with the header.
@@ -132,13 +148,21 @@ public class ParcaKutu extends ViewGroup {
         return this;
     }
 
+    /** The content is the whole tile, edge to edge, and keeps its own margins. */
+    public ParcaKutu tam(boolean t) {
+        mTam = t;
+        requestLayout();
+        return this;
+    }
+
     private float ustPay() {
+        if (mTam) return 0f;
         // round controls with their names fill a tile that has no header
         return mIkon == null ? DAR_PAY * d : (PAY + PLAKA + (mTasar ? 12f : 6f)) * d;
     }
 
     private float altPay() {
-        return mTasar ? 0f : (mIkon == null ? DAR_PAY : PAY) * d;
+        return mTam ? 0f : mTasar ? 0f : (mIkon == null ? DAR_PAY : PAY) * d;
     }
 
     /** Another body colour (a tile on a glass sheet takes the control fill); null = the card's. */
@@ -186,10 +210,18 @@ public class ParcaKutu extends ViewGroup {
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
         int w = MeasureSpec.getSize(wSpec);
-        int h = MeasureSpec.getMode(hSpec) == MeasureSpec.UNSPECIFIED ? Math.round((2 * PAY + PLAKA) * d)
-                : MeasureSpec.getSize(hSpec);
-        if (mIcerik != null) {
-            int iw = Math.max(0, Math.round(w - 2 * (mGenis ? ICERIK_YAN - KAYDIRICI_YAN : ICERIK_YAN) * d));
+        boolean kendi = MeasureSpec.getMode(hSpec) == MeasureSpec.UNSPECIFIED;
+        int h = kendi ? Math.round((2 * PAY + PLAKA) * d) : MeasureSpec.getSize(hSpec);
+        int iw = mTam ? w : Math.max(0, Math.round(w - 2 * (mGenis ? ICERIK_YAN - KAYDIRICI_YAN : ICERIK_YAN) * d));
+        if (mSag != null) {
+            mSag.measure(MeasureSpec.makeMeasureSpec(w / 2, MeasureSpec.AT_MOST),
+                    MeasureSpec.makeMeasureSpec(Math.round(44 * d), MeasureSpec.AT_MOST));
+        }
+        if (mIcerik != null && kendi) {
+            mIcerik.measure(MeasureSpec.makeMeasureSpec(iw, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            h = Math.round(ustPay() + mIcerik.getMeasuredHeight() + altPay());
+        } else if (mIcerik != null) {
             int ih = Math.max(0, Math.round(h - ustPay() - altPay()));
             mIcerik.measure(MeasureSpec.makeMeasureSpec(iw, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(mTasar ? 0 : Math.max(ih, Math.round(44 * d)),
@@ -201,6 +233,13 @@ public class ParcaKutu extends ViewGroup {
     @Override
     protected void onLayout(boolean degisti, int l, int t, int r, int b) {
         mR.set(0, 0, r - l, b - t);
+        if (mSag != null) {
+            int sw = mSag.getMeasuredWidth();
+            int sh = mSag.getMeasuredHeight();
+            int sx = Math.round(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? sagKenar() : (r - l) - sagKenar() - sw);
+            float sy = mIcerik == null ? ((b - t) - sh) / 2f : (PAY + PLAKA / 2f) * d - sh / 2f;
+            mSag.layout(sx, Math.round(sy), sx + sw, Math.round(sy) + sh);
+        }
         if (mIcerik == null) return;
         int iw = mIcerik.getMeasuredWidth();
         int ih = mIcerik.getMeasuredHeight();
@@ -208,6 +247,11 @@ public class ParcaKutu extends ViewGroup {
         // in the middle of the room under the header; a slider's 44 dp of touch may reach a little past that room
         float y = mTasar ? ustPay() : (ustPay() + (b - t) - altPay() - ih) / 2f;
         mIcerik.layout(x, Math.round(y), x + iw, Math.round(y) + ih);
+    }
+
+    /** A switch keeps 6 dp around its track: that much closer to the side, so the track itself stands on the margin. */
+    private float sagKenar() {
+        return (mSag instanceof ParcaAnahtar ? PAY - 6f : PAY) * d;
     }
 
     // ------------------------------------------------------------------ drawing
@@ -229,13 +273,22 @@ public class ParcaKutu extends ViewGroup {
         // in the middle of its column, as in a row
         float kay = (ParcaOlcu.SUTUN - ParcaOlcu.SATIRDA) / 2f * d;
         int ix = Math.round(r2l ? mR.right - PAY * d - kay - s : PAY * d + kay);
-        // with nothing under it the header stands in the middle of the tile
-        int iy = Math.round(mIcerik == null ? (mR.height() - s) / 2f : (PAY + (PLAKA - ParcaOlcu.SATIRDA) / 2f) * d);
+        // a full tile with nothing under its header: the symbol on top, the words at the bottom, so it is not half empty;
+        // on a lower one (the "add" page) the header stands in the middle
+        boolean ayri = mIcerik == null && mR.height() > AYRI * d;
+        int iy = Math.round(mIcerik == null && !ayri ? (mR.height() - s) / 2f
+                : (PAY + (ayri ? 0f : (PLAKA - ParcaOlcu.SATIRDA) / 2f)) * d);
         mIkon.setBounds(ix, iy, ix + s, iy + s);
         mIkon.draw(c);
         float x = r2l ? ix - kay - ParcaOlcu.ARA * d : ix + s + kay + ParcaOlcu.ARA * d;
         float en = r2l ? x - PAY * d : mR.right - PAY * d - x;
+        if (mSag != null) en -= mSag.getMeasuredWidth() + sagKenar() - PAY * d + 8f * d;
         float cy = iy + s / 2f;
+        if (ayri) {
+            x = r2l ? mR.right - ICERIK_YAN * d : ICERIK_YAN * d;
+            en = mR.width() - 2 * ICERIK_YAN * d;
+            cy = mR.bottom - (PAY + (mDurum == null ? 9f : 18.5f)) * d;
+        }
         Paint.Align yon = r2l ? Paint.Align.RIGHT : Paint.Align.LEFT;
         mBaslik.setTextAlign(yon);
         mAyrinti.setTextAlign(yon);

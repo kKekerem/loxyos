@@ -24,6 +24,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.service.quicksettings.Tile
+import android.view.View
 import com.android.settingslib.graph.SignalDrawable
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.LaunchableView
@@ -176,12 +177,35 @@ internal class TileBinder(
     private val spec = tile.spec.spec
     private var icon: QSTile.Icon? = null
     private var symbol = -1
+    private var on = false
+    private var searching = false
+    private val joins: (Boolean) -> Unit = { search() }
 
     init {
         view.bicim(if (large) ParcaDenetimKontrolu.Bicim.ORTA else ParcaDenetimKontrolu.Bicim.DAIRE)
         view.renk(ControlBoard.color(spec) ?: accent)
         view.baglanti(connection)
         bind(tile.currentState)
+        if (ControlBoard.symbol(spec) == ParcaSembol.WIFI) {
+            view.addOnAttachStateChangeListener(
+                object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) {
+                        LoxyWifiJoin.add(context, joins)
+                        search()
+                    }
+
+                    override fun onViewDetachedFromWindow(v: View) = LoxyWifiJoin.remove(joins)
+                }
+            )
+        }
+    }
+
+    /** The waves of the Wi-Fi symbol while the phone joins a network. */
+    private fun search() {
+        val now = LoxyWifiJoin.joining && symbol == ParcaSembol.WIFI
+        if (now == searching) return
+        searching = now
+        view.arar(now, !now && on && symbol == ParcaSembol.WIFI)
     }
 
     fun bind(state: QSTile.State) {
@@ -190,6 +214,7 @@ internal class TileBinder(
         view.ad(ui.label)
         view.ayrinti(ui.secondaryLabel.ifEmpty { null })
         view.contentDescription = ui.accessibilityUiState.contentDescription
+        on = state.state == Tile.STATE_ACTIVE
         drawSymbol(state)
         view.kullanilir(ui.handlesMainClick)
         view.acik(state.state == Tile.STATE_ACTIVE)
@@ -218,8 +243,13 @@ internal class TileBinder(
         val now = state.icon ?: runCatching { state.iconSupplier?.get() }.getOrNull()
         val own = symbolOf(spec, now)
         if (own != 0) {
-            if (own != symbol) view.sembol(own)
-            symbol = own
+            if (own != symbol) {
+                view.sembol(own)
+                symbol = own
+                // a new drawing knows nothing of the search yet
+                searching = false
+                search()
+            }
             icon = null
         } else if (now != null && now != icon) {
             symbol = 0

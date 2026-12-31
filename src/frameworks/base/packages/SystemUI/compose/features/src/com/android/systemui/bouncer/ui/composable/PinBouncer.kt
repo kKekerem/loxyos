@@ -25,7 +25,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.focusable
@@ -90,6 +90,7 @@ import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.kairos.internal.util.fastForEach
 import com.android.systemui.loxy.LoxySecure
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.res.R
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
@@ -606,21 +607,10 @@ private suspend fun showFailureAnimation(
     coroutineScope {
         buttonScaleAnimatables.forEachIndexed { index, animatable ->
             launch {
-                animatable.animateTo(
-                    targetValue = pinButtonErrorShrinkFactor,
-                    animationSpec =
-                        tween(
-                            durationMillis = pinButtonErrorShrinkMs,
-                            delayMillis = index * pinButtonErrorStaggerDelayMs,
-                            easing = Easings.Linear,
-                        ),
-                )
-
-                animatable.animateTo(
-                    targetValue = 1f,
-                    animationSpec =
-                        tween(durationMillis = pinButtonErrorRevertMs, easing = Easings.Legacy),
-                )
+                // Loxy 400: the keys give way and come back on springs
+                delay(index * pinButtonErrorStaggerDelayMs.toLong())
+                animatable.animateTo(pinButtonErrorShrinkFactor, LoxySettle.quick())
+                animatable.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 800f))
             }
         }
     }
@@ -689,12 +679,8 @@ private const val columns = 3
 private val pinButtonMaxSize = 84.dp
 /** Scale factor to apply to buttons when animating the "error" animation on them. */
 private val pinButtonErrorShrinkFactor = 67.dp / pinButtonMaxSize
-/** Animation duration of the "shrink" phase of the error animation, on each PIN pad button. */
-private const val pinButtonErrorShrinkMs = 50
 /** Amount of time to wait between application of the "error" animation to each row of buttons. */
 private const val pinButtonErrorStaggerDelayMs = 33
-/** Animation duration of the "revert" phase of the error animation, on each PIN pad button. */
-private const val pinButtonErrorRevertMs = 617
 
 // Pin button motion spec: http://shortn/_9TTIG6SoEa
 private val pinButtonPressedDuration = 100.milliseconds

@@ -4,15 +4,23 @@
  */
 package com.android.systemui.loxy.qs
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.systemui.loxy.loxyGlassOfPart
 import androidx.compose.ui.unit.Dp
+import com.android.systemui.loxy.ui.LoxySquircleShape
+import com.android.systemui.loxy.ui.loxyEdge
+import com.loxy.common.LoxyColors
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -73,6 +81,35 @@ fun LoxyPlaceSystemGlass(
         },
         modifier = modifier.loxyGlassOfPart(strength) { glass[0] },
     )
+}
+
+/**
+ * A piece of the system that floats over whatever is on the screen: the glass of [place] or, where that is switched off
+ * in Loxy UI, a solid card with the edge line. [there]: how much of it is there.
+ */
+@Composable
+fun LoxyPlatter(
+    place: String,
+    radius: Dp,
+    modifier: Modifier = Modifier,
+    there: () -> Float = { 1f },
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(modifier) {
+        if (rememberLoxyPlaceSystemGlass(place)) {
+            LoxyPlaceSystemGlass(place, radius, Modifier.matchParentSize(), strength = there)
+        } else {
+            val ground = Color(LoxyColors.ramp(LocalContext.current).raised)
+            val shape = remember(radius) { LoxySquircleShape(radius) }
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { alpha = there() }
+                    .background(ground, shape)
+                    .loxyEdge(shape, ground)
+            )
+        }
+        content()
+    }
 }
 
 private class TileGlassView(context: android.content.Context) : android.view.View(context) {

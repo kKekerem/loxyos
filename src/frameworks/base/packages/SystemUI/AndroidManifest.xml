@@ -616,6 +616,11 @@
                 android:permission="android.permission.BIND_WALLPAPER"
                 android:process=":wallpaper"
                 android:exported="true" />
+        <!-- Loxy (items 356.10, 356.11): the line between that process and the rest of SystemUI. -->
+        <service android:name=".loxy.lockscreen.LoxyWallLinkService"
+                android:singleUser="true"
+                android:process=":wallpaper"
+                android:exported="false" />
 
         <service android:name=".wallpapers.GradientColorWallpaper"
             android:singleUser="true"

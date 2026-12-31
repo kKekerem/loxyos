@@ -82,7 +82,19 @@ public class ParcaSatir extends ViewGroup {
     private ParcaIkonKutusu mKutu;
     private ParcaUygulamaSimgesi mUygSimge;
     private android.graphics.drawable.Drawable mSimge;
+    private boolean mKapakVar;
     private boolean mKartta;
+    private boolean mFerah;
+    /** The disc in front of the title: the symbol of a thing that is on (coloured) or not (quiet). */
+    private android.graphics.drawable.Drawable mDaire;
+    /** Small quiet signs at the end of the row, before the accessory (a lock: this network asks for a password). */
+    private ParcaSembol[] mIsaretler;
+    private int[] mDaireRengi;
+    private final LoxySpringValue mDaireAcik;
+    private boolean mCamda;
+    private boolean mBas;
+    private Integer mAltRengi;
+    private android.text.StaticLayout mAltYazi;
     /** Side space of the content, px (none when the row sits in somebody else's card). */
     private float mYan;
     // avatar
@@ -156,6 +168,7 @@ public class ParcaSatir extends ViewGroup {
         mDensity = getResources().getDisplayMetrics().density;
         mYan = 16 * mDensity;
         mBasili = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.SATIR), (v, vel, s) -> invalidate());
+        mDaireAcik = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.DENETIM), (v, vel, s) -> invalidate());
         mKay = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.APPLE_SNAPPY), (v, vel, s) -> invalidate());
         mDuzen = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.APPLE_SMOOTH), (v, vel, s) -> {
             View tail = mAnahtar != null ? mAnahtar : mOzel;
@@ -236,6 +249,71 @@ public class ParcaSatir extends ViewGroup {
      * The row is the content of a card its host draws (a preference list): the card has the side space, the press and
      * the click, the row only draws.
      */
+    public ParcaSatir ferah(boolean f) {
+        mFerah = f;
+        mYan = (f ? 22f : 16f) * mDensity;
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /**
+     * A disc in front of the title, the one of the controls of the panel: a network, a device, a mode. It is in
+     * [renk] while that thing is in use ([acik]), quiet otherwise.
+     */
+    public ParcaSatir daire(int sembol, int[] renk, boolean acik) {
+        return daire(ParcaSembol.of(sembol, ParcaSembol.Agirlik.YARI_KALIN).optik(), renk, acik);
+    }
+
+    /** As above, with the drawing the thing itself brings (a mode, a paired device); it is tinted. */
+    public ParcaSatir daire(android.graphics.drawable.Drawable sembol, int[] renk, boolean acik) {
+        mDaire = sembol;
+        mDaireRengi = renk;
+        mSembol = null;
+        if (isAttachedToWindow() && isLaidOut()) mDaireAcik.animateTo(acik ? 1f : 0f);
+        else mDaireAcik.snapTo(acik ? 1f : 0f);
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /** What stands in the disc; null = no disc. */
+    public android.graphics.drawable.Drawable daireSimgesi() {
+        return mDaire;
+    }
+
+    /** Small quiet signs at the end of the row; none = no signs. */
+    public ParcaSatir isaretler(int... semboller) {
+        mIsaretler = new ParcaSembol[semboller.length];
+        for (int i = 0; i < semboller.length; i++) {
+            mIsaretler[i] = ParcaSembol.of(semboller[i], ParcaSembol.Agirlik.ORTA).optik();
+        }
+        invalidate();
+        return this;
+    }
+
+    /** The row lies on glass: what the finger presses is a round body inside the glass, not a strip across it. */
+    public ParcaSatir camda(boolean cam) {
+        mCamda = cam;
+        invalidate();
+        return this;
+    }
+
+    /** The row names the group under it and has its switch: the name is a heading. */
+    public ParcaSatir bas(boolean bas) {
+        mBas = bas;
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /** The second line in this colour: it is the present value ("30 saniye"), not an explanation. */
+    public ParcaSatir altRengi(Integer renk) {
+        mAltRengi = renk;
+        invalidate();
+        return this;
+    }
+
     public ParcaSatir kartta(boolean k) {
         mKartta = k;
         mYan = k ? 0f : 16 * mDensity;
@@ -385,6 +463,43 @@ public class ParcaSatir extends ViewGroup {
         return this;
     }
 
+    /** The cover of what is playing in front of the title, a note where there is none; [var] false: no cover. */
+    public ParcaSatir kapak(boolean var, Bitmap resim) {
+        if (mKapakVar == var && mAvatar == resim) return this;
+        mKapakVar = var;
+        mAvatar = resim;
+        mAvatarAd = null;
+        mAvatarShader = resim == null ? null : new BitmapShader(resim, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    private void kapakCiz(Canvas c, float cx, float cy, boolean koyu) {
+        float yari = KAPAK / 2f * mDensity;
+        float kose = KAPAK * 0.4f * mDensity;
+        mR.set(cx - yari, cy - yari, cx + yari, cy + yari);
+        int zemin = koyu ? 0xFF3A3A3C : 0xFFE5E5EA;
+        mPaint.setColor(zemin);
+        if (mAvatarShader != null) {
+            float s = 2 * yari / Math.min(mAvatar.getWidth(), mAvatar.getHeight());
+            mAvatarM.setScale(s, s);
+            mAvatarM.postTranslate(cx - mAvatar.getWidth() * s / 2f, cy - mAvatar.getHeight() * s / 2f);
+            mAvatarShader.setLocalMatrix(mAvatarM);
+            mPaint.setShader(mAvatarShader);
+        }
+        LoxySquircle.draw(c, mR, kose, mPaint);
+        mPaint.setShader(null);
+        ParcaKenar.cizgi(c, mR, kose, zemin, koyu, mDensity);
+        if (mAvatarShader == null) {
+            int g = Math.round(KAPAK * 0.23f * mDensity);
+            ParcaSembol nota = ParcaSembol.of(ParcaSembol.MUZIK, ParcaSembol.Agirlik.ORTA).optik();
+            nota.setBounds(Math.round(cx) - g, Math.round(cy) - g, Math.round(cx) + g, Math.round(cy) + g);
+            nota.setTint(LoxyColors.ramp(koyu).labelSecondary);
+            nota.draw(c);
+        }
+    }
+
     /** Actions revealed by swiping the row to the left (at its end), the first one outermost. */
     public ParcaSatir sagEylemler(KaydirmaEylemi... e) {
         mSag.clear();
@@ -454,7 +569,10 @@ public class ParcaSatir extends ViewGroup {
         float x = mYan;
         if (mSembol != null || mKutu != null || mUygSimge != null || mSimge != null) {
             x += 30 * mDensity + 14 * mDensity;
+        } else if (mDaire != null) {
+            x += (DAIRE + 14) * mDensity;
         }
+        else if (mKapakVar) x += (KAPAK + 14) * mDensity;
         else if (mAvatarAd != null || mAvatar != null) x += 40 * mDensity + 12 * mDensity;
         x += 40 * mDensity * Math.max(0f, Math.min(1f, mDuzen.value()));
         return rtl() ? getWidth() - x : x;
@@ -463,15 +581,43 @@ public class ParcaSatir extends ViewGroup {
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
         int w = MeasureSpec.getSize(wSpec);
-        int tam = Math.round((mAlt != null || mAvatarAd != null ? 64f : 52f) * mDensity);
-        int h = Math.round(tam * Math.max(0f, Math.min(1f, mCokme.value())));
+        // on glass the row is a page of the panel: as airy, but the whole list stays under the thumb
+        int tam = Math.round((mAlt != null || mAvatarAd != null ? (mCamda ? 68f : mFerah ? 78f : 64f)
+                : mCamda ? 60f : mFerah ? 66f : 52f) * mDensity);
         View tail = mAnahtar != null ? mAnahtar : mOzel;
         if (tail != null) {
             tail.measure(MeasureSpec.makeMeasureSpec(w / 2, MeasureSpec.AT_MOST),
-                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST));
+                    MeasureSpec.makeMeasureSpec(tam, MeasureSpec.AT_MOST));
         }
+        mAltYazi = null;
+        if (mFerah && mAlt != null) {
+            // an explanation may take a second line; it is never cut in the middle of a thought
+            float en = w - 2 * mYan - (mDaire != null ? (DAIRE + 14f) * mDensity : mKapakVar ? (KAPAK + 14f) * mDensity : simgeli() ? 46f * mDensity : 0f) - (tail != null ? tail.getMeasuredWidth() : 0);
+            mText.setTypeface(ParcaYazi.yuz(400));
+            mText.setTextSize(ALT_FERAH * mDensity);
+            mAltYazi = android.text.StaticLayout.Builder.obtain(mAlt, 0, mAlt.length(), new TextPaint(mText),
+                    Math.max(1, Math.round(en))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END)
+                    .setLineSpacing(2f * mDensity, 1f).setIncludePad(false).build();
+            tam = Math.max(tam, Math.round(mAltYazi.getHeight() + (mCamda ? 48f : 58f) * mDensity));
+        }
+        int h = Math.round(tam * Math.max(0f, Math.min(1f, mCokme.value())));
         setMeasuredDimension(w, resolveSize(h, hSpec));
     }
+
+    private boolean simgeli() {
+        return mKapakVar || mAvatar != null || mAvatarAd != null || mUygSimge != null || mKutu != null || mSimge != null
+                || mSembol != null || mDaire != null;
+    }
+
+    /** The disc in front of the title, dp across. */
+    private static final float DAIRE = 40f;
+    private static final float KAPAK = 48f;
+    private static final float ISARET = 18f;
+
+    /** Text sizes of the airy row, sp. */
+    private static final float AD_FERAH = 18f;
+    private static final float ALT_FERAH = 14.5f;
+    private static final float BAS_FERAH = 20f;
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
@@ -481,8 +627,10 @@ public class ParcaSatir extends ViewGroup {
         int h = b - t;
         int tw = tail.getMeasuredWidth();
         int th = tail.getMeasuredHeight();
-        int right = w - Math.round(0.75f * mYan);
-        int left = rtl() ? Math.round(0.75f * mYan) : right - tw;
+        // a switch keeps some room around its track
+        int kenar = Math.round(mYan - 4 * mDensity);
+        int right = w - kenar;
+        int left = rtl() ? kenar : right - tw;
         int top = (h - th) / 2;
         // edit mode: the trailing view gives its place to the reorder handle
         int duz = Math.round(44 * mDensity * Math.max(0f, Math.min(1f, mDuzen.value())));
@@ -503,7 +651,13 @@ public class ParcaSatir extends ViewGroup {
         if (basili > 0.01f) {
             mPaint.setColor(ramp.pressed);
             mPaint.setAlpha(Math.round(mPaint.getAlpha() * basili));
-            c.drawRect(0, 0, w, h, mPaint);
+            if (mCamda) {
+                float in = 8 * mDensity;
+                float dik = 3 * mDensity;
+                LoxySquircle.draw(c, in, dik, w - in, h - dik, Math.min((h - 2 * dik) / 2f, 26 * mDensity), mPaint);
+            } else {
+                c.drawRect(0, 0, w, h, mPaint);
+            }
             mPaint.setAlpha(255);
         }
         boolean r2l = rtl();
@@ -515,7 +669,11 @@ public class ParcaSatir extends ViewGroup {
                     : mYan - 40 * mDensity * (1f - duzen) + 11 * mDensity, cy, duzen, koyu);
             x += 40 * mDensity * duzen;
         }
-        if (mAvatar != null || mAvatarAd != null) {
+        if (mKapakVar) {
+            float col = KAPAK * mDensity;
+            kapakCiz(c, r2l ? w - x - col / 2f : x + col / 2f, cy, koyu);
+            x += col + 14 * mDensity;
+        } else if (mAvatar != null || mAvatarAd != null) {
             float col = 40 * mDensity;
             float cx = r2l ? w - x - col / 2f : x + col / 2f;
             avatarCiz(c, cx, cy, col / 2f, koyu);
@@ -544,6 +702,21 @@ public class ParcaSatir extends ViewGroup {
                     Math.round(cy + g / 2f));
             mSimge.draw(c);
             x += col + 14 * mDensity;
+        } else if (mDaire != null) {
+            float yari = DAIRE / 2f * mDensity;
+            float cx = r2l ? w - x - yari : x + yari;
+            float acik = Math.max(0f, Math.min(1f, mDaireAcik.value()));
+            int on = LoxyColors.pick(mDaireRengi, koyu);
+            mPaint.setColor(LoxyColors.mix(koyu ? 0x2EFFFFFF : 0x1F000000, on, acik));
+            c.drawCircle(cx, cy, yari, mPaint);
+            ParcaKenar.daire(c, cx, cy, yari, mPaint.getColor(), koyu, mDensity);
+            mPaint.setAlpha(255);
+            float g = DAIRE * ParcaOlcu.DAIREDE * mDensity;
+            mDaire.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
+                    Math.round(cy + g / 2f));
+            mDaire.setTint(LoxyColors.mix(ramp.labelPrimary, LoxyColors.onColor(on), acik));
+            mDaire.draw(c);
+            x += 2 * yari + 14 * mDensity;
         } else if (mSembol != null) {
             int g = Math.round(ParcaOlcu.SATIRDA * mDensity);
             float col = ParcaOlcu.SUTUN * mDensity;
@@ -580,7 +753,7 @@ public class ParcaSatir extends ViewGroup {
         } else if (mAksesuar == Aksesuar.ROZET && mRozet > 0) {
             String s = mRozet > 99 ? "99+" : String.valueOf(mRozet);
             mText.setTextSize(15 * mDensity);
-            mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+            mText.setTypeface(ParcaYazi.yuz(600));
             float bw = Math.max(24 * mDensity, mText.measureText(s) + 14 * mDensity);
             float bh = 24 * mDensity;
             float bx = r2l ? mYan : right - bw;
@@ -595,8 +768,23 @@ public class ParcaSatir extends ViewGroup {
             View tail = mAnahtar != null ? mAnahtar : mOzel;
             right -= tail.getMeasuredWidth() + 8 * mDensity;
         }
+        if (mIsaretler != null) {
+            float g = ISARET * mDensity;
+            for (ParcaSembol i : mIsaretler) {
+                float ax = r2l ? w - right : right - g;
+                i.setBounds(Math.round(ax), Math.round(cy - g / 2f), Math.round(ax + g), Math.round(cy + g / 2f));
+                i.setTint(ramp.labelSecondary);
+                i.draw(c);
+                right -= g + 10 * mDensity;
+            }
+        }
         if (sonuk >= 0) c.restoreToCount(sonuk);
-        mText.setTypeface(Typeface.create(Typeface.DEFAULT, 400, false));
+        if (mFerah) {
+            ferahYazi(c, ramp, koyu, r2l, x, right, cy, w);
+            odak(c, vurgu, w, h);
+            return;
+        }
+        mText.setTypeface(ParcaYazi.yuz(400));
         mText.setTextSize(17 * mDensity);
         Paint.FontMetrics fm = mText.getFontMetrics();
         float valueW = 0f;
@@ -615,9 +803,9 @@ public class ParcaSatir extends ViewGroup {
         mText.setColor(mYikici ? LoxyColors.pick(LoxyColors.RED, koyu) : ramp.labelPrimary);
         String title = TextUtils.ellipsize(mBaslik, mText, avail, TextUtils.TruncateAt.END).toString();
         if (mAlt != null) {
-            mText.setTypeface(Typeface.create(Typeface.DEFAULT, mAvatarAd != null ? 600 : 400, false));
+            mText.setTypeface(ParcaYazi.yuz(mAvatarAd != null ? 600 : 400));
             c.drawText(title, tx, cy - 3 * mDensity, mText);
-            mText.setTypeface(Typeface.create(Typeface.DEFAULT, 400, false));
+            mText.setTypeface(ParcaYazi.yuz(400));
             mText.setTextSize(14 * mDensity);
             mText.setColor(ramp.labelSecondary);
             String sub = TextUtils.ellipsize(mAlt, mText, avail, TextUtils.TruncateAt.END).toString();
@@ -625,6 +813,50 @@ public class ParcaSatir extends ViewGroup {
         } else {
             c.drawText(title, tx, cy - (fm.ascent + fm.descent) / 2f, mText);
         }
+        odak(c, vurgu, w, h);
+    }
+
+    /** The airy row's words: the name, and under it the value or what it means, as one block in the middle. */
+    private void ferahYazi(Canvas c, LoxyColors.Ramp ramp, boolean koyu, boolean r2l, float x, float right, float cy,
+            float w) {
+        float tx = r2l ? w - x : x;
+        mText.setTypeface(ParcaYazi.yuz(mBas ? 600 : 400));
+        mText.setTextSize((mBas ? BAS_FERAH : AD_FERAH) * mDensity);
+        mText.setLetterSpacing(-0.01f);
+        mText.setTextAlign(r2l ? Paint.Align.RIGHT : Paint.Align.LEFT);
+        mText.setColor(mYikici ? LoxyColors.pick(LoxyColors.RED, koyu) : ramp.labelPrimary);
+        float sag = right;
+        if (mDeger != null && !mDeger.isEmpty()) {
+            mText.setTypeface(ParcaYazi.yuz(400));
+            mText.setTextSize(16f * mDensity);
+            mText.setColor(ramp.labelSecondary);
+            String v = TextUtils.ellipsize(mDeger, mText, (right - x) * 0.45f, TextUtils.TruncateAt.END).toString();
+            mText.setTextAlign(r2l ? Paint.Align.LEFT : Paint.Align.RIGHT);
+            c.drawText(v, r2l ? w - right : right, ParcaYazi.ortaTaban(mText, cy), mText);
+            sag -= mText.measureText(v) + 12 * mDensity;
+            mText.setTypeface(ParcaYazi.yuz(400));
+            mText.setTextSize(AD_FERAH * mDensity);
+            mText.setTextAlign(r2l ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            mText.setColor(mYikici ? LoxyColors.pick(LoxyColors.RED, koyu) : ramp.labelPrimary);
+        }
+        String ad = TextUtils.ellipsize(mBaslik, mText, sag - x, TextUtils.TruncateAt.END).toString();
+        if (mAltYazi == null) {
+            c.drawText(ad, tx, ParcaYazi.ortaTaban(mText, cy), mText);
+        } else {
+            float satir = 22f * mDensity;
+            float ara = 4f * mDensity;
+            float ust = cy - (satir + ara + mAltYazi.getHeight()) / 2f;
+            c.drawText(ad, tx, ParcaYazi.ortaTaban(mText, ust + satir / 2f), mText);
+            mAltYazi.getPaint().setColor(mAltRengi != null ? mAltRengi : ramp.labelSecondary);
+            c.save();
+            c.translate(r2l ? w - x - mAltYazi.getWidth() : x, ust + satir + ara);
+            mAltYazi.draw(c);
+            c.restore();
+        }
+        mText.setLetterSpacing(0f);
+    }
+
+    private void odak(Canvas c, int vurgu, float w, float h) {
         if (isFocused() && !isInTouchMode()) {
             mPaint.setStyle(Paint.Style.STROKE);
             mPaint.setStrokeWidth(2f * mDensity);
@@ -651,7 +883,7 @@ public class ParcaSatir extends ViewGroup {
                 koyu ? 0xFF8E8E93 : 0xFFA5ABB8, koyu ? 0xFF636366 : 0xFF858994, Shader.TileMode.CLAMP));
         LoxySquircle.draw(c, mR, r, mPaint);
         mPaint.setShader(null);
-        mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        mText.setTypeface(ParcaYazi.yuz(600));
         mText.setTextSize(r * 0.78f);
         mText.setColor(0xFFFFFFFF);
         mText.setTextAlign(Paint.Align.CENTER);
@@ -760,7 +992,7 @@ public class ParcaSatir extends ViewGroup {
                 s.setAlpha(Math.round(255 * gor));
                 s.draw(c);
             } else {
-                mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+                mText.setTypeface(ParcaYazi.yuz(600));
                 mText.setTextSize(14 * mDensity);
                 mText.setColor(0xFFFFFFFF);
                 mText.setAlpha(Math.round(255 * gor));

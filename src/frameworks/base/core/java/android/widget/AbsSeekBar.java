@@ -1101,6 +1101,7 @@ public abstract class AbsSeekBar extends ProgressBar {
         if (loxy()) {
             final int steps = getMax() - getMin();
             mLoxy.userProgress(getProgress(), getMin(), getMax(), mTickMark != null || steps <= 20);
+            mLoxy.pull(x < mPaddingLeft ? x - mPaddingLeft : Math.max(0, x - (width - mPaddingRight)));
         }
     }
 

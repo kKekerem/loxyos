@@ -85,6 +85,21 @@
             android:summary="@string/lxs_loxy_island_show_ringer_s"
             android:defaultValue="true" />
         <SwitchPreferenceCompat
+            android:key="loxy_island_show_torch"
+            android:title="@string/lxs_loxy_island_show_torch_t"
+            android:summary="@string/lxs_loxy_island_show_torch_s"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_island_show_hotspot"
+            android:title="@string/lxs_loxy_island_show_hotspot_t"
+            android:summary="@string/lxs_loxy_island_show_hotspot_s"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_island_show_states"
+            android:title="@string/lxs_loxy_island_show_states_t"
+            android:summary="@string/lxs_loxy_island_show_states_s"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
             android:key="loxy_island_show_level"
             android:title="@string/lxs_loxy_island_show_level_t"
             android:summary="@string/lxs_loxy_island_show_level_s"

@@ -361,6 +361,13 @@
     <string name="lxs_loxy_sb_clock_pos_t">Saat konumu</string>
     <string name="lxs_clock_seconds_t">Saniyeleri göster</string>
     <string name="lxs_clock_seconds_s">Durum çubuğu saatinde saniye</string>
+    <string name="lxs_cat_moments">Küçük sürprizler</string>
+    <string name="lxs_loxy_moments_t">Özel anlar</string>
+    <string name="lxs_loxy_moments_s">Yılbaşında havai fişek, 11:11\'de saatte ışık, bayramlarda günün adı</string>
+    <string name="lxs_loxy_action_show_fireworks_t">Havai fişeği göster</string>
+    <string name="lxs_loxy_action_show_fireworks_s">Ana ekrana geçer ve bir kez oynatır</string>
+    <string name="lxs_loxy_sb_to_top_t">Dokununca başa dön</string>
+    <string name="lxs_loxy_sb_to_top_s">Üst çubuğa dokununca açık sayfa en başına kayar</string>
     <string name="lxs_loxy_sb_net_speed_t">Ağ hızı</string>
     <string name="lxs_loxy_sb_net_speed_s">İndirme ve yükleme hızını göster</string>
     <string name="lxs_lx_sb_icons_t">Durum çubuğu simgeleri</string>
@@ -399,6 +406,12 @@
     <string name="lxs_loxy_island_show_bluetooth_s">Kulaklık ve cihaz bağlantısı</string>
     <string name="lxs_loxy_island_show_ringer_t">Sessiz mod</string>
     <string name="lxs_loxy_island_show_ringer_s">Zil, titreşim ve sessiz geçişi</string>
+    <string name="lxs_loxy_island_show_torch_t">Fener</string>
+    <string name="lxs_loxy_island_show_torch_s">Açık kaldığı sürece</string>
+    <string name="lxs_loxy_island_show_hotspot_t">İnternet paylaşımı</string>
+    <string name="lxs_loxy_island_show_hotspot_s">Açık kaldığı sürece, bağlı cihaz sayısıyla</string>
+    <string name="lxs_loxy_island_show_states_t">Mod değişimi</string>
+    <string name="lxs_loxy_island_show_states_s">Rahatsız etme, pil tasarrufu ve uçak modu</string>
     <string name="lxs_loxy_island_show_level_t">Ses ve parlaklık</string>
     <string name="lxs_loxy_island_show_level_s">Tuşlarla değişen seviye</string>
     <string name="lxs_cat_island_show">Adada gösterilecekler</string>

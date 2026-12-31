@@ -59,6 +59,7 @@ object LoxyDialogs {
             val target = findBackgroundView(window.decorView) ?: return
             val current = target.background
             val existing = findLoxyBackground(current)
+            if (existing == null && drawsItself(context, current)) return
             val fill = dialogFill(context)
             if (existing != null) {
                 existing.setColor(fill)
@@ -82,6 +83,20 @@ object LoxyDialogs {
             }
         } catch (e: RuntimeException) {
             Log.w(TAG, "Unable to apply the Loxy dialog style", e)
+        }
+    }
+
+    /**
+     * 401: a window without a body of its own (the power menu, a sheet, "Video kaydedildi"): its pieces are the glass.
+     * Made glass as a whole it would frost all of the screen under them, and their own glass would have nothing to show.
+     */
+    private fun drawsItself(context: Context, body: Drawable?): Boolean {
+        if (body == null || body is ColorDrawable && Color.alpha(body.color) == 0) return true
+        val a = context.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
+        try {
+            return a.hasValue(0) && Color.alpha(a.getColor(0, Color.BLACK)) == 0
+        } finally {
+            a.recycle()
         }
     }
 
@@ -116,6 +131,11 @@ object LoxyDialogs {
  * corner radius) that paints a G2 squircle instead of a circular rounded rect.
  */
 class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() { // parca: açılış animasyonu köşeyi buradan okur; gövdeyi LoxyEdge çizer
+    private companion object {
+        /** Stüdyo's alert card (uyarı v2), dp; the framework's alerts have the same (LoxyAlert.corner). */
+        const val CORNER = 34f
+    }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val rect = RectF()
@@ -127,7 +147,7 @@ class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() { /
     init {
         shape = RECTANGLE
         setColor(fill)
-        cornerRadius = LoxyDesign.dp(context, LoxyDesign.RADIUS_L)
+        cornerRadius = LoxyDesign.dp(context, CORNER)
         LoxyEdge.follow(context)
     }
 

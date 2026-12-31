@@ -816,14 +816,14 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             case "surface_dim":
                 return dark ? 0xFF000000 : 0xFFE3E3E8;
             case "surface_bright":
-                // SettingsLib's cards take this role: the same card as everywhere
-                return dark ? (extraDark ? 0xFF000000 : 0xFF18181B) : 0xFFFFFFFF;
+                // SettingsLib's cards take this role: the same card as everywhere, also in extra dark
+                return dark ? 0xFF0D0D0F : 0xFFFFFFFF;
             case "surface_container_low":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF121214) : 0xFFFFFFFF;
+                return dark ? (extraDark ? 0xFF000000 : 0xFF08080A) : 0xFFFFFFFF;
             case "surface_container":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF18181B) : 0xFFFFFFFF;
+                return dark ? 0xFF0D0D0F : 0xFFFFFFFF;
             case "surface_container_high":
-                return dark ? (extraDark ? 0xFF000000 : 0xFF1E1E21) : 0xFFFFFFFF;
+                return dark ? (extraDark ? 0xFF000000 : 0xFF18181B) : 0xFFFFFFFF;
             case "surface_container_highest":
                 return dark ? (extraDark ? 0xFF000000 : 0xFF242427) : 0xFFE9E9EE;
             case "surface_variant":

@@ -26,6 +26,7 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInterac
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.loxy.LoxyPrefs
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.NotificationShadeWindowController
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
 import com.loxy.common.LoxyKeys
@@ -40,6 +41,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -60,11 +62,13 @@ constructor(
     private val keyguard: KeyguardInteractor,
     private val entry: DeviceEntryInteractor,
     private val shadeWindow: NotificationShadeWindowController,
+    private val shade: dagger.Lazy<ShadeInteractor>,
     @Application private val scope: CoroutineScope,
 ) {
     private data class Aim(val scale: Float, val locked: Boolean)
 
     private val main = Handler(Looper.getMainLooper())
+    private val link = LoxyWallLink(context)
     private val wallpapers by lazy { WallpaperManager.getInstance(context) }
     private val screen = RectF()
     private var target = 1f
@@ -83,6 +87,8 @@ constructor(
         screen.set(window.maximumWindowMetrics.bounds)
         on = LoxyPrefs.getBool(context, LoxyKeys.WALL_FLOW, true)
         LoxyWallMotion.onSurface { ask() }
+        link.start()
+        scope.launch { shade.get().anyExpansion.map { it > 0f }.distinctUntilChanged().collect { link.panel(it) } }
         LoxyPrefs.addListener { key ->
             if (key == LoxyKeys.WALL_FLOW) {
                 main.post {

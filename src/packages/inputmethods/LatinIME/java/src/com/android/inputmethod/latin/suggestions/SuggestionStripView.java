@@ -206,6 +206,40 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
         mStripVisibilityGroup.showSuggestionsStrip();
     }
 
+    /** Loxy (403, detail 79): what has just been copied stands in the strip instead of words. */
+    private LoxyClipChip mClipChip;
+
+    public void offerClip(final String text, final String says, final Runnable paste) {
+        if (mClipChip == null) {
+            mClipChip = new LoxyClipChip(getContext());
+            final LayoutParams place = new LayoutParams(
+                    LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT);
+            place.addRule(CENTER_IN_PARENT);
+            final int side = getResources().getDimensionPixelSize(
+                    R.dimen.config_suggestions_strip_edge_key_width);
+            place.setMargins(side, 0, side, 0);
+            addView(mClipChip, place);
+        }
+        clear();
+        mSuggestionsStrip.setVisibility(INVISIBLE);
+        mClipChip.offer(text, says, com.android.inputmethod.keyboard.loxy.LoxyKbStyler
+                .isDark(getContext()), view -> {
+            AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(
+                    Constants.NOT_A_CODE, this);
+            paste.run();
+        });
+    }
+
+    public void dropClip() {
+        if (mClipChip == null || !mClipChip.offered()) return;
+        mClipChip.drop();
+        mStripVisibilityGroup.showSuggestionsStrip();
+    }
+
+    public boolean isOfferingClip() {
+        return mClipChip != null && mClipChip.offered();
+    }
+
     public void setMoreSuggestionsHeight(final int remainingHeight) {
         mLayoutHelper.setMoreSuggestionsHeight(remainingHeight);
     }
@@ -357,7 +391,7 @@ public final class SuggestionStripView extends RelativeLayout implements OnClick
 
     @Override
     public boolean onInterceptTouchEvent(final MotionEvent me) {
-        if (mStripVisibilityGroup.isShowingImportantNoticeStrip()) {
+        if (mStripVisibilityGroup.isShowingImportantNoticeStrip() || isOfferingClip()) {
             return false;
         }
         // Detecting sliding up finger to show {@link MoreSuggestionsView}.

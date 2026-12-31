@@ -44,6 +44,7 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
+import android.graphics.Point;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
@@ -51,6 +52,7 @@ import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.MotionEvent;
+import android.view.Surface;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -66,6 +68,7 @@ import com.android.launcher3.concurrent.annotations.Ui;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.desktop.DesktopAppLaunchTransitionManager;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.loxy.LoxyLaunchHandoff;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.statemanager.StatefulActivity;
@@ -478,6 +481,78 @@ public class TouchInteractionHandler extends ContextWrapper {
     private float mLoxyHandleDownY;
     private boolean mLoxyHandleHeld;
 
+    /** Loxy (item 378): the swipe may start from here down, as a share of the screen's height. */
+    private static final float LOXY_TAKE_FROM = 0.4f;
+    /** Loxy (item 378): a finger that came down during the opening has this long to move up. */
+    private static final long LOXY_TAKE_WITHIN_MS = 300L;
+
+    /** Loxy (item 378): the touch outside the gesture bar that may still take an opening app home. */
+    @Nullable private MotionEvent mLoxyDown;
+    private boolean mLoxyDownOpening;
+    /** Loxy (item 378): the kept touch is being given to the gesture. */
+    private boolean mLoxyTaking;
+
+    private void loxyForgetDown() {
+        if (mLoxyDown != null) {
+            mLoxyDown.recycle();
+            mLoxyDown = null;
+        }
+    }
+
+    /**
+     * Loxy (item 378): while an app opens from home, a swipe up from the middle of the screen takes it home
+     * again, not only one from the bottom bar. The touch is decided once the finger has moved: only a swipe
+     * up, and only while the window is still on its way, becomes the gesture. A tap, a sideways or a downward
+     * move stays with the app, and so does every touch once the app is open.
+     *
+     * @return whether the kept touch down goes to the gesture now, before {@code event}
+     */
+    private boolean loxyTakesOpening(MotionEvent event, RecentsAnimationDeviceState deviceState,
+            RotationTouchHelper rotationTouchHelper) {
+        int action = event.getActionMasked();
+        if (action == ACTION_DOWN) {
+            loxyForgetDown();
+            if (event.getDisplayId() != DEFAULT_DISPLAY || !deviceState.isFullyGesturalNavMode()
+                    || isTrackpadMotionEvent(event) || event.getSurfaceRotation() != Surface.ROTATION_0
+                    || deviceState.isOneHandedModeActive()
+                    || rotationTouchHelper.isInSwipeUpTouchRegion(event)) {
+                return false;
+            }
+            Point screen = loxyScreen();
+            if (event.getRawY() < screen.y * LOXY_TAKE_FROM) {
+                return false;
+            }
+            mLoxyDown = MotionEvent.obtain(event);
+            mLoxyDownOpening = LoxyLaunchHandoff.opening(screen.x, screen.y);
+            return false;
+        }
+        if (mLoxyDown == null) {
+            return false;
+        }
+        if (action != ACTION_MOVE || event.getPointerCount() > 1) {
+            loxyForgetDown();
+            return false;
+        }
+        float x = event.getRawX() - mLoxyDown.getRawX();
+        float y = event.getRawY() - mLoxyDown.getRawY();
+        if (Math.hypot(x, y) < deviceState.getTouchSlop()) {
+            return false;
+        }
+        Point screen = loxyScreen();
+        boolean opening = LoxyLaunchHandoff.opening(screen.x, screen.y)
+                || (mLoxyDownOpening
+                && event.getEventTime() - mLoxyDown.getEventTime() <= LOXY_TAKE_WITHIN_MS);
+        if (!opening || -y <= Math.abs(x)) {
+            loxyForgetDown();
+            return false;
+        }
+        return true;
+    }
+
+    private Point loxyScreen() {
+        return DisplayController.INSTANCE.get(this).getInfo().currentSize;
+    }
+
     /** Loxy (item 305): the gesture handle follows the finger of a gesture that began on it. */
     private void loxyMoveHandle(@Nullable TaskbarActivityContext taskbar, MotionEvent event,
             int action, boolean consumed) {
@@ -536,6 +611,22 @@ public class TouchInteractionHandler extends ContextWrapper {
 
         NavigationMode currentNavMode = deviceState.getMode();
         NavigationMode gestureStartNavMode = inputResource.gestureStartNavMode;
+
+        if (!mLoxyTaking) {
+            RotationTouchHelper loxyTouch = mRotationTouchHelperRepository.get(displayId);
+            if (loxyTouch != null && loxyTakesOpening(event, deviceState, loxyTouch)) {
+                // The gesture starts where the finger came down; this move then carries it on.
+                MotionEvent down = mLoxyDown;
+                mLoxyDown = null;
+                mLoxyTaking = true;
+                try {
+                    onInputEvent(down);
+                } finally {
+                    mLoxyTaking = false;
+                    down.recycle();
+                }
+            }
+        }
 
         // On CD, only consume input event if flag is on and taskbar is stashed.
         TaskbarActivityContext tac = mTaskbarManager.getTaskbarForDisplay(displayId);
@@ -601,7 +692,8 @@ public class TouchInteractionHandler extends ContextWrapper {
             rotationTouchHelper.setOrientationTransformIfNeeded(event);
 
             boolean isOneHandedModeActive = deviceState.isOneHandedModeActive();
-            boolean isInSwipeUpTouchRegion = rotationTouchHelper.isInSwipeUpTouchRegion(event);
+            boolean isInSwipeUpTouchRegion = mLoxyTaking
+                    || rotationTouchHelper.isInSwipeUpTouchRegion(event);
             BubbleControllers bubbleControllers = tac != null ? tac.getBubbleControllers() : null;
             boolean isOnBubbles = bubbleControllers != null
                     && BubbleBarInputConsumer.isEventOnBubbles(tac, event);

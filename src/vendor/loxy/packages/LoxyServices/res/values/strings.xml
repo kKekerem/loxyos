@@ -52,5 +52,15 @@
     <string name="guncelleme_yer_yok">Yeterli boş yer yok</string>
     <string name="guncelleme_dosya_bozuk">İnen dosya listedekiyle aynı değil; silindi</string>
     <string name="guncelleme_bolum_yasak">Bu sistem paketi izin verilmeyen bir bölüme yazıyor; kurulmadı</string>
+    <string name="guncelleme_sunucu">Sunucu</string>
+    <string name="guncelleme_sunucu_loxy">Loxy sunucusu</string>
+    <string name="guncelleme_sunucu_ekle">Sunucu ekle</string>
+    <string name="guncelleme_sunucu_degistir">Sunucu adresi</string>
+    <string name="guncelleme_sunucu_not">Nereden gelirse gelsin yalnız Loxy imzalı güncellemeler kurulur. Eklediğin adresi değiştirmek ya da silmek için basılı tut.</string>
+    <string name="guncelleme_sunucu_adres">Adres</string>
+    <string name="guncelleme_sunucu_bos">Adres boş olamaz</string>
+    <string name="guncelleme_sunucu_yanlis">Bu bir https adresi ya da ev ağındaki bir bilgisayar değil</string>
+    <string name="guncelleme_sunucu_kullan">Kullan</string>
+    <string name="guncelleme_sunucu_sil">Sil</string>
     <string name="guncelleme_sistem_kapali">Sistem paketleri bu cihazda şimdilik bilgisayarla yazılıyor (açılış bölümü çift açılışla paylaşılıyor)</string>
 </resources>

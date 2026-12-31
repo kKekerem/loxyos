@@ -91,7 +91,7 @@
             android:title="Denetim merkezi"
             android:entries="@array/loxy_cam_tur_adlar"
             android:entryValues="@array/loxy_cam_tur_degerler"
-            android:defaultValue="2"
+            android:defaultValue="3"
             app:useSimpleSummaryProvider="true" />
         <ListPreference
             android:key="loxy_cam_yer_ses_paneli"

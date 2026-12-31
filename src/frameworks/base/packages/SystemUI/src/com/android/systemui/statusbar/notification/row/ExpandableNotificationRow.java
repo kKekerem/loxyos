@@ -1619,8 +1619,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             removeView(oldGuts);
             mGuts = (NotificationGuts) LayoutInflater.from(mContext).inflate(
                     R.layout.notification_guts, this, false);
-            mGuts.setVisibility(oldGuts.isExposed() ? VISIBLE : GONE);
+            // Loxy 403.15: the new one is empty; the card says again what the app says
+            mGuts.setVisibility(GONE);
             addView(mGuts, index);
+            setLoxyPage(0f);
         }
         View oldMenu = mMenuRow == null ? null : mMenuRow.getMenuView();
         if (oldMenu != null) {
@@ -1730,10 +1732,25 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         return mPrivateLayout.getSingleLineView();
     }
 
+    /** Loxy 403.14: what {@link #dismiss} takes from the card; one that comes back has it again. */
+    private LongPressListener mLongPressWhenDismissed;
+    private ExpandableNotificationRowDragController mDragWhenDismissed;
+
+    @Override
+    public void unDismiss() {
+        if (isDismissed() && !isBundle()) {
+            if (mLongPressListener == null) setLongPressListener(mLongPressWhenDismissed);
+            if (mDragController == null) setDragController(mDragWhenDismissed);
+        }
+        super.unDismiss();
+    }
+
     @Override
     public void dismiss(boolean refocusOnDismiss) {
         super.dismiss(refocusOnDismiss);
         if (!isBundle()) {
+            if (mLongPressListener != null) mLongPressWhenDismissed = mLongPressListener;
+            if (mDragController != null) mDragWhenDismissed = mDragController;
             setLongPressListener(null);
             setDragController(null);
         }
@@ -2549,6 +2566,25 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mMenuRow != null) {
             mMenuRow.resetMenu();
         }
+    }
+
+    /** Loxy 403.15: how far the page of a long press has taken the place of what the card says. */
+    private float mLoxyPage;
+
+    void setLoxyPage(float there) {
+        mLoxyPage = there;
+        for (int i = getChildCount() - 1; i >= 0; i--) {
+            final View child = getChildAt(i);
+            if (child == mChildrenContainer || child instanceof NotificationContentView) {
+                child.setTransitionAlpha(loxyThere(child));
+            }
+        }
+    }
+
+    @Override
+    protected float loxyThere(View child) {
+        return child == mChildrenContainer || child instanceof NotificationContentView
+                ? 1f - mLoxyPage : 1f;
     }
 
     void onGutsOpened() {

@@ -106,6 +106,7 @@ public final class LoxyWindows {
     public static void wallpaper(@NonNull SurfaceTransaction transaction, @Nullable SurfaceControl leash, float x, float y,
             float zoom, float centreX, float centreY) {
         if (leash == null || !leash.isValid()) return;
+        LoxyWallHold.window();
         Matrix m = new Matrix();
         m.setTranslate(x, y);
         m.postScale(zoom, zoom, centreX, centreY);

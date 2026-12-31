@@ -11,7 +11,6 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.TextPaint;
@@ -25,6 +24,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyEdge;
+import com.loxy.common.LoxyHaptics;
 import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
@@ -91,6 +91,18 @@ public class ParcaKaydirici extends View implements CamliParca {
     private final ParcaMercek mMercek;
     private final LoxySpringValue mKonum;
     private final LoxySpringValue mBasili;
+    /**
+     * 403.65/66: how far the track is drawn out past an end by the finger, -1 (left) .. 1 (right): it reaches a little
+     * further there, its other end comes along, it gets thinner, and it springs back when it is let go.
+     */
+    private final LoxySpringValue mUzama;
+    /** The room past the end beside a held thumb, what the other end gives, the pull (dp) that uses up half of it. */
+    private static final float UZAMA_DP = 4f;
+    private static final float GELEN_DP = 9f;
+    private static final float CEKME_DP = 70f;
+    /** 403.67: the value before the finger came, and whether it has been left: passing it again ticks. */
+    private float mIlk;
+    private boolean mIlktenAyrildi;
     private Bicim mBicim;
     /** The page chose the look itself; otherwise it is the user's (Loxy UI, "Kaydırıcı görünümü"). */
     private boolean mBicimOzel;
@@ -124,9 +136,10 @@ public class ParcaKaydirici extends View implements CamliParca {
         camSekli();
         mKonum = new LoxySpringValue(0.5f, ParcaYay.uygun(context, ParcaYay.KAYDIRICI), (v, vel, s) -> invalidate());
         mBasili = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.TOPUZ_CAM), (v, vel, s) -> invalidate());
+        mUzama = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.DENETIM), (v, vel, s) -> invalidate());
         mVurgu = ParcaVurgu.renk(getContext());
         mText.setTextAlign(Paint.Align.CENTER);
-        mText.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        mText.setTypeface(ParcaYazi.yuz(600));
         mText.setTextSize(15f * mDensity);
         setFocusable(true);
         setClickable(true);
@@ -308,8 +321,8 @@ public class ParcaKaydirici extends View implements CamliParca {
         int w = getWidth();
         int h = getHeight();
         if (w == 0 || h == 0) return;
-        // 34 dp for the end symbols; else 14 dp: the held thumb grows to 52 dp and must not cross the view edge
-        float yan = (mUcSembol && mBicim != Bicim.SEVIYE) ? 34 * mDensity
+        // 38 dp for the end symbols; else 14 dp: the held thumb grows to 52 dp and must not cross the view edge
+        float yan = (mUcSembol && mBicim != Bicim.SEVIYE) ? 38 * mDensity
                 : (mBicim == Bicim.SEVIYE ? 0f : 14 * mDensity);
         float th = rayY() * mDensity;
         float ust = getPaddingTop() + (mBalon ? 44 * mDensity : 0f);
@@ -338,6 +351,25 @@ public class ParcaKaydirici extends View implements CamliParca {
 
     @Override
     protected void onDraw(Canvas c) {
+        float u = Math.max(-1f, Math.min(1f, mUzama.value()));
+        if (u == 0f) {
+            icerikCiz(c);
+            return;
+        }
+        float sol = mRay.left;
+        float ust = mRay.top;
+        float sag = mRay.right;
+        float alt = mRay.bottom;
+        // a level track fills its view: it has no room beyond the end, only gives at the other one
+        float uc = mBicim == Bicim.SEVIYE ? 0f : UZAMA_DP;
+        mRay.left += (u > 0f ? GELEN_DP : uc) * u * mDensity;
+        mRay.right += (u > 0f ? uc : GELEN_DP) * u * mDensity;
+        mRay.inset(0f, mRay.height() * 0.08f * Math.abs(u));
+        icerikCiz(c);
+        mRay.set(sol, ust, sag, alt);
+    }
+
+    private void icerikCiz(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
         // glass: THE glass is behind (ParcaCamKatmani, shape = the track); the slider draws no body of its own
@@ -345,7 +377,7 @@ public class ParcaKaydirici extends View implements CamliParca {
         if (mBicim == Bicim.KALIN) {
             // the thick track swells with the thumb
             float y = (rayY() + (LoxyDesign.SLIDER_TRACK_PRESSED - LoxyDesign.SLIDER_TRACK) * Math.max(0f, mBasili.value()))
-                    * mDensity;
+                    * mDensity * (1f - 0.16f * Math.min(1f, Math.abs(mUzama.value())));
             mRay.inset(0f, (mRay.height() - y) / 2f);
         }
         if (!isEnabled() && !cam) c.saveLayerAlpha(null, 110);
@@ -353,8 +385,11 @@ public class ParcaKaydirici extends View implements CamliParca {
             int g = Math.round(22 * mDensity);
             int gh = Math.round(26 * mDensity);
             float cy = mRay.centerY();
-            float lcx = mRay.left - 17 * mDensity;
-            float rcx = mRay.right + 17 * mDensity;
+            // a held thumb at an end pushes the symbol there aside
+            float yarim = topuzG() / 2f * mDensity + (yuvarlakTopuz() ? YUVARLAK_BUYUME : 14f) / 2f * mDensity
+                    * Math.max(0f, Math.min(1f, mBasili.value()));
+            float lcx = Math.min(mRay.left - 17 * mDensity, topuzX() - yarim - 11 * mDensity);
+            float rcx = Math.max(mRay.right + 17 * mDensity, topuzX() + yarim + 14 * mDensity);
             ParcaSembol sol = rtl() ? mSagSembol : mSolSembol;
             ParcaSembol sag = rtl() ? mSolSembol : mSagSembol;
             sol.setBounds(Math.round(lcx - g / 2f), Math.round(cy - g / 2f), Math.round(lcx + g / 2f),
@@ -552,6 +587,11 @@ public class ParcaKaydirici extends View implements CamliParca {
         mBasili.snapTo(basili);
     }
 
+    /** In a picture: the track drawn out past an end, -1 .. 1. */
+    public void resimdeUzama(float u) {
+        mUzama.snapTo(u);
+    }
+
     /** The value as text (bubble, accessibility): steps as integers, else a percentage of the range. */
     protected String metin(float deger) {
         if (mAdim > 0) return String.valueOf(Math.round(kesir(deger) * mAdim));
@@ -559,6 +599,24 @@ public class ParcaKaydirici extends View implements CamliParca {
     }
 
     // ------------------------------------------------------------------ input
+
+    /** The finger is at [x]: past an end of the track it draws the track out. */
+    private void cek(float x) {
+        float tasma = x > sagSinir() ? x - sagSinir() : Math.min(0f, x - solSinir());
+        float p = Math.abs(tasma) / mDensity;
+        float u = Math.signum(tasma) * p / (p + CEKME_DP) * ParcaYay.sismeCarpani(getContext());
+        if (u != 0f) mUzama.snapTo(u);
+        else if (mUzama.value() != 0f) mUzama.animateTo(0f);
+    }
+
+    /** From [once] to [v] the value the slider had before the finger came was passed (0..1). */
+    private boolean ilkiGecti(float once, float v) {
+        if (!mIlktenAyrildi) {
+            mIlktenAyrildi = Math.abs(v - mIlk) > 0.03f;
+            return false;
+        }
+        return once != mIlk && (once - mIlk) * (v - mIlk) <= 0f;
+    }
 
     private void xIleAyarla(float x, boolean animasyon) {
         float v = (x - solSinir()) / Math.max(1f, sagSinir() - solSinir());
@@ -568,14 +626,18 @@ public class ParcaKaydirici extends View implements CamliParca {
             int adim = Math.round(v * mAdim);
             v = adim / (float) mAdim;
             if (adim != mSonAdim) {
-                if (mSonAdim >= 0) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                if (mSonAdim >= 0) {
+                    if (adim == 0 || adim == mAdim) LoxyHaptics.edge(this);
+                    else LoxyHaptics.tick(this);
+                }
                 mSonAdim = adim;
             }
             mKonum.animateTo(v);
         } else {
             boolean ucta = v <= 0f || v >= 1f;
             float onceki = (mDeger - mMin) / Math.max(1e-6f, mMax - mMin);
-            if (ucta && onceki > 0f && onceki < 1f) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            if (ucta && onceki > 0f && onceki < 1f) LoxyHaptics.edge(this);
+            else if (ilkiGecti(onceki, v)) LoxyHaptics.tick(this);
             if (animasyon) mKonum.animateTo(v);
             else mKonum.snapTo(v);
         }
@@ -594,6 +656,8 @@ public class ParcaKaydirici extends View implements CamliParca {
                 mSurukleniyor = true;
                 mSonAdim = mAdim > 0 ? Math.round(kesir(mDeger) * mAdim) : -1;
                 mSonX = e.getX();
+                mIlk = (mDeger - mMin) / Math.max(1e-6f, mMax - mMin);
+                mIlktenAyrildi = false;
                 if (mDinleyici != null) mDinleyici.basladi(this);
                 xIleAyarla(e.getX(), true);
                 setPressed(true);
@@ -601,10 +665,12 @@ public class ParcaKaydirici extends View implements CamliParca {
             case MotionEvent.ACTION_MOVE:
                 mSonX = e.getX();
                 xIleAyarla(e.getX(), false);
+                cek(e.getX());
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 mBasili.animateTo(0f);
+                mUzama.animateTo(0f);
                 mSurukleniyor = false;
                 setPressed(false);
                 if (mDinleyici != null) mDinleyici.bitti(this);
@@ -725,6 +791,8 @@ public class ParcaKaydirici extends View implements CamliParca {
     protected void onDetachedFromWindow() {
         mKonum.stop();
         mBasili.stop();
+        mUzama.stop();
+        mUzama.snapTo(0f);
         mKonum.snapTo(kesir(mDeger));
         mBasili.snapTo(0f);
         super.onDetachedFromWindow();

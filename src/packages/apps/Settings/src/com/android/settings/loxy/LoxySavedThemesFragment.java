@@ -22,6 +22,7 @@ import com.android.settings.SettingsPreferenceFragment;
 import com.android.settings.loxy.ltd.LoxyCardDrawable;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyThemes;
+import com.loxy.parca.ParcaSoru;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -102,7 +103,7 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
     }
 
     private void askName() {
-        new LoxyAsk(getPrefContext(), getString(R.string.loxy_gl_theme_save))
+        new ParcaSoru(getPrefContext(), getString(R.string.loxy_gl_theme_save))
                 .text(getString(R.string.loxy_gl_theme_name), null, MAX_NAME, getString(R.string.loxy_gl_theme_name_error))
                 .show(getString(R.string.loxy_gl_save), (name, choice) -> {
                     boolean saved = saveCurrent(getPrefContext().getContentResolver(), name);

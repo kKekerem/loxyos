@@ -44,6 +44,16 @@ public final class LoxyCanvasLayout {
     public static final String MEDIA = "media";
     public static final String WEATHER = "weather";
     public static final String TEXT = "text";
+    /** Item 399: one of the system's own small pieces (battery, weather, steps, the next event ...). */
+    public static final String PIECE = "piece";
+    /** props of a piece: which one it is (com.loxy.drawing.lock.LockPiece). */
+    public static final String WHAT = "what";
+    /** props of a matrix: {@link #CAPSULE}, {@link #ROUND} (they show the time and what happens) or {@link #OWN}. */
+    public static final String FACE = "face";
+    public static final String CAPSULE = "capsule";
+    public static final String ROUND = "round";
+    /** The user's own drawing, frame after frame. */
+    public static final String OWN = "own";
 
     public static final String SHOW_BOTH = "both";
 
@@ -87,6 +97,7 @@ public final class LoxyCanvasLayout {
         t.put(MEDIA, new Type(MEDIA, 1, 6, 2, true, true, false));
         t.put(WEATHER, new Type(WEATHER, 2, 2, 1, true, true, false));
         t.put(TEXT, new Type(TEXT, 3, 2, 1, true, true, true));
+        t.put(PIECE, new Type(PIECE, 12, 1, 1, true, true, true));
         TYPES = Collections.unmodifiableMap(t);
     }
 
@@ -297,6 +308,16 @@ public final class LoxyCanvasLayout {
         return e;
     }
 
+    /** Whether {@code e} is a matrix that shows the time and what happens, not a drawing of the user's. */
+    public static boolean live(Element e) {
+        if (!LED.equals(e.type)) return false;
+        final String face = e.props.optString(FACE, "");
+        if (!face.isEmpty()) return !OWN.equals(face);
+        // from before item 399: what was drawn stays what was drawn
+        final JSONArray frames = e.props.optJSONArray("frames");
+        return frames == null || frames.length() == 0;
+    }
+
     // ------------------------------------------------------------------ editing
 
     /**
@@ -313,7 +334,24 @@ public final class LoxyCanvasLayout {
             h = 2;
         } else if (TEXT.equals(type) || DATE.equals(type)) {
             w = 4;
+        } else if (LED.equals(type)) {
+            // a new matrix is the wide panel; a full canvas gets a small one
+            Element wide = firstFree(canvas, type, COLS, 3);
+            if (wide == null) wide = firstFree(canvas, type, 3, 3);
+            if (wide != null) return wide;
         }
+        return firstFree(canvas, type, w, h);
+    }
+
+    /** The same for an element that needs {@code w} x {@code h} cells to say what it says. */
+    public Element add(String canvas, String type, int w, int h) {
+        final Type t = TYPES.get(type);
+        if (t == null || !t.allowedOn(canvas) || count(canvas, type) >= t.maxCount) return null;
+        return firstFree(canvas, type, clamp(w, t.minW, COLS), Math.max(h, t.minH));
+    }
+
+    /** Puts a new element of {@code w} x {@code h} in the first free place; null = there is none. */
+    private Element firstFree(String canvas, String type, int w, int h) {
         final int rows = USABLE_ROWS;
         for (int r = 0; r + h <= rows; r++) {
             for (int c = 0; c + w <= COLS; c++) {

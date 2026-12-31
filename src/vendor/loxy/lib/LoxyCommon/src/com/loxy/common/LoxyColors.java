@@ -26,12 +26,12 @@ public final class LoxyColors {
     private LoxyColors() { }
 
     /**
-     * The dark card of a list, one value for the whole system (user, 24 Dec: "Liste kartları a seçeneğindeki olsun bu
-     * kartlar koyu olsun"). SystemUI's ThemeOverlayController writes the same into the system palette.
+     * The dark card of a list, one value for the whole system (user, 24 Dec, 19:00: "çok açık şu ayarlardaki liste
+     * kartının, koyu yap onu, baya koyu yap"; it was 18181B): only just off the black page. SystemUI's ThemeOverlayController writes the same into the system palette.
      */
-    public static final int CELL_DARK = 0xFF18181B;
-    /** The dark live tile of a board: a step darker than a list's card, its lit edge line shows where it ends. */
-    public static final int TILE_DARK = 0xFF121214;
+    public static final int CELL_DARK = 0xFF0D0D0F;
+    /** What is laid over the wallpaper where no glass was chosen (the app list, the editor's sheet). */
+    public static final int VEIL_DARK = 0xFF08080A;
     /** What stands on a dark card without glass (menus, bubbles, wells). */
     public static final int RAISED_DARK = 0xFF242427;
 
@@ -44,7 +44,10 @@ public final class LoxyColors {
         public final int groupedBackground;
         /** A cell / card on the grouped background. */
         public final int cell;
-        /** A live tile of a board ({@link #TILE_DARK}). */
+        /**
+         * A live tile of a board: the page's own colour, only its lit edge line shows it (user, 24 Dec: "ayarlardaki
+         * kartların arkaplanı ayarların arkaplanı olsun, aynı renk; ama liste kartları yine düz renk").
+         */
         public final int tile;
         /** A raised element on a cell (wells, inactive controls). */
         public final int raised;
@@ -61,8 +64,8 @@ public final class LoxyColors {
             if (dark) {
                 background = 0xFF000000;
                 groupedBackground = 0xFF000000;
-                cell = extra ? 0xFF000000 : CELL_DARK;
-                tile = extra ? 0xFF000000 : TILE_DARK;
+                cell = CELL_DARK;
+                tile = groupedBackground;
                 raised = extra ? 0xFF1C1C1E : RAISED_DARK;
                 pressed = 0x1FFFFFFF;
                 separator = 0x2EFFFFFF;
@@ -74,7 +77,7 @@ public final class LoxyColors {
                 background = 0xFFFFFFFF;
                 groupedBackground = 0xFFF2F2F7;
                 cell = 0xFFFFFFFF;
-                tile = 0xFFFFFFFF;
+                tile = groupedBackground;
                 raised = 0xFFE9E9EE;
                 pressed = 0x14000000;
                 separator = 0x2E3C3C43;
@@ -91,7 +94,10 @@ public final class LoxyColors {
     private static final Ramp LIGHT = new Ramp(false, false);
     private static volatile boolean sExtraDark;
 
-    /** "Ekstra koyu" is on: the dark cells of this app are black, only their edge line shows. */
+    /**
+     * "Ekstra koyu" is on: what stands out from a card (fields, wells) is darker. The cards of a list keep the tone the
+     * user picked ({@link #CELL_DARK}) in both dark themes.
+     */
     public static void extraDark(boolean on) {
         sExtraDark = on;
     }
@@ -198,6 +204,16 @@ public final class LoxyColors {
                 Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t),
                 Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t),
                 Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
+    }
+
+    /** A system colour for small words: a step lighter on dark, darker on light, so that they read as easily as grey. */
+    public static int words(int[] pair, boolean dark) {
+        return dark ? mix(pair[1], 0xFFFFFFFF, 0.26f) : mix(pair[0], INK, 0.22f);
+    }
+
+    /** The empty part of a level that fills with [color]: the same colour, nearly out. */
+    public static int track(int color, boolean dark) {
+        return mix(ramp(dark).raised, color | 0xFF000000, dark ? 0.24f : 0.20f);
     }
 
     /** Same hue and saturation, lightness set to [l] (0..1). Used for tinted tone ramps. */

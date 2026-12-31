@@ -575,6 +575,7 @@ android_library {
         // Loxy OS shared contract (settings keys, materials, squircle, springs).
         "LoxyCommon",
         "LoxyParca",
+        "LoxyKit",
         "LoxyDrawing",
         // Loxy lock screen clocks, built in (ClockRegistryModule).
         "LoxyClocksLib",

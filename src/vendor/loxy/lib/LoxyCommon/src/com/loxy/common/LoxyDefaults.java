@@ -14,8 +14,8 @@ import android.provider.Settings;
 public final class LoxyDefaults {
     /** The accent (user decision 23 Oct): blue in light and dark mode. */
     public static final int ACCENT = 0xFF387AFF;
-    /** The system font: Google Sans Flex with its round terminals. */
-    public static final String FONT = "com.loxy.overlay.font.round";
+    /** The system font: Rubik, which the user picked (item 340.8). */
+    public static final String FONT = "com.loxy.overlay.font.rubik";
     /** The outline of the app icons. */
     public static final String SHAPE = "com.loxy.overlay.shape.squircle";
     /** The lock screen's clock. */

@@ -24,7 +24,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,15 +53,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,7 +71,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -100,14 +94,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.PlatformButton
-import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.SceneKey
@@ -123,14 +115,20 @@ import com.android.systemui.bouncer.ui.viewmodel.MessageViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PatternBouncerViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
+import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.common.shared.model.Text.Companion.loadText
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.fold.ui.composable.foldPosture
 import com.android.systemui.fold.ui.helper.FoldPosture
+import com.android.systemui.loxy.ui.LoxySettle
 import com.android.systemui.loxy.ui.loxyEdge
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.loxy.kit.MenuLine
+import com.loxy.kit.SystemMenu
+import com.loxy.kit.material.Button
+import com.loxy.kit.material.OutlinedButton
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
@@ -658,7 +656,7 @@ private fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifier
     Column(modifier = modifier.fillMaxWidth()) {
         message?.let { msg ->
             val animationSpec: FiniteAnimationSpec<Float> =
-                if (message?.isUpdateAnimated == true) tween() else snap()
+                if (message?.isUpdateAnimated == true) LoxySettle.soft() else snap()
 
             Crossfade(
                 targetState = msg.text,
@@ -774,22 +772,14 @@ private fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modi
             appearFadeInAnimatable.animateTo(
                 targetValue = 1f,
                 animationSpec =
-                    tween(
-                        durationMillis = 450,
-                        delayMillis = 133,
-                        easing = Easings.LegacyDecelerate,
-                    ),
+                    LoxySettle.soft(),
             )
         }
         LaunchedEffect(Unit) {
             appearMoveAnimatable.animateTo(
                 targetValue = 1f,
                 animationSpec =
-                    tween(
-                        durationMillis = 450,
-                        delayMillis = 133,
-                        easing = Easings.StandardDecelerate,
-                    ),
+                    LoxySettle.soft(), // Loxy 400: it came 133 ms late and took 450 ms
             )
         }
 
@@ -936,6 +926,10 @@ private fun UserSwitcherDropdown(viewModel: BouncerOverlayContentViewModel, widt
 
     dropdownItems.firstOrNull()?.let { firstDropdownItem ->
         Box {
+            SystemMenu(isDropdownExpanded, dropdownItems.lines()) {
+                viewModel.onUserSwitcherDropdown()
+                setDropdownExpanded(false)
+            }
             PlatformButton(
                 modifier =
                     Modifier
@@ -969,63 +963,25 @@ private fun UserSwitcherDropdown(viewModel: BouncerOverlayContentViewModel, widt
                     modifier = Modifier.size(32.dp).sysuiResTag("user_switcher_anchor"),
                 )
             }
-
-            UserSwitcherDropdownMenu(
-                isExpanded = isDropdownExpanded,
-                items = dropdownItems,
-                dropDownWidth = width,
-                onDismissed = {
-                    viewModel.onUserSwitcherDropdown()
-                    setDropdownExpanded(false)
-                },
-            )
         }
     }
 }
 
-/**
- * Renders the dropdown menu that displays the actual users and/or user actions that can be
- * selected.
- */
+/** The people (and what else can be done there) in the system's own menu, each with their own picture. */
 @Composable
-private fun UserSwitcherDropdownMenu(
-    isExpanded: Boolean,
-    items: List<BouncerOverlayContentViewModel.UserSwitcherDropdownItemViewModel>,
-    dropDownWidth: Dp,
-    onDismissed: () -> Unit,
-) {
+private fun List<BouncerOverlayContentViewModel.UserSwitcherDropdownItemViewModel>.lines(): List<MenuLine> {
     val context = LocalContext.current
-
-    DropdownMenu(
-        expanded = isExpanded,
-        onDismissRequest = onDismissed,
-        offset = DpOffset(x = 0.dp, y = -UserSwitcherDropdownHeight),
-        modifier = Modifier.width(dropDownWidth).sysuiResTag("user_list_dropdown"),
-        shape = RoundedCornerShape(28.dp),
-    ) {
-        items.forEach { userSwitcherDropdownItem ->
-            DropdownMenuItem(
-                modifier = Modifier.sysuiResTag("user_switcher_item"),
-                leadingIcon = {
-                    Icon(
-                        icon = userSwitcherDropdownItem.icon,
-                        tint = Color.Unspecified, // Preserve the icon's original colors.
-                        modifier = Modifier.size(28.dp),
-                    )
+    return map { item ->
+        MenuLine(
+            title = checkNotNull(item.text.loadText(context)),
+            picture =
+                when (val icon = item.icon) {
+                    is IconModel.Loaded -> icon.drawable
+                    is IconModel.Resource -> context.getDrawable(icon.resId)
+                    else -> null
                 },
-                text = {
-                    Text(
-                        text = checkNotNull(userSwitcherDropdownItem.text.loadText(context)),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                },
-                onClick = {
-                    onDismissed()
-                    userSwitcherDropdownItem.onClick()
-                },
-            )
-        }
+            onTap = item.onClick,
+        )
     }
 }
 
@@ -1159,7 +1115,7 @@ private object SceneElements {
 }
 
 private val SceneTransitions = transitions {
-    from(SceneKeys.ContiguousSceneKey, to = SceneKeys.SplitSceneKey) { spec = tween() }
+    from(SceneKeys.ContiguousSceneKey, to = SceneKeys.SplitSceneKey) { spec = LoxySettle.soft(380f) }
 }
 
 @VisibleForTesting
