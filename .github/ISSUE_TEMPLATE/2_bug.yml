@@ -1,0 +1,30 @@
+name: Hata · Bug
+description: Bir şey çalışmıyor ya da yanlış görünüyor · Something does not work or looks wrong
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Ne oldu? · What happened?
+      description: Ne yaptın, ne oldu, ne olmasını bekliyordun? · What did you do, what happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Telefon · Phone
+      placeholder: Redmi Note 8 Pro, emulator
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Sürüm · Version
+      description: Ayarlar > Yazılım güncellemesi > Son güncelleme · Settings > Software update > Last update
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Resim, video ya da günlük · Picture, video or log
+      description: İçinde kişisel bir şey olmasın, burayı herkes görür. · Nothing personal in it please, everyone can see this.

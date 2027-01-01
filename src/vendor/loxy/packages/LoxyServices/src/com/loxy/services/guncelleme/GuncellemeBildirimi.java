@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
  *   "uygulama": [ { "paket": "com.loxy.ev", "surum": 45, "imza_sha256": "ab12…", "en_az_yapi": 0, ...ortak } ] }
  * ortak = "baslik", "notlar", "dosya" (path under the server), "boyut" (bytes), "sha256" (hex)
  * </pre>
+ * "kanal" names the channel the list was signed for ("kararli" when it is not said): the same key signs both, and a list of
+ * one is never taken for the other's.
  * "sira" only ever grows (a device refuses an older list than one it has seen: no replay of old updates). "yapi" and
  * "taban" are build times (ro.build.date.utc): a system package is offered when it is newer than the running build and,
  * if it is incremental (taban ≠ 0), only on exactly that base build.
@@ -34,7 +36,7 @@ final class GuncellemeBildirimi {
     static final int TUR_UYGULAMA = 2;
 
     private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
-    private static final Pattern YOL = Pattern.compile("dosya/[A-Za-z0-9._/-]+");
+    private static final Pattern YOL = Pattern.compile("dosya/[A-Za-z0-9._/-]+|releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+");
     private static final Pattern KIMLIK = Pattern.compile("[A-Za-z0-9._-]{1,128}");
 
     /** One update on offer. */
@@ -68,18 +70,20 @@ final class GuncellemeBildirimi {
 
     final int bicim;
     final long sira;
+    final String kanal;
     final List<Oge> ogeler = new ArrayList<>();
 
-    private GuncellemeBildirimi(int bicim, long sira) {
+    private GuncellemeBildirimi(int bicim, long sira, String kanal) {
         this.bicim = bicim;
         this.sira = sira;
+        this.kanal = kanal;
     }
 
     static GuncellemeBildirimi coz(byte[] veri) throws JSONException {
         JSONObject j = new JSONObject(new String(veri, StandardCharsets.UTF_8));
         int bicim = j.getInt("bicim");
         if (bicim != 1) throw new JSONException("bilinmeyen biçim " + bicim);
-        GuncellemeBildirimi b = new GuncellemeBildirimi(bicim, j.getLong("sira"));
+        GuncellemeBildirimi b = new GuncellemeBildirimi(bicim, j.getLong("sira"), j.optString("kanal", GuncellemeSunucusu.KANAL));
         oku(b, j.optJSONArray("sistem"), TUR_SISTEM);
         oku(b, j.optJSONArray("ozellik"), TUR_OZELLIK);
         oku(b, j.optJSONArray("uygulama"), TUR_UYGULAMA);

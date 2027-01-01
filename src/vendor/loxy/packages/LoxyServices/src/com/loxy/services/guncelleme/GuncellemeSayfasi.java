@@ -26,11 +26,14 @@ import com.loxy.parca.ParcaBolum;
 import com.loxy.parca.ParcaDugme;
 import com.loxy.parca.ParcaSayfaUstu;
 import com.loxy.parca.ParcaTekerlek;
+import com.loxy.parca.ParcaUyari;
 import com.loxy.parca.ParcaYazi;
 import com.loxy.services.R;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 
 /**
  * A page of Settings as the update pages need it, in the measures of all the others: the name large at the top third's
@@ -55,6 +58,14 @@ abstract class GuncellemeSayfasi extends Activity {
     final void ad(CharSequence ad) {
         mBuyuk.setText(ad);
         mKucuk.setText(ad);
+    }
+
+    /** A question with two answers, over the page. */
+    final void sor(String baslik, String metin, int hayir, Runnable hayirsa, int evet, Runnable evetse) {
+        List<ParcaUyari.Dugme> l = new ArrayList<>();
+        l.add(new ParcaUyari.Dugme(getString(hayir), ParcaUyari.DugmeTuru.IPTAL, hayirsa));
+        l.add(new ParcaUyari.Dugme(getString(evet), ParcaUyari.DugmeTuru.BIRINCIL, evetse));
+        ParcaUyari.uyari(mKok, baslik, metin, l, true);
     }
 
     final void sayfa(CharSequence ad) {

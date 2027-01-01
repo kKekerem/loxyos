@@ -159,6 +159,14 @@
     <string name="guncelleme_sunucu_yanlis">Bu bir https adresi ya da ev ağındaki bir bilgisayar değil</string>
     <string name="guncelleme_sunucu_kullan">Kullan</string>
     <string name="guncelleme_sunucu_sil">Sil</string>
+    <!-- Beta (madde 430) -->
+    <string name="guncelleme_beta">Beta sürümleri</string>
+    <string name="guncelleme_beta_kapali">Yenilikler önce gelir, hata çıkabilir</string>
+    <string name="guncelleme_beta_acik">Kapatınca bir sonraki kararlı sürümle çıkarsın</string>
+    <string name="guncelleme_beta_sor">Beta\'ya geçilsin mi?</string>
+    <string name="guncelleme_beta_metin">Beta\'yı geliştiriciler birlikte yapar, daha az denenir. Önce önemli dosyalarını yedekle.</string>
+    <string name="guncelleme_beta_hayir">Vazgeç</string>
+    <string name="guncelleme_beta_evet">Beta\'ya geç</string>
     <!-- Meraklılar için (madde 406.9) -->
     <string name="merakli_baslik">Meraklılar için</string>
     <string name="merakli_alt">Derleme, paket ve kurulum kaydı</string>

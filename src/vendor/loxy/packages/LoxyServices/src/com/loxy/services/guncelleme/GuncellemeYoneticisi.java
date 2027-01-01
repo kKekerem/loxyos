@@ -518,8 +518,35 @@ public final class GuncellemeYoneticisi {
             haberVer();
             return;
         }
+        bastanBak();
+    }
+
+    /** Item 430: whether the phone takes the beta's versions. */
+    boolean beta() {
+        return mTercih.getBoolean("beta", false);
+    }
+
+    /** Joins or leaves the beta. What is installed stays; leaving it ends with the next stable version. */
+    void betaSec(boolean beta) {
+        if (beta == beta()) return;
+        mTercih.edit().putBoolean("beta", beta).apply();
+        bastanBak();
+    }
+
+    private String kanal() {
+        return beta() ? GuncellemeSunucusu.BETA_KANAL : GuncellemeSunucusu.KANAL;
+    }
+
+    /** The server that is really asked: the beta has its own, whichever the user chose for the stable versions. */
+    private String kaynak() {
+        return beta() ? GuncellemeSunucusu.BETA_ADRES : sunucu();
+    }
+
+    /** Updates come from elsewhere now: nothing of the old place is on offer any more, the new one is asked at once. */
+    private void bastanBak() {
         durdur();
         mIs.post(() -> {
+            listeDosyasi().delete();
             synchronized (this) {
                 mSunulan.clear();
                 mDurum.values().removeIf(d -> d.asama != KURULDU && d.asama != YENIDEN_BASLAT);
@@ -677,20 +704,29 @@ public final class GuncellemeYoneticisi {
             mDenetimHatasi = null;
         }
         haberVer();
+        String kanal = kanal();
+        boolean beta = GuncellemeSunucusu.BETA_KANAL.equals(kanal);
         try {
-            String yol = "kanal/" + GuncellemeSunucusu.KANAL + "/bildirim.json";
-            String sunucu = sunucu();
+            String yol = GuncellemeSunucusu.liste(kanal);
+            String sunucu = kaynak();
             byte[] liste = GuncellemeSunucusu.oku(sunucu, yol, 1 << 20);
             byte[] imza = GuncellemeSunucusu.oku(sunucu, yol + ".imza", 1024);
             if (!GuncellemeSunucusu.imzaDogru(liste, imza)) {
                 return hata(mC.getString(R.string.guncelleme_imza_hatali));
             }
             GuncellemeBildirimi b = GuncellemeBildirimi.coz(liste);
-            long gorulen = mTercih.getLong("sira", 0);
+            if (!b.kanal.equals(kanal)) throw new IOException("başka kanalın listesi: " + b.kanal);
+            String sira = beta ? "sira.beta" : "sira";
+            long gorulen = mTercih.getLong(sira, 0);
             if (b.sira < gorulen) return hata(mC.getString(R.string.guncelleme_eski_liste));
-            mTercih.edit().putLong("sira", b.sira).putLong("son_denetim", System.currentTimeMillis()).apply();
+            mTercih.edit().putLong(sira, b.sira).putLong("son_denetim", System.currentTimeMillis()).apply();
             Files.write(listeDosyasi().toPath(), liste);
             temizle(sun(b));
+            return true;
+        } catch (GuncellemeSunucusu.Yok e) {
+            // a beta without a release is no fault: there is simply nothing newer
+            if (!beta) return hata(mC.getString(R.string.guncelleme_ulasilamadi));
+            mTercih.edit().putLong("son_denetim", System.currentTimeMillis()).apply();
             return true;
         } catch (Exception e) {
             Log.w(TAG, "denetim", e);
@@ -919,7 +955,7 @@ public final class GuncellemeYoneticisi {
     /** One connection's worth of [g] at the end of [parca]. False when it was stopped. */
     private boolean indirParca(GuncellemeBildirimi.Oge g, File parca) throws IOException, java.security.GeneralSecurityException {
         long var = parca.length();
-        HttpURLConnection h = GuncellemeSunucusu.ac(sunucu(), g.dosya, var);
+        HttpURLConnection h = GuncellemeSunucusu.ac(kaynak(), g.dosya, var);
         try {
             int kod = h.getResponseCode();
             boolean ekle = kod == 206;

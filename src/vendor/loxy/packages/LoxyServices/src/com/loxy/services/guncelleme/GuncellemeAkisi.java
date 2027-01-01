@@ -370,11 +370,4 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
         sor(getString(R.string.guncelleme_sor_baslik), getString(R.string.guncelleme_sor_metin),
                 R.string.guncelleme_sonra, null, R.string.guncelleme_simdi_kur, () -> mY.sistemiKur(g));
     }
-
-    private void sor(String baslik, String metin, int hayir, Runnable hayirsa, int evet, Runnable evetse) {
-        List<ParcaUyari.Dugme> l = new ArrayList<>();
-        l.add(new ParcaUyari.Dugme(getString(hayir), ParcaUyari.DugmeTuru.IPTAL, hayirsa));
-        l.add(new ParcaUyari.Dugme(getString(evet), ParcaUyari.DugmeTuru.BIRINCIL, evetse));
-        ParcaUyari.uyari(mKok, baslik, metin, l, true);
-    }
 }

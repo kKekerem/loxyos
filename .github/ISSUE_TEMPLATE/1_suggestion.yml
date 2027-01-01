@@ -1,0 +1,37 @@
+name: Öneri · Suggestion
+description: LoxyOS'ta ne olsun, ne değişsin? · What should LoxyOS do, or do differently?
+labels: ["suggestion"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Önerin · Your idea
+      description: Ne istiyorsun, telefonu kullanırken neyi kolaylaştırır? · What would you like, and what would it make easier?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Neresiyle ilgili? · Which part?
+      options:
+        - Ana ekran ve simgeler · Home screen and icons
+        - Kilit ekranı ve AOD · Lock screen and AOD
+        - Paneller, bildirimler, kapsül · Panels, notifications, capsule
+        - Ayarlar · Settings
+        - Hareket ve cam · Motion and glass
+        - Uygulamalar · Apps
+        - Cove
+        - Başka · Something else
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: Resim ya da çizim · Picture or sketch
+      description: Varsa buraya sürükle. Ekran görüntüsünde kişisel bir şey görünmesin. · Drag it here if you have one. Nothing personal should be visible in it.
+  - type: checkboxes
+    id: work
+    attributes:
+      label: Yapmak ister misin? · Would you like to build it?
+      options:
+        - label: Bunu ben yapabilirim, PR açarım. · I can build this and open a pull request.

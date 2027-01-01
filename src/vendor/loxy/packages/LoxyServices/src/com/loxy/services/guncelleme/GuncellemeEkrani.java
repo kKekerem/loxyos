@@ -6,6 +6,7 @@ package com.loxy.services.guncelleme;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 
 import com.loxy.common.LoxyColors;
 import com.loxy.parca.ParcaBolum;
@@ -26,6 +27,7 @@ public class GuncellemeEkrani extends GuncellemeSayfasi implements GuncellemeYon
     private ParcaSatir mZaman;
     private ParcaSatir mUygulamalar;
     private ParcaSatir mSunucu;
+    private ParcaSatir mBeta;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -46,8 +48,22 @@ public class GuncellemeEkrani extends GuncellemeSayfasi implements GuncellemeYon
         mUygulamalar = kalan.satir(getString(R.string.guncelleme_uygulamalar));
         mUygulamalar.setOnClickListener(v -> startActivity(new Intent(this, GuncellemeUygulamalari.class)));
         mSunucu = satir(kalan, R.string.guncelleme_sunucu, GuncellemeAltEkrani.SUNUCU);
+        mBeta = bolum(mSutun, null).satir(getString(R.string.guncelleme_beta)).aksesuar(ParcaSatir.Aksesuar.ANAHTAR);
+        mBeta.anahtar().setDinleyici((a, acik) -> beta(acik));
         bolum(mSutun, null).satir(getString(R.string.merakli_baslik)).alt(getString(R.string.merakli_alt))
                 .setOnClickListener(v -> startActivity(new Intent(this, GuncellemeMerakliEkrani.class)));
+    }
+
+    /** The beta is joined only after the user has read what it is; leaving it needs no question. */
+    private void beta(boolean acik) {
+        if (acik == mY.beta()) return;
+        if (!acik) {
+            mY.betaSec(false);
+            return;
+        }
+        mBeta.anahtar().setChecked(false, true);
+        sor(getString(R.string.guncelleme_beta_sor), getString(R.string.guncelleme_beta_metin),
+                R.string.guncelleme_beta_hayir, null, R.string.guncelleme_beta_evet, () -> mY.betaSec(true));
     }
 
     private ParcaSatir satir(ParcaBolum b, int ad, String ne) {
@@ -82,6 +98,10 @@ public class GuncellemeEkrani extends GuncellemeSayfasi implements GuncellemeYon
         }
         deger(mUygulamalar, bekleyen == 0 ? getString(R.string.guncelleme_uygulamalar_guncel)
                 : getResources().getQuantityString(R.plurals.guncelleme_uygulama_bekler, bekleyen, bekleyen), bekleyen == 0 ? null : ANA);
+        boolean beta = mY.beta();
+        mBeta.anahtar().setChecked(beta, true);
+        mBeta.alt(getString(beta ? R.string.guncelleme_beta_acik : R.string.guncelleme_beta_kapali));
+        mSunucu.setVisibility(beta ? View.GONE : View.VISIBLE); // the beta has a place of its own
         deger(mSunucu, mY.sunucu().equals(GuncellemeSunucusu.VARSAYILAN_ADRES) ? getString(R.string.guncelleme_sunucu_loxy)
                 : mY.sunucu().substring(mY.sunucu().indexOf("://") + 3), ANA);
     }

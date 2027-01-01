@@ -1,6 +1,6 @@
 # LoxyOS
 
-LoxyOS is an Android 17 system with its own interface: its own glass, motion, icons, lock screen, control center, settings and apps. This is the one repository of the project. Everything LoxyOS changes or adds in Android is here, with the whole history of the work.
+LoxyOS is an Android 17 system with its own interface: its own glass, motion, icons, lock screen, control center, settings and apps. This is the main repository of the project. Everything LoxyOS changes or adds in Android is here, with the whole history of the work.
 
 *Türkçe: LoxyOS'un tek ana deposu burası. Bütün kod, bütün geçmiş ve kurulum burada; aşağıdaki üç komut gereken her şeyi indirir ve derler.*
 
@@ -54,7 +54,11 @@ There is no ready-made image to install yet.
 
 ## Contributing
 
-Change the files under `src`, run `./setup.sh` to put them into the source tree, build, and open a pull request here. Pull requests for any part of the system belong in this repository.
+LoxyOS is developed in the open in **[loxyos-beta](https://github.com/kKekerem/loxyos-beta)**. Open pull requests there: the people who work on it decide together what goes in, and the owner of the project takes what proves itself over to this repository.
+
+Have an idea, or found a bug? [Write it in the beta's issues](https://github.com/kKekerem/loxyos-beta/issues/new/choose). You do not need to be a developer for that.
+
+*Türkçe: Önerini ve bulduğun hatayı beta deposunun Issues (Sorunlar) kısmına yaz, kod değişikliği için de PR'ı orada aç.*
 
 ## Licence
 

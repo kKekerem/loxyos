@@ -44,6 +44,26 @@ final class GuncellemeSunucusu {
     static final String VARSAYILAN_ADRES = "https://sunucu.invalid";
     static final String KANAL = "kararli";
 
+    /**
+     * Item 430: the beta is developed in the open, by everyone, in a repository of its own; its versions are that repository's
+     * releases. Whoever changes code there still cannot put anything on a phone: a list without Loxy's signature is nothing.
+     */
+    static final String BETA_KANAL = "beta";
+    static final String BETA_ADRES = "https://github.com/kKekerem/loxyos-beta";
+    private static final String BETA_LISTE = "releases/latest/download/bildirim.json";
+
+    /** The server answered, and there is nothing at that place. */
+    static final class Yok extends IOException {
+        Yok(String yol) {
+            super("yok: " + yol);
+        }
+    }
+
+    /** Where the list of [kanal] lies under its server; its signature is beside it with ".imza" behind its name. */
+    static String liste(String kanal) {
+        return BETA_KANAL.equals(kanal) ? BETA_LISTE : "kanal/" + kanal + "/bildirim.json";
+    }
+
     /** The server's TLS certificate (EC P-256, valid until 2046). */
     private static final String TLS_SERTIFIKA = "-----BEGIN CERTIFICATE-----\n"
             + "MIIBmjCCAUCgAwIBAgIUBX6aFhaqQALEbNkLU4f2yaaIpcwwCgYIKoZIzj0EAwIw\n"
@@ -115,8 +135,30 @@ final class GuncellemeSunucusu {
         if (yol.contains("..") || yol.startsWith("/")) throw new IOException("geçersiz yol");
         String adres = duzelt(sunucu);
         if (adres == null) throw new IOException("geçersiz adres");
-        HttpURLConnection h = (HttpURLConnection) new URL(adres + "/" + yol).openConnection();
+        if (adres.equals(BETA_ADRES)) return depodan(new URL(adres + "/" + yol), baslangic);
+        HttpURLConnection h = baglanti(new URL(adres + "/" + yol), baslangic);
         if (adres.equals(VARSAYILAN_ADRES)) ((HttpsURLConnection) h).setSSLSocketFactory(fabrika());
+        return h;
+    }
+
+    /** A release's file: the repository only says where it lies, always with GitHub itself. */
+    private static HttpURLConnection depodan(URL u, long baslangic) throws IOException {
+        for (int i = 0; i < 5; i++) {
+            HttpURLConnection h = baglanti(u, baslangic);
+            int kod = h.getResponseCode();
+            if (kod != 301 && kod != 302 && kod != 303 && kod != 307 && kod != 308) return h;
+            String yer = h.getHeaderField("Location");
+            h.disconnect();
+            if (yer == null) break;
+            u = new URL(u, yer);
+            String ad = u.getHost();
+            if (!"https".equals(u.getProtocol()) || !(ad.equals("github.com") || ad.endsWith(".githubusercontent.com"))) break;
+        }
+        throw new IOException("dosyanın yeri bulunamadı");
+    }
+
+    private static HttpURLConnection baglanti(URL u, long baslangic) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) u.openConnection();
         h.setConnectTimeout(15000);
         h.setReadTimeout(30000);
         h.setInstanceFollowRedirects(false);
@@ -131,6 +173,7 @@ final class GuncellemeSunucusu {
         HttpURLConnection h = ac(sunucu, yol, 0);
         try {
             int kod = h.getResponseCode();
+            if (kod == 404) throw new Yok(yol);
             if (kod != 200) throw new IOException("sunucu " + kod);
             try (InputStream in = h.getInputStream()) {
                 ByteArrayOutputStream o = new ByteArrayOutputStream();
