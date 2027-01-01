@@ -101,9 +101,9 @@ object LoxyTheme {
         )
     }
 
-    @JvmStatic fun switchOff(context: Context): Int = LoxyDesign.SWITCH_OFF[theme(context)]
+    @JvmStatic fun switchOff(context: Context): Int = LoxyDesign.switchOff(context)
 
-    @JvmStatic fun separator(context: Context): Int = LoxyDesign.SEPARATOR[theme(context)]
+    @JvmStatic fun separator(context: Context): Int = LoxyDesign.separator(context)
 
     @JvmStatic
     fun textPrimary(context: Context): Int = LoxyDesign.textPrimary(context, theme(context))

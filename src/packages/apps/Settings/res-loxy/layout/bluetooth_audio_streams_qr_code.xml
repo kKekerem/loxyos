@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: the code of the sound this telephone shares, as wifi_dpp_qrcode_generator_fragment. Takes the place of the
+     layout of the same name in res/.
+-->
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/loxy_flow_side"
+        android:paddingTop="16dp"
+        android:paddingEnd="@dimen/loxy_flow_side"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:id="@android:id/summary"
+            style="@style/LoxyFlowWords.Inside"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <com.android.settings.loxy.LoxyFrame
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:background="@android:color/white"
+            android:padding="14dp">
+
+            <ImageView
+                android:id="@+id/qrcode_view"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/qr_code_content_description"
+                android:focusable="true" />
+        </com.android.settings.loxy.LoxyFrame>
+
+        <TextView
+            android:id="@+id/password"
+            style="@style/LoxyFlowWords.Inside"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" />
+    </LinearLayout>
+
+</androidx.core.widget.NestedScrollView>

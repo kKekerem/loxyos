@@ -24,7 +24,6 @@ import android.database.ContentObserver
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
@@ -32,51 +31,33 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.loxy.common.LoxyKeys
+import com.loxy.island.IslandController
 
 /**
- * Mirrors volume and brightness changes into the live capsule (LoxyServices' IslandController)
- * while the capsule is on screen ([LoxySysuiKeys.ISLAND_VISIBLE] == 1).
- *
- * Contract (explicit broadcast to [ISLAND_PACKAGE]; the receiver must only accept it from
- * SystemUI, i.e. register with `registerReceiver(r, filter,
- * "android.permission.STATUS_BAR_SERVICE", handler, RECEIVER_EXPORTED)`):
- * - action [ACTION_LEVEL]
- * - [EXTRA_KIND] "volume" | "brightness"
- * - [EXTRA_LEVEL] float 0..1
- * - [EXTRA_STREAM] int AudioManager stream (volume only)
- * - [EXTRA_MUTED] boolean (volume only)
- *
- * Updates are coalesced to at most one broadcast every [MIN_INTERVAL_MS] per kind; the final
- * value is always delivered.
+ * What the rest of SystemUI has to say to the island ([com.android.systemui.loxy.island.LoxyIsland]): the volume and the
+ * brightness while they change, a notification that comes down from the top, a code that was copied. Plain calls on the
+ * main thread: the island moves in the frame the finger does.
  */
 object LoxyIslandBridge {
     private const val TAG = "LoxyIslandBridge"
-    const val ISLAND_PACKAGE = "com.loxy.services"
-    const val ACTION_LEVEL = "com.loxy.services.action.ISLAND_LEVEL"
-    /** A notification came down from the top: an open island makes itself small again. */
-    const val ACTION_YIELD = "com.loxy.services.action.ISLAND_YIELD"
-    /** A code was copied out of a notification. */
-    const val ACTION_COPIED = "com.loxy.services.action.ISLAND_COPIED"
-    const val EXTRA_KIND = "kind"
-    const val EXTRA_LEVEL = "level"
-    const val EXTRA_STREAM = "stream"
-    const val EXTRA_MUTED = "muted"
-    private const val MIN_INTERVAL_MS = 48L
     /** The card is back in the notch by then. */
     private const val AFTER_CARD_MS = 260L
 
+    /** The island, null while it does not run. */
+    var island: IslandController? = null
+
+    /** Whether the island is on the screen. */
+    @JvmStatic
+    var shown = false
+
     private val handler = Handler(Looper.getMainLooper())
-    @Volatile private var appContext: Context? = null
-    private val lastSent = HashMap<String, Long>()
-    private val pending = HashMap<String, Intent>()
+    private var appContext: Context? = null
 
     /** Starts observing volume and the brightness setting. Called from LoxyCoreStartable. */
-    @JvmStatic
     fun start(context: Context) {
         if (appContext != null) return
         val app = context.applicationContext ?: context
         appContext = app
-        LoxyPrefs.init(app)
         try {
             val filter =
                 IntentFilter("android.media.VOLUME_CHANGED_ACTION").apply {
@@ -104,7 +85,7 @@ object LoxyIslandBridge {
                 UserHandle.USER_ALL,
             )
         } catch (e: RuntimeException) {
-            Log.w(TAG, "Island bridge unavailable", e)
+            Log.w(TAG, "The island does not hear the volume and the brightness", e)
         }
     }
 
@@ -113,8 +94,7 @@ object LoxyIslandBridge {
         headsUp.addListener(
             object : OnHeadsUpChangedListener {
                 override fun onHeadsUpPinned(entry: NotificationEntry) {
-                    val ctx = appContext ?: return
-                    if (islandVisible()) deliver(ctx, Intent(ACTION_YIELD).setPackage(ISLAND_PACKAGE))
+                    if (shown) island?.giveWay()
                 }
             }
         )
@@ -122,17 +102,15 @@ object LoxyIslandBridge {
 
     /** "Kopyalandı" from the island, where the card just went. False: the island is off or does not say such things. */
     fun sayCopied(): Boolean {
-        val ctx = appContext ?: return false
+        val it = island ?: return false
         if (LoxyPrefs.getString(LoxyKeys.ISLAND_MODE, "auto") == "off") return false
         if (LoxyPrefs.getInt("loxy_island_show_states", 1) == 0) return false
-        handler.postDelayed({ deliver(ctx, Intent(ACTION_COPIED).setPackage(ISLAND_PACKAGE)) }, AFTER_CARD_MS)
+        handler.postDelayed({ it.sayCopied() }, AFTER_CARD_MS)
         return true
     }
 
-    private fun islandVisible(): Boolean = LoxyPrefs.getBool(LoxySysuiKeys.ISLAND_VISIBLE, false)
-
     private fun onVolumeIntent(context: Context, intent: Intent) {
-        if (!islandVisible()) return
+        if (!shown) return
         val stream = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
         if (stream < 0) return
         sendVolume(context, stream)
@@ -146,7 +124,7 @@ object LoxyIslandBridge {
     @JvmStatic
     fun pingVolume() {
         val ctx = appContext ?: return
-        if (!islandVisible()) return
+        if (!shown) return
         val am = ctx.getSystemService(AudioManager::class.java) ?: return
         val stream = if (am.isMusicActive) AudioManager.STREAM_MUSIC else AudioManager.STREAM_RING
         // The show request comes with the key press; the new level is set right after.
@@ -160,22 +138,14 @@ object LoxyIslandBridge {
             val min = am.getStreamMinVolume(stream)
             val v = am.getStreamVolume(stream)
             val level = ((v - min).toFloat() / (max - min).coerceAtLeast(1)).coerceIn(0f, 1f)
-            val muted = am.isStreamMute(stream)
-            send(
-                "volume",
-                Intent(ACTION_LEVEL)
-                    .putExtra(EXTRA_KIND, "volume")
-                    .putExtra(EXTRA_LEVEL, level)
-                    .putExtra(EXTRA_STREAM, stream)
-                    .putExtra(EXTRA_MUTED, muted),
-            )
+            island?.showVolume(stream, level, am.isStreamMute(stream))
         } catch (e: RuntimeException) {
             Log.w(TAG, "Unable to read stream $stream", e)
         }
     }
 
     private fun onBrightnessSetting(context: Context) {
-        if (!islandVisible()) return
+        if (!shown) return
         try {
             val v =
                 Settings.System.getIntForUser(
@@ -184,57 +154,15 @@ object LoxyIslandBridge {
                     -1,
                     UserHandle.USER_CURRENT,
                 )
-            if (v < 0) return
-            onBrightness(context, v / 255f)
+            if (v >= 0) onBrightness(v / 255f)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Unable to read brightness", e)
         }
     }
 
-    /** Brightness slider callback (live while dragging), [fraction] 0..1. */
+    /** The brightness slider moves (live while dragging), [fraction] 0..1. */
     @JvmStatic
-    fun onBrightness(context: Context, fraction: Float) {
-        if (appContext == null) start(context)
-        if (!islandVisible()) return
-        send(
-            "brightness",
-            Intent(ACTION_LEVEL)
-                .putExtra(EXTRA_KIND, "brightness")
-                .putExtra(EXTRA_LEVEL, fraction.coerceIn(0f, 1f)),
-        )
-    }
-
-    private fun send(kind: String, intent: Intent) {
-        val ctx = appContext ?: return
-        intent.setPackage(ISLAND_PACKAGE).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-        val now = SystemClock.uptimeMillis()
-        val last = lastSent[kind] ?: 0L
-        if (now - last >= MIN_INTERVAL_MS && !pending.containsKey(kind)) {
-            lastSent[kind] = now
-            deliver(ctx, intent)
-            return
-        }
-        val scheduled = pending.containsKey(kind)
-        pending[kind] = intent
-        if (!scheduled) {
-            handler.postDelayed(
-                {
-                    val next = pending.remove(kind)
-                    if (next != null) {
-                        lastSent[kind] = SystemClock.uptimeMillis()
-                        deliver(ctx, next)
-                    }
-                },
-                (MIN_INTERVAL_MS - (now - last)).coerceIn(1L, MIN_INTERVAL_MS),
-            )
-        }
-    }
-
-    private fun deliver(ctx: Context, intent: Intent) {
-        try {
-            ctx.sendBroadcastAsUser(intent, UserHandle.ALL)
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Unable to reach the capsule", e)
-        }
+    fun onBrightness(fraction: Float) {
+        if (shown) island?.showBrightness(fraction.coerceIn(0f, 1f))
     }
 }

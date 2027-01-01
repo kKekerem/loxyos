@@ -301,7 +301,8 @@ constructor(
     }
 
     companion object {
-        private val GREEN = LoxyColors.GREEN[1]
+        private val GREEN
+            get() = LoxyColors.pick(LoxyColors.GREEN, true)
 
         /**
          * Face: while [FxRun.scanning] the scan level rises and `aux` chases an ever increasing

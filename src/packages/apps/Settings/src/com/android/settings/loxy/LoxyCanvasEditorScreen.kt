@@ -363,7 +363,7 @@ private fun TrashArea(
     val bg by animateColorAsState(
         targetValue = when {
             !removable -> Color(LoxyColors.RAISED_DARK).copy(alpha = 0.8f)
-            over -> Color(LoxyColors.RED[1])
+            over -> Color(LoxyColors.pick(LoxyColors.RED, true))
             else -> Color(LoxyColors.RAISED_DARK).copy(alpha = 0.9f)
         },
         animationSpec = loxySpring(),

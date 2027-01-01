@@ -541,14 +541,7 @@ public final class LoxyAlert {
      * words (the array {@code loxy_red_buttons}, in the phone's language), because Android itself never says so.
      */
     private static void red(Button b) {
-        final String words = b.getText().toString().trim();
-        final int id = b.getResources().getIdentifier("loxy_red_buttons", "array", "android");
-        boolean red = false;
-        if (id != 0) {
-            for (String s : b.getResources().getStringArray(id)) {
-                if (s.equalsIgnoreCase(words)) red = true;
-            }
-        }
+        final boolean red = LoxyButton.destroys(b.getContext(), b.getText());
         final int body = red ? RED : themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0091FF) | 0xFF000000;
         LoxyButton.body(b, body);
         b.setTextColor(red ? 0xFFFFFFFF : LoxyTint.on(body));
@@ -556,47 +549,7 @@ public final class LoxyAlert {
 
     /** The system button's look ({@link LoxyButton}) on a dialog's own Button. */
     private static void adopt(Button b, int kind) {
-        float d = b.getResources().getDisplayMetrics().density;
-        b.setBackground(null);
-        b.setStateListAnimator(null);
-        b.setElevation(0f);
-        b.setTranslationZ(0f);
-        b.setAllCaps(false);
-        b.setGravity(Gravity.CENTER);
-        b.setSingleLine(true);
-        b.setEllipsize(TextUtils.TruncateAt.END);
-        b.setMinHeight(Math.round(BUTTON * d));
-        b.setMinimumHeight(Math.round(BUTTON * d));
-        b.setMinWidth(Math.round(BUTTON * d));
-        b.setMinimumWidth(Math.round(BUTTON * d));
-        b.setPadding(Math.round(20 * d), 0, Math.round(20 * d), 0);
-        b.setCompoundDrawables(null, null, null, null);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW);
-        b.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        b.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View v, Outline o) {
-                int w = v.getWidth();
-                int h = v.getHeight();
-                if (w > 0 && h > 0) o.setRoundRect(0, 0, w, h, h / 2f);
-            }
-        });
-        int accent = themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0091FF);
-        switch (kind) {
-            case LoxyButton.KIND_PRIMARY:
-                LoxyButton.body(b, accent | 0xFF000000);
-                b.setTextColor(LoxyTint.on(accent));
-                break;
-            case LoxyButton.KIND_DESTRUCTIVE:
-                LoxyButton.body(b, RED);
-                b.setTextColor(0xFFFFFFFF);
-                break;
-            default:
-                LoxyButton.body(b, 0);
-                b.setTextColor(themeColor(b.getContext(), android.R.attr.textColorPrimary, 0xFFFFFFFF));
-                break;
-        }
-        b.setAlpha(b.isEnabled() ? 1f : 0.4f);
+        LoxyButton.adopt(b, kind, BUTTON);
     }
 
     private static int themeColor(Context c, int attr, int fallback) {

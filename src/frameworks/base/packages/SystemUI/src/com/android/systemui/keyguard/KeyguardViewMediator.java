@@ -195,6 +195,7 @@ import com.android.wm.shell.keyguard.KeyguardTransitions;
 import com.android.wm.shell.shared.compat.AnimatedSurface;
 import com.android.wm.shell.shared.compat.AnimatedSurfaceUtils;
 import com.android.wm.shell.shared.compat.SurfaceTransition;
+import com.loxy.common.LoxyWay;
 
 import dagger.Lazy;
 
@@ -340,7 +341,8 @@ public class KeyguardViewMediator implements CoreStartable,
      */
     private static final int KEYGUARD_DONE_DRAWING_TIMEOUT_MS = 2000;
 
-    private static final int UNOCCLUDE_ANIMATION_DURATION = 250;
+    /** Loxy OS (item 400): {stiffness, damping ratio} of an app that leaves the lock screen. */
+    private static final float[] UNOCCLUDE_SPRING = {700f, 1f};
 
     private static final int NO_KEYGUARD_DONE_PENDING = -10000;
 
@@ -1465,9 +1467,11 @@ public class KeyguardViewMediator implements CoreStartable,
                             return;
                         }
 
+                        // Loxy OS (item 400): the app over the lock screen leaves on a spring
+                        final LoxyWay way = new LoxyWay().set(UNOCCLUDE_SPRING, 1f, 0f, 0.01f);
                         mUnoccludeAnimator = ValueAnimator.ofFloat(1f, 0f);
-                        mUnoccludeAnimator.setDuration(UNOCCLUDE_ANIMATION_DURATION);
-                        mUnoccludeAnimator.setInterpolator(Interpolators.TOUCH_RESPONSE);
+                        mUnoccludeAnimator.setDuration(way.ms);
+                        mUnoccludeAnimator.setInterpolator(way);
                         mUnoccludeAnimator.addUpdateListener(
                                 animation -> {
                                     final float animatedValue =

@@ -45,6 +45,7 @@
 #include <utils/SystemClock.h>
 
 #include <android-base/properties.h>
+#include <android-base/strings.h>
 
 #include <ui/DisplayMode.h>
 #include <ui/PixelFormat.h>
@@ -61,6 +62,7 @@
 
 #include "BootAnimation.h"
 #include "BootAnimationShaders.h"
+#include "LoxyUpdateScene.h"
 
 #include <com_android_graphics_bootanimation_flags.h>
 
@@ -1115,6 +1117,57 @@ void BootAnimation::drawProgress(int percent, const Font& font, const int xPos, 
     drawText(percentBuff, font, false, &x, &y, display);
 }
 
+// Loxy 406.8: after an update the crystal goes, and the update screen of recovery goes on here with its last stage, the apps.
+// It stays until the phone is ready; the system waits for the animation to end, so the sign is never cut off.
+void BootAnimation::playLoxyUpdate() {
+    if (mDisplays.empty()) return;
+    LoxyUpdateScene scene(mDisplays.front().width, mDisplays.front().height);
+    GLuint texture = 0;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, scene.width(), scene.height(), 0, GL_RGBA,
+                 GL_UNSIGNED_BYTE, nullptr);
+    glUseProgram(mImageShader);
+    glUniform1i(mImageTextureLocation, 0);
+    glUniform1f(mImageFadeLocation, 0.f);
+    while (!scene.isDone()) {
+        const nsecs_t start = systemTime();
+        processDisplayEvents();
+        checkExit();
+        scene.step(exitPending());
+        for (const auto& display : mDisplays) {
+            eglMakeCurrent(mEgl, display.eglSurface, display.eglSurface, mEglContext);
+            projectSceneToWindow(display);
+            handleViewport(s2ns(1) / 60, display);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, scene.width(), scene.height(), GL_RGBA,
+                            GL_UNSIGNED_BYTE, scene.pixels());
+            drawTexturedQuad(0.f, 0.f, static_cast<float>(display.width),
+                             static_cast<float>(display.height), display);
+            eglSwapBuffers(mEgl, display.eglSurface);
+            if (const float open = scene.opening(); open > 0.f && display.surfaceControl != nullptr) {
+                // through the sign straight to the lock screen, which is drawn behind this layer already
+                const float scale = 1.f + 0.35f * open;
+                SurfaceComposerClient::Transaction()
+                        .setAlpha(display.surfaceControl, 1.f - open)
+                        .setMatrix(display.surfaceControl, scale, 0.f, 0.f, scale)
+                        .setPosition(display.surfaceControl,
+                                     static_cast<float>(display.width) * (1.f - scale) / 2.f,
+                                     static_cast<float>(display.height) * (1.f - scale) / 2.f)
+                        .apply();
+            }
+        }
+        const nsecs_t rest = s2ns(1) / 60 - (systemTime() - start);
+        if (rest > 0) usleep(static_cast<useconds_t>(ns2us(rest)));
+    }
+    glDeleteTextures(1, &texture);
+    LoxyUpdateScene::forget();
+}
+
 bool BootAnimation::parseAnimationDesc(Animation& animation)  {
     ATRACE_CALL();
     String8 desString;
@@ -1616,6 +1669,13 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                     }
                 }
 
+                // Loxy 406.8: after an update the crystal makes room for the update's last stage.
+                if (!mShuttingDown && !exitPending() &&
+                    (mLoxyLeaving > 0.f || LoxyUpdateScene::isWanted())) {
+                    mLoxyLeaving += 1.f / 18.f;
+                    fade = fmax(fade, fmin(mLoxyLeaving, 1.f));
+                }
+
                 // Draw the current frame's texture on every physical display that is enabled.
                 for (const auto& display : mDisplays) {
                     eglMakeCurrent(mEgl, display.eglSurface, display.eglSurface, mEglContext);
@@ -1671,10 +1731,12 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                         drawProgress(lastDisplayedProgress,
                             animation.progressFont, posX, posY, display);
                     }
-
                     eglSwapBuffers(mEgl, display.eglSurface);
                 }
-
+                if (mLoxyLeaving >= 1.f) {
+                    playLoxyUpdate();
+                    return true; // the phone is ready; nothing is played after the sign
+                }
 
                 nsecs_t now = systemTime();
                 nsecs_t delay = frameDuration - (now - lastFrame);

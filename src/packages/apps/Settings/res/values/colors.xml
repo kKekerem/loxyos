@@ -197,14 +197,16 @@
     <color name="settings_dialog_colorError">#d93025</color> <!-- Red 600 -->
 
     <!-- Fingerprint enrollment color -->
-    <color name="fingerprint_enrollment_finish_color_outline">#1A73E8</color>
+    <!-- Loxy (417.4.6, 414): the user's accent, which turns dark by itself -->
+    <color name="fingerprint_enrollment_finish_color_outline">@color/materialColorPrimary</color>
 
     <!-- Fingerprint sensor guided enrollment fill colors -->
-    <color name="fingerprint_enrollment_fp_captured_color">#d2e3fc</color> <!-- Blue 100 -->
-    <color name="fingerprint_enrollment_fp_error_color">#fad2cf</color> <!-- Red 100 -->
-    <color name="fingerprint_enrollment_progress_bar_bg_color">#E8EAED</color> <!-- Gray 200 -->
-    <color name="fingerprint_enrollment_progress_bar_fill_color">#1a73e8</color> <!-- Blue 600 -->
-    <color name="fingerprint_enrollment_progress_bar_error_color">#d93025</color> <!-- Red 600 -->
+    <!-- Loxy (417.4.6, 414): the user's accent, and the system's red -->
+    <color name="fingerprint_enrollment_fp_captured_color">@color/materialColorPrimary</color>
+    <color name="fingerprint_enrollment_fp_error_color">@color/loxy_wrong</color>
+    <color name="fingerprint_enrollment_progress_bar_bg_color">#33787880</color>
+    <color name="fingerprint_enrollment_progress_bar_fill_color">@color/materialColorPrimary</color>
+    <color name="fingerprint_enrollment_progress_bar_error_color">@color/loxy_wrong</color>
 
     <!-- Fingerprint sensor guided enrollment fill colors for expressive style -->
     <color name="fingerprint_enrollment_fp_captured_color_expressive">@android:color/system_primary_light</color>

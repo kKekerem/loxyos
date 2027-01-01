@@ -26,8 +26,6 @@ import static android.app.NotificationManager.IMPORTANCE_UNSPECIFIED;
 import static android.app.NotificationManager.Policy.CONVERSATION_SENDERS_ANYONE;
 import static android.app.NotificationManager.Policy.CONVERSATION_SENDERS_IMPORTANT;
 
-import static com.android.app.animation.Interpolators.FAST_OUT_SLOW_IN;
-
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.IntDef;
@@ -80,6 +78,7 @@ import com.android.systemui.statusbar.notification.NotificationChannelHelper;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
 import com.android.systemui.wmshell.BubblesManager;
+import com.loxy.common.LoxyWay;
 
 import java.lang.annotation.Retention;
 import java.util.Optional;
@@ -510,17 +509,15 @@ public class NotificationConversationInfo extends LinearLayout implements
 
     private void updateToggleActions(int selectedAction, boolean userTriggered) {
         if (userTriggered) {
+            // Loxy OS (item 400): the words come with the movement, on its spring
+            final LoxyWay way = new LoxyWay().set(LoxyWay.SHEET, 1f);
             TransitionSet transition = new TransitionSet();
             transition.setOrdering(TransitionSet.ORDERING_TOGETHER);
             transition.addTransition(new Fade(Fade.OUT))
                     .addTransition(new ChangeBounds())
-                    .addTransition(
-                            new Fade(Fade.IN)
-                                    .setStartDelay(150)
-                                    .setDuration(200)
-                                    .setInterpolator(FAST_OUT_SLOW_IN));
-            transition.setDuration(350);
-            transition.setInterpolator(FAST_OUT_SLOW_IN);
+                    .addTransition(new Fade(Fade.IN));
+            transition.setDuration(way.ms);
+            transition.setInterpolator(way);
             TransitionManager.beginDelayedTransition(this, transition);
         }
 

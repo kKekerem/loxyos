@@ -331,12 +331,7 @@ constructor(
                 ?: "energy"
         if (loxyMode == "off") return
         // Loxy 144-145: "notch" is the island's own charging message; without an island the same drawing plays here
-        if (
-            loxyMode == ChargePainter.NOTCH &&
-                android.provider.Settings.Secure.getInt(context.contentResolver, com.loxy.common.LoxyKeys.ISLAND_VISIBLE, 0) == 1
-        ) {
-            return
-        }
+        if (loxyMode == ChargePainter.NOTCH && com.android.systemui.loxy.LoxyIslandBridge.shown) return
         if (loxyMode in ChargePainter.MODES) {
             startLoxyEffect(loxyMode)
             uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)

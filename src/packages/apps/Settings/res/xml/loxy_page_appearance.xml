@@ -13,6 +13,15 @@
 
     <com.android.settingslib.widget.UntitledPreferenceCategory
         android:key="lxcat_theme">
+        <Preference
+            android:key="lx_theme_make"
+            android:title="@string/loxy_theme_make"
+            android:summary="@string/loxy_theme_make_off"
+            android:persistent="false">
+            <intent android:action="android.intent.action.MAIN"
+                android:targetPackage="com.android.settings"
+                android:targetClass="com.android.settings.loxy.LoxyThemeEditorActivity" />
+        </Preference>
         <ListPreference
             android:key="loxy_theme_mode"
             android:title="@string/lxs_loxy_theme_mode_t"

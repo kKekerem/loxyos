@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: adding a network by hand: the same fields as in the window (wifi_network_config), then two buttons of equal
+     width. Takes the place of the layout of the same name in res/.
+-->
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="@style/Theme.Network"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <include layout="@layout/wifi_network_config" />
+
+        <LinearLayout
+            style="@style/LoxyFlowButtonRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.android.internal.loxy.LoxyButton
+                android:id="@android:id/button2"
+                style="@style/LoxyFlowButtonRow.First" />
+
+            <com.android.settings.loxy.LoxyLeadButton
+                android:id="@android:id/button1"
+                style="@style/LoxyFlowButtonRow.Last" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

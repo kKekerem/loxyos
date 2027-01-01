@@ -74,7 +74,7 @@ internal class LoxyBrightness(
     fun drag(f: Float) {
         if (held) model.showToast(context, com.android.internal.R.string.brightness_unable_adjust_msg)
         scope.launch { model.onDrag(Drag.Dragging(gamma(f))) }
-        if (tellIsland) LoxyIslandBridge.onBrightness(context, f)
+        if (tellIsland) LoxyIslandBridge.onBrightness(f)
     }
 
     fun stop(f: Float) {

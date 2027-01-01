@@ -28,6 +28,7 @@ import com.android.systemui.loxy.fx.LoxyBiometricFx
 import com.android.systemui.loxy.fx.LoxyButtonFx
 import com.android.systemui.loxy.fx.LoxyClockTravel
 import com.android.systemui.loxy.fx.LoxyUnlockFx
+import com.android.systemui.loxy.island.LoxyIsland
 import com.android.systemui.loxy.lockscreen.LoxyLockNotices
 import com.android.systemui.loxy.lockscreen.LoxyWake
 import com.android.systemui.loxy.lockscreen.LoxyWallFlow
@@ -60,6 +61,7 @@ constructor(
     private val unlockFx: LoxyUnlockFx,
     private val clockTravel: LoxyClockTravel,
     private val wallFlow: LoxyWallFlow,
+    private val island: LoxyIsland,
     private val activityStarter: ActivityStarter,
     private val headsUp: HeadsUpManager,
     private val notifications: ActiveNotificationsInteractor,
@@ -76,10 +78,11 @@ constructor(
             Log.e("LoxyCoreStartable", "First picture after the boot animation unavailable", e)
         }
         try {
+            island.start()
             LoxyIslandBridge.start(context)
             LoxyIslandBridge.watchHeadsUp(headsUp)
         } catch (e: RuntimeException) {
-            Log.e("LoxyCoreStartable", "Capsule bridge unavailable", e)
+            Log.e("LoxyCoreStartable", "Island unavailable", e)
         }
         try {
             edgeLightController.start()

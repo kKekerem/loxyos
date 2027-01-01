@@ -14,7 +14,6 @@ import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
-import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -51,6 +50,7 @@ import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxyIslandControls;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySprings;
+import com.loxy.drawing.island.IslandTiles;
 import com.loxy.parca.ParcaDugme;
 import com.loxy.parca.ParcaSembol;
 
@@ -69,13 +69,12 @@ import java.util.Map;
  * "Canlı kapsül > Ada kontrolleri" (user decision 23 Oct): the controls of the half and the
  * full island arranged like the home screen. Long press and drag moves a control, a tap offers
  * change / move / remove, "Kontrol ekle" adds a system control, an app or an app's own action
- * (app shortcut). Writes {@link LoxyIslandControls#KEY}; LoxyServices' IslandPanel builds the
+ * (app shortcut). Writes {@link LoxyIslandControls#KEY}; the island's IslandPanel builds the
  * capsules from it.
  */
 public class LoxyIslandControlsFragment extends InstrumentedFragment {
     private static final String TAG = "LoxyIslandControls";
-    private static final String SERVICES = "com.loxy.services";
-    /** The body of a control on the island (LoxyServices' island_control). */
+    /** The body of a control on the island (island_control in lib/LoxyIsland). */
     private static final int CONTROL = 0xFF1F1F1F; // parca: adanın kendi rengi
 
     private final List<Item> mHalf = new ArrayList<>();
@@ -301,10 +300,9 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
         mResolver.resolve(it);
     }
 
-    /** Labels and icons of controls; the tile glyphs are the island's own (LoxyServices). */
+    /** Labels and icons of controls. */
     private static final class Resolver {
         private final Context mCtx;
-        private Context mServices;
 
         Resolver(Context ctx) {
             mCtx = ctx;
@@ -317,7 +315,7 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
             switch (it.type) {
                 case LoxyIslandControls.TYPE_TILE:
                     it.label = LoxyIslandControls.tileLabel(it.id);
-                    it.icon = tileGlyph(ctx, it.id);
+                    it.icon = tileSign(it.id);
                     return;
                 case LoxyIslandControls.TYPE_APP:
                     try {
@@ -353,21 +351,11 @@ public class LoxyIslandControlsFragment extends InstrumentedFragment {
             }
         }
 
-        /** The island's own glyph of a tile, from LoxyServices. */
-        private Drawable tileGlyph(Context ctx, String id) {
-            try {
-                if (mServices == null) mServices = ctx.createPackageContext(SERVICES, 0);
-                Resources r = mServices.getResources();
-                int res = r.getIdentifier(LoxyIslandControls.tileIconName(id), "drawable",
-                        SERVICES);
-                if (res == 0) return null;
-                Drawable d = r.getDrawable(res, null).mutate();
-                d.setTint(Color.WHITE);
-                return d;
-            } catch (PackageManager.NameNotFoundException | Resources.NotFoundException e) {
-                Log.w(TAG, "No glyph for " + id, e);
-                return null;
-            }
+        /** The symbol the island itself shows for a tile. */
+        private static Drawable tileSign(String id) {
+            final ParcaSembol s = ParcaSembol.of(IslandTiles.symbol(id), ParcaSembol.Agirlik.YARI_KALIN);
+            s.setTint(Color.WHITE);
+            return s;
         }
     }
 

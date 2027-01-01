@@ -267,6 +267,48 @@ public class ThemeOverlayApplier implements Dumpable {
         return new OverlayManagerTransaction.Builder();
     }
 
+    /** Loxy (424): how the overlays begin that only one app gets; what follows is its package and a word for the colours. */
+    static final String LOXY_APP_OVERLAY = "renk.";
+
+    /**
+     * Loxy (424): gives each app the palette the user made for it and takes away the ones that are not wanted any more. An
+     * overlay that is there already is left alone, so its app is not made anew.
+     */
+    void applyLoxyAppOverlays(List<FabricatedOverlay> wanted, int currentUser, Set<UserHandle> managedProfiles) {
+        mBgExecutor.execute(() -> {
+            final Map<OverlayIdentifier, FabricatedOverlay> missing = new ArrayMap<>();
+            for (FabricatedOverlay o : wanted) missing.put(o.getIdentifier(), o);
+            final OverlayManagerTransaction.Builder transaction = getTransactionBuilder();
+            boolean changes = false;
+            for (OverlayInfo o : mOverlayManager.getOverlayInfosForTarget(ANDROID_PACKAGE, UserHandle.of(currentUser))) {
+                if (!o.isFabricated() || o.getOverlayName() == null
+                        || !o.getOverlayName().startsWith(LOXY_APP_OVERLAY)) {
+                    continue;
+                }
+                if (missing.containsKey(o.getOverlayIdentifier())) {
+                    if (o.isEnabled()) missing.remove(o.getOverlayIdentifier());
+                    continue;
+                }
+                transaction.unregisterFabricatedOverlay(o.getOverlayIdentifier());
+                changes = true;
+            }
+            for (Map.Entry<OverlayIdentifier, FabricatedOverlay> e : missing.entrySet()) {
+                transaction.registerFabricatedOverlay(e.getValue());
+                transaction.setEnabled(e.getKey(), true, currentUser);
+                for (UserHandle profile : managedProfiles) {
+                    transaction.setEnabled(e.getKey(), true, profile.getIdentifier());
+                }
+                changes = true;
+            }
+            if (!changes) return;
+            try {
+                mOverlayManager.commit(transaction.build());
+            } catch (SecurityException | IllegalStateException e) {
+                Log.e(TAG, "the colours of single apps were not applied", e);
+            }
+        });
+    }
+
     @AnyThread
     private void setEnabled(OverlayManagerTransaction.Builder transaction,
             OverlayIdentifier identifier, String category, int currentUser,

@@ -17,6 +17,7 @@
 #ifndef ANDROID_BOOTANIMATION_H
 #define ANDROID_BOOTANIMATION_H
 
+#include <memory>
 #include <vector>
 #include <queue>
 #include <climits>
@@ -202,6 +203,8 @@ private:
     void drawClock(const Font& font, const int xPos, const int yPos, const Display& display);
     void drawProgress(int percent, const Font& font,
                       const int xPos, const int yPos, const Display& display);
+    // Loxy 406.8: the last stage of an update, the apps, in the scene recovery has begun.
+    void playLoxyUpdate();
     void fadeFrame(int frameLeft, int frameBottom, int frameWidth, int frameHeight,
                    const Animation::Part& part, int fadedFramesCount);
     void drawTexturedQuad(float xStart, float yStart,
@@ -261,6 +264,7 @@ private:
     GLuint mTextCropAreaLocation;
     GLuint mTextTextureLocation;
     GLuint mImageColorProgressLocation;
+    float mLoxyLeaving = 0.f; // how far the crystal has gone to make room for that
 };
 
 // ---------------------------------------------------------------------------

@@ -187,8 +187,22 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             LoxyLockClockPick.forget();
             rereadLists(getPreferenceScreen());
             refreshColor();
+            refreshTheme();
             if (mTabs != null) mTabs.refresh();
         }
+    }
+
+    /** Item 424: says which colours the phone has; while a theme gives the accent, its own rows say nothing. */
+    private void refreshTheme() {
+        Preference row = findPreference("lx_theme_make");
+        if (row == null) return;
+        com.loxy.common.LoxyColorTheme theme = com.loxy.common.LoxyColorTheme.now();
+        boolean one = com.loxy.common.LoxyColorTheme.ONE.equals(theme.way());
+        row.setSummary(one ? com.android.settings.R.string.loxy_theme_make_one
+                : theme.on() ? com.android.settings.R.string.loxy_theme_make_parts : com.android.settings.R.string.loxy_theme_make_off);
+        boolean free = !one && theme.role(null, com.loxy.common.LoxyColorTheme.ACCENT) == 0;
+        show("loxy_v_accent", free);
+        show("loxy_v_accent_hex", free);
     }
 
     private void refreshColor() {
@@ -244,6 +258,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         followFingers(getPreferenceScreen());
         updateApplyRow();
         updateRelevance();
+        refreshTheme();
     }
 
     /** The key of the setting the page was opened for, from the search of Settings. */

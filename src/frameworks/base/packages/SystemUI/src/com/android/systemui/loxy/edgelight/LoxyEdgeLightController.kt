@@ -18,10 +18,7 @@ package com.android.systemui.loxy.edgelight
 
 import android.app.Notification
 import android.app.NotificationManager
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.PixelFormat
@@ -81,31 +78,17 @@ constructor(
             }
         }
 
-    /**
-     * NotiStar "highlight" keyword filters (Settings > Bildirimler > Anahtar kelime filtreleri):
-     * LoxyServices' notification listener asks for a flash when a matching notification arrives.
-     * The filter is the user's explicit request, so it flashes even with edge lighting off.
-     */
-    private val highlightReceiver =
-        object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) {
-                val pkg = intent.getStringExtra("pkg") ?: return
-                if (!isScreenOnOrDozing()) return
-                val color = intent.getIntExtra("color", 0)
-                resolveColor(pkg, color) { resolved -> show(resolved) }
-            }
-        }
-
     fun start() {
         notifPipeline.addCollectionListener(collectionListener)
-        // Only senders holding STATUS_BAR_SERVICE (LoxyServices, platform signed) are heard.
-        context.registerReceiver(
-            highlightReceiver,
-            IntentFilter(ACTION_EDGE_HIGHLIGHT),
-            android.Manifest.permission.STATUS_BAR_SERVICE,
-            mainHandler,
-            Context.RECEIVER_EXPORTED,
-        )
+    }
+
+    /**
+     * A notification with one of the user's "highlight" words (Settings > Bildirimler > Anahtar kelime filtreleri)
+     * arrived. The word is the user's explicit request, so it flashes even with edge lighting off.
+     */
+    fun highlight(pkg: String, color: Int) {
+        if (!isScreenOnOrDozing()) return
+        resolveColor(pkg, color) { resolved -> show(resolved) }
     }
 
     private fun onNotificationPosted(entry: NotificationEntry) {
@@ -245,7 +228,5 @@ constructor(
 
     companion object {
         private const val TAG = "LoxyEdgeLight"
-        /** LoxyServices LiveActivityListener.ACTION_EDGE_HIGHLIGHT. */
-        private const val ACTION_EDGE_HIGHLIGHT = "com.loxy.services.action.EDGE_LIGHT_HIGHLIGHT"
     }
 }

@@ -11,44 +11,37 @@ import android.widget.LinearLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import com.android.systemui.loxy.LoxyPrefs
-import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxySpringValue
 import kotlin.math.max
 
 /**
- * The island is an obstacle like the camera it stands on (items 108, 120). LoxyServices writes how far it reaches
- * ([LoxyKeys.ISLAND_ROOM]: half its width from the camera's middle, then its lower edge, in pixels) each time it heads for a
- * new size; whatever stands beside the camera leaves that much free: the status bar, the lock screen's status bar and
- * the panel's header.
+ * The island is an obstacle like the camera it stands on (items 108, 120). It says how far it reaches to each side of the
+ * camera's middle, in pixels, in the frame it starts for a new size ([set]); whatever stands beside the camera leaves
+ * that much free: the status bar, the lock screen's status bar and the panel's header.
  *
  * An island opened so far that nothing fits beside it hides what is under it instead of squeezing it. The status bar
  * knows its two sides apart (359): a bubble on one side takes nothing from the other. What no longer fits goes in this
  * order: the speed text, the notification and system icons from the island outwards, the clock's seconds; the clock
  * and the battery stay the longest.
  */
-object LoxyIslandRoom : LoxyPrefs.Listener {
+object LoxyIslandRoom {
     /** The least width beside the island that still shows something whole: a clock. */
     private const val SIDE_DP = 58f
     /** The air between the island and what stands beside it. */
     private const val AIR_DP = 4f
 
     private var half by mutableIntStateOf(0)
-    private var bottom by mutableIntStateOf(0)
     private var left = 0
     private var right = 0
     /** The bars on screen; one that leaves its window leaves this too. */
     private val bars = LinkedHashSet<Bar>()
-    private var watching = false
 
     /** How wide the gap in the middle of a bar must be: the camera, or the island on it. */
     @JvmStatic
     fun gap(camera: Int, bar: View): Int = gap(camera, bar.rootView.width, bar.resources.displayMetrics.density)
 
-    fun gap(camera: Int, barWidth: Int, density: Float): Int {
-        watch()
-        return if (covers(barWidth, density)) camera else max(camera, 2 * half)
-    }
+    fun gap(camera: Int, barWidth: Int, density: Float): Int =
+        if (covers(barWidth, density)) camera else max(camera, 2 * half)
 
     /** Whether the open island takes the place of the bar. */
     private fun covers(barWidth: Int, density: Float) = covers(half, barWidth, density)
@@ -63,33 +56,18 @@ object LoxyIslandRoom : LoxyPrefs.Listener {
     /** The same for a bar whose two sides, [start] and [end], go on their own. */
     @JvmStatic
     fun follow(bar: View, start: View, end: View?, relayout: Runnable) {
-        watch()
         val b = Bar(bar, start, end, relayout)
         bar.addOnAttachStateChangeListener(b)
         if (bar.isAttachedToWindow) b.onViewAttachedToWindow(bar)
     }
 
-    private fun watch() {
-        if (watching || LoxyPrefs.context() == null) return
-        watching = true
-        LoxyPrefs.addListener(this)
-        read()
-    }
-
-    override fun onLoxySettingChanged(key: String) {
-        if (key != LoxyKeys.ISLAND_ROOM) return
-        val l = left
-        val r = right
-        read()
-        for (b in bars.toList()) b.refresh(l != left || r != right)
-    }
-
-    private fun read() {
-        val v = LoxyPrefs.getString(LoxyKeys.ISLAND_ROOM, "").split(",")
-        half = v.getOrNull(0)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        bottom = v.getOrNull(1)?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        left = v.getOrNull(2)?.toIntOrNull()?.coerceAtLeast(0) ?: half
-        right = v.getOrNull(3)?.toIntOrNull()?.coerceAtLeast(0) ?: half
+    /** Where the island is heading, from the camera's middle to its two edges; both 0: there is none. Main thread. */
+    fun set(toLeft: Int, toRight: Int) {
+        if (toLeft == left && toRight == right) return
+        left = toLeft
+        right = toRight
+        half = max(toLeft, toRight)
+        for (b in bars.toList()) b.refresh(true)
     }
 
     /**
@@ -98,7 +76,6 @@ object LoxyIslandRoom : LoxyPrefs.Listener {
      */
     @JvmStatic
     fun place(row: ViewGroup, start: View, space: View, end: View, camera: Int): Int {
-        watch()
         val width = row.rootView.width
         val density = row.resources.displayMetrics.density
         val lp = space.layoutParams as LinearLayout.LayoutParams

@@ -216,7 +216,7 @@ object LoxyQsPanel {
             onDisabledClick = { restricted?.let { viewModel.showPolicyRestrictionDialog(it) } },
             onValueChange = { f ->
                 scope.launch { viewModel.onDrag(Drag.Dragging(toGamma(f))) }
-                LoxyIslandBridge.onBrightness(context, f)
+                LoxyIslandBridge.onBrightness(f)
             },
             onValueChangeFinished = { f ->
                 scope.launch { viewModel.onDrag(Drag.Stopped(toGamma(f))) }

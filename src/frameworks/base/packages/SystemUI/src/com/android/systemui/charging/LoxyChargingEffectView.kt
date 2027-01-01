@@ -11,6 +11,7 @@ import android.view.Choreographer
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import com.loxy.common.LoxyCam
 import com.loxy.drawing.charge.ChargePainter
 import com.loxy.drawing.charge.ChargeSetup
 import kotlin.math.min
@@ -80,7 +81,7 @@ class LoxyChargingEffectView(context: Context) : FrameLayout(context), Choreogra
                         (y + radius).roundToInt(), radius)
                 }
             }
-        v.setLoxyGlassKind(1)
+        v.setLoxyGlassKind(LoxyCam.now().kind("sarj"))
         addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         lens = v
     }

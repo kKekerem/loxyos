@@ -111,6 +111,7 @@ import com.android.systemui.statusbar.policy.SplitShadeStateController;
 import com.android.systemui.util.LargeScreenUtils;
 import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
+import com.loxy.common.LoxyWay;
 
 import dalvik.annotation.optimization.NeverCompile;
 
@@ -917,9 +918,11 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             oldHeight = (int) mSizeChangeAnimator.getAnimatedValue();
             mSizeChangeAnimator.cancel();
         }
+        // Loxy OS (item 400): on the panel's spring
+        final LoxyWay way = new LoxyWay().set(LoxyWay.SHEET, 1f);
         mSizeChangeAnimator = ValueAnimator.ofInt(oldHeight, newHeight);
-        mSizeChangeAnimator.setDuration(300);
-        mSizeChangeAnimator.setInterpolator(Interpolators.FAST_OUT_SLOW_IN);
+        mSizeChangeAnimator.setDuration(way.ms);
+        mSizeChangeAnimator.setInterpolator(way);
         mSizeChangeAnimator.addUpdateListener(animation -> {
             if (mExpansionHeightSetToMaxListener != null) {
                 mExpansionHeightSetToMaxListener.onExpansionHeightSetToMax(true);
@@ -1994,9 +1997,11 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         }
         ValueAnimator animator = ValueAnimator.ofFloat(
                 mExpansionHeight, target);
+        // Loxy OS (item 400): a tap, and a finger that turned round, move the panel on its spring from a standstill
+        final LoxyWay way = new LoxyWay().set(LoxyWay.SHEET, 1f);
         if (isClick) {
-            animator.setInterpolator(Interpolators.TOUCH_RESPONSE);
-            animator.setDuration(368);
+            animator.setInterpolator(way);
+            animator.setDuration(way.ms);
         } else {
             if (mFlingQsWithoutClickListener != null) {
                 mFlingQsWithoutClickListener.onFlingQsWithoutClick(animator, mExpansionHeight,
@@ -2004,7 +2009,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             }
         }
         if (oppositeDirection) {
-            animator.setDuration(350);
+            animator.setInterpolator(way);
+            animator.setDuration(way.ms);
         }
         animator.addUpdateListener(
                 animation -> setExpansionHeight((Float) animation.getAnimatedValue()));

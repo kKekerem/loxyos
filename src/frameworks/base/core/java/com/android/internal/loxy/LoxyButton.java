@@ -6,6 +6,7 @@ package com.android.internal.loxy;
 
 import android.animation.ValueAnimator;
 import android.annotation.ColorInt;
+import android.annotation.Nullable;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
@@ -17,6 +18,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.util.AttributeSet;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.Gravity;
@@ -215,7 +217,7 @@ public class LoxyButton extends Button {
     }
 
     /** The press of a system button for a view that is none: it swells under the finger and springs back. */
-    static void press(View v) {
+    public static void press(View v) {
         final SpringAnimation sx = pressSpring(v, DynamicAnimation.SCALE_X);
         final SpringAnimation sy = pressSpring(v, DynamicAnimation.SCALE_Y);
         // never consumes: the button's own touch handling runs as before
@@ -230,6 +232,80 @@ public class LoxyButton extends Button {
         });
     }
 
+    /**
+     * The look of a system button on a Button of another class, which stays the same object and keeps its clicks: a
+     * dialog's own buttons ({@link LoxyAlert}), the two at the end of a setup page.
+     *
+     * @param height in dp
+     */
+    public static void adopt(Button b, int kind, float height) {
+        final float d = b.getResources().getDisplayMetrics().density;
+        final int h = Math.round(height * d);
+        b.setBackground(null);
+        b.setStateListAnimator(null);
+        b.setElevation(0f);
+        b.setTranslationZ(0f);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER);
+        b.setSingleLine(true);
+        b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setMinHeight(h);
+        b.setMinimumHeight(h);
+        b.setMinWidth(h);
+        b.setMinimumWidth(h);
+        b.setPadding(Math.round(LoxySizes.PAD * d), 0, Math.round(LoxySizes.PAD * d), 0);
+        b.setCompoundDrawables(null, null, null, null);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW);
+        b.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        b.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline o) {
+                if (v.getWidth() > 0 && v.getHeight() > 0) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getHeight() / 2f);
+                }
+            }
+        });
+        switch (kind) {
+            case KIND_PRIMARY:
+                final int accent = themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0091FF) | 0xFF000000;
+                body(b, accent);
+                b.setTextColor(LoxyTint.on(accent));
+                break;
+            case KIND_DESTRUCTIVE:
+                body(b, RED);
+                b.setTextColor(0xFFFFFFFF);
+                break;
+            default:
+                body(b, 0);
+                b.setTextColor(themeColor(b.getContext(), android.R.attr.textColorPrimary, 0xFFFFFFFF));
+                break;
+        }
+        b.setAlpha(b.isEnabled() ? 1f : 0.4f);
+    }
+
+    /**
+     * 417.4: whether [words] on a button delete, forget, reset or format; it is red then, on every screen of the system.
+     * Known by the words alone (the array {@code loxy_red_buttons}, in the phone's language): Android never says so.
+     */
+    public static boolean destroys(Context c, @Nullable CharSequence words) {
+        final int id = c.getResources().getIdentifier("loxy_red_buttons", "array", "android");
+        if (id == 0 || words == null) return false;
+        final String said = words.toString().trim();
+        for (String s : c.getResources().getStringArray(id)) {
+            if (s.equalsIgnoreCase(said)) return true;
+        }
+        return false;
+    }
+
+    private static @ColorInt int themeColor(Context c, int attr, @ColorInt int fallback) {
+        final TypedArray a = c.obtainStyledAttributes(new int[] {attr});
+        try {
+            return a.getColor(0, fallback);
+        } finally {
+            a.recycle();
+        }
+    }
+
     /** The icon of a [round] button without the solid circle it was drawn on (SettingsLib's back button). */
     public static void bare(Drawable icon) {
         if (!(icon instanceof LayerDrawable)) return;
@@ -240,12 +316,7 @@ public class LoxyButton extends Button {
     }
 
     private @ColorInt int themeColor(int attr, @ColorInt int fallback) {
-        TypedArray a = getContext().obtainStyledAttributes(new int[] {attr});
-        try {
-            return a.getColor(0, fallback);
-        } finally {
-            a.recycle();
-        }
+        return themeColor(getContext(), attr, fallback);
     }
 
     @Override

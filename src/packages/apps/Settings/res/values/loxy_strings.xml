@@ -80,9 +80,23 @@
     <string name="lxs_lx_c_system_t">Sistem</string>
     <string name="lxs_lx_c_system_s">Çoklu pencere, günlük, ayarlar düzeni, performans</string>
     <string name="lxs_lx_p_appearance_t">Tema ve renk</string>
-    <string name="lxs_lx_p_appearance_s">Güneşe göre tema, ekstra koyu, vurgu rengi, düğmeler ve anahtarlar</string>
+    <string name="lxs_lx_p_appearance_s">Tema oluştur, güneşe göre tema, vurgu rengi, düğmeler ve anahtarlar</string>
     <string name="lxs_lx_p_materials_t">Cam</string>
     <string name="lxs_lx_p_materials_s">Camın üç türü, nerede olduğu, kenarı ve merceği</string>
+    <!-- item 424: the page that gives the phone its colours -->
+    <string name="loxy_theme_make">Tema oluştur</string>
+    <string name="loxy_theme_make_off">Telefonun kendi renkleri</string>
+    <string name="loxy_theme_make_one">Tek renk</string>
+    <string name="loxy_theme_make_parts">Parça parça</string>
+    <string name="loxy_theme_settings">Ayarlar</string>
+    <string name="loxy_theme_settings_page">Bir ayar sayfası</string>
+    <string name="loxy_theme_phone">Telefon</string>
+    <string name="loxy_theme_messages">Mesajlar</string>
+    <string name="loxy_theme_home">Ana ekran</string>
+    <string name="loxy_theme_calendar">Takvim</string>
+    <string name="loxy_theme_panel">Hızlı panel</string>
+    <string name="loxy_theme_keyboard">Klavye</string>
+    <string name="loxy_theme_not_saved">Tema kaydedilemedi, renkler değişmedi</string>
     <string name="lxs_lx_saved_themes_t">Temalarım</string>
     <string name="lxs_lx_saved_themes_s">Şu anki görünümü bir adla kaydet, sonra geri yükle</string>
     <string name="lxs_lx_p_home_t">Ana ekran</string>

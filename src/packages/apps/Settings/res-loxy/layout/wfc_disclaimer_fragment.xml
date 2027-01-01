@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: what to know before calls go over Wi-Fi. Takes the place of the layout of the same name in res/.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/LoxyFlowTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:layout_marginBottom="12dp"
+        android:text="@string/wfc_disclaimer_title_text" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/disclaimer_item_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        style="@style/LoxyFlowButtonRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.android.internal.loxy.LoxyButton
+            android:id="@+id/disagree_button"
+            style="@style/LoxyFlowButtonRow.First"
+            android:text="@string/wfc_disclaimer_disagree_text" />
+
+        <com.android.settings.loxy.LoxyLeadButton
+            android:id="@+id/agree_button"
+            style="@style/LoxyFlowButtonRow.Last"
+            android:text="@string/wfc_disclaimer_agree_button_text" />
+    </LinearLayout>
+</LinearLayout>

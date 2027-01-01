@@ -346,9 +346,10 @@ public class PowerNotificationWarnings implements PowerUI.WarningsUI {
         mNoMan.notifyAsUser(TAG_BATTERY, SystemMessage.NOTE_POWER_LOW, n, UserHandle.ALL);
     }
 
-    /** Whether the island is on and shows the battery (LoxyServices' IslandController). */
+    /** Whether the island runs, is on and shows the battery. */
     private boolean loxyIslandSays() {
-        return !"off".equals(com.android.systemui.loxy.LoxyPrefs.getString(mContext,
+        return com.android.systemui.loxy.LoxyIslandBridge.INSTANCE.getIsland() != null
+                && !"off".equals(com.android.systemui.loxy.LoxyPrefs.getString(mContext,
                 com.loxy.common.LoxyKeys.ISLAND_MODE, "auto"))
                 && com.android.systemui.loxy.LoxyPrefs.getInt(mContext, "loxy_island_show_battery", 1) != 0;
     }

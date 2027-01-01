@@ -75,7 +75,7 @@ object LoxyVolumeDialog {
         if (position != POSITION_NOTCH) {
             return false
         }
-        if (!LoxyPrefs.getBool(LoxySysuiKeys.ISLAND_VISIBLE, false)) return false
+        if (!com.android.systemui.loxy.LoxyIslandBridge.shown) return false
         val asked = LoxyPrefs.getString(LoxyKeys.VOLUME_EXPAND, "0").toLongOrNull() ?: 0L
         val suppressed = System.currentTimeMillis() - asked > EXPAND_WINDOW_MS
         if (suppressed) com.android.systemui.loxy.LoxyIslandBridge.pingVolume()

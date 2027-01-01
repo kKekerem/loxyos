@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -118,9 +119,9 @@ object LoxyQsTiles {
     ): TileColors {
         val c = rememberLoxyColors()
         val systemGlass = rememberLoxyTileSystemGlass()
-        // Item 141: the control's own colour when on; white / yellow controls get a dark glyph.
+        // Item 141: the control's own colour when on; white, yellow and whatever else is bright get a dark glyph.
         val on = activeColor(spec) ?: c.accent
-        val ink = if (on == WHITE || on == YELLOW) Color(0xE6000000) else c.onAccent
+        val ink = if (on.luminance() > 0.6f) Color(0xE6000000) else c.onAccent
         return when (visualState) {
             Tile.STATE_ACTIVE ->
                 if (dualTarget) {
@@ -153,24 +154,21 @@ object LoxyQsTiles {
         }
     }
 
-    private val BLUE = Color(LoxyColors.BLUE[1])
-    private val GREEN = Color(LoxyColors.GREEN[1])
-    private val INDIGO = Color(LoxyColors.INDIGO[1])
-    private val ORANGE = Color(LoxyColors.ORANGE[1])
-    private val YELLOW = Color(LoxyColors.YELLOW[1])
-    private val RED = Color(LoxyColors.RED[1])
     private val WHITE = Color(0xFFFFFFFF)
+
+    /** One of the clear colours as the user's theme has it now (item 424). */
+    private fun clear(pair: IntArray) = Color(LoxyColors.pick(pair, true))
 
     /** Item 141: colour of an active control by its tile spec (null = the user's accent). */
     fun activeColor(spec: String?): Color? =
         when (spec) {
-            "internet", "wifi", "bt", "location", "cast", "nfc", "qr_code_scanner" -> BLUE
-            "hotspot", "cell", "mobile_data", "saver" -> GREEN
-            "dnd", "modes", "priority_modes" -> INDIGO
-            "airplane", "night", "alarm", "timer", "onehanded" -> ORANGE
-            "battery" -> YELLOW
+            "internet", "wifi", "bt", "location", "cast", "nfc", "qr_code_scanner" -> clear(LoxyColors.BLUE)
+            "hotspot", "cell", "mobile_data", "saver" -> clear(LoxyColors.GREEN)
+            "dnd", "modes", "priority_modes" -> clear(LoxyColors.INDIGO)
+            "airplane", "night", "alarm", "timer", "onehanded" -> clear(LoxyColors.ORANGE)
+            "battery" -> clear(LoxyColors.YELLOW)
             "flashlight", "dark", "color_inversion", "inversion" -> WHITE
-            "screenrecord", "rotation", "mictoggle", "cameratoggle" -> RED
+            "screenrecord", "rotation", "mictoggle", "cameratoggle" -> clear(LoxyColors.RED)
             else -> null
         }
 }

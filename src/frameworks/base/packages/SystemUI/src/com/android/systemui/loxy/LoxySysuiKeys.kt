@@ -36,7 +36,4 @@ object LoxySysuiKeys {
     /** Volume panel position chosen by dragging, fraction 0..1 of the screen; unset = preset. */
     const val VOLUME_X = "loxy_volume_x"
     const val VOLUME_Y = "loxy_volume_y"
-
-    /** Written by LoxyServices' IslandController: 1 while the live capsule is on screen. */
-    const val ISLAND_VISIBLE = "loxy_island_visible"
 }

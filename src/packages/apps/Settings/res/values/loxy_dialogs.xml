@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Loxy (417.4): tools/liste/pencere.py üretir; elle değiştirme -->
 <resources>
-    <string name="loxy_dlg_a11y_full">%1$s telefonu yönetsin mi?</string>
     <string name="loxy_dlg_account_kept">Hesap kaldırılamıyor</string>
     <string name="loxy_dlg_adb_code">Bu kodu bilgisayarına yaz.</string>
     <string name="loxy_dlg_adb_keys">Bilgisayar yetkileri silinsin mi?</string>
@@ -12,6 +11,7 @@
     <string name="loxy_dlg_choose">Seç</string>
     <string name="loxy_dlg_cursor_area">İmleç ne kadar büyük olsun?</string>
     <string name="loxy_dlg_dark_time">Koyu tema kaçta açılsın?</string>
+    <string name="loxy_dlg_dark_time_end">Koyu tema kaçta kapansın?</string>
     <string name="loxy_dlg_data_off">Wi-Fi yokken internet çalışmaz.</string>
     <string name="loxy_dlg_default_title">Yine de seçilsin mi?</string>
     <string name="loxy_dlg_delete">Sil</string>
@@ -20,9 +20,7 @@
     <string name="loxy_dlg_dev_off_text">Geliştirici ayarları telefon yeniden başlayınca tamamen kapanır.</string>
     <string name="loxy_dlg_disable_title">Uygulama devre dışı kalsın mı?</string>
     <string name="loxy_dlg_disk">Kart okunamıyor</string>
-    <string name="loxy_dlg_dnd">Ne kadar rahatsız edilme?</string>
-    <string name="loxy_dlg_dnd_length">Hızlı ayarlardan açınca</string>
-    <string name="loxy_dlg_done">Bitti</string>
+    <string name="loxy_dlg_end_time">Ne zaman bitsin?</string>
     <string name="loxy_dlg_face_a11y">TalkBack ile devam edilsin mi?</string>
     <string name="loxy_dlg_finger_name">Bu parmağın adı</string>
     <string name="loxy_dlg_force_stop">Durdur</string>
@@ -36,7 +34,7 @@
     <string name="loxy_dlg_not_same">Aynı değil</string>
     <string name="loxy_dlg_oem_lock">Yeniden başlatınca korunur</string>
     <string name="loxy_dlg_owner_title">Kilit ekranında ne yazsın?</string>
-    <string name="loxy_dlg_pad">%1$s düğmesi ne yapsın?</string>
+    <string name="loxy_dlg_pad">%1$s ne yapsın?</string>
     <string name="loxy_dlg_partial">“%1$s” ağında internet sınırlı</string>
     <string name="loxy_dlg_pick_activity">Ne açılsın?</string>
     <string name="loxy_dlg_reboot">Şimdi yeniden başlatılsın mı?</string>
@@ -49,7 +47,6 @@
     <string name="loxy_dlg_set">Ayarla</string>
     <string name="loxy_dlg_set_limit">Sınır koy</string>
     <string name="loxy_dlg_sharing">Ses paylaşılıyor</string>
-    <string name="loxy_dlg_sim_pin_hint">4 ile 8 rakam arası. Ekran kilidin değil, SIM kartın kendi PIN’i.</string>
     <string name="loxy_dlg_start">Başla</string>
     <string name="loxy_dlg_start_time">Ne zaman başlasın?</string>
     <string name="loxy_dlg_storage_manager">Depolama yöneticisi açıldı</string>

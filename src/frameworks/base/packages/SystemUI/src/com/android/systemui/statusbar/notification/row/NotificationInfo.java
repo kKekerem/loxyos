@@ -25,8 +25,6 @@ import static android.service.notification.Adjustment.KEY_SUMMARIZATION;
 import static android.service.notification.Adjustment.KEY_TEXT_REPLIES;
 import static android.service.notification.Adjustment.KEY_TYPE;
 
-import static com.android.app.animation.Interpolators.FAST_OUT_SLOW_IN;
-
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.IntDef;
@@ -79,6 +77,7 @@ import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor;
 import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProvider;
+import com.loxy.common.LoxyWay;
 
 import java.lang.annotation.Retention;
 import java.util.ArrayList;
@@ -617,17 +616,15 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
 
     private void applyAlertingBehavior(@AlertingBehavior int behavior, boolean userTriggered) {
         if (userTriggered) {
+            // Loxy OS (item 400): the words come with the movement, on its spring
+            final LoxyWay way = new LoxyWay().set(LoxyWay.SHEET, 1f);
             TransitionSet transition = new TransitionSet();
             transition.setOrdering(TransitionSet.ORDERING_TOGETHER);
             transition.addTransition(new Fade(Fade.OUT))
                     .addTransition(new ChangeBounds())
-                    .addTransition(
-                            new Fade(Fade.IN)
-                                    .setStartDelay(150)
-                                    .setDuration(200)
-                                    .setInterpolator(FAST_OUT_SLOW_IN));
-            transition.setDuration(350);
-            transition.setInterpolator(FAST_OUT_SLOW_IN);
+                    .addTransition(new Fade(Fade.IN));
+            transition.setDuration(way.ms);
+            transition.setInterpolator(way);
             TransitionManager.beginDelayedTransition(this, transition);
         }
 

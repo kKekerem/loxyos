@@ -242,10 +242,10 @@
 
     <style name="adb_wireless_item_progress_text">
         <item name="android:paddingTop">16dp</item>
-        <item name="android:textSize">18sp</item>
-        <item name="android:textAlignment">viewStart</item>
-        <item name="android:textAppearance">@android:style/TextAppearance.Material.Body1</item>
-        <item name="android:textColor">@color/materialColorOnSurface</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAlignment">center</item>
+        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault</item>
+        <item name="android:textColor">@color/loxy_ink2_glass</item>
     </style>
 
     <style name="adb_wireless_section">
@@ -333,9 +333,11 @@
         <item name="android:textColor">@color/materialColorOnSurfaceVariant</item>
     </style>
 
+    <!-- Loxy (417.4.6): what went wrong is said in the same size and red on every page -->
     <style name="TextAppearance.ErrorText"
            parent="@*android:TextAppearance.DeviceDefault.Body1">
-        <item name="android:textColor">?android:attr/colorError</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/loxy_wrong</item>
     </style>
 
     <style name="TextAppearance.RemoveDialogContent" parent="@style/TextAppearance.LoxyWindow" />
@@ -420,18 +422,21 @@
         <item name="android:lineSpacingMultiplier">1.2</item>
     </style>
 
+    <!-- Loxy (417.4.6): a short heading and its words under it, airy, without a symbol in front of each line -->
     <style name="BiometricEnrollIntroTitle">
-        <item name="android:paddingVertical">24dp</item>
-        <item name="android:textAppearance">?android:attr/textAppearanceMedium</item>
-        <item name="android:textColor">@color/materialColorOnSurface</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:paddingTop">26dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textSize">17sp</item>
     </style>
 
     <style name="BiometricEnrollIntroMessage">
-        <item name="android:lineSpacingMultiplier">1.2</item>
-        <item name="android:paddingBottom">16dp</item>
-        <item name="android:textColor">@color/materialColorOnSurface</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:lineSpacingMultiplier">1.14</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColor">@color/loxy_ink2_glass</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <style name="RingProgressBarStyle"
@@ -540,16 +545,8 @@
         <item name="android:textColorHint">@color/materialColorOnSurfaceVariant</item>
     </style>
 
-    <style name="WorkChallengeEmergencyButtonStyle">
-        <item name="android:background">@drawable/work_challenge_emergency_button_background</item>
-        <item name="android:textColor">@android:color/system_accent3_900</item>
-        <item name="android:outlineProvider">none</item>
-        <item name="android:paddingTop">15dp</item>
-        <item name="android:paddingBottom">15dp</item>
-        <item name="android:paddingLeft">30dp</item>
-        <item name="android:paddingRight">30dp</item>
-        <item name="android:textSize">16dp</item>
-    </style>
+    <!-- Loxy (417.4.6): the button brings its own look (LoxyButton) -->
+    <style name="WorkChallengeEmergencyButtonStyle" />
 
     <!-- Loxy (417.4): a name was 20 sp grey and its value 14 sp; now as in every window (loxy_styles.xml) -->
     <style name="device_info_dialog_label" parent="LoxyWindow.InfoName" />
@@ -624,10 +621,11 @@
         <item name="android:background">@color/contextual_card_background</item>
     </style>
 
+    <!-- Loxy (417.4.6): the rows lie on the sheet itself -->
     <style name="Widget.SliceView.Panel">
-        <item name="titleSize">16sp</item>
+        <item name="titleSize">17sp</item>
         <item name="rowStyle">@style/SliceRow</item>
-        <item name="android:background">?android:attr/colorBackgroundFloating</item>
+        <item name="android:background">@android:color/transparent</item>
     </style>
 
     <style name="Widget.SliceView.Panel.Slider">

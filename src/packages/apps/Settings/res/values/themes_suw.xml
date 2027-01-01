@@ -17,180 +17,98 @@
 
 <!-- SUW related themes -->
 <resources>
-    <style name="GlifTheme" parent="SudThemeGlif.DayNight">
-        <!-- For all AndroidX Alert Dialogs -->
+    <!--
+         Loxy OS, 417.4.6: ONE theme for every page that leads through something (a lock, a fingerprint, a card, a code to
+         scan, erasing the telephone). Android keeps four generations of it, each in a light and a dark form, and picks
+         by a property of Google's setup wizard, which this telephone doesn't have: its pages came out in the oldest one,
+         and light in the dark theme. All of the names below stay, because activities and callers use them, and all mean
+         this theme. Light or dark follows the telephone.
+    -->
+    <style name="LoxyFlow" parent="SudThemeGlifV4.DayNight">
         <item name="alertDialogTheme">@style/ThemeOverlay.AlertDialog</item>
-        <item name="android:windowBackground">@color/materialColorSurface</item>
         <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
         <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
         <item name="face_layout_theme">@style/FaceLayoutTheme</item>
         <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
         <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_dark</item>
+        <item name="wifi_signal_color">@color/materialColorOnSurface</item>
         <item name="wifi_signal">@drawable/wifi_signal</item>
         <item name="wifi_friction">@drawable/wifi_friction</item>
         <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
         <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
-
-        <!-- LockPatternView colors -->
         <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
-    </style>
 
-    <style name="GlifTheme.Light" parent="SudThemeGlif.Light">
-        <!-- For all AndroidX Alert Dialogs -->
-        <item name="alertDialogTheme">@style/ThemeOverlay.AlertDialog</item>
+        <!-- the colours of every other page of Settings -->
         <item name="android:windowBackground">@color/materialColorSurface</item>
-        <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
-        <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
-        <item name="face_layout_theme">@style/FaceLayoutTheme</item>
-        <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
-        <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_light</item>
-        <item name="wifi_signal">@drawable/wifi_signal</item>
-        <item name="wifi_friction">@drawable/wifi_friction</item>
-        <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
+        <item name="android:colorBackground">@color/materialColorSurface</item>
+        <item name="android:textColorPrimary">@color/materialColorOnSurface</item>
+        <item name="android:textColorSecondary">@color/loxy_ink2_glass</item>
+        <item name="android:textColorLink">@color/materialColorPrimary</item>
+        <item name="colorAccent">@color/materialColorPrimary</item>
+        <item name="android:colorAccent">@color/materialColorPrimary</item>
+        <item name="android:colorError">@color/loxy_wrong</item>
+        <item name="sudItemBackgroundColor">@color/settingslib_materialColorSurfaceBright</item>
 
-        <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
+        <!-- the library's own field keeps an old underline; with this one the system puts its capsule (LoxyField) -->
+        <item name="android:editTextStyle">@android:style/Widget.Material.EditText</item>
+
+        <!-- a title and one sentence in the middle, the buttons at the end -->
+        <item name="sudGlifHeaderGravity">center_horizontal</item>
+        <item name="sudGlifSubtitleGravity">center_horizontal</item>
+        <item name="sudGlifHeaderTitleStyle">@style/LoxyFlowTitle</item>
+        <item name="sudGlifDescriptionStyle">@style/LoxyFlowWords</item>
+        <item name="sudMarginStart">@dimen/loxy_flow_side</item>
+        <item name="sudMarginEnd">@dimen/loxy_flow_side</item>
+        <item name="sucHeaderContainerMarginBottom">20dp</item>
+        <item name="sudScrollIndicators">none</item>
+        <item name="sucFooterBarPaddingStart">20dp</item>
+        <item name="sucFooterBarPaddingEnd">20dp</item>
+        <item name="sucFooterBarPaddingVertical">14dp</item>
+        <item name="sucFooterBarMinHeight">0dp</item>
     </style>
 
-    <style name="GlifV2Theme" parent="SudThemeGlifV2.DayNight">
-        <!-- For all AndroidX Alert Dialogs -->
-        <item name="alertDialogTheme">@style/GlifV2ThemeAlertDialog</item>
-        <item name="android:windowBackground">@color/materialColorSurface</item>
-        <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
-        <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
-        <item name="face_layout_theme">@style/FaceLayoutTheme</item>
-        <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
-        <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_dark</item>
-        <item name="wifi_signal">@drawable/wifi_signal</item>
-        <item name="wifi_friction">@drawable/wifi_friction</item>
-        <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
+    <style name="GlifTheme" parent="LoxyFlow" />
+    <style name="GlifTheme.Light" parent="LoxyFlow" />
+    <style name="GlifTheme.DayNight" parent="LoxyFlow" />
+    <style name="GlifV2Theme" parent="LoxyFlow" />
+    <style name="GlifV2Theme.Light" parent="LoxyFlow" />
+    <style name="GlifV2Theme.DayNight" parent="LoxyFlow" />
+    <style name="GlifV3Theme" parent="LoxyFlow" />
+    <style name="GlifV3Theme.Light" parent="LoxyFlow" />
+    <style name="GlifV3Theme.DayNight" parent="LoxyFlow" />
+    <style name="GlifV4Theme" parent="LoxyFlow" />
+    <style name="GlifV4Theme.Light" parent="LoxyFlow" />
+    <style name="GlifV4Theme.DayNight" parent="LoxyFlow" />
 
-        <!-- LockPatternView colors -->
-        <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
-    </style>
-
-    <style name="GlifV2Theme.Light" parent="SudThemeGlifV2.Light">
-        <!-- For all AndroidX Alert Dialogs -->
-        <item name="alertDialogTheme">@style/GlifV2ThemeAlertDialog.Light</item>
-        <item name="android:windowBackground">@color/materialColorSurface</item>
-        <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
-        <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
-        <item name="face_layout_theme">@style/FaceLayoutTheme</item>
-        <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
-        <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_light</item>
-        <item name="wifi_signal">@drawable/wifi_signal</item>
-        <item name="wifi_friction">@drawable/wifi_friction</item>
-        <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
-
-        <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
-    </style>
-
-    <style name="GlifV3Theme" parent="SudThemeGlifV3.DayNight">
-        <!-- For all AndroidX Alert Dialogs -->
-        <item name="alertDialogTheme">@style/GlifV2ThemeAlertDialog</item>
-        <item name="android:windowBackground">@color/materialColorSurface</item>
-        <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
-        <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
-        <item name="face_layout_theme">@style/FaceLayoutTheme</item>
-        <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
-        <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_dark</item>
-        <item name="wifi_signal">@drawable/wifi_signal</item>
-        <item name="wifi_friction">@drawable/wifi_friction</item>
-        <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
-
-        <!-- LockPatternView colors -->
-        <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
-    </style>
-
-    <style name="GlifV3Theme.Footer" parent="@style/SudThemeGlifV3.DayNight">
+    <style name="GlifV3Theme.Footer" parent="LoxyFlow">
         <item name="android:clipChildren">true</item>
         <item name="android:clipToPadding">true</item>
     </style>
 
-    <style name="GlifV3Theme.Light" parent="SudThemeGlifV3.Light">
-        <!-- For all AndroidX Alert Dialogs -->
-        <item name="alertDialogTheme">@style/GlifV2ThemeAlertDialog.Light</item>
-        <item name="android:windowBackground">@color/materialColorSurface</item>
-        <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
-        <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
-        <item name="face_layout_theme">@style/FaceLayoutTheme</item>
-        <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
-        <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_light</item>
-        <item name="wifi_signal">@drawable/wifi_signal</item>
-        <item name="wifi_friction">@drawable/wifi_friction</item>
-        <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
-
-        <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
-    </style>
-
-    <style name="GlifV4Theme" parent="SudThemeGlifV4.DayNight">
-        <!-- For all AndroidX Alert Dialogs -->
-        <item name="alertDialogTheme">@style/GlifV2ThemeAlertDialog</item>
-        <item name="android:windowBackground">@color/materialColorSurface</item>
-        <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
-        <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
-        <item name="face_layout_theme">@style/FaceLayoutTheme</item>
-        <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
-        <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_dark</item>
-        <item name="wifi_signal">@drawable/wifi_signal</item>
-        <item name="wifi_friction">@drawable/wifi_friction</item>
-        <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
-
-        <!-- LockPatternView colors -->
-        <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
-    </style>
-
-    <style name="GlifV4Theme.Light" parent="SudThemeGlifV4.Light">
-        <!-- For all AndroidX Alert Dialogs -->
-        <item name="alertDialogTheme">@style/GlifV2ThemeAlertDialog.Light</item>
-        <item name="android:windowBackground">@color/materialColorSurface</item>
-        <item name="*android:preferencePanelStyle">@*android:style/PreferencePanel.Dialog</item>
-        <item name="fingerprint_layout_theme">@style/FingerprintLayoutTheme</item>
-        <item name="face_layout_theme">@style/FaceLayoutTheme</item>
-        <item name="ic_menu_moreoverflow">@*android:drawable/ic_menu_moreoverflow_material</item>
-        <item name="side_margin">0dip</item>
-        <item name="wifi_signal_color">@color/setup_wizard_wifi_color_light</item>
-        <item name="wifi_signal">@drawable/wifi_signal</item>
-        <item name="wifi_friction">@drawable/wifi_friction</item>
-        <item name="preferenceBackgroundColor">@color/materialColorSurface</item>
-        <item name="preferenceTheme">@style/PreferenceTheme.SetupWizard</item>
-
-        <item name="*android:lockPatternStyle">@style/LockPatternStyle</item>
-    </style>
-
-    <style name="GlifV3Theme.Light.NoActionBar" parent="GlifV3Theme.Light">
+    <style name="LoxyFlow.NoActionBar">
         <item name="android:windowActionBar">false</item>
     </style>
 
-    <style name="GlifV3Theme.NoActionBar" parent="GlifV3Theme">
-        <item name="android:windowActionBar">false</item>
-    </style>
+    <style name="GlifV3Theme.NoActionBar" parent="LoxyFlow.NoActionBar" />
+    <style name="GlifV3Theme.Light.NoActionBar" parent="LoxyFlow.NoActionBar" />
+    <style name="GlifV3Theme.DayNight.NoActionBar" parent="LoxyFlow.NoActionBar" />
 
-    <style name="GlifV2Theme.Transparent">
+    <style name="LoxyFlow.Transparent">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
-    <style name="GlifV2Theme.Light.Transparent">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:windowAnimationStyle">@null</item>
-    </style>
+    <style name="GlifV2Theme.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="GlifV2Theme.Light.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="GlifV2Theme.DayNight.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="GlifV3Theme.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="GlifV3Theme.Light.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="GlifV3Theme.DayNight.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="SetupWizardTheme.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="SetupWizardTheme.Light.Transparent" parent="LoxyFlow.Transparent" />
+    <style name="SetupWizardTheme.DayNight.Transparent" parent="LoxyFlow.Transparent" />
 
     <style name="GlifV2ThemeAlertDialog" parent="SuwAlertDialogThemeCompat">
         <item name="android:windowSoftInputMode">adjustResize</item>
@@ -198,34 +116,6 @@
 
     <style name="GlifV2ThemeAlertDialog.Light" parent="SuwAlertDialogThemeCompat.Light">
         <item name="android:windowSoftInputMode">adjustResize</item>
-    </style>
-
-    <style name="GlifV3Theme.Transparent">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:windowAnimationStyle">@null</item>
-    </style>
-
-    <style name="GlifV3Theme.Light.Transparent">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:windowAnimationStyle">@null</item>
-    </style>
-
-    <style name="SetupWizardTheme.Transparent" parent="GlifTheme">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:windowAnimationStyle">@null</item>
-    </style>
-
-    <style name="SetupWizardTheme.Light.Transparent" parent="GlifTheme.Light">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:windowAnimationStyle">@null</item>
     </style>
 
     <style name="SuwAlertDialogThemeCompat" parent="@style/Theme.AppCompat.Dialog.Alert">
@@ -283,13 +173,5 @@
     </style>
 
     <!-- DayNight themes -->
-    <style name="GlifTheme.DayNight" parent="GlifTheme.Light" />
-    <style name="GlifV2Theme.DayNight" parent="GlifV2Theme.Light" />
-    <style name="GlifV3Theme.DayNight" parent="GlifV3Theme.Light" />
-    <style name="GlifV4Theme.DayNight" parent="GlifV4Theme.Light" />
-    <style name="GlifV3Theme.DayNight.NoActionBar" parent="GlifV3Theme.Light.NoActionBar" />
-    <style name="GlifV2Theme.DayNight.Transparent" parent="GlifV2Theme.Light.Transparent" />
-    <style name="GlifV3Theme.DayNight.Transparent" parent="GlifV3Theme.Light.Transparent" />
-    <style name="SetupWizardTheme.DayNight.Transparent" parent="SetupWizardTheme.Light.Transparent" />
     <style name="SuwAlertDialogThemeCompat.DayNight" parent="SuwAlertDialogThemeCompat.Light" />
 </resources>

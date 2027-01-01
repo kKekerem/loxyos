@@ -626,9 +626,11 @@ public final class LoxyLauncherSettings {
         return (neutralVeil(color) & 0x00FFFFFF) | (clamp(alpha, 0, 255) << 24);
     }
 
-    /** Graphite for a dark AOSP colour, frost for a light one (black in Ekstra koyu). */
+    /** Graphite for a dark AOSP colour, frost for a light one (black in Ekstra koyu); the ground of the user's theme. */
     private int neutralVeil(int aospColor) {
         boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(aospColor | 0xFF000000) < 0.5;
+        com.loxy.common.LoxyColors.Ramp own = com.loxy.common.LoxyColors.themed(dark);
+        if (own != null) return own.groupedBackground;
         if (!dark) return com.loxy.common.LoxyColors.ramp(false).groupedBackground;
         return LoxyKeys.getBool(mResolver, LoxyKeys.EXTRA_DARK_ACTIVE, false) ? 0xFF000000
                 : com.loxy.common.LoxyColors.VEIL_DARK;

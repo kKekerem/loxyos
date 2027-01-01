@@ -94,7 +94,9 @@ import com.google.ux.material.libmonet.dynamiccolor.DynamicScheme;
 import com.google.ux.material.libmonet.dynamiccolor.MaterialDynamicColors;
 import com.google.ux.material.libmonet.hct.Hct;
 import com.google.ux.material.libmonet.palettes.TonalPalette;
+import com.loxy.common.LoxyColorTheme;
 import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyPalette;
 import com.loxy.common.LoxyRoles;
 
 import kotlinx.coroutines.flow.Flow;
@@ -535,6 +537,9 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                 loxyObserver, UserHandle.USER_ALL);
         mSecureSettings.registerContentObserverForUserSync(LOXY_ACCENT_COLOR, false,
                 loxyObserver, UserHandle.USER_ALL);
+        // item 424: the colours the user gave the phone, one by one or all of one
+        mSecureSettings.registerContentObserverForUserSync(LoxyColorTheme.CHANGED, false,
+                loxyObserver, UserHandle.USER_ALL);
         int userId = mUserTracker.getUserId();
         UiModeManager uiModeManager = mUiModeManagerProvider.forUser(UserHandle.of(userId));
         uiModeManager.addContrastChangeListener(mMainExecutor, mContrastChangeListener);
@@ -677,7 +682,13 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             // nothing was chosen: the blue the Loxy parts take as well, not the wallpaper's hue
             loxyAccent = LoxyDesign.ACCENT_DEFAULT;
         }
-        if (loxyAccent != 0) {
+        mLoxyTheme = LoxyColorTheme.read();
+        final int themed = LoxyColorTheme.ONE.equals(mLoxyTheme.way()) ? mLoxyTheme.tint()
+                : LoxyColorTheme.PARTS.equals(mLoxyTheme.way()) ? mLoxyTheme.role(null, LoxyColorTheme.ACCENT) : 0;
+        if (themed != 0) {
+            mainColor = themed;
+            mLoxyAccent = new int[] {themed, themed};
+        } else if (loxyAccent != 0) {
             // Loxy OS: manual accent colour (Windows-style) overrides the wallpaper seed.
             mainColor = loxyAccent | 0xFF000000;
             mLoxyAccent = LoxyRoles.chosen(mainColor);
@@ -744,6 +755,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                 mLoxyAccent != null ? mLoxyAccent : LoxyRoles.found(loxyScheme.primaryPalette.tone(50)),
                 LoxyRoles.found(loxyScheme.secondaryPalette.tone(50)),
                 LoxyRoles.found(loxyScheme.tertiaryPalette.tone(50))};
+        mLoxyPalette = LoxyPalette.of(mLoxyTheme, null, mLoxyAccents);
 
         mAccentOverlay = newFabricatedOverlay("accent");
         assignColorsToOverlay(mAccentOverlay, DynamicColors.getAllAccentPalette());
@@ -779,6 +791,39 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private int[] mLoxyAccent;
     /** The three accent ladders of the scheme (primary, secondary, tertiary), each as such a pair. */
     private int[][] mLoxyAccents;
+    /** Item 424: the user's theme and what it makes of Android's palette; null: nothing. */
+    private LoxyColorTheme mLoxyTheme = LoxyColorTheme.read();
+    private LoxyPalette mLoxyPalette;
+
+    /** {@code own}, or what the user's theme has for {@code system_<name>}. */
+    private int loxyThemed(String name, int own, boolean dark) {
+        final int c = mLoxyPalette == null ? 0 : mLoxyPalette.color(name, dark);
+        return c != 0 ? c : own;
+    }
+
+    /**
+     * Item 424: the palettes of the apps that have colours of their own. Each is an overlay of "android" that only its app
+     * gets (OverlayManagerServiceImpl); its name says what is in it, so nothing is made twice.
+     */
+    private List<FabricatedOverlay> loxyAppOverlays() {
+        final List<FabricatedOverlay> out = new ArrayList<>();
+        if (!LoxyColorTheme.PARTS.equals(mLoxyTheme.way())) return out;
+        final LoxyPalette everywhere = mLoxyPalette;
+        for (String app : mLoxyTheme.apps()) {
+            mLoxyPalette = LoxyPalette.of(mLoxyTheme, app, mLoxyAccents);
+            if (mLoxyPalette == null) continue;
+            final FabricatedOverlay o = newFabricatedOverlay(
+                    ThemeOverlayApplier.LOXY_APP_OVERLAY + app + ".k" + mLoxyTheme.sign(app));
+            assignColorsToOverlay(o, DynamicColors.getAllAccentPalette());
+            assignColorsToOverlay(o, DynamicColors.getAllNeutralPalette());
+            assignColorsToOverlay(o, DynamicColors.getAllDynamicColorsMapped());
+            assignColorsToOverlay(o, DynamicColors.getFixedColorsMapped());
+            assignColorsToOverlay(o, DynamicColors.getCustomColorsMapped());
+            out.add(o);
+        }
+        mLoxyPalette = everywhere;
+        return out;
+    }
 
     /** Step {@code name} ("accent2_300") of an accent's ladder. */
     private int loxyStep(String name) {
@@ -795,6 +840,8 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
      */
     private int loxyArgb(String name, DynamicColor color, ColorScheme scheme, boolean dark) {
         DynamicScheme s = scheme.getMaterialScheme();
+        final int themed = loxyThemed(name, 0, dark);
+        if (themed != 0) return themed;
         if (name.startsWith("accent")) return loxyStep(name);
         int role = LoxyRoles.of(name, mLoxyAccents[0], dark);
         if (role != 0) return role;
@@ -877,16 +924,18 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     ? mResources : mContext.createContextAsUser(userHandle, 0).getResources();
             Resources.Theme theme = mContext.getTheme();
             MaterialDynamicColors dynamicColors = new MaterialDynamicColors();
+            // Loxy (424): each of them as the user's theme has it
+            final boolean night = isNightMode();
             if (!(res.getColor(android.R.color.system_accent1_500, theme)
-                    == loxyStep("accent1_500")
+                    == loxyThemed("accent1_500", loxyStep("accent1_500"), night)
                     && res.getColor(android.R.color.system_accent2_500, theme)
-                    == loxyStep("accent2_500")
+                    == loxyThemed("accent2_500", loxyStep("accent2_500"), night)
                     && res.getColor(android.R.color.system_accent3_500, theme)
-                    == loxyStep("accent3_500")
+                    == loxyThemed("accent3_500", loxyStep("accent3_500"), night)
                     && res.getColor(android.R.color.system_neutral1_500, theme)
-                    == loxyGrey(mColorScheme.getNeutral1().getS500())
+                    == loxyThemed("neutral1_500", loxyGrey(mColorScheme.getNeutral1().getS500()), night)
                     && res.getColor(android.R.color.system_neutral2_500, theme)
-                    == loxyGrey(mColorScheme.getNeutral2().getS500())
+                    == loxyThemed("neutral2_500", loxyGrey(mColorScheme.getNeutral2().getS500()), night)
                     && res.getColor(android.R.color.system_outline_variant_dark, theme)
                     == loxyArgb("outline_variant", dynamicColors.outlineVariant(),
                             mDarkColorScheme, true)
@@ -895,18 +944,18 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                             mLightColorScheme, false)
                     // Loxy: an update may bring other surfaces under the same seed colour
                     && res.getColor(android.R.color.system_surface_container_dark, theme)
-                    == loxySurface("surface_container", true, mLoxyExtraDark)
+                    == loxyThemed("surface_container", loxySurface("surface_container", true, mLoxyExtraDark), true)
                     && res.getColor(android.R.color.system_surface_light, theme)
-                    == loxySurface("surface", false, false)
+                    == loxyThemed("surface", loxySurface("surface", false, false), false)
                     && res.getColor(android.R.color.system_primary_container_dark, theme)
-                    == LoxyRoles.of("primary_container", mLoxyAccents[0], true)
+                    == loxyThemed("primary_container", LoxyRoles.of("primary_container", mLoxyAccents[0], true), true)
                     && res.getColor(android.R.color.system_primary_container_light, theme)
-                    == LoxyRoles.of("primary_container", mLoxyAccents[0], false)
+                    == loxyThemed("primary_container", LoxyRoles.of("primary_container", mLoxyAccents[0], false), false)
                     // an update may answer the roles differently under the same accent (item 414)
                     && res.getColor(android.R.color.system_secondary_container_dark, theme)
-                    == LoxyRoles.of("secondary_container", mLoxyAccents[0], true)
+                    == loxyThemed("secondary_container", LoxyRoles.of("secondary_container", mLoxyAccents[0], true), true)
                     && res.getColor(android.R.color.system_primary_fixed, theme)
-                    == LoxyRoles.of("primary_fixed", mLoxyAccents[0], isNightMode()))) {
+                    == loxyThemed("primary_fixed", LoxyRoles.of("primary_fixed", mLoxyAccents[0], night), night))) {
                 return false;
             }
         }
@@ -994,6 +1043,10 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     + currentUser);
             mActivityManager.setThemeOverlayReady(currentUser);
         };
+
+        if (mLoxyAccents != null) {
+            mThemeManager.applyLoxyAppOverlays(loxyAppOverlays(), currentUser, managedProfiles);
+        }
 
         if (!forceUpdate && colorSchemeIsApplied(managedProfiles)) {
             Log.d(TAG, "Skipping overlay creation. Theme was already: " + mColorScheme);

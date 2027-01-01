@@ -146,10 +146,10 @@
         <item name="android:textAllCaps">false</item>
     </style>
 
-    <style name="Theme.ConfirmDeviceCredentialsDark" parent="@android:style/Theme.DeviceDefault">
+    <!-- Loxy (417.4.6): the lock screen's own way to ask again; the same page as everywhere -->
+    <style name="Theme.ConfirmDeviceCredentialsDark" parent="LoxyFlow">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">?android:attr/colorPrimary</item>
 
         <item name="confirmDeviceCredentialsSideMargin">32dp</item>
         <item name="confirmDeviceCredentialsTopMargin">32dp</item>
@@ -250,9 +250,7 @@
         <item name="colorAccent">@*android:color/accent_device_default_light</item>
     </style>
 
-    <style name="SettingsSudThemeGlif.Light" parent="@style/SudThemeGlif.Light">
-        <item name="android:background">@color/settingslib_materialColorSurfaceContainerLowest</item>
-    </style>
+    <style name="SettingsSudThemeGlif.Light" parent="LoxyFlow" />
 
     <style name="IdentityCheckPromoCardActivityTheme" parent="@style/Theme.MaterialComponents.DayNight">
         <item name="android:windowBackground">@android:color/transparent</item>

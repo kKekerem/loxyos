@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: an app asks to add Wi-Fi networks. The app's own icon and what it wants, the network or networks, two
+     buttons. No lines between them: the room does that. Takes the place of the layout of the same name in res/.
+-->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/panel_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/settings_panel_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="24dp">
+
+        <androidx.preference.internal.PreferenceImageView
+            android:id="@+id/app_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            settings:maxWidth="56dp"
+            settings:maxHeight="56dp" />
+
+        <TextView
+            android:id="@+id/app_title"
+            style="@style/LoxyWindow.Title"
+            android:layout_marginTop="14dp"
+            android:textAlignment="center"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/app_summary"
+            style="@style/LoxyWindow.Words"
+            android:layout_marginTop="6dp"
+            android:maxLines="10"
+            android:textAlignment="center" />
+
+        <LinearLayout
+            android:id="@+id/single_network"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="24dp"
+            android:paddingBottom="12dp">
+
+            <ImageView
+                android:id="@+id/signal_strength"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center_horizontal" />
+
+            <TextView
+                android:id="@+id/single_ssid"
+                style="@style/LoxyWindow.RowName"
+                android:layout_marginTop="8dp"
+                android:ellipsize="marquee"
+                android:singleLine="true"
+                android:textAlignment="center"
+                android:textFontWeight="600" />
+
+            <TextView
+                android:id="@+id/single_status"
+                style="@style/LoxyWindow.Words"
+                android:layout_marginTop="2dp"
+                android:accessibilityLiveRegion="polite"
+                android:textAlignment="center" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/multiple_networks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="12dp">
+
+            <ListView
+                android:id="@+id/config_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@null"
+                android:listSelector="@android:color/transparent"
+                android:scrollbarStyle="insideOverlay" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/LoxyFlowButtonRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.android.internal.loxy.LoxyButton
+                android:id="@+id/cancel"
+                style="@style/LoxyFlowButtonRow.First"
+                android:text="@string/cancel" />
+
+            <com.android.settings.loxy.LoxyLeadButton
+                android:id="@+id/save"
+                style="@style/LoxyFlowButtonRow.Last"
+                android:text="@string/save" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

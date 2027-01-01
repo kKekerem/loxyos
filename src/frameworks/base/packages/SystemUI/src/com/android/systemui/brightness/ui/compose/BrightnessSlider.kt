@@ -215,7 +215,6 @@ fun BrightnessSlider(
                     value = it.toInt()
                     onDrag(value)
                     LoxyIslandBridge.onBrightness(
-                        context,
                         (value - valueRange.first).toFloat() /
                             (valueRange.last - valueRange.first).coerceAtLeast(1),
                     )

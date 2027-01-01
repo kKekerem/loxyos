@@ -5343,6 +5343,15 @@
             android:permission="android.permission.STATUS_BAR_SERVICE"
             android:exported="true" />
 
+        <!-- Loxy: "Tema oluştur" (item 424), the phone's screens, touched to give their parts a colour; Loxy UI. -->
+        <activity
+            android:name=".loxy.LoxyThemeEditorActivity"
+            android:label="@string/loxy_theme_make"
+            android:theme="@android:style/Theme.DeviceDefault.DayNight"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false" />
+
         <!-- Loxy: "Matris kodla" (item 115), every LED matrix and what it shows; Loxy UI. -->
         <activity
             android:name=".loxy.LoxyMatrixHubActivity"

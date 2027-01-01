@@ -20,8 +20,8 @@ import java.util.Set;
 final class LoxyPresets {
     /** Not a choice: what the system notes for itself, and what the user made. */
     private static final Set<String> KEPT = Set.of(LoxyKeys.FIRST_BOOT_DONE, LoxyKeys.SOLAR_LEVEL,
-            LoxyKeys.EXTRA_DARK_ACTIVE, LoxyKeys.QUALITY_TIER, LoxyKeys.ISLAND_VISIBLE,
-            LoxyKeys.SAVED_THEMES, LoxyKeys.CLOCK_STYLE, LoxyKeys.HOME_CLOCK_AT, LoxyKeys.ISLAND_ROOM,
+            LoxyKeys.EXTRA_DARK_ACTIVE, LoxyKeys.QUALITY_TIER,
+            LoxyKeys.SAVED_THEMES, LoxyKeys.CLOCK_STYLE, LoxyKeys.HOME_CLOCK_AT,
             // a look goes back to its defaults, the protections stay
             LoxyKeys.SECURE_POWER, LoxyKeys.SECURE_NETWORK, LoxyKeys.SECURE_PIN, LoxyKeys.SECURE_RESTART);
 

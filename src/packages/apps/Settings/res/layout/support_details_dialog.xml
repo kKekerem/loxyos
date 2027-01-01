@@ -22,15 +22,12 @@
     android:paddingTop="@dimen/loxy_window_side"
     android:orientation="vertical">
 
+    <!-- 420: no lock above the title; the helper still looks for the view -->
     <ImageView
         android:id="@+id/admin_support_icon"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_marginStart="@dimen/loxy_window_side"
-        android:layout_marginBottom="10dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_lock_closed"
-        android:tint="?android:attr/colorAccent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
         android:contentDescription="@null"/>
 
     <TextView

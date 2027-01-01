@@ -11,6 +11,134 @@
     <!-- A field's body reaches a little further out than the words: its own round ends need the room. -->
     <dimen name="loxy_window_field_side">16dp</dimen>
 
+    <!-- 417.4.6: the pages that lead through something (LoxyFlow in themes_suw.xml). One thing per page: what it is about
+         in the middle, airy, and the buttons at the end. -->
+    <dimen name="loxy_flow_side">24dp</dimen>
+
+    <style name="LoxyFlowTitle">
+        <item name="android:layout_gravity">top</item>
+        <item name="android:layout_marginLeft">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginRight">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginTop">44dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textAlignment">gravity</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:lineSpacingMultiplier">1.04</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="LoxyFlowWords">
+        <item name="android:layout_gravity">top</item>
+        <item name="android:layout_marginLeft">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginRight">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textAlignment">gravity</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/loxy_ink2_glass</item>
+        <item name="android:lineSpacingMultiplier">1.14</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
+    </style>
+
+    <!-- The same words inside the page's own frame, which has the sides already. -->
+    <style name="LoxyFlowWords.Inside">
+        <item name="android:layout_marginLeft">0dp</item>
+        <item name="android:layout_marginRight">0dp</item>
+        <item name="android:layout_marginTop">0dp</item>
+    </style>
+
+    <!-- Several sentences, or a list: read from the start of the line. -->
+    <style name="LoxyFlowWords.Read" parent="LoxyFlowWords.Inside">
+        <item name="android:gravity">start</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:layout_marginBottom">14dp</item>
+    </style>
+
+    <style name="LoxyFlowWords.Wrong" parent="LoxyFlowWords.Inside">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/loxy_wrong</item>
+    </style>
+
+    <!-- A field of a page, and its name above it. -->
+    <style name="LoxyFlowFieldName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginEnd">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow</item>
+    </style>
+
+    <style name="LoxyFlowField" parent="@android:style/Widget.Material.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">20dp</item>
+        <item name="android:layout_marginEnd">20dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- The name of a part of a page. -->
+    <style name="LoxyFlowSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <!-- One of several answers: its words at the start, the mark at the end of the row. -->
+    <style name="LoxyFlowChoice" parent="@android:style/Widget.Material.CompoundButton.RadioButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textAlignment">textStart</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">66dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <!-- Two buttons of equal width at the end of a page that is no setup page; one alone is as wide as the page. -->
+    <style name="LoxyFlowButtonRow">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:paddingLeft">15dp</item>
+        <item name="android:paddingRight">15dp</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">18dp</item>
+    </style>
+
+    <style name="LoxyFlowButtonRow.First" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginLeft">5dp</item>
+        <item name="android:layout_marginRight">5dp</item>
+    </style>
+
+    <style name="LoxyFlowButtonRow.Last" parent="LoxyFlowButtonRow.First" />
+
     <style name="TextAppearance.LoxyWindow" parent="@android:style/TextAppearance.DeviceDefault">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/loxy_ink2_glass</item>
