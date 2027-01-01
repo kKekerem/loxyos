@@ -7,6 +7,7 @@ package {
 // for a picture or a video.
 android_app {
     name: "LoxyCamera",
+    defaults: ["loxy_shrunk_app_defaults"],
     srcs: ["src/**/*.kt"],
     resource_dirs: ["res"],
     static_libs: [
@@ -31,7 +32,4 @@ android_app {
     privileged: true,
     product_specific: true,
     overrides: ["Camera2"],
-    optimize: {
-        enabled: false,
-    },
 }

@@ -4,6 +4,7 @@ package {
 
 android_app {
     name: "LoxyServices",
+    defaults: ["loxy_shrunk_app_defaults"],
     srcs: [
         "src/**/*.java",
         // Kestirmeler data / run contract, shared with com.loxy.shortcuts.
@@ -30,9 +31,6 @@ android_app {
     certificate: "platform",
     privileged: true,
     system_ext_specific: true,
-    optimize: {
-        enabled: false,
-    },
     required: [
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",

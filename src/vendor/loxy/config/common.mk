@@ -159,5 +159,25 @@ PRODUCT_PRODUCT_PROPERTIES += \
     persist.sys.bootanim.play_sound=0 \
     ro.config.play.bootsound=0
 
+# Item 411.3: compiled to machine code here. Without this an app without a profile goes out with its code only checked, and the
+# phone interprets it (the keyboard, the island, the camera) until a night on the charger.
+PRODUCT_DEXPREOPT_SPEED_APPS += \
+    LatinIME \
+    LoxyAI \
+    LoxyCalculator \
+    LoxyCamera \
+    LoxyCove \
+    LoxyEv \
+    LoxyGallery \
+    LoxyIconStudio \
+    LoxyServices \
+    LoxySetup \
+    LoxyWallpapers \
+    LoxyWidgets
+
+# The same for our classes inside the framework, which every app draws with: AOSP's profile does not know them.
+# Written by Loxy-HQ/tools/cizim/aot_profil_uret.py
+PRODUCT_DEX_PREOPT_BOOT_IMAGE_PROFILE_LOCATION += vendor/loxy/config/boot-image-profile-loxy.txt
+
 # SELinux additions (system_ext private policy)
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/loxy/sepolicy/private
