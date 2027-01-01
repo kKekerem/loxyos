@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +36,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SliderColors
+import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonColors // parca: yalnız renk tablosunun adı, düğmeyi bu dosya çizer
 import androidx.compose.material3.ToggleButtonDefaults // parca: yalnız renk tablosunun adı, düğmeyi bu dosya çizer
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -60,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +73,7 @@ import com.loxy.kit.LoxyKitCheck
 import com.loxy.kit.LoxyKitRadio
 import com.loxy.kit.LoxyKitSwitch
 import com.loxy.kit.rememberInk
+import com.loxy.kit.solid
 import com.loxy.kit.solidBody
 import com.loxy.parca.ParcaBekleme
 import com.loxy.parca.ParcaKaydirici
@@ -293,6 +297,19 @@ fun CircularProgressIndicator(
 /** Material's shape that turns from one form into another is [Waiting] too. */
 @Composable
 fun LoadingIndicator(modifier: Modifier = Modifier, color: Color = Color.Unspecified) = Waiting(modifier, color)
+
+/**
+ * What Material's tooltips put their words in: a small raised capsule with the edge line every part has, in the page's own
+ * colours. No beak: it stands right beside what it speaks of. The box that opens it stays Material's, it only places it.
+ */
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) {
+    val ink = rememberInk()
+    val ground = if (ink.ground.luminance() < 0.5f) Color(LoxyColors.RAISED_DARK) else Color.White
+    Box(modifier.widthIn(max = 280.dp).solid(ground).padding(horizontal = 18.dp, vertical = 11.dp), Alignment.Center) {
+        Text(text, color = ink.text, fontSize = ParcaYazi.Stil.ALT_BASLIK.sp.sp, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
 
 // ---------------------------------------------------------------------------------------------------- the one button
 

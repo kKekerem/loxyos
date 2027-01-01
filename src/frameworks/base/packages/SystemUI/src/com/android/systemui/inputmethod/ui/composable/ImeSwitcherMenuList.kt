@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -138,12 +137,7 @@ private fun ImeSwitcherMenuListItem(
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (item.hasDivider) {
-            HorizontalDivider(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(start = 20.dp, top = 8.dp, end = 24.dp, bottom = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            Spacer(Modifier.height(20.dp)) // Loxy: groups stand apart, no line between them
         }
 
         if (item.hasHeader) {
