@@ -42,6 +42,7 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.binder.IconViewBinder
 import com.android.systemui.common.ui.view.updateLongClickListener
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.data.quickaffordance.BuiltInKeyguardQuickAffordanceKeys
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordanceHapticViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordanceViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
@@ -178,9 +179,12 @@ constructor(
         // Apple's lit lock screen buttons, not the M3 filled circle. Only the long-press hint (selected) keeps AOSP's.
         val loxyGlass = !viewModel.isSelected
         view.setLoxyGlassPlace(if (loxyGlass) LOXY_GLASS_PLACE else null)
-        view.setLoxyGlassTint(
-            if (loxyGlass && viewModel.isActivated) android.graphics.Color.WHITE else 0
-        )
+        // Item 403.15: the torch's button burns in the warm yellow of light, every other one in white.
+        val lit =
+            if (viewModel.configKey?.endsWith(BuiltInKeyguardQuickAffordanceKeys.FLASHLIGHT) == true)
+                com.loxy.common.LoxyColors.pick(com.loxy.common.LoxyColors.YELLOW, true)
+            else android.graphics.Color.WHITE
+        view.setLoxyGlassTint(if (loxyGlass && viewModel.isActivated) lit else 0)
         view.setLoxyEdge(true)
         if (enableLockscreenBlur() && view.background is LayerDrawable) {
             val blurDrawable =
