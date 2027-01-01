@@ -11,7 +11,10 @@ mkdir loxyos
 cd loxyos
 repo init -u https://github.com/kKekerem/loxyos.git -b main --depth=1
 repo sync -c -j4
+bash .repo/manifests/apply-patches.sh
 ```
+
+The last command applies the LoxyOS changes to AOSP projects that have no repository of their own. They are stored as one patch per project in `patches/`. Running it again is safe: projects that already have their patch are skipped.
 
 The shallow checkout reduces the initial download. Each published Loxy repository exposes its source history separately. To record the commits in your checkout, run `repo manifest -r -o loxyos-pinned.xml`.
 
