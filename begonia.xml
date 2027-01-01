@@ -5,7 +5,7 @@
   <project path="device/mediatek/sepolicy" name="loxy-device-mediatek-sepolicy" remote="loxy" revision="831ebfbda05062eb53a83cc26b823d5e66ca561f" upstream="refs/heads/android-17" sync-c="true">
     <linkfile src="." dest="device/mediatek/sepolicy_vndr" />
   </project>
-  <project path="device/redmi/begonia" name="loxy-device-redmi-begonia" remote="loxy" revision="a8a3e3aff67b51347709ca889bd454b070b35833" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="device/redmi/begonia" name="loxy-device-redmi-begonia" remote="loxy" revision="5bcd0fc3ad80b354e3846a2331981e3a4f277222" upstream="refs/heads/android-17" sync-c="true" />
   <project path="hardware/mediatek" name="loxy-hardware-mediatek" remote="loxy" revision="77c0b1e33614d40a1b5bb088e411eea6c3b490a2" upstream="refs/heads/android-17" sync-c="true" />
   <project path="kernel/xiaomi/mt6785" name="crdroidandroid/android_kernel_xiaomi_mt6785" remote="github-upstream" revision="7a6d4095c7b58a8f7445483b894ec36b1fb9bd89" upstream="refs/heads/14.0" sync-c="true" />
   <project path="packages/resources/devicesettings" name="LineageOS/android_packages_resources_devicesettings" remote="github-upstream" revision="625deca0bfd868e227cfc7367ac22d0a1a2e6013" upstream="refs/heads/lineage-24.0" sync-c="true" />
