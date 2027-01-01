@@ -75,7 +75,7 @@ enum class FlashSetting { OFF, AUTO, ON }
 data class FocusPoint(val x: Float, val y: Float, val locked: Boolean, val id: Int)
 
 /** A picture just taken: what the round picture beside the shutter shows. */
-data class Shot(val uri: Uri, val fresh: Boolean)
+data class Shot(val uri: Uri, val fresh: Boolean, val version: Int = 0)
 
 /**
  * CameraX for the screen: binds the preview with photo or video capture (one at a time, so LIMITED / LEGACY camera
@@ -163,7 +163,8 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
     private val able = CameraAbility.of(context)
     /** What the settings were when the camera was bound. */
     private var bound = ""
-    private var liveLook: LiveLook? = null
+    /** One painter for the viewfinder, whatever is taken. */
+    private var lookWork: LiveLookWork? = null
     /** What a video filmed now still needs afterwards; null when it is finished as it is. */
     private var later: Develop? = null
     /** The light this session is measured with, in steps of the camera: below 0 while the look brings it back. */
@@ -201,6 +202,8 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         this.owner = owner
         // the lock screen's camera shows only what it took itself
         if (job == null && !secure) loadLast()
+        PhotoLab.finish(context)
+        if (canSet) scene.look()
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener(
             {
@@ -326,25 +329,65 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         val look = settings.look
         val group = UseCaseGroup.Builder().addUseCase(buildPreview(true, info.takeIf { look != Look.OFF })).addUseCase(vc)
         if (look != Look.OFF) {
-            val l = liveLook ?: LiveLook(LiveLookWork()).also { liveLook = it }
-            l.work.look = look
             val light = info.exposureState
             val step = light.exposureCompensationStep.toFloat()
             if (light.isExposureCompensationSupported && step > 0f) {
                 lightBase = -(DARKER / step).roundToInt().coerceAtMost(-light.exposureCompensationRange.lower)
             }
-            l.work.stops = -lightBase * step
-            group.addEffect(l)
+            group.addEffect(LiveLook(painter(look, -lightBase * step, 1f), true))
         }
         return p.bindToLifecycle(o, by, group.build())
     }
 
-    private fun chosen() = with(settings) { "$lines/$rate/$look/$steady/$calm" }
+    /** What Loxy AI thinks would suit the scene; only where the viewfinder wears a look. */
+    internal val scene = SceneAsk(context)
+    var suggests by mutableStateOf(false)
+        private set
 
-    /** Back from the settings: the camera starts again only when something about the video changed. */
+    internal fun glance(then: (android.graphics.Bitmap) -> Unit) {
+        lookWork?.glance(then)
+    }
+
+    /** Another look, in the next picture. */
+    internal fun wear(look: Look) {
+        settings.look = look
+        lookWork?.look = look
+        bound = chosen()
+    }
+
+    private fun painter(look: Look, stops: Float, fine: Float): LiveLookWork {
+        val w = lookWork ?: LiveLookWork().also { lookWork = it }
+        w.look = look
+        w.stops = stops
+        w.fine = fine
+        return w
+    }
+
+    /** What the photo will look like is seen before it is taken; another app gets it as the camera makes it. */
+    private fun bindPhoto(p: ProcessCameraProvider, o: LifecycleOwner, by: CameraSelector): Camera {
+        val ic =
+            ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setResolutionSelector(ratio(false))
+                .setTargetRotation(rotation)
+                .build()
+        ic.screenFlash = if (front && !hasFlash) light else null
+        imageCapture = ic
+        videoCapture = null
+        applyFlash()
+        val look = settings.look
+        val group = UseCaseGroup.Builder().addUseCase(buildPreview(false, null)).addUseCase(ic)
+        suggests = canSet && look != Look.OFF
+        if (job == null && look != Look.OFF) group.addEffect(LiveLook(painter(look, 0f, LookPainter.PHOTO_FINE), false))
+        return p.bindToLifecycle(o, by, group.build())
+    }
+
+    private fun chosen() = with(settings) { if (mode == CaptureMode.PHOTO) "$look" else "$lines/$rate/$look/$steady/$calm" }
+
+    /** Back from the settings: the camera starts again only when something about the picture changed. */
     fun refresh() {
         grid = settings.grid
-        if (mode == CaptureMode.VIDEO && !recording && !asleep && camera != null && bound != chosen()) bind()
+        if (!recording && !asleep && camera != null && bound != chosen()) bind()
     }
 
     /** The next rate this lens can do; the number on the screen is the button. */
@@ -397,19 +440,7 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
             hasFlash = info.hasFlashUnit()
             val c =
                 when (mode) {
-                    CaptureMode.PHOTO -> {
-                        val ic =
-                            ImageCapture.Builder()
-                                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                                .setResolutionSelector(ratio(false))
-                                .setTargetRotation(rotation)
-                                .build()
-                        ic.screenFlash = if (front && !hasFlash) light else null
-                        imageCapture = ic
-                        videoCapture = null
-                        applyFlash()
-                        p.bindToLifecycle(o, selector, buildPreview(false, null), ic)
-                    }
+                    CaptureMode.PHOTO -> bindPhoto(p, o, selector)
                     CaptureMode.VIDEO -> bindVideo(p, o, selector, info)
                 }
             camera = c
@@ -677,6 +708,7 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
     private fun takePhoto() {
         val ic = imageCapture ?: return
         val file = job?.newFile(context)
+        val look = settings.look // as the viewfinder shows it now
         val options =
             if (file != null) ImageCapture.OutputFileOptions.Builder(file).build()
             else
@@ -697,7 +729,16 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
                 }
 
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    if (file != null) review = file else output.savedUri?.let { last = Shot(it, true) }
+                    if (file != null) {
+                        review = file
+                        return
+                    }
+                    val uri = output.savedUri ?: return
+                    last = Shot(uri, true)
+                    PhotoLab.add(context, uri, look) {
+                        // the same place in the gallery, another picture: the round one shows it too
+                        handler.post { last?.let { if (it.uri == uri) last = it.copy(fresh = false, version = it.version + 1) } }
+                    }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -845,8 +886,9 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         activeRecording?.stop()
         provider?.unbindAll()
         camera = null
-        liveLook?.work?.release()
-        liveLook = null
+        lookWork?.release()
+        lookWork = null
+        scene.release()
         sound.release()
     }
 

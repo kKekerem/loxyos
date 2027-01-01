@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.MANAGE_ROLE_HOLDERS" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
+    <!-- who may ask without having the key: Loxy's own apps, for now the camera -->
+    <permission android:name="com.loxy.permission.ASK_AI" android:protectionLevel="signature" />
+
     <!-- the key and the conversations never leave through a backup -->
     <application
         android:allowBackup="false"
@@ -21,6 +24,12 @@
         android:icon="@drawable/ai_sign"
         android:supportsRtl="true"
         android:theme="@style/Theme.LoxyAi">
+
+        <provider
+            android:name=".SceneProvider"
+            android:authorities="com.loxy.ai.scene"
+            android:exported="true"
+            android:permission="com.loxy.permission.ASK_AI" />
 
         <service
             android:name=".AiService"

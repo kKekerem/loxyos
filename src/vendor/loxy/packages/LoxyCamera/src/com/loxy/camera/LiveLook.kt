@@ -4,6 +4,7 @@
  */
 package com.loxy.camera
 
+import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.opengl.EGLSurface
 import android.os.Handler
@@ -18,9 +19,13 @@ import androidx.camera.core.SurfaceProcessor
 import androidx.camera.core.SurfaceRequest
 import java.util.concurrent.Executor
 
-/** The look while filming: viewfinder and file get the same picture, drawn once for each. */
-internal class LiveLook(val work: LiveLookWork) :
-    CameraEffect(PREVIEW or VIDEO_CAPTURE, work.executor, work, { Log.w("LoxyCamera", "The look failed", it) })
+/**
+ * The look while filming: viewfinder and file get the same picture, drawn once for each. For a photo only the viewfinder
+ * has it, [PhotoLab] gives it to the file.
+ */
+internal class LiveLook(val work: LiveLookWork, film: Boolean) :
+    CameraEffect(
+        if (film) PREVIEW or VIDEO_CAPTURE else PREVIEW, work.executor, work, { Log.w("LoxyCamera", "The look failed", it) })
 
 internal class LiveLookWork : SurfaceProcessor {
     private val thread = HandlerThread("loxy-look", Process.THREAD_PRIORITY_VIDEO).apply { start() }
@@ -30,6 +35,8 @@ internal class LiveLookWork : SurfaceProcessor {
     /** Any thread; the next frame has it. */
     @Volatile var look = Look.NATURAL
     @Volatile var stops = 0f
+    /** The share of the look's sharpness: less where the camera has drawn the edges itself. */
+    @Volatile var fine = 1f
 
     private var gl: Gl? = null
     private var painter: LookPainter? = null
@@ -37,6 +44,7 @@ internal class LiveLookWork : SurfaceProcessor {
     private var inputs = 0
     private var current: SurfaceTexture? = null
     private var over = false
+    private var asked: ((Bitmap) -> Unit)? = null
     private val from = FloatArray(16)
     private val to = FloatArray(16)
 
@@ -97,9 +105,19 @@ internal class LiveLookWork : SurfaceProcessor {
         for ((output, window) in outputs) {
             output.updateTransformMatrix(to, from)
             if (!g.into(window)) continue
-            p.draw(texture, to, output.size.width, output.size.height, size.width, size.height, look, stops)
+            p.draw(texture, to, output.size.width, output.size.height, size.width, size.height, look, stops, fine)
+            val wants = asked
+            if (wants != null && output.targets and CameraEffect.PREVIEW != 0) {
+                asked = null
+                wants(p.small(texture, to, output.size, size, look, stops, fine))
+            }
             g.show(window, picture.timestamp)
         }
+    }
+
+    /** The viewfinder's next picture, small; [then] on the look's thread. */
+    fun glance(then: (Bitmap) -> Unit) {
+        handler.post { asked = then }
     }
 
     /** After the camera is unbound: goes when the last surface is given back. */

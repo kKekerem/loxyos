@@ -4,6 +4,7 @@
  */
 package com.loxy.camera
 
+import android.graphics.Bitmap
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
@@ -12,6 +13,7 @@ import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
+import android.util.Size
 import android.view.Surface
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -33,6 +35,17 @@ enum class Look(val key: String, val contrast: Float, val colour: Float, val war
     CINEMA("sinema", 0.30f, -0.10f, 0.025f, 0.12f),
     /** As the camera itself makes it. */
     OFF("kapali", 0f, 0f, 0f, 0f);
+
+    /** Its name on the screen. */
+    val title: Int
+        get() =
+            when (this) {
+                NATURAL -> R.string.look_natural
+                VIVID -> R.string.look_vivid
+                WARM -> R.string.look_warm
+                CINEMA -> R.string.look_cinema
+                OFF -> R.string.look_off
+            }
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key } ?: NATURAL
@@ -100,8 +113,12 @@ internal class Gl {
     }
 }
 
-/** Draws a picture of the camera or of a video with a [Look]; live and afterwards are the same picture. */
-internal class LookPainter {
+/**
+ * Draws a picture of the camera or of a video with a [Look]; live and afterwards are the same picture.
+ *
+ * @param flat a photo in an ordinary texture, with the map of its light beside it ([develop]); else the camera's ([draw])
+ */
+internal class LookPainter(flat: Boolean = false) {
     private val program: Int
     private val at: (String) -> Int
     private val corners =
@@ -111,7 +128,8 @@ internal class LookPainter {
 
     init {
         program = GLES20.glCreateProgram()
-        for ((kind, text) in listOf(GLES20.GL_VERTEX_SHADER to VERTEX, GLES20.GL_FRAGMENT_SHADER to FRAGMENT)) {
+        val head = if (flat) "#define FLAT\n" else "#extension GL_OES_EGL_image_external : require\n"
+        for ((kind, text) in listOf(GLES20.GL_VERTEX_SHADER to VERTEX, GLES20.GL_FRAGMENT_SHADER to head + FRAGMENT)) {
             val s = GLES20.glCreateShader(kind)
             GLES20.glShaderSource(s, text)
             GLES20.glCompileShader(s)
@@ -152,17 +170,69 @@ internal class LookPainter {
      */
     fun draw(
         texture: Int, matrix: FloatArray, wide: Int, high: Int, sourceWide: Int, sourceHigh: Int, look: Look, stops: Float,
+        fine: Float = 1f,
     ) {
-        GLES20.glViewport(0, 0, wide, high)
-        GLES20.glDisable(GLES20.GL_BLEND)
         GLES20.glUseProgram(program)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(OES, texture)
+        paint(matrix, wide, high, sourceWide, sourceHigh, look, stops, fine)
+    }
+
+    /** A strip of a photo, [high] lines of its [whole], into the framebuffer that is bound. */
+    fun develop(photo: Int, map: Int, light: LightMap, matrix: FloatArray, wide: Int, high: Int, whole: Int, look: Look) {
+        GLES20.glUseProgram(program)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, map)
+        GLES20.glUniform1i(at("uMap"), 1)
+        GLES20.glUniform2f(at("uTone"), light.lift, light.calm)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, photo)
+        // the camera has drawn a photo's edges already: only a breath more
+        paint(matrix, wide, high, wide, whole, look, 0f, PHOTO_FINE)
+    }
+
+    /** What [draw] shows in [shown], at most [SMALL] long, the upper line first. */
+    fun small(texture: Int, matrix: FloatArray, shown: Size, source: Size, look: Look, stops: Float, fine: Float): Bitmap {
+        val k = minOf(1f, SMALL / maxOf(shown.width, shown.height).toFloat())
+        val w = maxOf(1, (shown.width * k).toInt())
+        val h = maxOf(1, (shown.height * k).toInt())
+        val t = IntArray(1)
+        val f = IntArray(1)
+        GLES20.glGenTextures(1, t, 0)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t[0])
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
+        GLES20.glGenFramebuffers(1, f, 0)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, f[0])
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, t[0], 0)
+        // GL counts lines from below, a Bitmap from above
+        val over = matrix.clone()
+        for (i in 0..3) {
+            over[12 + i] += over[4 + i]
+            over[4 + i] = -over[4 + i]
+        }
+        draw(texture, over, w, h, source.width, source.height, look, stops, fine)
+        val read = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
+        GLES20.glReadPixels(0, 0, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, read)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+        GLES20.glDeleteFramebuffers(1, f, 0)
+        GLES20.glDeleteTextures(1, t, 0)
+        read.position(0)
+        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(read) }
+    }
+
+    private fun paint(
+        matrix: FloatArray, wide: Int, high: Int, sourceWide: Int, sourceHigh: Int, look: Look, stops: Float, fine: Float,
+    ) {
+        GLES20.glViewport(0, 0, wide, high)
+        GLES20.glDisable(GLES20.GL_BLEND)
         GLES20.glUniform1i(at("uPicture"), 0)
         GLES20.glUniformMatrix4fv(at("uMatrix"), 1, false, matrix, 0)
         GLES20.glUniform2f(at("uStep"), 1f / sourceWide, 1f / sourceHigh)
         GLES20.glUniform1f(at("uGain"), Math.pow(2.0, stops.toDouble()).toFloat())
-        GLES20.glUniform4f(at("uLook"), look.contrast, look.colour, look.warmth, look.sharp)
+        GLES20.glUniform4f(at("uLook"), look.contrast, look.colour, look.warmth, look.sharp * fine)
         GLES20.glUniform1f(at("uPlain"), if (look == Look.OFF) 1f else 0f)
         val p = GLES20.glGetAttribLocation(program, "aCorner")
         GLES20.glEnableVertexAttribArray(p)
@@ -175,6 +245,10 @@ internal class LookPainter {
 
     companion object {
         private const val OES = GLES11Ext.GL_TEXTURE_EXTERNAL_OES
+        /** The share of a look's sharpness a photo gets. */
+        const val PHOTO_FINE = 0.3f
+        /** The long side of a picture that is only looked at. */
+        private const val SMALL = 896
 
         private const val VERTEX =
             """
@@ -189,10 +263,15 @@ internal class LookPainter {
 
         private const val FRAGMENT =
             """
-            #extension GL_OES_EGL_image_external : require
             precision highp float;
             varying vec2 vAt;
+            #ifdef FLAT
+            uniform sampler2D uPicture;
+            uniform sampler2D uMap;
+            uniform vec2 uTone;
+            #else
             uniform samplerExternalOES uPicture;
+            #endif
             uniform vec2 uStep;
             uniform float uGain;
             uniform vec4 uLook;
@@ -232,6 +311,15 @@ internal class LookPainter {
                 // together the hue stays, apart a lamp turns white: a little of both
                 l = mix(l * (bend(vec3(peak)).r / peak), bend(l), 0.4);
                 vec3 e = clamp(close(l), 0.0, 1.0);
+                #ifdef FLAT
+                // place by place: light into the shade, drawing back into the brightest; what shines inside the shade stays
+                float m = texture2D(uMap, vAt).r;
+                float d = 1.0 - m;
+                vec3 up = e * (1.0 + uTone.x * d * d * d);
+                float top = max(max(e.r, e.g), e.b);
+                e = mix(up, e, smoothstep(0.55, 0.95, top));
+                e *= 1.0 - uTone.y * m * m * d * (1.0 - smoothstep(0.85, 1.0, top)); // white stays white
+                #endif
                 e = mix(e, e * e * (3.0 - 2.0 * e), uLook.x) + fine;
 
                 float y = dot(e, LIGHT);
@@ -245,7 +333,12 @@ internal class LookPainter {
 
                 // half a step of grain so that a clear sky has no bands
                 float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-                gl_FragColor = vec4(clamp(e + grain / 255.0, 0.0, 1.0), 1.0);
+                e = clamp(e + grain / 255.0, 0.0, 1.0);
+                #ifdef FLAT
+                gl_FragColor = vec4(e.bgr, 1.0); // read back as the numbers a Bitmap takes
+                #else
+                gl_FragColor = vec4(e, 1.0);
+                #endif
             }
             """
     }

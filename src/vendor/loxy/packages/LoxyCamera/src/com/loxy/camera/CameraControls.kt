@@ -189,6 +189,26 @@ internal fun TopBar(controller: CameraController, angle: Float, cancel: () -> Un
             }
         }
         val context = LocalContext.current
+        if (!video && controller.suggests && controller.scene.company != null) {
+            val said = stringResource(R.string.scene_said)
+            Box(
+                Modifier.align(Alignment.TopCenter)
+                    .height(BAR)
+                    .clickable(
+                        remember { MutableInteractionSource() },
+                        null,
+                        enabled = rests && !controller.scene.busy,
+                        role = Role.Button,
+                    ) {
+                        controller.scene.ask(context as android.app.Activity, controller)
+                    }
+                    .semantics { contentDescription = said }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Words(stringResource(if (controller.scene.busy) R.string.scene_busy else R.string.scene), size = 15, weight = 600)
+            }
+        }
         Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Symbol(
                 when (controller.timer) {

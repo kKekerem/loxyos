@@ -31,8 +31,8 @@
     <string name="set_rate">Kare hızı</string>
     <string name="set_later">Saniyede %1$d kare yalnız ana kamerada. Görünümü çekimden sonra işlenir.</string>
     <string name="set_later_uhd">1080p çekilir, sonra telefonda 4K ve %1$d kareye işlenir. Uzun videolarda zaman alır.</string>
-    <string name="set_look">Videonun görünümü</string>
-    <string name="set_look_note">Kamera görüntüyü işlemeden verir. Işığı, rengi ve keskinliği Loxy ayarlar.</string>
+    <string name="set_look">Görünüm</string>
+    <string name="set_look_note">Fotoğrafta gölgeler aydınlanır, parlak yerler ayrıntısını korur. Videoda ışığı, rengi ve keskinliği Loxy ayarlar. Kapalı: kameranın verdiği gibi kalır.</string>
     <string name="look_natural">Doğal</string>
     <string name="look_vivid">Canlı</string>
     <string name="look_warm">Sıcak</string>
@@ -47,6 +47,17 @@
     <string name="set_grid_note">Ufku düz tutmana yardım eder, resimde çıkmaz</string>
     <string name="set_keep">İlk halini de sakla</string>
     <string name="set_keep_note">İşlenen videonun çekildiği hali galeride kalır</string>
+    <!-- What would suit the scene, from Loxy AI (item 351.6) -->
+    <string name="scene">Öneri</string>
+    <string name="scene_busy">Bakıyor</string>
+    <string name="scene_said">Loxy AI sahneye uygun görünümü önersin</string>
+    <string name="scene_question">Görüntü %1$s\'a gönderilsin mi?</string>
+    <string name="scene_question_text">Öneri\'ye her dokunduğunda kameranın o anki görüntüsü küçültülüp %1$s hesabına gider. Yanıtta sahneye uygun görünüm ve kısa bir öneri gelir. Galerindeki fotoğraflar gönderilmez.</string>
+    <string name="scene_send">Gönder</string>
+    <string name="scene_look">Uygun görünüm: %1$s</string>
+    <string name="scene_look_near">Uygun görünüm: %1$s, 2 kat yakın</string>
+    <string name="scene_apply">Uygula</string>
+    <string name="scene_none">Şu an öneri alınamadı</string>
     <!-- Developing a video after it was filmed -->
     <string name="lab_channel">Video işleme</string>
     <string name="lab_title">Video işleniyor</string>
