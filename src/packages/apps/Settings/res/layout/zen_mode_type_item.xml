@@ -13,7 +13,7 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<!-- 417.4 (Loxy): a kind of mode: its symbol, its name, an example under it. -->
+<!-- 417.4 (Loxy): a kind of mode: its name, an example under it. 420: no symbol; the code still asks for the view. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/LoxyWindow.Row"
     android:background="?android:attr/selectableItemBackground"
@@ -21,6 +21,7 @@
 
     <ImageView
         android:id="@+id/icon"
+        android:visibility="gone"
         style="@style/LoxyWindow.RowSymbol" />
 
     <LinearLayout

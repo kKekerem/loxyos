@@ -227,6 +227,13 @@ class PowerScene : PhoneScene() {
 class VolumeScene : PhoneScene() {
     override val cycle = 5f
     override fun pose(value: String) = 2.3f
+
+    /** The side panel is as tall as half the screen: for it the whole phone stays. */
+    override fun eye(value: String) = when (value) {
+        "left", "right" -> Float.NaN
+        VolumePlan.CAPSULE, VolumePlan.STREAMS, VolumePlan.DROP -> KEY
+        else -> 0f
+    }
     private val r = RectF()
     private val base = RectF()
     private val col = RectF()

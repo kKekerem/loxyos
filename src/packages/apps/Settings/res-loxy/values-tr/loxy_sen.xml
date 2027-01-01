@@ -583,8 +583,8 @@
     <string name="external_display_resolution_change_dialog_description" msgid="813174417182932956">Bir şey yapmazsan birazdan eski hâline döner.</string>
     <string name="external_display_resolution_change_dialog_confirm" msgid="8451683005995976984">Böyle kalsın</string>
     <string name="external_display_topology_display_block_content_description" msgid="4638018879987232608">"Ekranlar: %1$s. Sürüklemek veya taşınacak işlemleri görüntülemek için iki kez dokunup basılı tut."</string>
-    <string name="wifi_ask_enable" msgid="6860056048266810769">%s, Wi-Fi’yi açsın mı?</string>
-    <string name="wifi_ask_disable" msgid="1663208096020309639">%s, Wi-Fi’yi kapatsın mı?</string>
+    <string name="wifi_ask_enable" msgid="6860056048266810769">%s Wi-Fi’yi açsın mı?</string>
+    <string name="wifi_ask_disable" msgid="1663208096020309639">%s Wi-Fi’yi kapatsın mı?</string>
     <string name="android_beam_explained" msgid="5684416131846701256">"Bu özellik açık olduğunda, cihazları birbirine yakın tutarak uygulama içeriğini NFC özelliği olan başka bir cihaza ışınlayabilirsin. Örneğin, web sayfalarını, YouTube videolarını, kişileri ve diğer verileri ışınlayabilirsin.\n\nCihazları bir araya getirmen (genellikle sırt sırta) ve ekranına dokunman yeterli. Uygulama nelerin ışınlanacağını belirler."</string>
     <string name="wifi_settings" msgid="8313301946393559700">"Wi-Fi"</string>
     <string name="wifi_settings_primary_switch_title" msgid="628360786662947258">"Wi-Fi\'yi kullan"</string>
@@ -649,7 +649,7 @@
     <string name="wifi_unspecified" msgid="4561964943472312208">"Seç"</string>
     <string name="wifi_scan_always_turnon_message" msgid="2165909441512029921">%1$s, konumunu daha iyi bulmak için Wi-Fi kapalıyken de ağları taramak istiyor. İzin verirsen bütün uygulamalar için açılır.</string>
     <string name="wifi_scan_always_turn_on_message_unknown" msgid="4903345360745717385">Bir uygulama, konumunu daha iyi bulmak için Wi-Fi kapalıyken de ağları taramak istiyor. İzin verirsen bütün uygulamalar için açılır.</string>
-    <string name="wifi_scan_always_confirm_deny" msgid="6997087934558839256">İzin verme</string>
+    <string name="wifi_scan_always_confirm_deny" msgid="6997087934558839256">Reddet</string>
     <string name="edit_wifi_network_non_owner_message" msgid="4387650403845968672">"Değişiklik yapmak için ağ sahibi veya cihaz yöneticisiyle iletişime geç."</string>
     <string name="no_internet_access_text" msgid="3611993143350310936">Yine de bağlı kalınsın mı?</string>
     <string name="partial_connectivity_text" msgid="8874614799723694554">Bazı uygulamalar çalışmayabilir. Yine de bağlı kalınsın mı?</string>
@@ -743,7 +743,7 @@
     <string name="sim_change_data_title" msgid="4663239438584588847">Mobil veri %1$s olsun mu?</string>
     <string name="sim_change_data_message" msgid="3046178883369645132">İnternet artık %2$s yerine %1$s paketinden harcanır.</string>
     <string name="sim_change_data_ok" msgid="4922114750417276560">%1$s olsun</string>
-    <string name="sim_preferred_message" msgid="4894337280925553873">Arama ve mesajların artık %1$s ile.</string>
+    <string name="sim_preferred_message" msgid="4894337280925553873">Aramaların ve mesajların da %1$s hattından gider.</string>
     <string name="enable_auto_data_switch_dialog_title" msgid="3563043560556718994">İnternet çekmeyince öbür SIM’e geçsin mi?</string>
     <string name="enable_auto_data_switch_dialog_message" msgid="5777287241521946883">%1$s daha iyi çekiyorsa telefon ona kendiliğinden geçer.</string>
     <string name="auto_data_switch_dialog_managed_profile_warning" msgid="6839438290079866605">\n\n"Aramalar, mesajlar ve ağ trafiği kuruluşun tarafından görülebilir."</string>
@@ -973,7 +973,7 @@
     <string name="user_dict_settings_empty_text" msgid="86562873609647919">"Kullanıcı sözlüğünde kelime yok. Bir kelime eklemek için Ekle (+) düğmesine dokun."</string>
     <string name="allow_bind_app_widget_activity_allow_bind_title" msgid="3537968409832846255">Widget eklensin mi?</string>
     <string name="allow_bind_app_widget_activity_allow_bind" msgid="5825298768068148804">%1$s, %2$s widget\'ının gösterdiği her şeyi görebilir.</string>
-    <string name="allow_bind_app_widget_activity_always_allow_bind" msgid="7268758525344468364">%1$s uygulamasına hep izin ver</string>
+    <string name="allow_bind_app_widget_activity_always_allow_bind" msgid="7268758525344468364">%1$s hep ekleyebilsin</string>
     <string name="vision_settings_description" msgid="7614894785054441991">"Bu cihazı ihtiyaçlarına uygun şekilde özelleştirebilirsin. Bu erişilebilirlik özellikleri daha sonra Ayarlar\'dan değiştirilebilir."</string>
     <string name="accessibility_touchpad_system_gestures_enable_summary" msgid="7076378989016181266">"Bu özellik kapatıldığında dokunmatik alanın 3 veya 4 parmakla yapılan hareketleri yoksayar"</string>
     <string name="accessibility_color_contrast_intro" msgid="7795090401101214930">"Kontrast daha yüksek olduğunda metinler, düğmeler ve simgeler daha belirgin hale gelir. Kendine en uygun kontrastı seç."</string>
@@ -1254,8 +1254,8 @@
     <string name="user_add_on_signin_screen_menu" msgid="41745747918077302">"Oturum açma ekranından kullanıcı ekle"</string>
     <string name="user_confirm_remove_self_title" msgid="926265330805361832">Kendi alanın silinsin mi?</string>
     <string name="user_confirm_remove_title" msgid="3626559103278006002">Kullanıcı silinsin mi?</string>
-    <string name="user_profile_confirm_remove_title" msgid="3131574314149375354">Profil kaldırılsın mı?</string>
-    <string name="work_profile_confirm_remove_title" msgid="6229618888167176036">İş profili kaldırılsın mı?</string>
+    <string name="user_profile_confirm_remove_title" msgid="3131574314149375354">Kısıtlı profil silinsin mi?</string>
+    <string name="work_profile_confirm_remove_title" msgid="6229618888167176036">İş profili silinsin mi?</string>
     <string name="user_confirm_remove_message" msgid="362545924965977597">Bu kullanıcının bütün uygulamaları ve dosyaları telefondan silinir.</string>
     <string name="work_profile_confirm_remove_message" msgid="1037294114103024478">İş profilindeki bütün uygulamalar ve dosyalar silinir.</string>
     <string name="work_profile_confirm_remove_message_with_esim" msgid="1169605178915445183">İş profilindeki bütün uygulamalar, dosyalar ve iş eSIM’leri silinir.</string>
@@ -1386,7 +1386,7 @@
     <string name="interact_across_profiles_consent_dialog_app_data_title" msgid="8436318876213958940">Veriler</string>
     <string name="interact_across_profiles_consent_dialog_app_data_summary" msgid="6057019384328088311">Kişisel %1$s içindekileri okuyabilir.</string>
     <string name="interact_across_profiles_consent_dialog_permissions_title" msgid="2316852600280487055">İzinler</string>
-    <string name="interact_across_profiles_consent_dialog_permissions_summary" msgid="995051542847604039">Kişisel %1$s uygulamasına verdiğin konum, kişi ve depolama izinlerini kullanabilir.</string>
+    <string name="interact_across_profiles_consent_dialog_permissions_summary" msgid="995051542847604039">Kişisel %1$s için verdiğin konum, kişi ve depolama izinlerini kullanabilir.</string>
     <string name="interact_across_profiles_install_work_app_title" msgid="2821669067014436056">"Bu uygulamaları bağlamak için <xliff:g id="NAME">%1$s</xliff:g> adlı uygulamayı iş profiline yükle"</string>
     <string name="interact_across_profiles_install_personal_app_title" msgid="4790651223324866344">"Bu uygulamaları bağlamak için <xliff:g id="NAME">%1$s</xliff:g> adlı uygulamayı kişisel profiline yükle"</string>
     <string name="interact_across_profiles_install_app_summary" msgid="7715324358034968657">"Uygulamayı yüklemek için dokun"</string>
@@ -1790,7 +1790,7 @@
     <string name="network_protection_2g_alert_dialog_turn_off_btn" msgid="4730685657471161010">Kapat</string>
     <string name="network_protection_2g_on_notification_summary" msgid="2865716658412002901">"Bu ayarı Ayarlar\'dan kapatabilirsin ancak 2G daha az güvenli olduğundan verilerini riske atabilir"</string>
     <string name="show_clip_access_notification_summary" msgid="474090757777203207">"Uygulamalar kopyaladığın metne, resimlere veya diğer içeriklere eriştiğinde mesaj gösterilsin"</string>
-    <string name="request_manage_bluetooth_permission_dont_allow" msgid="8798061333407581300">İzin verme</string>
+    <string name="request_manage_bluetooth_permission_dont_allow" msgid="8798061333407581300">Reddet</string>
     <string name="virtual_device_forget_dialog_title" msgid="4589091802540229362">%1$s unutulsun mu?</string>
     <string name="virtual_device_forget_dialog_confirm_button" msgid="2700888112027110344">Unut</string>
     <string name="uwb_settings_summary_airplane_mode" msgid="1328864888135086484">"Ultra Geniş Bant\'ı kullanmak için uçak modunu kapat"</string>

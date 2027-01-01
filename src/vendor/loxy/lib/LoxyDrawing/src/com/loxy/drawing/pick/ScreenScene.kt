@@ -89,24 +89,53 @@ abstract class PhoneScene : PickScene() {
         k.fill.shader = null
         k.fill.color = k.card
         c.drawRect(r, k.fill)
-        phone(c, r.centerX(), r.top + k.dp(14f), r.height() - k.dp(28f), from, to, p, t % cycle, k)
+        look(r, from, k, box)
+        look(r, to, k, screen)
+        val near = (if (eye(from).isNaN()) 0f else 1f).let { it + ((if (eye(to).isNaN()) 0f else 1f) - it) * p }
+        fun between(a: Float, b: Float) = a + (b - a) * p
+        screen.set(between(box.left, screen.left), between(box.top, screen.top), between(box.right, screen.right), between(box.bottom, screen.bottom))
+        draw(c, PickKit.clamp(near), from, to, p, t % cycle, k)
+    }
+
+    /**
+     * Where the stage looks when [value] is only a small part of the screen: a height on it, 0 = the top, 1 = the bottom. That
+     * piece is then as wide as the stage. Without one the whole phone stands there; the stage moves between the two.
+     */
+    open fun eye(value: String): Float = Float.NaN
+
+    /** Where the phone's screen is on the stage [r] for [value]. */
+    private fun look(r: RectF, value: String, k: PickKit, out: RectF) {
+        val eye = eye(value)
+        if (eye.isNaN()) {
+            val h = r.height() - k.dp(28f)
+            val w = k.screenWidth * h / k.screenHeight
+            return out.set(r.centerX() - w / 2f, r.top + k.dp(14f), r.centerX() + w / 2f, r.top + k.dp(14f) + h)
+        }
+        val h = k.screenHeight * r.width() / k.screenWidth
+        val top = (r.centerY() - eye * h).coerceIn(r.bottom - h, r.top)
+        out.set(r.left, top, r.right, top + h)
     }
 
     private fun phone(c: Canvas, cx: Float, top: Float, h: Float, from: String, to: String, p: Float, t: Float, k: PickKit) {
-        val u = h / k.screenHeight
-        val w = k.screenWidth * u
+        val w = k.screenWidth * h / k.screenHeight
         screen.set(cx - w / 2f, top, cx + w / 2f, top + h)
+        draw(c, 0f, from, to, p, t, k)
+    }
+
+    /** The phone at [screen]; [near] 1 = its edge lies outside the stage. */
+    private fun draw(c: Canvas, near: Float, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val edge = k.dp(1f)
-        k.at(u) {
-            val radius = k.dp(SCREEN_RADIUS)
+        k.at(screen.width() / k.screenWidth) {
+            val radius = k.dp(SCREEN_RADIUS) * (1f - near)
             val rest = if (from == to || p == 1f) rest(to, t) else null
             k.framed(c, screen, radius) {
                 if (rest == null || !k.still(c, screen, "$to $rest", 1f, { _, _ -> }, { on, at -> paint(on, at, to, to, 1f, t, k) })) {
                     paint(c, screen, from, to, p, t, k)
                 }
             }
+            if (near >= 1f) return@at
             k.line.strokeWidth = edge
-            k.line.color = LoxyDesign.withAlpha(k.ink, 0.22f)
+            k.line.color = LoxyDesign.withAlpha(k.ink, 0.22f * (1f - near))
             c.drawPath(k.outline(screen, radius), k.line)
         }
     }

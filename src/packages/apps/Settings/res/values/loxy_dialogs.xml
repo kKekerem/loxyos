@@ -30,7 +30,7 @@
     <string name="loxy_dlg_name_hint">Yakındaki cihazlar telefonunu bu adla görür.</string>
     <string name="loxy_dlg_no_device">Cihaz bulunamadı</string>
     <string name="loxy_dlg_no_internet">“%1$s” ağında internet yok</string>
-    <string name="loxy_dlg_no_pair">Eşleme</string>
+    <string name="loxy_dlg_no_pair">Vazgeç</string>
     <string name="loxy_dlg_not_same">Aynı değil</string>
     <string name="loxy_dlg_oem_lock">Yeniden başlatınca korunur</string>
     <string name="loxy_dlg_owner_title">Kilit ekranında ne yazsın?</string>

@@ -23,6 +23,12 @@
     android:layout_height="wrap_content">
 
     <TextView
+        style="@style/device_info_dialog_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/loxy_eid_number" />
+
+    <TextView
         style="@style/device_info_dialog_value"
         android:id="@+id/esim_id_value"
         android:layout_width="match_parent"

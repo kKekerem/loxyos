@@ -594,7 +594,14 @@ public class ParcaSatir extends ViewGroup {
                 : mCamda ? 60f : mFerah ? 66f : 52f) * mDensity);
         View tail = mAnahtar != null ? mAnahtar : mOzel;
         if (tail != null) {
-            tail.measure(MeasureSpec.makeMeasureSpec(w / 2, MeasureSpec.AT_MOST),
+            float pay = w / 2f;
+            if (mAlt == null && mDaire == null && !mKapakVar && !simgeli()) {
+                // a short name leaves its room to a long value: "Tür   IKEv2/IPSec MSCHAPv2"
+                mText.setTypeface(ParcaYazi.yuz(mBas ? 600 : 400));
+                mText.setTextSize((mBas ? BAS_FERAH : AD_FERAH) * mDensity);
+                pay = Math.max(pay, w - 2 * mYan - mText.measureText(mBaslik) - 16f * mDensity);
+            }
+            tail.measure(MeasureSpec.makeMeasureSpec(Math.round(pay), MeasureSpec.AT_MOST),
                     MeasureSpec.makeMeasureSpec(tam, MeasureSpec.AT_MOST));
         }
         mAltYazi = null;

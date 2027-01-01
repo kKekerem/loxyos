@@ -104,14 +104,14 @@
     <string name="lxs_lx_p_icons_t">Simgeler</string>
     <string name="lxs_lx_p_icons_s">Görünüm, boyut, şekil, cam</string>
     <string name="lxs_lx_p_wall_t">Duvar kağıtları</string>
-    <string name="lxs_lx_p_wall_s">Loxy arşivi, video, hareketli, yağmur/kar/sis</string>
+    <string name="lxs_lx_p_wall_s">Kendi resmin, video, yağmur, kar ve sis</string>
     <string name="lxs_lx_p_sb_t">Durum çubuğu ve üst panel</string>
     <string name="lxs_lx_p_sb_s">Pil stili, saat konumu, simgeleri gizleme, panel düzeni</string>
     <string name="lxs_lx_p_ground_s">Üst panelin ve uygulama menüsünün arkası</string>
     <string name="lxs_lx_p_island_t">Canlı kapsül</string>
-    <string name="lxs_lx_p_island_s">Dinamik ada, çentik, uygulama başına gösterim</string>
+    <string name="lxs_lx_p_island_s">Çentiğin çevresinde olan biten, biçimi ve uygulamaları</string>
     <string name="lxs_lx_p_motion_t">Animasyonlar</string>
-    <string name="lxs_lx_p_motion_s">Uygulama açma/kapama, ekran, kilit, parmak izi, şarj</string>
+    <string name="lxs_lx_p_motion_s">Panel, tuşlar, uygulamalar ve kilit ekranı</string>
     <string name="lxs_lx_p_motion_tune_t">Hareketin ince ayarı</string>
     <string name="lxs_lx_p_motion_tune_s">Uygulama açılıp kapanırken hız, esneklik, ölçek</string>
     <string name="lxs_lx_p_boot_t">Telefon açılırken ve kapanırken</string>
@@ -269,7 +269,7 @@
     <string name="lxs_loxy_pocket_off_s">Ekran açıkken telefon cebe girerse ekran kapanır</string>
     <string name="lxs_cat_aod">Her zaman açık ekran</string>
     <string name="lxs_loxy_unlock_clock_t">Saat yerine kaysın</string>
-    <string name="lxs_loxy_unlock_clock_s">Kilit açılırken saat kaybolmaz; ana ekrandaki saate, o yoksa üst çubuktaki saate kayar</string>
+    <string name="lxs_loxy_unlock_clock_s">Kilit açılınca ana ekrandaki ya da üst çubuktaki saate kayar</string>
     <string name="lxs_loxy_unlock_effect_t">Kilit ekranı açılırken</string>
     <string name="lxs_loxy_unlock_anim_t">Ana ekranın gelişi</string>
     <string name="lxs_loxy_fp_anim_t">Parmak izi tanınınca</string>
@@ -427,14 +427,14 @@
     <string name="lxs_loxy_island_show_states_s">Rahatsız etme, pil tasarrufu ve uçak modu</string>
     <string name="lxs_loxy_island_show_level_t">Ses ve parlaklık</string>
     <string name="lxs_loxy_island_show_level_s">Tuşlarla değişen seviye</string>
-    <string name="lxs_cat_island_show">Adada gösterilecekler</string>
-    <string name="lxs_lx_island_controls_t">Kontrolleri düzenle</string>
-    <string name="lxs_lx_island_controls_s">Yarım ve tam açık adadaki kontroller, uygulamalar ve uygulama eylemleri</string>
-    <string name="lxs_cat_island_controls">Ada kontrolleri</string>
+    <string name="lxs_cat_island_show">Kapsülde gösterilecekler</string>
+    <string name="lxs_lx_island_controls_t">Denetimleri düzenle</string>
+    <string name="lxs_lx_island_controls_s">Kapsül açılınca çıkan düğmeler ve uygulamalar</string>
+    <string name="lxs_cat_island_controls">Kapsülün denetimleri</string>
     <string name="lxs_lx_island_apps_t">Uygulamalar</string>
-    <string name="lxs_lx_island_apps_s">Her uygulama için adada göster, yalnızca kompakt ya da gizle</string>
+    <string name="lxs_lx_island_apps_s">Her uygulamayı göster, küçük göster ya da gizle</string>
     <string name="lxs_loxy_island_split_t">İki etkinlik yan yana</string>
-    <string name="lxs_loxy_island_split_s">Ada bölünür: ana etkinlik ve yanında küçük baloncuk</string>
+    <string name="lxs_loxy_island_split_s">İkincisi kapsülün yanında küçük bir daire olur</string>
     <string name="lxs_cat_apps">Uygulamalar</string>
     <string name="lxs_loxy_action_show_volume_t">Ses panelini göster</string>
     <string name="lxs_loxy_action_show_volume_s">Ses düzeyi değişmeden gerçek panel açılır</string>
@@ -480,7 +480,7 @@
     <string name="lxs_loxy_motion_icon_blur_t">Simge bulanıklığı</string>
     <string name="lxs_loxy_motion_icon_blur_s">Açılışta ana ekran simgeleri bulanıklaşır</string>
     <string name="lxs_loxy_motion_wall_blur_t">Duvar kağıdı bulanıklığı</string>
-    <string name="lxs_loxy_motion_wall_blur_s">Akıcılığı düşürebilir; zayıf GPU\'da kendiliğinden kapanır</string>
+    <string name="lxs_loxy_motion_wall_blur_s">Açılışı yavaşlatabilir; telefon zorlanırsa kendi kapanır</string>
     <string name="lxs_loxy_motion_blur_level_t">Bulanıklık düzeyi</string>
     <string name="lxs_cat_blur">Bulanıklık</string>
     <string name="lxs_loxy_action_motion_tune_reset_t">İnce ayarı sıfırla</string>
@@ -498,8 +498,8 @@
     <string name="lxs_cat_cove_baglanti">Bilgisayar</string>
     <string name="lxs_loxy_cove_pano_t">Pano köprüsü</string>
     <string name="lxs_loxy_cove_pano_s">Kopyaladığın metin bilgisayara da geçer; parolalar ve kodlar geçmez</string>
-    <string name="lxs_loxy_cove_ada_t">Adaya bırakınca gönder</string>
-    <string name="lxs_loxy_cove_ada_s">Bir fotoğrafı, dosyayı ya da metni sürükleyip adaya bırakınca bilgisayara gider</string>
+    <string name="lxs_loxy_cove_ada_t">Kapsüle bırakınca gönder</string>
+    <string name="lxs_loxy_cove_ada_s">Sürükleyip kapsüle bıraktığın şey bilgisayara gider</string>
     <string name="lxs_loxy_cove_yansit_t">Bildirimleri de göster</string>
     <string name="lxs_loxy_cove_yansit_s">Gelen bildirimler bilgisayarda da çıkar ve oradan yanıtlanır</string>
     <string name="lxs_loxy_cove_bildirim_t">Bildirim ve medya erişimi</string>
@@ -594,10 +594,10 @@
     <string name="lxs_loxy_haptic_audio_s">Ses yükselirken titreşim de yavaşça yükselir</string>
     <string name="lxs_cat_haptic">Titreşim</string>
     <string name="lxs_lx_kb_languages_t">Diller, tuş düzeni ve yazım</string>
-    <string name="lxs_lx_kb_languages_s">Türkçe Q/F, QWERTY ve özel düzenler; öneri şeridi, otomatik düzeltme, Türkçe sözlük</string>
+    <string name="lxs_lx_kb_languages_s">Q ve F klavye, öneriler, otomatik düzeltme</string>
     <string name="lxs_loxy_kb_height_t">Klavye yüksekliği</string>
     <string name="lxs_lx_kb_key_editor_t">Tuş düzenleyici</string>
-    <string name="lxs_lx_kb_key_editor_s">Her tuşun yerini, genişliğini ve ne yazacağını değiştirin</string>
+    <string name="lxs_lx_kb_key_editor_s">Her tuşun yerini, genişliğini ve ne yazacağını değiştir</string>
     <string name="lxs_cat_kb_layout">Düzen ve boyut</string>
     <string name="lxs_loxy_kb_theme_t">Klavye teması</string>
     <string name="lxs_loxy_kb_bg_t">Arka plan</string>
@@ -641,7 +641,7 @@
     <string name="lxs_renk_yer_klasor">Klasörler</string>
     <string name="lxs_page_loxy_page_ground">Panel ve menü zemini</string>
     <string name="lxs_page_loxy_page_glass_places">Cam nerede</string>
-    <string name="lxs_page_loxy_page_display">Yazı tipi ve ölçek</string>
+    <string name="lxs_page_loxy_page_display">Yazı tipi</string>
     <string name="lxs_page_loxy_page_aod">Kilit ekranı ve AOD</string>
     <string name="lxs_page_loxy_page_home">Ana ekran</string>
     <string name="lxs_page_loxy_page_icons">Simgeler</string>
@@ -672,7 +672,7 @@
     <string name="lxs_lx_aosp_nav_t">Kenardan kaydırma</string>
     <string name="lxs_lx_aosp_nav_s">Ekran kenarından yukarı ve aşağı kaydırma eylemleri</string>
     <string name="lxs_lx_aosp_back_tap_t">Arkaya dokunma</string>
-    <string name="lxs_lx_aosp_back_tap_s">Telefonun arkasına iki ya da üç kez dokununca seçtiğiniz eylem çalışır</string>
+    <string name="lxs_lx_aosp_back_tap_s">Telefonun arkasına iki ya da üç kez dokununca seçtiğin eylem çalışır</string>
     <string name="lxs_loxy_v_lock_clock_t">Saat</string>
     <string name="lxs_loxy_v_lock_clock_cam_t">Cam</string>
     <string name="lxs_loxy_v_lock_clock_cam_s">Rakamlar aynı kalır, cama dönüşür</string>
@@ -695,6 +695,9 @@
     <string name="loxy_credential_name">Ad</string>
     <string name="loxy_credential_inside">İçinde</string>
     <string name="loxy_credential_used_by">Kullanan</string>
+    <string name="loxy_imei_number">Numara</string>
+    <string name="loxy_imei_software">Yazılım sürümü</string>
+    <string name="loxy_eid_number">eSIM’in numarası</string>
     <string name="loxy_autoclick_own">Kendin seç</string>
     <!-- a button's word and the seconds that are left: "Vazgeç (12)" -->
     <string name="loxy_button_seconds" translatable="false">%1$s (%2$d)</string>

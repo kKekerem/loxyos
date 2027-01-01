@@ -360,7 +360,8 @@ public class ParcaUyari extends View implements CamliParca {
     }
 
     private boolean sigar(float w, float gap) {
-        float bw = (w - gap) / 2f - 24 * mDensity;
+        // 18 dp of air at each end of a label, less looks squeezed in
+        float bw = (w - gap) / 2f - 36 * mDensity;
         for (Dugme b : mDugmeler) if (mDugmeYazi.measureText(b.yazi) > bw) return false;
         return true;
     }

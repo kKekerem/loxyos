@@ -79,7 +79,7 @@
                 android:id="@+id/imei_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/status_imei"/>
+                android:text="@string/loxy_imei_number"/>
             <TextView
                 style="@style/device_info_dialog_value"
                 android:id="@+id/imei_value"
@@ -91,7 +91,7 @@
                 android:id="@+id/imei_sv_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/status_imei_sv"/>
+                android:text="@string/loxy_imei_software"/>
             <TextView
                 style="@style/device_info_dialog_value"
                 android:id="@+id/imei_sv_value"

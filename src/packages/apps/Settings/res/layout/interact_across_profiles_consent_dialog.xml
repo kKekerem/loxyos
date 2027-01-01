@@ -37,11 +37,6 @@
             android:id="@+id/app_data_content"
             style="@style/LoxyWindow.Row">
 
-            <ImageView
-                android:id="@+id/app_data_icon"
-                style="@style/LoxyWindow.RowSymbol"
-                android:src="@drawable/ic_analytics_grey" />
-
             <LinearLayout
                 android:id="@+id/app_data_text"
                 style="@style/LoxyWindow.RowWords"
@@ -62,11 +57,6 @@
         <LinearLayout
             android:id="@+id/permissions_content"
             style="@style/LoxyWindow.Row">
-
-            <ImageView
-                android:id="@+id/permissions_icon"
-                style="@style/LoxyWindow.RowSymbol"
-                android:src="@drawable/ic_storage_grey" />
 
             <LinearLayout
                 android:id="@+id/permissions_text"

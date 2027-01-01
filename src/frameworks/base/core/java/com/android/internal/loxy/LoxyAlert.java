@@ -757,7 +757,11 @@ public final class LoxyAlert {
                     View v = getChildAt(i);
                     if (v.getVisibility() == GONE) continue;
                     v.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
-                    if (v.getMeasuredWidth() > cw) side = false;
+                    // 18 dp of air at each end of a label, less looks squeezed in
+                    final int room = v instanceof Button ? (int) Math.ceil(android.text.Layout.getDesiredWidth(
+                            ((Button) v).getText(), ((Button) v).getPaint())
+                            + 36 * getResources().getDisplayMetrics().density) : 0;
+                    if (Math.max(room, v.getMeasuredWidth()) > cw) side = false;
                 }
             }
             mStacked = !side;

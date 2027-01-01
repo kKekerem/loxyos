@@ -208,20 +208,16 @@ public class UserAdapter extends BaseAdapter {
                 .createRecyclerViewAdapter(onClickListener);
     }
 
-    /** Loxy (417.4): the profiles as the list of an alert, each one's symbol and name in a row. */
+    /** Loxy (417.4, 420): the profiles as the list of an alert, a name in each row. */
     static ListAdapter createUserListAdapter(Context context, List<UserHandle> userProfiles) {
         final UserAdapter users = createUserAdapter(
                 context.getSystemService(UserManager.class), context, userProfiles);
-        final int size = Math.round(24 * context.getResources().getDisplayMetrics().density);
-        return new ArrayAdapter<UserDetails>(context, R.layout.loxy_window_symbol_row,
+        return new ArrayAdapter<UserDetails>(context, R.layout.loxy_window_row,
                 users.mUserDetails) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
                 final TextView row = (TextView) super.getView(position, convertView, parent);
-                final UserDetails user = getItem(position);
-                if (user.mIcon != null) user.mIcon.setBounds(0, 0, size, size);
-                row.setText(user.mTitle);
-                row.setCompoundDrawablesRelative(user.mIcon, null, null, null);
+                row.setText(getItem(position).mTitle);
                 return row;
             }
         };

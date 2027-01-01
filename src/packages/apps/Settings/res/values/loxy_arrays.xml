@@ -206,6 +206,7 @@
     </string-array>
     <string-array name="loxy_font_entries" translatable="false">
         <item>Rubik</item>
+        <item>Loxy Sans</item>
         <item>Google Sans Yuvarlak</item>
         <item>Google Sans</item>
         <item>Roboto</item>
@@ -219,6 +220,7 @@
     </string-array>
     <string-array name="loxy_font_values" translatable="false">
         <item>com.loxy.overlay.font.rubik</item>
+        <item>com.loxy.overlay.font.loxysans</item>
         <item>com.loxy.overlay.font.round</item>
         <item>com.loxy.overlay.font.plain</item>
         <item>default</item>
