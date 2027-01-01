@@ -68,6 +68,7 @@ import com.android.launcher3.concurrent.annotations.Ui;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.desktop.DesktopAppLaunchTransitionManager;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.loxy.LoxyHeadStart;
 import com.android.launcher3.loxy.LoxyLaunchHandoff;
 import com.android.launcher3.statehandlers.DesktopVisibilityController;
 import com.android.launcher3.statemanager.StateManager;
@@ -492,6 +493,49 @@ public class TouchInteractionHandler extends ContextWrapper {
     /** Loxy (item 378): the kept touch is being given to the gesture. */
     private boolean mLoxyTaking;
 
+    /** Loxy (item 378.3): where a finger came down while the tapped app had no window yet; NaN without one. */
+    private float mLoxyEarlyX = Float.NaN;
+    private float mLoxyEarlyY;
+    /** Loxy (item 378.3): the rest of a touch that called the app back belongs to nobody. */
+    private boolean mLoxySwallow;
+
+    /**
+     * Loxy (item 378.3): a swipe up, from anywhere on the screen, while the tapped app has no window yet calls
+     * it back. Without this the swipe went to the home screen, and the app came up after it all the same.
+     */
+    private boolean loxyCallsBack(MotionEvent event, RecentsAnimationDeviceState deviceState) {
+        int action = event.getActionMasked();
+        if (action == ACTION_DOWN) {
+            boolean early = event.getDisplayId() == DEFAULT_DISPLAY && deviceState.isFullyGesturalNavMode()
+                    && !isTrackpadMotionEvent(event) && LoxyHeadStart.waiting();
+            mLoxyEarlyX = early ? event.getRawX() : Float.NaN;
+            mLoxyEarlyY = event.getRawY();
+            return false;
+        }
+        if (Float.isNaN(mLoxyEarlyX)) {
+            return false;
+        }
+        if (action != ACTION_MOVE || event.getPointerCount() > 1) {
+            mLoxyEarlyX = Float.NaN;
+            return false;
+        }
+        float x = event.getRawX() - mLoxyEarlyX;
+        float y = event.getRawY() - mLoxyEarlyY;
+        if (Math.hypot(x, y) < deviceState.getTouchSlop()) {
+            return false;
+        }
+        mLoxyEarlyX = Float.NaN;
+        // with the window there it is the ordinary swipe home, which takes the window along
+        return -y > Math.abs(x) && LoxyHeadStart.waiting();
+    }
+
+    private void loxyCallBack(int displayId) {
+        LoxyHeadStart.callBack();
+        android.content.Intent home = new android.content.Intent(OverviewComponentObserver.INSTANCE.get(this).getHomeIntent(displayId))
+                .putExtra(LoxyHeadStart.EXTRA_CALLED_BACK, true);
+        OverviewComponentObserver.startHomeIntentSafely(this, home, null, "loxy: app called back");
+    }
+
     private void loxyForgetDown() {
         if (mLoxyDown != null) {
             mLoxyDown.recycle();
@@ -611,6 +655,20 @@ public class TouchInteractionHandler extends ContextWrapper {
 
         NavigationMode currentNavMode = deviceState.getMode();
         NavigationMode gestureStartNavMode = inputResource.gestureStartNavMode;
+
+        if (mLoxySwallow) {
+            if (event.getActionMasked() != ACTION_DOWN) {
+                return;
+            }
+            mLoxySwallow = false;
+        }
+        if (!mLoxyTaking && loxyCallsBack(event, deviceState)) {
+            // the home screen under the finger lets go: its own swipe up would open the app list
+            inputResource.inputMonitorCompat.pilferPointers();
+            loxyCallBack(displayId);
+            mLoxySwallow = true;
+            event.setAction(ACTION_CANCEL);
+        }
 
         if (!mLoxyTaking) {
             RotationTouchHelper loxyTouch = mRotationTouchHelperRepository.get(displayId);

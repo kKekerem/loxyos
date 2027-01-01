@@ -42,6 +42,12 @@ public final class LoxyHeadStart implements Choreographer.FrameCallback {
 
     private static final String TAG = "LoxyHeadStart";
 
+    /** Item 378.3: marks a start of the home screen that only calls the opening app back; the page stays where it is. */
+    public static final String EXTRA_CALLED_BACK = "com.loxy.launcher.CALLED_BACK";
+
+    /** The icon on its way, while its app has no window yet. */
+    @Nullable private static LoxyHeadStart sWaiting;
+
     /** How far down the way the icon gets without the window, in seconds of the plan. */
     private static final float REACH = 0.05f;
     /** After this long without a window the icon goes back. */
@@ -119,6 +125,7 @@ public final class LoxyHeadStart implements Choreographer.FrameCallback {
         if (plan.getApart()) return null;
         try {
             LoxyHeadStart head = new LoxyHeadStart(launcher, icon, plan, screenRadius);
+            sWaiting = head;
             Choreographer.getInstance().postFrameCallback(head);
             LoxyLastPage.find(launcher, (ItemInfo) icon.getTag(), head.mScreen, head::page);
             return head;
@@ -126,6 +133,17 @@ public final class LoxyHeadStart implements Choreographer.FrameCallback {
             Log.w(TAG, "the icon waits for its window", e);
             return null;
         }
+    }
+
+    /** Whether an app was tapped that has no window yet: a swipe up can still call it back. Main thread. */
+    public static boolean waiting() {
+        LoxyHeadStart w = sWaiting;
+        return w != null && !w.mOver && !w.mClaimed && w.mBack < 0L;
+    }
+
+    /** The finger calls the app back before it has a window: its icon goes home at once. Main thread. */
+    public static void callBack() {
+        if (waiting()) sWaiting.cancel();
     }
 
     private void page(Bitmap picture) {
@@ -232,6 +250,7 @@ public final class LoxyHeadStart implements Choreographer.FrameCallback {
         }
         if (mOver) return;
         mOver = true;
+        if (sWaiting == this) sWaiting = null;
         Choreographer.getInstance().removeFrameCallback(this);
         mView.loxyHold(false);
         mView.onAnimationEnd(null);
@@ -241,6 +260,7 @@ public final class LoxyHeadStart implements Choreographer.FrameCallback {
     /** The window is there. The icon goes on by itself until {@link #handOver}. */
     public void claim() {
         mClaimed = true;
+        if (sWaiting == this) sWaiting = null;
         if (mBack >= 0L) {
             // it was on its way back already: from there on its way out again
             mBack = -1L;

@@ -1422,8 +1422,10 @@ public class Launcher extends StatefulActivity<LauncherState>
                 != Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT);
 
         // Check this condition before handling isActionMain, as this will get reset.
+        // Loxy (item 378.3): a swipe that only calls an opening app back leaves the page as it is.
         boolean shouldMoveToDefaultScreen = alreadyOnHome && isInState(NORMAL)
-                && AbstractFloatingView.getTopOpenView(this) == null;
+                && AbstractFloatingView.getTopOpenView(this) == null
+                && !intent.getBooleanExtra("com.loxy.launcher.CALLED_BACK", false);
         boolean isActionMain = Intent.ACTION_MAIN.equals(intent.getAction());
         boolean internalStateHandled = ACTIVITY_TRACKER.handleNewIntent(this);
 
