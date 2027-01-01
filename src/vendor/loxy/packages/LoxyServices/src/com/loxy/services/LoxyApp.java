@@ -96,6 +96,12 @@ public class LoxyApp extends Application {
             } catch (Throwable e) {
                 Log.e(TAG, "The ring does not listen to the hand", e);
             }
+            try {
+                // Whether the battery lasts until the alarm, and a bright screen at five per cent (item 403.127, 403.131).
+                new BatteryWords(this, mWorker).start();
+            } catch (Throwable e) {
+                Log.e(TAG, "Nothing is said about the battery", e);
+            }
         });
         try {
             // What the small pieces of the lock screen and the AOD say (item 399).

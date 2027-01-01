@@ -15,5 +15,7 @@
         <permission name="android.permission.ACTIVITY_RECOGNITION" fixed="false"/>
         <!-- only whether it rings: then it listens to the hand (RingController) -->
         <permission name="android.permission.READ_PHONE_STATE" fixed="false"/>
+        <!-- an update is there, the battery will not last until the alarm -->
+        <permission name="android.permission.POST_NOTIFICATIONS" fixed="false"/>
     </exception>
 </exceptions>

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Loxy Sistem Hizmetleri</string>
+    <string name="battery_channel">Pil</string>
+    <string name="battery_alarm_title">Pil alarma yetmeyebilir</string>
+    <string name="battery_alarm_text">Alarmın %1$s. Bu hızla pil %2$s gibi biter. Uyumadan şarja tak.</string>
+    <string name="battery_bright_title">Ekran parlak, pil az</string>
+    <string name="battery_bright_text">Parlaklığı kısarsan pil biraz daha dayanır.</string>
+    <string name="battery_bright_do">Kıs</string>
     <string name="quality_channel">Performans</string>
     <string name="quality_lowered_title">Görsel kalite düşürüldü</string>
     <string name="quality_lowered_text">Takılma algılandı. Akıcılık için %1$s moduna geçildi.</string>
