@@ -39,8 +39,8 @@ public class LoxySegmentedView extends View {
     private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mPill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
-    /** How much larger the labels look through the travelling piece. */
-    private static final float LENS = 0.14f;
+    /** How much larger the labels look through the travelling piece (the glass file). */
+    private static final String LENS = "parca.tutamak.buyut_secim";
 
     private final LoxyLens mPiece = new LoxyLens(this::labels);
     private LoxyGlass.Style mStyle;

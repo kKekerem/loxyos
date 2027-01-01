@@ -481,7 +481,10 @@ public final class LoxyCam {
         public float green;
         public float blue;
         public float amount;
-        /** How much a coloured inside is lightened or deepened by what is behind (DYE). */
+        /**
+         * How much a coloured inside is lightened or deepened by what is behind; without a colour of its own: how much of
+         * its light goes into the colour behind, and how white it is over a page that is nearly white (DYE).
+         */
         public float up;
         public float down;
         /** What keeps words on it readable (legible). */
@@ -562,6 +565,17 @@ public final class LoxyCam {
             return Math.max(1f, rim * density);
         }
 
+        /** What this glass looks like over a page of one even grey: there is nothing to bend, only its tone and its ice (DYE). */
+        public int over(int ground, boolean dark) {
+            final Look l = look(1f, Float.MAX_VALUE, 1f, dark, GROUND_NONE, 0, LoxyGlassHue.NEUTRAL);
+            final float b = (0.2126f * Color.red(ground) + 0.7152f * Color.green(ground) + 0.0722f * Color.blue(ground)) / 255f;
+            final float t = Math.max(0f, Math.min(1f, (b - 0.8f) / 0.2f));
+            final float a = l.amount + (1f - l.amount) * l.down * t * t * (3f - 2f * t);
+            return Color.rgb(Math.round(Color.red(ground) * (1f - a) + 255f * l.red * a),
+                    Math.round(Color.green(ground) * (1f - a) + 255f * l.green * a),
+                    Math.round(Color.blue(ground) * (1f - a) + 255f * l.blue * a));
+        }
+
         private Look look(float rimPx, float size, float density, boolean dark, int ground, int tint, int hue) {
             final LoxyCam c = mCam;
             final Look l = new Look();
@@ -600,8 +614,13 @@ public final class LoxyCam {
             } else {
                 inside(l, c.mHue.inside(own, !white), c.mHue.share(own, tone), dark, ground, own != LoxyGlassHue.NEUTRAL);
             }
-            l.up = c.share("renkli_dugme.acilma");
-            l.down = c.share("renkli_dugme.koyulma");
+            if (tinted) {
+                l.up = c.share("renkli_dugme.acilma");
+                l.down = c.share("renkli_dugme.koyulma");
+            } else if (!read) {
+                l.up = dark && (own == LoxyGlassHue.NEUTRAL || own == LoxyGlassHue.BEHIND) ? c.share("tema.koyu_renk") : 0f;
+                l.down = !dark && own == LoxyGlassHue.NEUTRAL ? c.share("tema.acik_beyaz") : 0f;
+            }
             l.read = kind == HEAVY && !tinted && !read
                     ? dark ? c.share("yazi.koyu_en_acik") : c.share("yazi.acik_en_koyu") - 1f : 0f;
 

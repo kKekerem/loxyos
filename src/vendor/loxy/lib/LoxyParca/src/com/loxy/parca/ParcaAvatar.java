@@ -9,7 +9,6 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -27,11 +26,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Avatar (item 159.8, "Avatar: fotoğraf, baş harfler (monogram, gradyan), avatar yığını, durum noktası").
+ * Avatar (item 159.8): a photo or initials, a stack of them, a status dot.
  *
  * <ul>
- *   <li>One person: their photo cropped to a circle, or — with no photo — their initials on a soft two-tone gradient
- *       picked from the name (the same name always gets the same colours, like the system's contacts).</li>
+ *   <li>One person: their photo cropped to a circle, or — with no photo — their initials on one clear colour (item 419)
+ *       picked from the name: the same name always gets the same one.</li>
  *   <li>A stack ({@link #yigin}): up to [enFazla] faces overlapping from the start, each cut out of the next by a
  *       ring of the surface colour, and a "+3" circle for the rest.</li>
  *   <li>A status dot at the bottom end (green online, orange away, red busy, or any system colour), ringed.</li>
@@ -63,12 +62,9 @@ public class ParcaAvatar extends View {
         }
     }
 
-    /** Gradient pairs for monograms (top, bottom), as on the system's contact cards. */
-    private static final int[][][] GRADYAN = {
-            {LoxyColors.BLUE, LoxyColors.INDIGO}, {LoxyColors.TEAL, LoxyColors.BLUE},
-            {LoxyColors.GREEN, LoxyColors.MINT}, {LoxyColors.ORANGE, LoxyColors.RED},
-            {LoxyColors.PINK, LoxyColors.PURPLE}, {LoxyColors.PURPLE, LoxyColors.INDIGO},
-            {LoxyColors.YELLOW, LoxyColors.ORANGE}, {LoxyColors.BROWN, LoxyColors.ORANGE}};
+    /** What monograms stand on: the palette's colours that carry white letters. */
+    private static final int[][] RENKLER = {LoxyColors.BLUE, LoxyColors.TEAL, LoxyColors.GREEN, LoxyColors.ORANGE,
+            LoxyColors.PINK, LoxyColors.PURPLE, LoxyColors.INDIGO, LoxyColors.RED};
 
     private final float d;
     private final Paint mBoya = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -147,7 +143,7 @@ public class ParcaAvatar extends View {
         return this;
     }
 
-    /** Monogram on plain grey instead of a gradient (the system's "no colour" contact). */
+    /** Monogram on grey instead of a colour (the system's "no colour" contact). */
     public ParcaAvatar gri(boolean g) {
         mGri = g;
         invalidate();
@@ -205,10 +201,9 @@ public class ParcaAvatar extends View {
         return b.toString().toUpperCase(Locale.forLanguageTag("tr"));
     }
 
-    /** The gradient pair a name always gets. */
-    static int[][] gradyan(String ad) {
-        int h = ad == null ? 0 : Math.abs(ad.trim().toLowerCase(Locale.ROOT).hashCode());
-        return GRADYAN[h % GRADYAN.length];
+    /** The colour a name always gets. */
+    static int[] renk(String ad) {
+        return RENKLER[Math.floorMod(ad == null ? 0 : ad.trim().toLowerCase(Locale.ROOT).hashCode(), RENKLER.length)];
     }
 
     // ------------------------------------------------------------------ touch
@@ -297,7 +292,7 @@ public class ParcaAvatar extends View {
         }
     }
 
-    /** One face: the photo in a circle, else the initials on the name's gradient (a person glyph with no name). */
+    /** One face: the photo in a circle, else the initials on the name's colour (a person glyph with no name). */
     private void yuz(Canvas c, Kisi k, float cx, float cy, float r, boolean koyu, LoxyColors.Ramp ramp, float g) {
         if (k.foto != null) {
             BitmapShader sh = new BitmapShader(k.foto, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -313,19 +308,10 @@ public class ParcaAvatar extends View {
             return;
         }
         String h = basHarfler(k.ad);
-        if (mGri || h.isEmpty()) {
-            int ust = koyu ? 0xFF8E8E93 : 0xFFA5A5AB;
-            int alt = koyu ? 0xFF636366 : 0xFF86868B;
-            mBoya.setShader(new LinearGradient(cx, cy - r, cx, cy + r, ust, alt, Shader.TileMode.CLAMP));
-        } else {
-            int[][] gp = gradyan(k.ad);
-            // two neighbouring hues at their full purity (414)
-            mBoya.setShader(new LinearGradient(cx, cy - r, cx, cy + r, LoxyColors.pick(gp[0], koyu),
-                    LoxyColors.pick(gp[1], koyu), Shader.TileMode.CLAMP));
-        }
+        int renk = LoxyColors.pick(mGri || h.isEmpty() ? LoxyColors.GRAY : renk(k.ad), koyu);
+        mBoya.setColor(renk);
         c.drawCircle(cx, cy, r, mBoya);
-        mBoya.setShader(null);
-        ParcaKenar.daire(c, cx, cy, r, mGri || h.isEmpty() ? 0xFF86868B : LoxyColors.pick(gradyan(k.ad)[0], koyu), koyu, d);
+        ParcaKenar.daire(c, cx, cy, r, renk, koyu, d);
         if (h.isEmpty()) {
             // a person: head and shoulders in white, clipped to the circle
             mBoya.setColor(0xFFFFFFFF);

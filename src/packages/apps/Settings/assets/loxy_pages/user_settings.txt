@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz KISILER|Telefonu paylaşırken herkesin kendi ekranı, uygulamaları ve dosyaları olur.
+h soz Telefonu paylaşırken herkesin kendi ekranı, uygulamaları ve dosyaları olur.
 s |
 r user_add|Kullanıcı ekle|
 s |Misafir

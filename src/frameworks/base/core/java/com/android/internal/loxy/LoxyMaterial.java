@@ -1724,11 +1724,13 @@ public final class LoxyMaterial {
 
         /**
          * The glass over {@code box} (corners {@code radius}). {@code amount}: 0 = as if it were not there, 1 = the
-         * whole lens; {@code magnify}: how much larger things look through it. The caller has not drawn there yet.
+         * whole lens; {@code magnify}: the line of the glass file that says how much larger things look through it. The
+         * caller has not drawn there yet.
          */
-        public void draw(Canvas canvas, Context c, RectF box, float radius, float amount, float magnify,
+        public void draw(Canvas canvas, Context c, RectF box, float radius, float amount, String magnify,
                 Behind behind) {
-            draw(canvas, c, box, radius, amount, magnify, Math.max(KIND_CLEAR, cam(c).kind(PLACE)), behind);
+            final LoxyCam cam = cam(c);
+            draw(canvas, c, box, radius, amount, cam.share(magnify), Math.max(KIND_CLEAR, cam.kind(PLACE)), behind);
         }
 
         /** The same of a given kind: a loupe (334) is there to be read through, so it is always the clear one. */

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz KILIT|Paylaştığın ağın şifresi nasıl korunsun?
+h soz Paylaştığın ağın şifresi nasıl korunsun?
 s |
 r wifi_hotspot_security_wpa3|WPA3|En güvenlisi, yeni cihazlarla
 r wifi_hotspot_security_wpa2_wpa3|WPA2/WPA3|Güvenli, çoğu cihazla

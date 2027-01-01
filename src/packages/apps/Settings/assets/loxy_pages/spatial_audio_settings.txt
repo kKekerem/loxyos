@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PINK
-h buz KULAKLIK|Film ve müzikte ses çevrenden gelir. İçeriğin bunu desteklemesi gerekir.
+h soz Film ve müzikte ses çevrenden gelir. İçeriğin bunu desteklemesi gerekir.
 s |
 r spatial_audio|Telefonun hoparlörü|
 r spatial_audio_wired_headphones|Kablolu kulaklık|

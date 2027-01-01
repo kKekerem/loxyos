@@ -32,7 +32,7 @@ import java.lang.ref.WeakReference;
  * (item 421, {@link LoxyCam}, place "tutamak"); nothing about glass is decided here.
  *
  * <pre>
- *   if (!mMercek.gezdir(canvas, knobRect, radius, 0.10f, this::drawTrack, held)) drawTrack(canvas);
+ *   if (!mMercek.gezdir(canvas, knobRect, radius, "parca.tutamak.buyut_anahtar", this::drawTrack, held)) drawTrack(canvas);
  * </pre>
  */
 public final class ParcaMercek {
@@ -58,11 +58,12 @@ public final class ParcaMercek {
 
     /**
      * What [icerik] draws with the glass lying on it at [r]: outside it as it is, inside it only what the glass lets
-     * through. False, and nothing drawn: no glass here; the caller draws the content itself.
+     * through; [buyut]: the line of the glass file that says how much larger it looks there. False, and nothing drawn: no
+     * glass here; the caller draws the content itself.
      */
-    public boolean gezdir(Canvas c, RectF r, float yaricap, float buyut, Icerik icerik, float t) {
+    public boolean gezdir(Canvas c, RectF r, float yaricap, String buyut, Icerik icerik, float t) {
         final int n = c.save();
-        final boolean oldu = ciz(c, r, yaricap, buyut, icerik, t);
+        final boolean oldu = ciz(c, r, yaricap, LoxyCam.now().share(buyut), icerik, t);
         if (oldu) {
             mYol.rewind();
             mYol.addRoundRect(r, yaricap, yaricap, Path.Direction.CW); // parca: camın kendisi

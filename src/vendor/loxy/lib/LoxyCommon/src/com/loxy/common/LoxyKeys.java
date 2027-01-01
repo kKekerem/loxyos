@@ -49,7 +49,6 @@ public final class LoxyKeys {
     public static final String CLOCK_SIZE = "loxy_clock_size";            // 50..150 %
     public static final String CLOCK_HEIGHT = "loxy_clock_height";        // 100..200 % numeral height
     public static final String CLOCK_WIDTH = "loxy_clock_width";          // 62..100 glass 'wdth' axis
-    public static final String CLOCK_FROST = "loxy_clock_frost";          // 0..100 glass frosting
     public static final String CLOCK_POSITION = "loxy_clock_position";    // top|center|bottom|left
     public static final String CLOCK_DEPTH = "loxy_clock_depth";          // 0/1
     public static final String LOCK_NOTIF_MODE = "loxy_lock_notif_mode";  // list|stack|count|compact (= icons)

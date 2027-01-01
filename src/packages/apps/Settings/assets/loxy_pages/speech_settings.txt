@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz SOHBET_BALONLARI|Telefon seni nasıl dinlesin, sana nasıl okusun?
+h soz Telefon seni nasıl dinlesin, sana nasıl okusun?
 s speech_category|
 r voice_input_settings|Sesle yazma|
 r on_device_recognition_settings|Telefonda tanıma|

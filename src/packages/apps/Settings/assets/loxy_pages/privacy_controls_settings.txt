@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz GIZLILIK|Kapattığında hiçbir uygulama kullanamaz. 112 aramasında mikrofon yine açılır.
+h soz Kapattığında hiçbir uygulama kullanamaz. 112 aramasında mikrofon yine açılır.
 s |
 r privacy_camera_toggle|Kamera|
 r privacy_mic_toggle|Mikrofon|

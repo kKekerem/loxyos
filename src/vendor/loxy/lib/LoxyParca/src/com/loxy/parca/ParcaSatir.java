@@ -915,7 +915,7 @@ public class ParcaSatir extends ViewGroup {
         }
     }
 
-    /** The avatar: the photo in a circle, or the initials on the reference's grey gradient. */
+    /** The avatar: the photo in a circle, or the initials on the name's colour ({@link ParcaAvatar}). */
     private void avatarCiz(Canvas c, float cx, float cy, float r, boolean koyu) {
         mR.set(cx - r, cy - r, cx + r, cy + r);
         if (mAvatarShader != null && mAvatar != null) {
@@ -928,10 +928,10 @@ public class ParcaSatir extends ViewGroup {
             mPaint.setShader(null);
             return;
         }
-        mPaint.setShader(new android.graphics.LinearGradient(0, mR.top, 0, mR.bottom,
-                koyu ? 0xFF8E8E93 : 0xFFA5ABB8, koyu ? 0xFF636366 : 0xFF858994, Shader.TileMode.CLAMP));
+        int renk = LoxyColors.pick(ParcaAvatar.renk(mAvatarAd), koyu);
+        mPaint.setColor(renk);
         LoxySquircle.draw(c, mR, r, mPaint);
-        mPaint.setShader(null);
+        ParcaKenar.daire(c, cx, cy, r, renk, koyu, mDensity);
         mText.setTypeface(ParcaYazi.yuz(600));
         mText.setTextSize(r * 0.78f);
         mText.setColor(0xFFFFFFFF);

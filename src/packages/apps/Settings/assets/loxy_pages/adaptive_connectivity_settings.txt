@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz CIP|Telefon hangi ağın o an daha iyi olduğunu izler; hem daha hızlı bağlanır hem daha az pil harcar.
+h soz Telefon hangi ağın o an daha iyi olduğunu izler; hem daha hızlı bağlanır hem daha az pil harcar.
 s |
 r adaptive_connectivity_wifi_enabled|Wi-Fi zayıfsa mobil veriye geç|
 r adaptive_connectivity_mobile_network_enabled|Pil için en uygun ağı seç|

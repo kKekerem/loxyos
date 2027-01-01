@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz SOHBET_BALONLARI|Bazı dillerde cümleler buna göre değişir. Seçimin telefondan çıkmaz.
+h soz Bazı dillerde cümleler buna göre değişir. Seçimin telefondan çıkmaz.
 s |
 r key_terms_of_address_not_specified|Belirtilmedi|
 r key_terms_of_address_feminine|Kadın|

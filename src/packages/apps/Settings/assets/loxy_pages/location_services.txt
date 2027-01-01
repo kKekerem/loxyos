@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz KONUM|Konumunu daha çabuk ve daha doğru bulmak için telefon çevresine bakar.
+h soz Konumunu daha çabuk ve daha doğru bulmak için telefon çevresine bakar.
 s |
 r location_services_wifi_scanning|Wi-Fi taraması|
 r location_services_bluetooth_scanning|Bluetooth taraması|

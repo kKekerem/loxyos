@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz KART|Telefonu taksitle aldın. Ödeme gecikirse satıcı onu kilitleyebilir.
+h soz Telefonu taksitle aldın. Ödeme gecikirse satıcı onu kilitleyebilir.
 s restrictions_category|Taksit bitene kadar yapamazsın
 r financed_privacy_install_apps|Mağaza dışından uygulama kurmak|
 r financed_privacy_safe_mode|Güvenli kipte başlatmak|

@@ -1,3 +1,3 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz BLUETOOTH|Eklemek istediğin cihazı eşleme durumuna al ve yakınında tut.
+h soz Eklemek istediğin cihazı eşleme durumuna al ve yakınında tut.

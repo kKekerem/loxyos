@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c RED
-h buz FENER|Bildirim ve alarm gelince ışık yanıp söner. Işığa duyarlıysan açma.
+h soz Bildirim ve alarm gelince ışık yanıp söner. Işığa duyarlıysan açma.
 h ikincil Dene|flash_notifications_preview
 s flash_notifications_category|
 r camera_flash_notification_preference|Kamera ışığı|

@@ -15,7 +15,6 @@ import com.loxy.parca.ParcaDugme;
 import com.loxy.parca.ParcaIndirmeHalkasi;
 import com.loxy.parca.ParcaSatir;
 import com.loxy.parca.ParcaSayfaUstu;
-import com.loxy.parca.ParcaSembol;
 import com.loxy.services.R;
 
 import java.util.ArrayList;
@@ -82,8 +81,7 @@ public class GuncellemeUygulamalari extends GuncellemeSayfasi implements Guncell
         mListe.removeAllViews();
         if (l.isEmpty()) {
             ParcaSayfaUstu u = ust(mListe);
-            u.satir(u.buzOrtada(ParcaSembol.ONAY_DAIRE, ANA, getString(R.string.guncelleme_uygulamalar_guncel),
-                    getString(R.string.guncelleme_uygulamalar_bos)));
+            u.satir(u.hal(getString(R.string.guncelleme_uygulamalar_guncel), getString(R.string.guncelleme_uygulamalar_bos)));
             return;
         }
         ParcaBolum b = bolum(mListe, null);

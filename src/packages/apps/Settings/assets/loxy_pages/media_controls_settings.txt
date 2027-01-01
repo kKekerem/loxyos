@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PINK
-h buz MUZIK|Müzik durunca oynatıcı hemen kaybolmaz; kaldığın yerden tek dokunuşla devam edersin.
+h soz Müzik durunca oynatıcı hemen kaybolmaz; kaldığın yerden tek dokunuşla devam edersin.
 s |
 r qs_media_resumption|Panelde kalsın|
 r media_controls_lock_screen|Kilit ekranında görünsün|

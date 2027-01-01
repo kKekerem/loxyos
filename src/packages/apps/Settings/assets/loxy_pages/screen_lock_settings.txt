@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz SAYI|Kilidin PIN. Değiştirmek için Ekran kilidi'ne dön.
+h soz Kilidin PIN. Değiştirmek için Ekran kilidi'ne dön.
 s |
 r auto_pin_confirm|Basamak tamamlanınca açılsın|PIN en az 6 basamaklıysa Tamam'a basman gerekmez
 r enhancedPinPrivacy|Tuşlara basınca iz görünmesin|

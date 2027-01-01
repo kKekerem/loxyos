@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz FARE|Fareyi durdurduğun yerde telefon kendisi tıklar.
+h soz Fareyi durdurduğun yerde telefon kendisi tıklar.
 s |
 r accessibility_control_autoclick_cursor_area_size|Tıklama alanı|
 r accessibility_control_autoclick_ignore_minor_cursor_movement|Küçük titremeleri sayma|

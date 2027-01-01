@@ -1,3 +1,3 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz KITAP|Buradaki sözcükler yanlış sayılmaz ve önerilir.
+h soz Buradaki sözcükler yanlış sayılmaz ve önerilir.

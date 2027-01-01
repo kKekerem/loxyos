@@ -1,3 +1,3 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz MONITOR|Kabloyla ya da kablosuz bir ekran bağla. Büyük ekranda pencereler ve ayrı bir masaüstü açılır.
+h soz Kabloyla ya da kablosuz bir ekran bağla. Büyük ekranda pencereler ve ayrı bir masaüstü açılır.

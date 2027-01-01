@@ -1564,11 +1564,9 @@ public class LoxyEv extends FrameLayout {
             case KISI: {
                 float r = 18 * u;
                 float cx = sol + r;
-                mP.setShader(new android.graphics.LinearGradient(cx, cy - r, cx, cy + r, sn.renk,
-                        LoxyColors.mix(sn.renk, 0xFF000000, 0.35f), android.graphics.Shader.TileMode.CLAMP));
+                mP.setColor(sn.renk);
                 mP.setAlpha(Math.round(255 * a));
                 c.drawCircle(cx, cy, r, mP);
-                mP.setShader(null);
                 yazi(c, sn.harfler, cx, cy + 5.5f * u, 15 * u, 700, 0xFFFFFFFF, a, Paint.Align.CENTER);
                 yazi(c, sn.baslik, sol + 48 * u, sn.alt == null ? cy + 5.5f * u : cy - 2 * u, 16 * u, 600, 0xFFFFFFFF,
                         a, Paint.Align.LEFT);
@@ -1824,19 +1822,13 @@ public class LoxyEv extends FrameLayout {
                         surekli(c, x - 9 * u, y - 9 * u, x + 9 * u, y + 9 * u, 4.2f * u);
                     }
                     break;
-                case 2: { // a glass widget: clear, a fine light rim from the top left
+                case 2: { // a glass widget: clear, the one thin line every part has
                     mR2.set(cx - 22 * u, cy - 22 * u, cx + 22 * u, cy + 22 * u);
                     mYol.reset();
                     LoxySquircle.addRect(mYol, mR2, 11 * u, LoxySquircle.N_CARD);
                     mP.setAlpha(Math.round(40 * a));
                     c.drawPath(mYol, mP);
-                    Paint kenar = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    kenar.setStyle(Paint.Style.STROKE);
-                    kenar.setStrokeWidth(1.2f * u);
-                    kenar.setShader(new android.graphics.LinearGradient(mR2.left, mR2.top, mR2.right, mR2.bottom,
-                            0xCCFFFFFF, 0x1AFFFFFF, android.graphics.Shader.TileMode.CLAMP));
-                    kenar.setAlpha(Math.round(255 * a));
-                    c.drawPath(mYol, kenar);
+                    com.loxy.common.LoxyEdge.draw(c, mR2, 11 * u, 0xFF3A3A3C, a, getResources().getDisplayMetrics().density);
                     break;
                 }
                 default: { // a shaped widget (M3 cookie)

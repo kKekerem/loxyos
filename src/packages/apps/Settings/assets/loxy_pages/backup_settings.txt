@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz BULUT_YUKLE|Telefonun kaybolursa ya da değişirse her şey geri gelsin.
+h soz Telefonun kaybolursa ya da değişirse her şey geri gelsin.
 s |
 r backup_settings|Google yedeği|
 r manufacturer_backup|Loxy yedeği|Görünüş, düzen ve ayarlar bir dosyaya

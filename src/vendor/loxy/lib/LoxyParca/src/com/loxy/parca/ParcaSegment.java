@@ -85,8 +85,8 @@ public class ParcaSegment extends View implements CamliParca {
     /** THE glass for the travelling selection piece (the same material, ParcaMercek). */
     private final ParcaMercek mMercek = new ParcaMercek(this);
 
-    /** How much larger the labels look through it (LoxySegment has the same). */
-    private static final float BUYUTME = 0.14f;
+    /** How much larger the labels look through it (the glass file). */
+    private static final String BUYUTME = "parca.tutamak.buyut_secim";
 
     /** Room kept around the well for the swell of the travelling pill. */
     private static final float PAY_YATAY_DP = 15f;

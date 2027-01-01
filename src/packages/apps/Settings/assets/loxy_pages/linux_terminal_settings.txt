@@ -1,3 +1,3 @@
 # esle.py üretir; elle değiştirme
 c ORANGE
-h buz TERMINAL|Telefonun içinde ayrı bir Debian çalışır. Kapatınca içindeki her şey silinir.
+h soz Telefonun içinde ayrı bir Debian çalışır. Kapatınca içindeki her şey silinir.

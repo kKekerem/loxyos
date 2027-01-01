@@ -8,14 +8,12 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.graphics.Canvas;
 import android.net.Uri;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -23,13 +21,13 @@ import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
 
 /**
- * Empty state (item 159.3, "Boş durum: glif + başlık + açıklama + düğme"): what a screen shows when it has nothing
- * real to show — a large symbol, a title, a line that says honestly why, and (when the user can change that) a
- * button that goes to the exact Settings page.
+ * Empty state (item 159.3): what a screen shows when it has nothing real to show — a title, a line that says honestly
+ * why, and (when the user can change that) a button that goes to the exact Settings page. Words only: a large symbol
+ * over them told nothing the title does not (item 420).
  *
  * <p>This is how Loxy keeps its "no made-up content" rule: a list without access to the data does not fill itself
  * with examples, it says "Bildirimlere erişim yok" and offers "Erişim ver". The pieces come in on springs one after
- * another — the symbol swells in and plays its own animation, the title and the line rise a little and clear.
+ * another: the title and the line rise a little and clear, then the button.
  *
  * <p>Ready-made honest states: {@link #bildirimErisimi}, {@link #kullanimErisimi}, {@link #ayarYazma},
  * {@link #izin} (an app's own permission page), {@link #bos} (nothing yet).
@@ -37,7 +35,6 @@ import com.loxy.common.LoxySpringValue;
 public class ParcaBosDurum extends LinearLayout {
 
     private final float d;
-    private final SembolGorunumu mSembol;
     private final TextView mBaslik;
     private final TextView mAciklama;
     private final ParcaDugme mDugme;
@@ -56,20 +53,17 @@ public class ParcaBosDurum extends LinearLayout {
         setGravity(Gravity.CENTER_HORIZONTAL);
         int yatay = Math.round(32 * d);
         setPadding(yatay, Math.round(28 * d), yatay, Math.round(28 * d));
-        mSembol = new SembolGorunumu(c);
-        addView(mSembol, new LayoutParams(Math.round(58 * d), Math.round(58 * d)));
         mBaslik = new TextView(c);
-        ParcaYazi.uygula(mBaslik, ParcaYazi.Stil.BASLIK3);
+        ParcaYazi.uygula(mBaslik, ParcaYazi.Stil.BASLIK2);
+        mBaslik.setTypeface(ParcaYazi.yuz(500));
         mBaslik.setGravity(Gravity.CENTER);
-        LayoutParams lb = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        lb.topMargin = Math.round(14 * d);
-        addView(mBaslik, lb);
+        addView(mBaslik, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         mAciklama = new TextView(c);
-        ParcaYazi.uygula(mAciklama, ParcaYazi.Stil.ALT_BASLIK);
+        ParcaYazi.uygula(mAciklama, ParcaYazi.Stil.CAGRI);
         mAciklama.setGravity(Gravity.CENTER);
-        mAciklama.setLineSpacing(2 * d, 1f);
+        mAciklama.setLineSpacing(4 * d, 1f);
         LayoutParams la = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        la.topMargin = Math.round(6 * d);
+        la.topMargin = Math.round(8 * d);
         addView(mAciklama, la);
         mDugme = new ParcaDugme(c).tur(ParcaDugme.Tur.BIRINCIL).boy(ParcaDugme.Boy.ORTA);
         mDugme.setOnClickListener(v -> {
@@ -84,11 +78,6 @@ public class ParcaBosDurum extends LinearLayout {
     }
 
     // ------------------------------------------------------------------ API (chainable)
-
-    public ParcaBosDurum sembol(int id) {
-        mSembol.sembol(id);
-        return this;
-    }
 
     public ParcaBosDurum baslik(CharSequence b) {
         mBaslik.setText(b);
@@ -122,7 +111,6 @@ public class ParcaBosDurum extends LinearLayout {
     public ParcaBosDurum koyu(Boolean koyu) {
         mKoyu = koyu;
         mDugme.koyu(koyu);
-        mSembol.invalidate();
         renkleriUygula();
         return this;
     }
@@ -132,7 +120,6 @@ public class ParcaBosDurum extends LinearLayout {
         mGiris.snapTo(0f);
         girisUygula(0f);
         mGiris.animateTo(1f);
-        mSembol.oynat();
     }
 
     @Override
@@ -145,14 +132,14 @@ public class ParcaBosDurum extends LinearLayout {
 
     /** Notification access is not given: says so and opens the listener access page. */
     public static ParcaBosDurum bildirimErisimi(Context c) {
-        return new ParcaBosDurum(c).sembol(ParcaSembol.ZIL).baslik("Bildirimlere erişim yok")
+        return new ParcaBosDurum(c).baslik("Bildirimlere erişim yok")
                 .aciklama("Bildirimleri burada göstermek için Ayarlar'da bu uygulamaya bildirim erişimi ver.")
                 .ayarDugmesi("Erişim ver", new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
 
     /** Usage access is not given (screen time and recent apps need it). */
     public static ParcaBosDurum kullanimErisimi(Context c) {
-        return new ParcaBosDurum(c).sembol(ParcaSembol.KUM_SAATI).baslik("Kullanım verisine erişim yok")
+        return new ParcaBosDurum(c).baslik("Kullanım verisine erişim yok")
                 .aciklama("Ekran süresini ve son kullanılan uygulamaları göstermek için kullanım erişimi gerekiyor.")
                 .ayarDugmesi("Erişim ver", new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
     }
@@ -161,21 +148,21 @@ public class ParcaBosDurum extends LinearLayout {
     public static ParcaBosDurum ayarYazma(Context c) {
         Intent i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
                 Uri.parse("package:" + c.getPackageName()));
-        return new ParcaBosDurum(c).sembol(ParcaSembol.KILIT).baslik("Ayarları değiştirme izni yok")
+        return new ParcaBosDurum(c).baslik("Ayarları değiştirme izni yok")
                 .aciklama("Parlaklık ve ekran döndürme gibi ayarları buradan değiştirmek için izin ver.")
                 .ayarDugmesi("İzin ver", i);
     }
 
     /** A runtime permission ([neden] says what for) is not given: opens the app's own page. */
-    public static ParcaBosDurum izin(Context c, int sembol, String baslik, String neden) {
+    public static ParcaBosDurum izin(Context c, String baslik, String neden) {
         Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:" + c.getPackageName()));
-        return new ParcaBosDurum(c).sembol(sembol).baslik(baslik).aciklama(neden).ayarDugmesi("Ayarları aç", i);
+        return new ParcaBosDurum(c).baslik(baslik).aciklama(neden).ayarDugmesi("Ayarları aç", i);
     }
 
     /** Nothing yet (no button): an empty list that has access but no items. */
-    public static ParcaBosDurum bos(Context c, int sembol, String baslik, String aciklama) {
-        return new ParcaBosDurum(c).sembol(sembol).baslik(baslik).aciklama(aciklama);
+    public static ParcaBosDurum bos(Context c, String baslik, String aciklama) {
+        return new ParcaBosDurum(c).baslik(baslik).aciklama(aciklama);
     }
 
     /** Opens [niyet] as a new task; falls back to the Settings home when the page is not there. */
@@ -215,44 +202,6 @@ public class ParcaBosDurum extends LinearLayout {
         mAciklama.setTranslationY((1f - k1) * 12 * d);
         mDugme.setAlpha(k2);
         mDugme.setTranslationY((1f - k2) * 14 * d);
-        float s = 0.6f + 0.4f * v;
-        mSembol.setScaleX(s);
-        mSembol.setScaleY(s);
-        mSembol.setAlpha(Math.min(1f, v * 1.6f));
-    }
-
-    /** The large symbol, in the tertiary label colour, with its own animation. */
-    private final class SembolGorunumu extends View {
-        private ParcaSembol mCizim;
-
-        SembolGorunumu(Context c) {
-            super(c);
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-
-        void sembol(int id) {
-            if (mCizim != null) mCizim.setCallback(null);
-            mCizim = ParcaSembol.of(id, ParcaSembol.Agirlik.ORTA);
-            mCizim.setCallback(this);
-            invalidate();
-        }
-
-        void oynat() {
-            if (mCizim != null) mCizim.oynat(this);
-        }
-
-        @Override
-        protected boolean verifyDrawable(android.graphics.drawable.Drawable who) {
-            return who == mCizim || super.verifyDrawable(who);
-        }
-
-        @Override
-        protected void onDraw(Canvas c) {
-            if (mCizim == null) return;
-            mCizim.setTint(LoxyColors.ramp(koyu()).labelTertiary);
-            mCizim.setBounds(0, 0, getWidth(), getHeight());
-            mCizim.draw(c);
-        }
     }
 
     static float sp(Context c, float v) {

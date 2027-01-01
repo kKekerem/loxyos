@@ -27,9 +27,20 @@ public final class LoxyGlassCode {
             // 414: the colour inside. A tone (0 <= a <= 1) lies over what is behind. A colour of its own is the glass's own
             // light: mixing it with a black or a white page is what made every coloured button dull or pale, so it always has
             // its full strength and what lies behind only makes it a little lighter (k.x) or deeper (k.y). Strength 1 + s
-            // over dark pages, -s over light ones
+            // over dark pages, -s over light ones. 420: a tone alone is white laid over a colour, and that is grey. k.x: how much
+            // of the light it adds goes into the colour that is there already (black has none, there it stays white, and the
+            // glass is seen). k.y: over a page that is nearly white the glass is white, or it would not be seen either
             + "half3 dye(half3 c, half3 t, float a, float2 k) {\n"
-            + "  if (a >= 0.0 && a <= 1.0) return mix(c, t, half(a));\n"
+            + "  if (a >= 0.0 && a <= 1.0) {\n"
+            + "    float b = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "    a += (1.0 - a) * k.y * smoothstep(0.8, 1.0, b);\n"
+            + "    half3 m = mix(c, t, half(a));\n"
+            + "    if (k.x <= 0.0) return m;\n"
+            + "    float to = dot(m, half3(0.2126, 0.7152, 0.0722));\n"
+            + "    half3 own = c * half(min(to / max(b, 0.002), 2.2));\n"
+            + "    own += half(to - dot(own, half3(0.2126, 0.7152, 0.0722)));\n"
+            + "    return mix(m, own, half(k.x));\n"
+            + "  }\n"
             + "  float l = clamp(dot(c, half3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);\n"
             + "  if (a > 1.0) return mix(c, t + (1.0 - t) * half(l * k.x), half(a - 1.0));\n"
             + "  return mix(c, t * half(1.0 - k.y * (1.0 - l)), half(-a));\n"

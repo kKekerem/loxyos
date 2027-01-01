@@ -51,7 +51,7 @@ public final class LoxySeekBar {
     private static final float THUMB_H = 24f;
     private static final float GROW_W = 14f;
     private static final float GROW_H = 8f;
-    private static final float MAGNIFY = 0.25f;
+    private static final String MAGNIFY = "parca.tutamak.buyut_kaydirici";
     /** How far the glass is drawn out at most (dp). */
     private static final float TAIL_DP = 12f;
     /**

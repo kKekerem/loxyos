@@ -77,8 +77,8 @@ public class ParcaKaydirici extends View implements CamliParca {
     private static final int[] RENK_RAYI = {0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00, 0xFF34C759, 0xFF007AFF, 0xFFAF52DE,
             0xFFFF2D55};
 
-    /** How much larger the track looks through the held thumb (LoxySeekBar has the same). */
-    private static final float BUYUTME = 0.25f;
+    /** How much larger the track looks through the held thumb (the glass file). */
+    private static final String BUYUTME = "parca.tutamak.buyut_kaydirici";
 
     /** How much a round thumb grows while it is held (dp). */
     private static final float YUVARLAK_BUYUME = LoxyDesign.SLIDER_KNOB_PRESSED - LoxyDesign.SLIDER_KNOB;

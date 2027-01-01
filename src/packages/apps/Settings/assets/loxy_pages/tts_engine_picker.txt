@@ -1,4 +1,4 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz HOPARLOR_2|Yazıları sesli okuyan uygulama.
+h soz Yazıları sesli okuyan uygulama.
 f Mağazadan başka sesler kurabilirsin.

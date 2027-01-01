@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c ORANGE
-h buz CIP|Oyunlar için birden çok sürücü varsa birini seç.
+h soz Oyunlar için birden çok sürücü varsa birini seç.
 s |
 r graphics_driver_all_apps_preference|Bütün uygulamalar|
 s graphics_driver_category|Uygulamalar

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PURPLE
-h buz PARMAK_IZI|Özel alanın kilidini açacak parmak telefonunkinden ayrı olabilir.
+h soz Özel alanın kilidini açacak parmak telefonunkinden ayrı olabilir.
 s biometric_ways_to_unlock|
 r private_space_fingerprint_unlock_settings|Parmak izi|
 r private_space_face_unlock_settings|Yüz|

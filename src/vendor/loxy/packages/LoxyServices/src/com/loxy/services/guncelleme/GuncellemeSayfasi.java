@@ -192,11 +192,10 @@ abstract class GuncellemeSayfasi extends Activity {
         return m.find() ? m.group(1) : null;
     }
 
-    /** An update by its name: its number as large as the page allows, or the name itself under the update symbol. */
+    /** An update by its name: its number as large as the page allows, or the name itself. */
     final void kimlik(ParcaSayfaUstu u, String baslik, String alt) {
         String no = numara(baslik);
-        u.satir(no != null ? u.buyukSayi(null, no, null, alt)
-                : u.buzOrtada(com.loxy.parca.ParcaSembol.GUNCELLEME, LoxyColors.BLUE, baslik, alt));
+        u.satir(no != null ? u.buyukSayi(null, no, null, alt) : u.hal(baslik, alt));
     }
 
     final String saat(long t) {

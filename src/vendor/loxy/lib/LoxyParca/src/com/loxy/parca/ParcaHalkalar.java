@@ -210,8 +210,8 @@ public class ParcaHalkalar extends View {
         for (int i = 0; i < n; i++) {
             Halka h = mHalkalar.get(i);
             int renk = LoxyColors.pick(h.renk, koyu);
-            int derin = LoxyTint.sunk(renk);
-            int acik = LoxyTint.lit(renk);
+            int derin = LoxyTint.soft(renk)[1];
+            int acik = LoxyTint.soft(renk)[0];
             mR.set(cx - r, cy - r, cx + r, cy + r);
             // track
             mIz.setStrokeWidth(kal);

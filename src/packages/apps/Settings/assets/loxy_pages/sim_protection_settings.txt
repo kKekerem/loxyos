@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz ANAHTAR|PIN'i kim tutsun?
+h soz PIN'i kim tutsun?
 s radiobutton_group|
 r sim_protection_mode_manual_key|Ben|Her açılışta kendin yazarsın
 r sim_protection_mode_automatic_key|Telefon|PIN'i üretir, saklar ve kendisi yazar

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz GUC|Ekran kapalıyken bile çalışır.
+h soz Ekran kapalıyken bile çalışır.
 s gesture_double_tap_power_actions|Hemen açılsın
 r gesture_double_power_tap_camera|Kamera|
 r gesture_double_power_tap_wallet|Cüzdan|

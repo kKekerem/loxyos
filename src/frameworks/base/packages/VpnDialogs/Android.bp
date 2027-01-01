@@ -26,11 +26,6 @@ package {
 android_library {
     name: "VpnDialogsLib",
     srcs: ["src/**/*.java"],
-    // Loxy: res-loxy has Android's Turkish words the way the phone speaks (tools/liste/sen.py); the last one wins
-    resource_dirs: [
-        "res",
-        "res-loxy",
-    ],
 }
 
 android_app {
@@ -38,5 +33,11 @@ android_app {
     certificate: "platform",
     privileged: true,
     static_libs: ["VpnDialogsLib"],
+    // Loxy: res-loxy has Android's Turkish words the way the phone speaks (tools/liste/sen.py). In the app and not in the
+    // library: only an app may say a word twice, the last one wins
+    resource_dirs: [
+        "res",
+        "res-loxy",
+    ],
     platform_apis: true,
 }

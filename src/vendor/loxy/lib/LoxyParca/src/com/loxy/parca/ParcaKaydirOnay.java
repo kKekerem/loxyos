@@ -216,7 +216,7 @@ public class ParcaKaydirOnay extends View implements CamliParca {
         RectF lens = new RectF(mTopuz);
         lens.inset(-0.06f * b * lens.width(), -0.06f * b * lens.height());
         boolean cambilye = b > 0.01f
-                && mMercek.gezdir(c, lens, lens.height() / 2f, 0.10f, cv -> rayIci(cv, t, koyu), b);
+                && mMercek.gezdir(c, lens, lens.height() / 2f, "parca.tutamak.buyut_anahtar", cv -> rayIci(cv, t, koyu), b);
         if (!cambilye) rayIci(c, t, koyu);
         // the white knob fades out while it is glass, then comes back
         mP.setColor(mTopuzRenk);

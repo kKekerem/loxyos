@@ -1520,17 +1520,11 @@ public final class EvWidgetCizici {
             c.restore();
             return;
         }
-        mP.setShader(new LinearGradient(cx, cy - r, cx, cy + r, p.renk, karart(p.renk, 0.72f),
-                Shader.TileMode.CLAMP));
+        mP.setColor(p.renk);
         mP.setAlpha(Math.round(255 * a));
         c.drawCircle(cx, cy, r, mP);
-        mP.setShader(null);
+        mP.setAlpha(255);
         yazi(c, p.harfler, cx, cy + r * 0.3f, r * 0.82f, 600, 0xFFFFFFFF, a, Paint.Align.CENTER, r * 2f);
-    }
-
-    private static int karart(int renk, float k) {
-        return android.graphics.Color.rgb(Math.round(android.graphics.Color.red(renk) * k),
-                Math.round(android.graphics.Color.green(renk) * k), Math.round(android.graphics.Color.blue(renk) * k));
     }
 
     /**

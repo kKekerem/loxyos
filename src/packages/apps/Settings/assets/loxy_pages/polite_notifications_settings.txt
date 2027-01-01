@@ -1,5 +1,5 @@
 # esle.py üretir; elle değiştirme
 c PINK
-h buz ZIL|Kısa sürede çok bildirim gelirse telefon bir dakika sesini kısar. Aramalar, alarmlar ve önemli kişiler kısılmaz.
+h soz Kısa sürede çok bildirim gelirse telefon bir dakika sesini kısar. Aramalar, alarmlar ve önemli kişiler kısılmaz.
 s |
 r notification_polite_work_profile|İş uygulamalarında da|

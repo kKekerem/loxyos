@@ -11,7 +11,6 @@ import com.loxy.common.LoxyColors;
 import com.loxy.parca.ParcaBolum;
 import com.loxy.parca.ParcaSatir;
 import com.loxy.parca.ParcaSayfaUstu;
-import com.loxy.parca.ParcaSembol;
 import com.loxy.parca.ParcaSoru;
 import com.loxy.services.R;
 
@@ -95,10 +94,8 @@ public class GuncellemeAltEkrani extends GuncellemeSayfasi implements Guncelleme
         GuncellemeYoneticisi.Gecmis bu = mY.sonKurulan();
         if (!yeni("surum" + l.size() + (bu == null))) return;
         ParcaSayfaUstu u = ust(mYer);
-        if (bu == null) {
-            u.satir(u.buzOrtada(ParcaSembol.GUNCELLEME, ANA, getString(R.string.guncelleme_bilgisayardan), tarih(mY.yapiZamani())));
-        } else if (bu.baslik == null) {
-            u.satir(u.buzOrtada(ParcaSembol.GUNCELLEME, ANA, getString(R.string.guncelleme_bilgisayardan), tarihSaat(bu.zaman)));
+        if (bu == null || bu.baslik == null) {
+            u.satir(u.hal(getString(R.string.guncelleme_bilgisayardan), bu == null ? tarih(mY.yapiZamani()) : tarihSaat(bu.zaman)));
         } else {
             kimlik(u, bu.baslik, tarihSaat(bu.zaman));
             yenilikler(mYer, getString(R.string.guncelleme_neler_yeniydi), bu.notlar, Integer.MAX_VALUE, null);
@@ -118,7 +115,7 @@ public class GuncellemeAltEkrani extends GuncellemeSayfasi implements Guncelleme
         boolean gece = mY.geceKurar();
         if (!yeni("zaman" + gece + mY.geceBasi() + "-" + mY.geceSonu())) return;
         ParcaSayfaUstu u = ust(mYer);
-        u.satir(u.buz(ParcaSembol.AY_GECE, ANA, getString(R.string.guncelleme_zaman_soru)));
+        u.satir(u.sozler(getString(R.string.guncelleme_zaman_soru)));
         ParcaBolum b = bolum(mYer, null);
         b.satir(getString(R.string.guncelleme_zaman_sor));
         b.satir(getString(R.string.guncelleme_zaman_gece)).alt(gece(mY));
@@ -146,7 +143,7 @@ public class GuncellemeAltEkrani extends GuncellemeSayfasi implements Guncelleme
         List<String> l = mY.sunucular();
         if (!yeni(l + mY.sunucu())) return;
         ParcaSayfaUstu u = ust(mYer);
-        u.satir(u.buz(ParcaSembol.SUNUCU, ANA, getString(R.string.guncelleme_sunucu_not)));
+        u.satir(u.sozler(getString(R.string.guncelleme_sunucu_not)));
         ParcaBolum b = bolum(mYer, null);
         for (String s : l) {
             boolean bizim = s.equals(GuncellemeSunucusu.VARSAYILAN_ADRES);

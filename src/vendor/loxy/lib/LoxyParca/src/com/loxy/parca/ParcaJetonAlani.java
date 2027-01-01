@@ -648,7 +648,7 @@ public class ParcaJetonAlani extends ViewGroup {
             mBoya.setShader(null);
             return;
         }
-        int zemin = renk != 0 ? renk : LoxyColors.pick(ParcaAvatar.gradyan(ad)[0], koyu());
+        int zemin = renk != 0 ? renk : LoxyColors.pick(ParcaAvatar.renk(ad), koyu());
         mBoya.setColor(zemin);
         mBoya.setAlpha(alfa);
         ParcaKenar.daireGovde(c, cx, cy, r, mBoya, koyu(), d);

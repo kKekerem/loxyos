@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz KILIT|Kısa bir PIN bile kaydırmaktan çok daha güvenlidir.
+h soz Kısa bir PIN bile kaydırmaktan çok daha güvenlidir.
 s |
 r unlock_set_off|Yok|
 r unlock_set_none|Kaydırma|Koruma yok

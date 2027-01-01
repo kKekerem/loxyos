@@ -34,8 +34,8 @@ public class LoxySwitchView extends View implements Checkable {
     private static final float KNOB_DP = 24f;
     private static final float KNOB_W_DP = 39f;
     private static final float STRETCH_DP = 8f;
-    /** How much larger the track looks through the held knob. */
-    private static final float LENS = 0.10f;
+    /** How much larger the track looks through the held knob (the glass file). */
+    private static final String LENS = "parca.tutamak.buyut_anahtar";
 
     private final float mDensity;
     private final LoxySpringValue mPos;

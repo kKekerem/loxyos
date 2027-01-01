@@ -1,4 +1,4 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz SENKRON|Bir kez eklediğin kulaklık, aynı hesabın öteki telefonlarında da hazır olur.
+h soz Bir kez eklediğin kulaklık, aynı hesabın öteki telefonlarında da hazır olur.
 s fast_pair_device_list|

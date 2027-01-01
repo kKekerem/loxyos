@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PURPLE
-h buz KILIT|Telefonunla aynı kilit ya da yalnız buraya ait ikinci bir kilit.
+h soz Telefonunla aynı kilit ya da yalnız buraya ait ikinci bir kilit.
 s |
 r private_lock_unification|Telefonun kilidini kullan|
 r change_private_space_lock|Kilit|

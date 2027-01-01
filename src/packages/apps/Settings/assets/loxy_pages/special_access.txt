@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz ANAHTAR|Bu izinler olağandan güçlüdür. Bir uygulamaya vermeden önce iki kez düşün.
+h soz Bu izinler olağandan güçlüdür. Bir uygulamaya vermeden önce iki kez düşün.
 s |En güçlüler
 r manage_external_storage|Bütün dosyalar|
 r system_alert_window_app_list|Başka uygulamaların üstünde|

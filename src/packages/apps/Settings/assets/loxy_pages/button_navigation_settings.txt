@@ -1,5 +1,5 @@
 # esle.py üretir; elle değiştirme
 c INDIGO
-h buz DAHA|Geri, ana ekran ve son uygulamalar ekranın altında durur.
+h soz Geri, ana ekran ve son uygulamalar ekranın altında durur.
 s |
 r assistant_long_press_home_gesture|Ana ekran düğmesini basılı tut|Yardımcı açılır

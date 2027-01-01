@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PINK
-h buz CANTA|İş profilindeki uygulamalar kendi sesiyle ayrılsın.
+h soz İş profilindeki uygulamalar kendi sesiyle ayrılsın.
 s |
 r work_use_personal_sounds|Kişisel seslerimi kullan|
 s |

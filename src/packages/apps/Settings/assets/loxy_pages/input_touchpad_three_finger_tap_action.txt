@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz EL|Dokunmatik yüzeye üç parmağınla aynı anda dokun.
+h soz Dokunmatik yüzeye üç parmağınla aynı anda dokun.
 s |
 r middle_click|Orta düğme|
 r launch_gemini|Yardımcı|

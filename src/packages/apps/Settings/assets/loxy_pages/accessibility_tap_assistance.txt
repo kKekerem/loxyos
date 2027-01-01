@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz KRONOMETRE|Telefon sana ayak uydursun.
+h soz Telefon sana ayak uydursun.
 s |
 r long_press_timeout|Basılı tutma|
 r accessibility_control_timeout_preference_fragment|Uyarılar ne kadar kalsın|

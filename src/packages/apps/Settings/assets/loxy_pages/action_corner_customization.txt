@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz ONE_GETIR|İmleç ekranın köşesine değince ne olsun?
+h soz İmleç ekranın köşesine değince ne olsun?
 s action_corner_customization_category|
 r action_corner_top_left|Sol üst|
 r action_corner_top_right|Sağ üst|

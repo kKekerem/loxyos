@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz ZAMANLAYICI|Kendiliğinden kaybolan mesajlar ve düğmeler bu kadar ekranda kalır.
+h soz Kendiliğinden kaybolan mesajlar ve düğmeler bu kadar ekranda kalır.
 s |
 r accessibility_control_timeout_default|Uygulamaya göre|
 r accessibility_control_timeout_10secs|10 saniye|

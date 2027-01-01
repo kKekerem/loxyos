@@ -41,8 +41,8 @@ public class LoxySliderView extends View {
         default void onStopTracking(LoxySliderView slider) { }
     }
 
-    /** How much larger the rail looks through the held thumb. */
-    private static final float LENS = 0.25f;
+    /** How much larger the rail looks through the held thumb (the glass file). */
+    private static final String LENS = "parca.tutamak.buyut_kaydirici";
 
     private final float mDensity;
     private final LoxySpringValue mPos;

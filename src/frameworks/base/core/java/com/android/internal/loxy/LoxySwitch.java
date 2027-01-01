@@ -59,7 +59,7 @@ public final class LoxySwitch {
     private static final float SIDE = 6f;
     private static final float LIFT_DP = 4f;
     private static final float STRETCH_DP = 8f;
-    private static final float MAGNIFY = 0.10f;
+    private static final String MAGNIFY = "parca.tutamak.buyut_anahtar";
     /** How near its place the knob turns white again. */
     private static final float SETTLE = 0.22f;
 

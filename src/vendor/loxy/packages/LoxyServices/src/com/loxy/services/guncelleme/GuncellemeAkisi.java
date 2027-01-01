@@ -20,7 +20,6 @@ import com.loxy.parca.ParcaBolum;
 import com.loxy.parca.ParcaIlerleme;
 import com.loxy.parca.ParcaSatir;
 import com.loxy.parca.ParcaSayfaUstu;
-import com.loxy.parca.ParcaSembol;
 import com.loxy.parca.ParcaTekerlek;
 import com.loxy.parca.ParcaUyari;
 import com.loxy.parca.ParcaYay;
@@ -162,8 +161,7 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
         GuncellemeYoneticisi.Gecmis bu = mY.sonKurulan();
         if (!yeni("guncel" + mY.sonDenetim(), R.string.guncelleme_indir_kur)) return;
         ParcaSayfaUstu u = ust(mYer);
-        u.satir(u.buzOrtada(ParcaSembol.ONAY_DAIRE, ANA, getString(R.string.guncelleme_guncel),
-                getString(R.string.guncelleme_son_bakis, yakin(mY.sonDenetim()))));
+        u.satir(u.hal(getString(R.string.guncelleme_guncel), getString(R.string.guncelleme_son_bakis, yakin(mY.sonDenetim()))));
         ParcaBolum b = bolum(mYer, null);
         if (bu != null && bu.baslik != null) deger(b, R.string.guncelleme_surum, bu.baslik);
         deger(b, R.string.guncelleme_android, Build.VERSION.RELEASE);
@@ -224,7 +222,7 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
     private void neZaman(GuncellemeBildirimi.Oge g) {
         if (!yeni("hazir" + g.surum + mNeZaman, R.string.guncelleme_hazir)) return;
         ParcaSayfaUstu u = ust(mYer);
-        u.satir(u.buz(ParcaSembol.GUNCELLEME, ANA, getString(R.string.guncelleme_hazir_alt)));
+        u.satir(u.sozler(getString(R.string.guncelleme_hazir_alt)));
         ParcaBolum b = bolum(mYer, getString(R.string.guncelleme_ne_zaman)).dipnot(getString(R.string.guncelleme_pil_az));
         b.satir(getString(R.string.guncelleme_bu_gece)).alt(gece(mY));
         b.satir(getString(R.string.guncelleme_simdi));
@@ -262,8 +260,7 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
         boolean gece = mY.plan() == GuncellemeYoneticisi.PLAN_GECE;
         if (!yeni("plan" + mY.plan() + mY.planZamani() + mY.geceBasi() + "-" + mY.geceSonu(), R.string.guncelleme_hazir)) return;
         ParcaSayfaUstu u = ust(mYer);
-        u.satir(u.buzOrtada(gece ? ParcaSembol.AY_GECE : ParcaSembol.SAAT, ANA, planli(mY),
-                gece ? gece(mY) : getString(R.string.guncelleme_planli_alt)));
+        u.satir(u.hal(planli(mY), gece ? gece(mY) : getString(R.string.guncelleme_planli_alt)));
         ParcaBolum b = bolum(mYer, null).dipnot(getString(R.string.guncelleme_kilit_notu));
         deger(b, R.string.guncelleme_surum, g.baslik);
         ParcaSayfaUstu alt = ust(mYer).ara(12f);
@@ -276,7 +273,7 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
         if (!yeni("guncellendi", R.string.guncelleme_baslik)) return;
         ParcaSayfaUstu u = ust(mYer);
         String ad = bu == null || bu.baslik == null ? null : bu.baslik;
-        u.satir(u.buzOrtada(ParcaSembol.ONAY_DAIRE, ANA, getString(R.string.guncelleme_guncellendi), ad));
+        u.satir(u.hal(getString(R.string.guncelleme_guncellendi), ad));
         if (bu != null) {
             yenilikler(mYer, getString(R.string.guncelleme_neler_yeni), bu.notlar, NOT_SAYISI, () -> startActivity(
                     new Intent(this, GuncellemeAltEkrani.class).putExtra(GuncellemeAltEkrani.NE, GuncellemeAltEkrani.SURUM)));
@@ -291,7 +288,7 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
     private void olmadi(String neden, Runnable yeniden) {
         if (!yeni("olmadi" + neden, R.string.guncelleme_indir_kur)) return;
         ParcaSayfaUstu u = ust(mYer);
-        u.satir(u.buzOrtada(ParcaSembol.UYARI, LoxyColors.RED, getString(R.string.guncelleme_olmadi), getString(R.string.guncelleme_olmadi_alt)));
+        u.satir(u.hal(getString(R.string.guncelleme_olmadi), getString(R.string.guncelleme_olmadi_alt)));
         ParcaBolum b = bolum(mYer, getString(R.string.guncelleme_neden));
         for (String s : satirlar(neden)) b.satir(s);
         ParcaSayfaUstu alt = ust(mYer);
@@ -302,7 +299,7 @@ public class GuncellemeAkisi extends GuncellemeSayfasi implements GuncellemeYone
         if (!yeni("ulasilamadi" + hata, R.string.guncelleme_indir_kur)) return;
         boolean yol = hata.equals(getString(R.string.guncelleme_ulasilamadi));
         ParcaSayfaUstu u = ust(mYer);
-        u.satir(u.buzOrtada(ParcaSembol.UYARI, LoxyColors.ORANGE, getString(yol ? R.string.guncelleme_ulasilamadi : R.string.guncelleme_guvenilmedi),
+        u.satir(u.hal(getString(yol ? R.string.guncelleme_ulasilamadi : R.string.guncelleme_guvenilmedi),
                 yol ? getString(R.string.guncelleme_ulasilamadi_alt) : hata));
         ParcaSayfaUstu alt = ust(mYer);
         alt.satir(56f, alt.eylem(getString(R.string.guncelleme_yeniden_dene), ANA, mY::denetle));

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz SIMSEK|Yüksek frekans daha hızlıdır, düşük frekans daha çok cihazla ve daha uzaktan çalışır.
+h soz Yüksek frekans daha hızlıdır, düşük frekans daha çok cihazla ve daha uzaktan çalışır.
 s wifi_hotspot_speed|
 r wifi_hotspot_speed_2g|2,4 GHz|Yavaş, her cihazla
 r wifi_hotspot_speed_5g|5 GHz|Hızlı, çoğu cihazla

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz HAFIZA_KARTI|SIM kartın çalınırsa numaran başka telefonda kullanılamaz.
+h soz SIM kartın çalınırsa numaran başka telefonda kullanılamaz.
 s category_first_sim_card_slot|1. SIM
 r sim_pin_manual_management_only_toggle_0|SIM'i kilitle|
 r change_manually_managed_sim_pin_primary_screen_0|SIM PIN'ini değiştir|

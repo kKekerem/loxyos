@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz HAFIZA_KARTI|SIM kartın başka bir telefona takılınca PIN sorar.
+h soz SIM kartın başka bir telefona takılınca PIN sorar.
 s |
 r sim_toggle|SIM'i kilitle|
 r sim_pin|SIM PIN'ini değiştir|

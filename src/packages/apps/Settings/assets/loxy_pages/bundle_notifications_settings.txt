@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c RED
-h buz ARSIV|Önemsiz bildirimler sessizce bir araya toplanır. Ayırma işi telefonda yapılır, hiçbir yere gönderilmez.
+h soz Önemsiz bildirimler sessizce bir araya toplanır. Ayırma işi telefonda yapılır, hiçbir yere gönderilmez.
 s enabled_classification_types|Toplansın
 s enabled_settings|Paketler açılsın mı
 r auto_expand_pref|Telefon karar versin|

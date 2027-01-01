@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PURPLE
-h buz ANAHTAR|Uygulamaların bir bölümü ayrı ve kilitli bir yerde durur. Kilitliyken çalışmaz, bildirim göndermez.
+h soz Uygulamaların bir bölümü ayrı ve kilitli bir yerde durur. Kilitliyken çalışmaz, bildirim göndermez.
 s |Kilit
 r private_space_use_one_lock|Özel alanın kilidi|
 r private_space_auto_lock|Kendiliğinden kilitle|

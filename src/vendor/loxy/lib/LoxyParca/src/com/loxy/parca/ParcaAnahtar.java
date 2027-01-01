@@ -43,8 +43,8 @@ import com.loxy.common.LoxySquircle;
  * every change, and a 44 dp minimum touch target.
  */
 public class ParcaAnahtar extends View implements Checkable, CamliParca {
-    /** How much larger the track looks through the held knob (LoxySwitch has the same). */
-    private static final float BUYUTME = 0.10f;
+    /** How much larger the track looks through the held knob (the glass file). */
+    private static final String BUYUTME = "parca.tutamak.buyut_anahtar";
 
     /** Visual styles kept from the round (the others were dropped: no translucent tracks, rule 165.1). */
     public enum Bicim {

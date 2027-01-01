@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz CIP|Sistemin güncel mi, verilerin yedekli mi?
+h soz Sistemin güncel mi, verilerin yedekli mi?
 s |
 r security_update|Güvenlik yaması|
 r system_component_update|Google Play sistemi|

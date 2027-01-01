@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz ANAHTAR|Yalnız güvendiğin bir yerden aldığın sertifikayı yükle.
+h soz Yalnız güvendiğin bir yerden aldığın sertifikayı yükle.
 s certificate_types|
 r install_ca_certificate|CA sertifikası|Yükleyen kişi trafiğini okuyabilir
 r install_user_certificate|VPN ve uygulama sertifikası|

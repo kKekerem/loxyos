@@ -115,7 +115,6 @@ public final class LoxyCanvasStore {
                 p.put("color", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_COLOR, 0));
                 p.put("height", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_HEIGHT, 100));
                 p.put("width", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WIDTH, 75));
-                p.put("frost", LoxyKeys.getInt(cr, LoxyKeys.CLOCK_FROST, 18));
                 clock.alpha = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_ALPHA, 92) / 100f;
                 String pos = str(cr, LoxyKeys.CLOCK_POSITION, "top");
                 if ("center".equals(pos)) clock.row = 4;

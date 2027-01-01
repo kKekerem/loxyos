@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PINK
-h buz KULAKLIK|Çaldığın müziği yanındaki kulaklıklar da dinler. Onların da LE Audio desteklemesi gerekir.
+h soz Çaldığın müziği yanındaki kulaklıklar da dinler. Onların da LE Audio desteklemesi gerekir.
 s audio_sharing_stream_settings_category|
 r audio_sharing_stream_name|Yayının adı|
 r audio_sharing_stream_password|Şifre|Görmek için dokun

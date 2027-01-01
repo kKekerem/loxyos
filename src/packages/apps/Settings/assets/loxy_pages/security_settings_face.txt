@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz YUZ_TANIMA|Ön kamera yüzünü iki boyutlu görür. Parmak izi kadar güvenli değildir; ödemede kullanılamaz.
+h soz Ön kamera yüzünü iki boyutlu görür. Parmak izi kadar güvenli değildir; ödemede kullanılamaz.
 s biometric_settings_use_face_to|
 r biometric_settings_face_keyguard|Telefonu açarken|
 r biometric_settings_face_app|Uygulamalarda|

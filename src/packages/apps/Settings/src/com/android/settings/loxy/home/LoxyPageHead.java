@@ -54,8 +54,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * What stands on top of a page, or at its end, as it was drawn (item 417.3): the page's subject cut from ice with one
- * sentence, a large number, a chart, round buttons, a level. Every piece is the Stüdyo's ({@link ParcaSayfaUstu}) and
+ * What stands on top of a page, or at its end, as it was drawn (item 417.3): one sentence, a large number, a chart, round
+ * buttons, a level; no picture that only decorates (item 420). Every piece is the Stüdyo's ({@link ParcaSayfaUstu}) and
  * shows only what the telephone knows now; a piece with nothing to show is not there. Buttons press the row of
  * Android's they stand for, so that what happens then is Android's own.
  */
@@ -119,7 +119,7 @@ final class LoxyPageHead extends PreferenceCategory implements GroupSectionDivid
         String[] p = (space < 0 ? "" : line.substring(space + 1)).split("\\|", -1);
         for (int i = 0; i < p.length; i++) p[i] = p[i].trim();
         switch (kind) {
-            case "buz": mPieces.add(new Ice(p[0], p[1])); break;
+            case "soz": mPieces.add(new Words(p[0])); break;
             case "sayi": mPieces.add(new Number(p[0])); break;
             case "grafik": mPieces.add(new Chart(p[0])); break;
             case "yanyana": mPieces.add(p[0].startsWith("@") ? new Values(p[0], null) : new Values(null, p[0].split(";"))); break;
@@ -243,24 +243,22 @@ final class LoxyPageHead extends PreferenceCategory implements GroupSectionDivid
 
     // ------------------------------------------------------------------ the pieces
 
-    /** The page's subject in ice, and what the page does. */
-    private final class Ice extends Piece {
-        private final String mSymbol;
+    /** What the page does, in one sentence. */
+    private static final class Words extends Piece {
         private final String mWords;
 
-        Ice(String symbol, String words) {
-            mSymbol = symbol;
+        Words(String words) {
             mWords = words;
         }
 
         @Override
         String shape() {
-            return mSymbol;
+            return mWords;
         }
 
         @Override
         View make(ParcaSayfaUstu top) {
-            return top.buz(symbol(mSymbol), mColor, mWords);
+            return top.sozler(mWords);
         }
     }
 

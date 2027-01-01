@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz KISI_DAIRE|Hesaplarının kendi güvenlik denetimleri burada toplanır.
+h soz Hesaplarının kendi güvenlik denetimleri burada toplanır.
 s |
 r account_security_checkup_personal|Google hesabın|
 r password_security_checkup_personal|Şifrelerin|

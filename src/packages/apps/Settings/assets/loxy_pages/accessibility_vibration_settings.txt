@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PINK
-h buz TITRESIM|Telefon çalınca, bildirim gelince ve ekrana dokununca ne zaman titresin?
+h soz Telefon çalınca, bildirim gelince ve ekrana dokununca ne zaman titresin?
 s toggle_vibration_category_call|Aramalar
 r toggle_ring_vibration_intensity|Zil çalarken|
 r toggle_apply_ramping_ringer|Önce titret, sonra sesi aç|

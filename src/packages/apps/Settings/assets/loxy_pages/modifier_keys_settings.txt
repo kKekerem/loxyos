@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz KLAVYE|Bir tuşun yerine başka bir tuşun işini ver.
+h soz Bir tuşun yerine başka bir tuşun işini ver.
 s |
 r modifier_keys_caps_lock|Caps Lock|
 r modifier_keys_ctrl|Ctrl|

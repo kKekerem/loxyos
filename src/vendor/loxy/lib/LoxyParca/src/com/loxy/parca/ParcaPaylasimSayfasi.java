@@ -9,7 +9,6 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -318,8 +317,7 @@ public class ParcaPaylasimSayfasi extends LinearLayout {
                     mShader.setLocalMatrix(mM);
                     mBoya.setShader(mShader);
                 } else {
-                    mBoya.setShader(new LinearGradient(0, mR.top, 0, mR.bottom, koyu() ? 0xFF8E8E93 : 0xFFA5ABB8,
-                            koyu() ? 0xFF636366 : 0xFF858994, Shader.TileMode.CLAMP));
+                    mBoya.setColor(LoxyColors.pick(ParcaAvatar.renk(mAd), koyu()));
                 }
                 ParcaKenar.govde(c, mR, s / 2f, mBoya, koyu(), d);
                 mBoya.setShader(null);

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c PURPLE
-h buz OYUN_KOLU|Bir tuşa dokun, onun yerine geçecek tuşu seç.
+h soz Bir tuşa dokun, onun yerine geçecek tuşu seç.
 s game_controller_key_remapping|Tuşlar
 r controller_button_a|A|
 r controller_button_b|B|

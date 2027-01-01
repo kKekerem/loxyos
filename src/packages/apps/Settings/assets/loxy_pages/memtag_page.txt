@@ -1,4 +1,4 @@
 # esle.py üretir; elle değiştirme
 c ORANGE
-h buz HAFIZA_KARTI|Belleğe sızan hatalara karşı ek koruma. Açınca telefon yeniden başlar.
+h soz Belleğe sızan hatalara karşı ek koruma. Açınca telefon yeniden başlar.
 f Bu telefonun işlemcisi bu korumayı desteklemiyor.

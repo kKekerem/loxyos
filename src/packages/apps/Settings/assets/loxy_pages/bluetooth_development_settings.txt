@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c ORANGE
-h buz BLUETOOTH|Ses biçimi ve günlükler. Değişiklik için Bluetooth'u kapatıp aç.
+h soz Ses biçimi ve günlükler. Değişiklik için Bluetooth'u kapatıp aç.
 s bluetooth_audio_category|Ses
 r bluetooth_audio_codec_settings_list|Biçim|
 r bluetooth_sample_rate_settings|Örnekleme|

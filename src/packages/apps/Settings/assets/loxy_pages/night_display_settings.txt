@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c ORANGE
-h buz AY|Ekran sıcak bir renge döner. Loş yerde gözün daha az yorulur.
+h soz Ekran sıcak bir renge döner. Loş yerde gözün daha az yorulur.
 k night_display_temperature
 s |
 r night_display_auto_mode|Ne zaman|

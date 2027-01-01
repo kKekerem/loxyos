@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c ORANGE
-h buz WIFI|Bilgisayar ve telefon aynı Wi-Fi ağındayken kablo gerekmez.
+h soz Bilgisayar ve telefon aynı Wi-Fi ağındayken kablo gerekmez.
 s |
 r adb_device_name_pref|Telefonun adı|
 r adb_ip_addr_pref|Adres|Görmek için dokun

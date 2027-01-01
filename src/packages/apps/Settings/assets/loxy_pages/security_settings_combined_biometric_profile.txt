@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz CANTA|İş uygulamalarını yüzün ya da parmak izinle aç.
+h soz İş uygulamalarını yüzün ya da parmak izinle aç.
 s biometric_ways_to_unlock|
 r biometric_face_settings_profile|Yüz|
 r biometric_fingerprint_settings_profile|Parmak izi|

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c INDIGO
-h buz TAKVIM|Takvimindeki bir etkinlik başlayınca mod da başlar.
+h soz Takvimindeki bir etkinlik başlayınca mod da başlar.
 s zen_mode_event_category|
 r calendar|Takvim|
 r reply|Yanıtım|

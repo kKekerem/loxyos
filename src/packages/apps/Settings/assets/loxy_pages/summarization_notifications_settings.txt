@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c RED
-h buz LISTE|Uzun mesajlar ve kalabalık gruplar bir cümleye iner. Özet telefonda çıkarılır; yanlış olabilir.
+h soz Uzun mesajlar ve kalabalık gruplar bir cümleye iner. Özet telefonda çıkarılır; yanlış olabilir.
 s notification_summarization_excluded_apps_list|
 r notification_summarization_manage_apps|Özetlenmeyecek uygulamalar|
 r work_profile_pref|İş uygulamalarında da|

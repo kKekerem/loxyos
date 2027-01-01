@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz KALKAN|Eski ve şifresiz ağlarda konuşmaların ve mesajların dinlenebilir.
+h soz Eski ve şifresiz ağlarda konuşmaların ve mesajların dinlenebilir.
 s cellular_security_notifications_category|
 r cellular_security_notifications|Şifresiz ağa bağlanınca haber ver|
 r require_cellular_encryption|Yalnız şifreli ağlar|Bazı yerlerde çekmeyebilir; 112 her zaman aranır

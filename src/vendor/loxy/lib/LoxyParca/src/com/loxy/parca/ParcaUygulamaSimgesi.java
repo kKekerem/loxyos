@@ -10,7 +10,6 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -25,6 +24,7 @@ import android.graphics.drawable.Drawable;
 
 import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxySquircle;
+import com.loxy.common.LoxyTint;
 
 /**
  * An installed app's own icon in the system's icon look (Stüdyo note 180, 9 Dec: "bunlar asla sistem ikonları
@@ -174,7 +174,7 @@ public class ParcaUygulamaSimgesi extends Drawable {
         Canvas cv = new Canvas(out);
         switch (stil) {
             case KOYU:
-                karo(cv, s, 0xFF2C2C30, 0xFF121214);
+                karo(cv, s, 0xFF1C1C1E);
                 // Apple's dark look keeps a colourful mark as it is (Chrome, Photos, Gmail); only a plain light
                 // glyph takes the app's own colour
                 if (mOn != null && renkliOn()) {
@@ -190,8 +190,7 @@ public class ParcaUygulamaSimgesi extends Drawable {
             case TONLU: {
                 float h = ParcaIkonKutusu.tonHue();
                 float d = ParcaIkonKutusu.tonDoygunluk();
-                karo(cv, s, Color.HSVToColor(new float[] {h, d * 0.55f, 0.21f}),
-                        Color.HSVToColor(new float[] {h, d * 0.6f, 0.09f}));
+                karo(cv, s, Color.HSVToColor(new float[] {h, d * 0.58f, 0.15f}));
                 int ton = Color.HSVToColor(new float[] {h, d * 0.88f, 1f});
                 if (mTek != null) {
                     katman(cv, s, mTek, new PorterDuffColorFilter(ton, PorterDuff.Mode.SRC_IN));
@@ -204,7 +203,7 @@ public class ParcaUygulamaSimgesi extends Drawable {
             }
             case SEFFAF:
                 // no body: THE glass is the tile (the host puts it behind); a faint lift so the shape reads
-                karo(cv, s, koyu ? 0x14FFFFFF : 0x24FFFFFF, koyu ? 0x08FFFFFF : 0x12FFFFFF);
+                cv.drawColor(koyu ? 0x0EFFFFFF : 0x1BFFFFFF);
                 if (mTek != null) {
                     katman(cv, s, mTek, new PorterDuffColorFilter(0xF2FFFFFF, PorterDuff.Mode.SRC_IN));
                 } else if (mOn != null) {
@@ -221,9 +220,9 @@ public class ParcaUygulamaSimgesi extends Drawable {
                 } else {
                     eskiIncele();
                     if (mEskiSekil == EskiSekil.DOLU) {
-                        karo(cv, s, mEskiZemin, karart(mEskiZemin, 0.94f));
+                        karo(cv, s, mEskiZemin);
                     } else if (mEskiSekil != EskiSekil.KARE) {
-                        karo(cv, s, 0xFFFFFFFF, 0xFFF2F2F7);
+                        karo(cv, s, 0xFFFFFFFF);
                     }
                     eski(cv, s, null);
                 }
@@ -251,10 +250,10 @@ public class ParcaUygulamaSimgesi extends Drawable {
         return out;
     }
 
-    /** A tile filled top to bottom with [ust] → [alt]. */
-    private static void karo(Canvas cv, int s, int ust, int alt) {
+    /** The plate of an icon that brings none, in the one change of tone an icon may have. */
+    private static void karo(Canvas cv, int s, int renk) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new LinearGradient(0, 0, 0, s, ust, alt, Shader.TileMode.CLAMP));
+        p.setShader(LoxyTint.soft(renk, 0, s));
         cv.drawRect(0, 0, s, s, p);
     }
 
@@ -377,11 +376,6 @@ public class ParcaUygulamaSimgesi extends Drawable {
 
     private static int a(int[] px, int n, int x, int y) {
         return Color.alpha(px[y * n + x]);
-    }
-
-    private static int karart(int renk, float k) {
-        return Color.rgb(Math.round(Color.red(renk) * k), Math.round(Color.green(renk) * k),
-                Math.round(Color.blue(renk) * k));
     }
 
     /** The glyph's brightness times [renk] (a white glyph becomes [renk], darker parts darker), alpha kept. */

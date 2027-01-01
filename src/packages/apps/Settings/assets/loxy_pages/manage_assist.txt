@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c INDIGO
-h buz SOHBET_BALONLARI|Güç tuşunu basılı tutunca açılan uygulama.
+h soz Güç tuşunu basılı tutunca açılan uygulama.
 s |
 r default_assist|Yardımcı uygulama|
 s |Ekranda ne görebilsin

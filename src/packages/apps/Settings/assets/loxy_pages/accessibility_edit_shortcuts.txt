@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz SIMSEK|Birden çoğunu seçebilirsin.
+h soz Birden çoğunu seçebilirsin.
 s |
 r shortcut_quick_settings_pref|Panelde düğme|
 r shortcut_fab_pref|Ekranda yüzen düğme|

@@ -151,9 +151,8 @@ class LoxyClockView(
     private var sizePct = 100
     /** Manual numeral height (iOS tall time), on top of the adaptive stretch. */
     private var heightPct = 100
-    /** Glass numerals: the font's 'wdth' axis (25 narrow .. 151 wide) and frosting 0..1. */
+    /** Glass numerals: the font's 'wdth' axis (25 narrow .. 151 wide). How the glass looks is in the glass file (421). */
     private var widthAxis = 100
-    private var frost = 0.18f
     private var position = POS_TOP
     private var aodStyle = AOD_LOCK
     private var ledFps = 4
@@ -454,7 +453,6 @@ class LoxyClockView(
         weight = p.optInt("weight", weight)
         heightPct = p.optInt("height", heightPct).coerceIn(100, 200)
         widthAxis = p.optInt("width", widthAxis).coerceIn(25, 151)
-        frost = p.optInt("frost", (frost * 100).toInt()).coerceIn(0, 100) / 100f
         userColor = p.optInt("color", userColor)
         alphaPct = (e.alpha * 100).toInt().coerceIn(10, 100)
         // Width in cells sets the size: 6 cells = the whole width (150 %).
@@ -770,7 +768,6 @@ class LoxyClockView(
         sizePct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_SIZE, 100).coerceIn(50, 150)
         heightPct = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_HEIGHT, 100).coerceIn(100, 200)
         widthAxis = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_WIDTH, 100).coerceIn(25, 151)
-        frost = LoxyKeys.getInt(cr, LoxyKeys.CLOCK_FROST, 18).coerceIn(0, 100) / 100f
         position = LoxyKeys.getString(cr, LoxyKeys.CLOCK_POSITION, POS_TOP)
         aodStyle = LoxyKeys.getString(cr, LoxyKeys.AOD_STYLE, AOD_LOCK)
         ledFps = LoxyKeys.getInt(cr, LoxyKeys.LED_MATRIX_FPS, 4).coerceIn(1, 12)
@@ -1510,7 +1507,7 @@ class LoxyClockView(
                             LoxyKeys.MOMENTS,
 LoxyKeys.CLOCK_GLASS, LoxyKeys.CLOCK_ALPHA, LoxyKeys.CLOCK_WEIGHT, LoxyKeys.CLOCK_COLOR,
             LoxyKeys.CLOCK_SIZE, LoxyKeys.CLOCK_POSITION, LoxyKeys.AOD_STYLE, LoxyKeys.LED_MATRIX_SIZE,
-            LoxyKeys.CLOCK_HEIGHT, LoxyKeys.CLOCK_WIDTH, LoxyKeys.CLOCK_FROST,
+            LoxyKeys.CLOCK_HEIGHT, LoxyKeys.CLOCK_WIDTH,
             LoxyKeys.LED_MATRIX_FPS, LoxyKeys.LED_MATRIX_FLICKER, LoxyKeys.LED_MATRIX_FRAMES,
             LoxyLedAnimation.KEY_HOLDS, LoxyKeys.CHARGE_ANIM,
         )

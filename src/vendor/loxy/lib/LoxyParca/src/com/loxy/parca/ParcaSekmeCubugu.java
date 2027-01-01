@@ -61,8 +61,8 @@ public class ParcaSekmeCubugu extends View implements CamliParca {
 
     private static final float YUKSEKLIK_DP = 62f;
     private static final float PAY_DP = 14f;
-    /** How much larger the tabs look through the travelling glass. */
-    private static final float BUYUTME = 0.08f;
+    /** How much larger the tabs look through the travelling glass (the glass file). */
+    private static final String BUYUTME = "parca.tutamak.buyut_sekme";
 
     private final float mDensity;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

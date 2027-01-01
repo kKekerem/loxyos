@@ -70,8 +70,8 @@ public class LoxySegment extends View {
     /** Stretch along the speed (ParcaYay.Sisme.GERILME_KATSAYI / GERILME_EN_FAZLA). */
     private static final float STRETCH_PER_SPEED = 0.12f;
     private static final float STRETCH_MAX = 0.7f;
-    /** The labels under the glass piece magnify this much. */
-    private static final float LENS = 0.14f;
+    /** How much the labels grow under the glass piece (the glass file). */
+    private static final String LENS = "parca.tutamak.buyut_secim";
 
     private CharSequence[] mItems = new CharSequence[0];
     private int mSelected;

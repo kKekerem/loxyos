@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c INDIGO
-h buz ALARM|Mod açıkken bunlar yine duyulsun.
+h soz Mod açıkken bunlar yine duyulsun.
 s |
 r modes_category_alarm|Alarmlar|
 r modes_category_reminders|Hatırlatıcılar|

@@ -47,7 +47,7 @@ final class LoxyLens {
                 Class<?> lens = Class.forName("com.android.internal.loxy.LoxyMaterial$Lens");
                 Class<?> behind = Class.forName("com.android.internal.loxy.LoxyMaterial$Lens$Behind");
                 sDraw = lens.getMethod("draw", Canvas.class, Context.class, RectF.class, float.class, float.class,
-                        float.class, behind);
+                        String.class, behind);
                 sNew = lens.getConstructor();
                 sBehind = behind;
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -60,9 +60,10 @@ final class LoxyLens {
     /**
      * Draws what is under the glass and the glass over {@code box} (corners {@code radius}) at {@code amount} (0..1).
      *
+     * @param magnify the line of the glass file that says how much larger things look through it
      * @return how solid the knob over it still is: 1 when there is no glass to give way to
      */
-    float draw(Canvas c, Context context, RectF box, float radius, float amount, float magnify) {
+    float draw(Canvas c, Context context, RectF box, float radius, float amount, String magnify) {
         float t = Math.max(0f, Math.min(1f, amount));
         if (t <= 0.01f || !available()) {
             mUnder.draw(c);

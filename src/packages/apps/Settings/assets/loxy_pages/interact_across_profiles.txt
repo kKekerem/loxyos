@@ -1,3 +1,3 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz CANTA|Bir uygulamanın iş ve kişisel hâli birbirinin verisini görebilir.
+h soz Bir uygulamanın iş ve kişisel hâli birbirinin verisini görebilir.

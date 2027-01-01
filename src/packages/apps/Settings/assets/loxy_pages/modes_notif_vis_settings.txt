@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c INDIGO
-h buz GOZ_KAPALI|Sustuğun bildirimler nerede görünsün?
+h soz Sustuğun bildirimler nerede görünsün?
 s zen_mode_block_screen_off|Ekran kapalıyken
 r zen_effect_intent|Ekranı açmasın|
 r zen_effect_light|Işık yakmasın|

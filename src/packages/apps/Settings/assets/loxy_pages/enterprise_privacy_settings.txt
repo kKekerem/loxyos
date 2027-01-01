@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz CANTA|Bu telefonu bir kuruluş yönetiyor. Neyi görebildiğini ve neyi değiştirdiğini burada bulursun.
+h soz Bu telefonu bir kuruluş yönetiyor. Neyi görebildiğini ve neyi değiştirdiğini burada bulursun.
 s exposure_category|Neleri görebilir
 r enterprise_privacy_enterprise_data|İş hesabının verisi|E-posta ve takvim gibi
 r enterprise_privacy_installed_packages|Uygulamaların listesi|

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c BLUE
-h buz KLAVYE|Klavye takılı değil. Bağladığında dili ve düzeni burada seçersin.
+h soz Klavye takılı değil. Bağladığında dili ve düzeni burada seçersin.
 s keyboard_options_category|
 r keyboard_shortcuts_helper|Kısayollar|Bütün tuş birleşimleri
 r modifier_keys_settings|Ctrl, Alt ve Caps Lock|Tuşların yerini değiştir

@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c RED
-h buz KILIT|Telefon kilitliyken bildirimin ne kadarı görünsün?
+h soz Telefon kilitliyken bildirimin ne kadarı görünsün?
 s lockscreen_notification_what_to_show|
 r lock_screen_notification_show_sensitive_toggle|İçeriği görünsün|
 r lock_screen_notification_show_silent_toggle|Sessizler de görünsün|

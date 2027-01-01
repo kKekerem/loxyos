@@ -27,7 +27,6 @@ import com.loxy.common.LoxyHesap;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
 import com.loxy.parca.ParcaBosDurum;
-import com.loxy.parca.ParcaSembol;
 import com.loxy.parca.ParcaYay;
 import com.loxy.parca.ParcaYazi;
 
@@ -80,8 +79,7 @@ final class HesapGecmisi extends FrameLayout {
         mKaydir.setFadingEdgeLength(Math.round(28 * mDensity));
         mKaydir.addView(mListe, new ScrollView.LayoutParams(-1, -2));
         addView(mKaydir, new LayoutParams(-1, -1));
-        mBos = new ParcaBosDurum(c).sembol(ParcaSembol.GECMIS)
-                .baslik(c.getString(R.string.gecmis_bos)).aciklama(c.getString(R.string.gecmis_bos_aciklama));
+        mBos = new ParcaBosDurum(c).baslik(c.getString(R.string.gecmis_bos)).aciklama(c.getString(R.string.gecmis_bos_aciklama));
         LayoutParams lp = new LayoutParams(-1, -2, Gravity.CENTER);
         addView(mBos, lp);
     }

@@ -481,24 +481,17 @@ public class ParcaSayfaUstu extends ViewGroup {
         return ham instanceof ParcaUygulamaSimgesi ? ham : new ParcaUygulamaSimgesi(ham).setKoyu(mKoyu);
     }
 
-    /** What the page is about, by its own picture: an app, a network, an account. [resim] or, without one, a symbol. */
-    public View kimlik(Drawable resim, int sembol, int[] renk, String ad, String alt) {
+    /** What the page is about, by the picture it really has: an app, a person. What has none gets {@link #hal}. */
+    public View kimlik(Drawable resim, String ad, String alt) {
         LoxyColors.Ramp ramp = LoxyColors.ramp(mKoyu);
         LinearLayout ic = new LinearLayout(getContext());
         ic.setGravity(Gravity.CENTER_VERTICAL);
         ic.setClipChildren(false);
         ic.setPadding(Math.round(YAZI * d), 0, Math.round(YAZI * d), 0);
         int boy = Math.round(80 * d);
-        if (resim != null) {
-            android.widget.ImageView v = new android.widget.ImageView(getContext());
-            v.setImageDrawable(simge(resim));
-            ic.addView(v, new LinearLayout.LayoutParams(boy, boy));
-        } else {
-            ParcaDenetimKontrolu k = new ParcaDenetimKontrolu(getContext()).kartta(true).koyu(mKoyu).sembol(sembol)
-                    .ad(ad).renk(LoxyColors.pick(renk, mKoyu)).acik(true).pay(0f);
-            k.setClickable(false);
-            ic.addView(k, new LinearLayout.LayoutParams(boy, boy));
-        }
+        android.widget.ImageView v = new android.widget.ImageView(getContext());
+        v.setImageDrawable(simge(resim));
+        ic.addView(v, new LinearLayout.LayoutParams(boy, boy));
         LinearLayout y = new LinearLayout(getContext());
         y.setOrientation(LinearLayout.VERTICAL);
         TextView t = yazi(ParcaYazi.Stil.BASLIK1, ad, ramp.labelPrimary);
@@ -548,27 +541,42 @@ public class ParcaSayfaUstu extends ViewGroup {
         return ic;
     }
 
-    /** What this page does: its symbol cut from ice in the page's colour, and beside it one or two sentences. */
-    public View buz(int sembol, int[] renk, String metin) {
-        LoxyColors.Ramp ramp = LoxyColors.ramp(mKoyu);
-        LinearLayout ic = new LinearLayout(getContext());
-        ic.setGravity(Gravity.CENTER_VERTICAL);
-        ic.setClipChildren(false);
-        // the picture keeps room for its own light: the ice itself starts where the words of the page start
-        ic.setPadding(Math.round((YAZI - 12f) * d), 0, Math.round(YAZI * d), 0);
-        int boy = Math.round(100 * d);
-        ic.addView(new ParcaBuzSembol(getContext()).sembol(sembol).renk(renk).koyu(mKoyu), new LinearLayout.LayoutParams(boy, boy));
-        TextView t = yazi(ParcaYazi.Stil.CAGRI, metin, ramp.labelSecondary);
-        t.setLineSpacing(3 * d, 1f);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-        tp.leftMargin = Math.round(10 * d);
-        ic.addView(t, tp);
-        return ic;
+    /** What this page does, in one or two sentences under its title. Item 420: words need no picture beside them. */
+    public View sozler(String metin) {
+        TextView t = yazi(ParcaYazi.Stil.CAGRI, metin, LoxyColors.ramp(mKoyu).labelSecondary);
+        t.setLineSpacing(4 * d, 1f);
+        t.setPadding(Math.round(YAZI * d), 0, Math.round(YAZI * d), 0);
+        return t;
     }
 
-    /** The same in the middle of the page, larger, with a name: a page that is about one state. */
-    public View buzOrtada(int sembol, int[] renk, String ad, String metin) {
-        return ortada(new ParcaBuzSembol(getContext()).sembol(sembol).renk(renk).koyu(mKoyu), 148f, 148f, ad, metin);
+    /** How what the page is about is now ("Telefonun güncel"), large, and under it what that means (null = nothing). */
+    public View hal(String ad, String alt) {
+        return hal(ad, alt, Gravity.START, 0f);
+    }
+
+    /** There is nothing on this page yet: says so in its middle, and what would put something there. */
+    public View bos(String ad, String alt) {
+        return hal(ad, alt, Gravity.CENTER_HORIZONTAL, 120f);
+    }
+
+    private View hal(String ad, String alt, int yer, float ust) {
+        LoxyColors.Ramp ramp = LoxyColors.ramp(mKoyu);
+        LinearLayout ic = new LinearLayout(getContext());
+        ic.setOrientation(LinearLayout.VERTICAL);
+        ic.setPadding(Math.round(YAZI * d), Math.round(ust * d), Math.round(YAZI * d), 0);
+        // one size below the page's title: two headings of nearly the same size compete
+        TextView t = yazi(ParcaYazi.Stil.BASLIK2, ad, ramp.labelPrimary);
+        t.setTypeface(ParcaYazi.yuz(500));
+        t.setGravity(yer);
+        ic.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        if (alt == null) return ic;
+        TextView a = yazi(ParcaYazi.Stil.CAGRI, alt, ramp.labelSecondary);
+        a.setLineSpacing(4 * d, 1f);
+        a.setGravity(yer);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
+        ap.topMargin = Math.round(6 * d);
+        ic.addView(a, ap);
+        return ic;
     }
 
     /** A page about one thing: its picture ([v], [en] x [boy] dp) in the middle of the page, its name and how it is under it. */

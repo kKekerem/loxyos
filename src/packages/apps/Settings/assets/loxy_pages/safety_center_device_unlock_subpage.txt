@@ -1,6 +1,6 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz KILIT|Telefonu nasıl açacağını seç. PIN ya da şifre her zaman yedekte kalır.
+h soz Telefonu nasıl açacağını seç. PIN ya da şifre her zaman yedekte kalır.
 s |
 r android_lock_screen|Ekran kilidi|
 r android_fingerprint_unlock_personal|Parmak izi|

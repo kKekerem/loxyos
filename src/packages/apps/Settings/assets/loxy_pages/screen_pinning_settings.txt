@@ -1,5 +1,5 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz RAPTIYE|Telefonu birine verirken yalnız açık olan uygulama kalır. Çıkmak için aşağıdan yukarı kaydırıp basılı tut.
+h soz Telefonu birine verirken yalnız açık olan uygulama kalır. Çıkmak için aşağıdan yukarı kaydırıp basılı tut.
 s |
 r use_screen_lock|Çıkarken kilidi sor|

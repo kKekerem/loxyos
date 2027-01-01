@@ -1,4 +1,4 @@
 # esle.py üretir; elle değiştirme
 c GREEN
-h buz ANTEN|Operatörünün kapsadığı yerlerde kendiliğinden seçim en doğrusudur.
+h soz Operatörünün kapsadığı yerlerde kendiliğinden seçim en doğrusudur.
 s network_operators_preference|Bulunanlar
