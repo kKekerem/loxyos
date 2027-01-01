@@ -42,6 +42,7 @@ android_app {
 cc_library_shared {
     name: "libloxy_sahne_jni",
     srcs: ["jni/sahne_jni.cpp"],
+    header_libs: ["jni_headers"],
     static_libs: ["libloxy_serit"],
     shared_libs: [
         "libjnigraphics",
