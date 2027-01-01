@@ -422,7 +422,8 @@ public class ParcaDugme extends View implements CamliParca {
             // the system draws the glass (shape = the capsule)
             int dolgu = 0;
             if (mSecili && daire()) dolgu = 0xFFFFFFFF;
-            else if (mTur == Tur.BIRINCIL || mTur == Tur.DAIRE_BIRINCIL) dolgu = renk | 0xFF000000;
+            // one that cannot be pressed has no colour, only its glass: the glass is the system's, the layer above fades the words alone
+            else if (etkin && (mTur == Tur.BIRINCIL || mTur == Tur.DAIRE_BIRINCIL)) dolgu = renk | 0xFF000000;
             // 10 Dec (note 79, "onlarda sıvı cam yok"): a prominent button carries its colour inside the glass, at its full
             // strength (414), so the bend and the line still show; a press deepens it a little
             if (dolgu != 0) dolgu = LoxyColors.mix(dolgu, 0xFF000000, 0.10f * b1);
@@ -434,7 +435,7 @@ public class ParcaDugme extends View implements CamliParca {
                 ParcaKenar.govde(c, mCizim, r, mPaint, koyu, mDensity);
                 mPaint.setAlpha(255);
             }
-            yazi = yaziRengi(koyu, ramp, renk, true);
+            yazi = etkin || dolgu != 0 ? yaziRengi(koyu, ramp, renk, true) : koyu ? 0xFFFFFFFF : 0xE6000000;
         } else {
             int dolgu = duzDolgu(koyu, ramp, renk);
             if (dolgu != 0) {

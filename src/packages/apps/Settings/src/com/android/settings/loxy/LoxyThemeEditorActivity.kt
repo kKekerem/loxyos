@@ -20,6 +20,8 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import com.android.settings.R
 import com.loxy.common.LoxyColorTheme
 import com.loxy.common.LoxyDesign
@@ -31,6 +33,10 @@ import com.loxy.drawing.pick.ThemeStage
 class LoxyThemeEditorActivity : Activity(), ThemeEditor.Host {
     private var editor: ThemeEditor? = null
     private lateinit var source: LoxyPickSource
+
+    /** Going back closes the picker of a part first; without one the page itself goes, with the system's own movement. */
+    private val closes = OnBackInvokedCallback { editor?.letGo() }
+    private var catches = false
 
     /** What the pictures need from the phone tells its view to be drawn again: here that is the whole editor. */
     private inner class Relay(c: Context) : View(c) {
@@ -123,6 +129,13 @@ class LoxyThemeEditorActivity : Activity(), ThemeEditor.Host {
         }
         for ((key, value) in settings) Settings.Secure.putString(r, key, value)
         finish()
+    }
+
+    override fun chosen(any: Boolean) {
+        if (any == catches) return
+        catches = any
+        if (any) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, closes)
+        else onBackInvokedDispatcher.unregisterOnBackInvokedCallback(closes)
     }
 
     override fun close() = finish()

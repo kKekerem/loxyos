@@ -368,6 +368,17 @@ public final class LoxyColorTheme {
             m.cell = card;
             m.raised = LoxyColors.mix(card, LoxyColors.luminance(card) < 0.3 ? 0xFFFFFFFF : 0xFF000000, 0.10f);
         }
+        // one of the two was chosen and no words are read well on both, a deep page under white cards: the other one follows
+        if (words == 0 && (page == 0) != (card == 0) && worst(ink(m.page, m.cell, p.labelPrimary), m.page, m.cell) < 4.5) {
+            if (page != 0) {
+                final double l = LoxyColors.luminance(page);
+                m.cell = l < 0.3 ? LoxyColors.mix(page, 0xFFFFFFFF, 0.08f) : l > 0.9 ? LoxyColors.mix(page, 0xFF000000, 0.05f)
+                        : LoxyColors.mix(page, 0xFFFFFFFF, 0.55f);
+                m.raised = LoxyColors.mix(m.cell, l < 0.3 ? 0xFFFFFFFF : 0xFF000000, 0.10f);
+            } else {
+                m.page = m.plain = LoxyColors.mix(card, 0xFF000000, LoxyColors.luminance(card) < 0.3 ? 0.45f : 0.06f);
+            }
+        }
         final int ink = words != 0 ? words : ink(m.page, m.cell, p.labelPrimary);
         if (ink != p.labelPrimary) {
             m.words = ink;

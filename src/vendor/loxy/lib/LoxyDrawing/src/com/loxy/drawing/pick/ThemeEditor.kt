@@ -59,6 +59,9 @@ class ThemeEditor(
         /** Stores the theme and the settings that go with it. */
         fun apply(theme: LoxyColorTheme, settings: Map<String, String?>)
 
+        /** A part is chosen and its picker is up: going back closes that first ([letGo]). */
+        fun chosen(any: Boolean)
+
         fun close()
     }
 
@@ -111,6 +114,7 @@ class ThemeEditor(
 
     /** 0 = the screens have the room, 1 = the picker is up. */
     private val open = LoxySpringValue(0f, ParcaYay.SAYFA) { _, _, _ -> settle() }
+    private var target = 0f
 
     init {
         clipChildren = false
@@ -187,8 +191,9 @@ class ThemeEditor(
         for (r in ROLES) chips.ekle(r.name, 0).also { chip ->
             chip.dinleyici(object : ParcaCip.Dinleyici {
                 override fun secimDegisti(c: ParcaCip, secili: Boolean) {
-                    // the chosen part stays chosen when its name is tapped once more
-                    if (secili && role !== r) choose(r, true) else if (!secili && role === r) c.secili(true, false)
+                    // tapped once more, the chosen part lets go and the screens have the room again; when another one was
+                    // tapped this one is put out first, and by then the other is the chosen one
+                    if (secili && role !== r) choose(r, true) else if (!secili && role === r) post { if (role === r && !c.secili()) letGo() }
                 }
             })
         }
@@ -202,7 +207,7 @@ class ThemeEditor(
         where.setDinleyici { _, i, user -> if (user) here(i == 1) }
         tools.addView(where, line(8f))
         picker.dinleyici { _, _, color, settled -> color(color, settled) }
-        tools.addView(picker, line(16f))
+        tools.addView(picker, line(12f))
 
         ParcaYazi.uygula(strengthName, ParcaYazi.Stil.DIPNOT)
         strengthName.setTextColor(LoxyColors.ramp(dark).labelSecondary)
@@ -216,7 +221,7 @@ class ThemeEditor(
 
             override fun bitti(s: ParcaKaydirici) = strong(s.deger.roundToInt(), true)
         })
-        tools.addView(strengthName, line(16f))
+        tools.addView(strengthName, line(12f))
         tools.addView(strength, line(4f))
         own.setOnClickListener { reset() }
         tools.addView(own, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -298,8 +303,18 @@ class ThemeEditor(
         show(true)
     }
 
+    /** No part is chosen any more: the picker goes down. False when it was not up for a part. */
+    fun letGo(): Boolean {
+        if (role == null) return false
+        role = null
+        light(null)
+        show(true)
+        return true
+    }
+
     private fun touched(what: String?) {
         if (what == null) {
+            if (letGo()) return
             about.text = "Burada cam ya da resim var. Camın rengi Cam sayfasında, resim duvar kâğıdında."
             return
         }
@@ -396,12 +411,14 @@ class ThemeEditor(
         val screen = stage.screens[stage.middle]
         val parts = !one
         name.text = if (parts && r != null) r.name else screen.name
+        val legible = shown.readable(screen.app, dark)
         about.text = when {
-            !shown.readable(screen.app, dark) -> "Yazı bu renklerin üstünde zor okunuyor."
-            one -> "Bütün telefon bu rengin tonlarında: simgeler, Ayarlar, uygulamalar."
+            !legible -> "Yazı bu renklerin üstünde zor okunuyor."
             r != null -> r.about
             else -> "Bir yere dokun, rengini seç."
         }
+        // one colour for everything explains itself above; its picker needs the line's room for the strength
+        about.visibility = if (one && legible) GONE else VISIBLE
         chipRow.visibility = if (parts) VISIBLE else GONE
         if (parts) ROLES.forEachIndexed { i, each ->
             val chip = chips.getChildAt(i) as ParcaCip
@@ -412,11 +429,16 @@ class ThemeEditor(
             }
             if (chip.secili() != (each === r)) chip.secili(each === r, moves)
         }
+        // with a part in hand there is one thing to do: its colour
+        way.visibility = if (parts && r != null) GONE else VISIBLE
         where.visibility = if (parts && r != null && r.key == null) VISIBLE else GONE
-        if (place != screen.name) {
-            place = screen.name
+        // two screens can be of one app: the first one has its name
+        val app = stage.screens.first { it.app == screen.app }.name
+        if (place != app) {
+            place = app
             where.setOgeler("Her yerde", "Yalnız $place")
         }
+        host.chosen(parts && r != null)
         if (where.secili != (if (onlyHere) 1 else 0)) where.setSecili(if (onlyHere) 1 else 0)
         strengthName.visibility = if (one) VISIBLE else GONE
         strength.visibility = strengthName.visibility
@@ -427,8 +449,8 @@ class ThemeEditor(
         undo.visibility = if (past.isEmpty()) GONE else VISIBLE
         done.isEnabled = past.isNotEmpty()
         picture.contentDescription = "Önizleme: ${screen.name}"
-        val to = if (one || r != null) 1f else 0f
-        if (moves && isLaidOut && !ParcaYay.hareketAzalt(context)) open.animateTo(to) else open.snapTo(to)
+        target = if (one || r != null) 1f else 0f
+        if (moves && isLaidOut && !ParcaYay.hareketAzalt(context)) open.animateTo(target) else open.snapTo(target)
         settle()
     }
 
@@ -462,9 +484,18 @@ class ThemeEditor(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val w = r - l
         val h = b - t
+        val before = scroll.y
+        val had = scroll.height
+        val shut = closed
         bar.layout(0, top, w, top + bar.measuredHeight)
         picture.layout(0, top + bar.measuredHeight, w, h)
         scroll.layout(0, h - scroll.measuredHeight, w, h)
+        // rows came or went: the sheet starts from where it is and springs to its new place, it does not jump there
+        val down = scroll.height - closed
+        if (had > 0 && down > 0 && (had != scroll.height || shut != closed) && !changed && !ParcaYay.hareketAzalt(context)) {
+            open.snapTo(1f - (before - scroll.top) / down)
+            open.animateTo(target)
+        }
         settle()
     }
 
@@ -602,10 +633,12 @@ class ThemeEditor(
     /** As if the screen [i] were in front and the part [part] had been touched and given [color]. */
     fun pose(i: Int, part: String?, color: Int, lit: Boolean) {
         stage.at = i.toFloat()
+        if (part == null && color != 0) color(color, true)
         ROLES.firstOrNull { it.id == part }?.let {
             one = false
             way.setSecili(1)
             role = it
+            show(false)
             if (color != 0) color(color, true)
             stage.lit = it.id
         }
@@ -622,7 +655,7 @@ class ThemeEditor(
         const val LIT = 900L
 
         /** The most of the window the picker takes. */
-        const val MOST = 0.64f
+        const val MOST = 0.67f
 
         val ROLES = listOf(
             Role(LoxyColorTheme.PAGE, "Zemin", "Sayfaların arkası."),
