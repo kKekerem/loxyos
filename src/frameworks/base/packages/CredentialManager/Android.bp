@@ -22,6 +22,7 @@ android_library {
 
     static_libs: [
         "CredentialManagerShared",
+        "LoxyKit",
         "PlatformComposeCore",
         "androidx.activity_activity-compose",
         "androidx.appcompat_appcompat",

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS. SPDX-License-Identifier: Apache-2.0
+     417.5: the share sheet's and "Open with"'s own button grounds are Android's plain ones, which the framework makes
+     the system's button (com.android.internal.loxy.LoxyButton#apply); no dividers between the parts. -->
+<resources>
+    <drawable name="chooser_action_button_bg">@*android:drawable/btn_default_material</drawable>
+    <drawable name="resolver_outlined_button_bg">@*android:drawable/btn_default_material</drawable>
+    <drawable name="resolver_button_bg">@*android:drawable/btn_colored_material</drawable>
+
+    <dimen name="chooser_headline_text_size">17sp</dimen>
+
+    <style name="Theme.DeviceDefault.Resolver" parent="Theme.DeviceDefault.ResolverCommon">
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:dividerVertical">@android:color/transparent</item>
+        <item name="android:buttonBarButtonStyle">@android:style/Widget.DeviceDefault.Button</item>
+    </style>
+</resources>

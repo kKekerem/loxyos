@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS. SPDX-License-Identifier: Apache-2.0
+     See values: Android has this theme again for the dark. -->
+<resources>
+    <style name="Theme.DeviceDefault.Resolver" parent="Theme.DeviceDefault.ResolverCommon">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:dividerVertical">@android:color/transparent</item>
+        <item name="android:buttonBarButtonStyle">@android:style/Widget.DeviceDefault.Button</item>
+    </style>
+</resources>
