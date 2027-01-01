@@ -480,8 +480,18 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         if (m == mode || recording || job != null) return
         cancelCountdown()
         mode = m
+        if (canSet) settings.video = m == CaptureMode.VIDEO
         torch = false
         bind()
+    }
+
+    /** Whole minutes of video the phone still has room for; null while there is plenty or it is not known yet. */
+    fun minutesLeft(): Int? {
+        val pace = settings.pace(format)
+        if (pace <= 0L) return null
+        val free = android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path).availableBytes - RESERVE
+        val minutes = (free.coerceAtLeast(0L) / pace / 60L).toInt()
+        return minutes.takeIf { it < FEW_MINUTES }
     }
 
     fun flip() {
@@ -665,12 +675,29 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         object : Runnable {
             override fun run() {
                 countdown--
-                if (countdown > 0) handler.postDelayed(this, 1000) else fire()
+                if (countdown > 0) {
+                    handler.postDelayed(this, 1000)
+                    wink()
+                } else fire()
             }
         }
 
+    private val dark = Runnable { camera?.cameraControl?.enableTorch(false) }
+
+    /** The flash counts along (item 403.92): whoever stands in front of the phone sees how long it still takes. */
+    private fun wink() {
+        if (mode != CaptureMode.PHOTO || flash == FlashSetting.OFF || front || !hasFlash) return
+        handler.removeCallbacks(dark)
+        camera?.cameraControl?.enableTorch(true)
+        handler.postDelayed(dark, WINK_MS)
+    }
+
     private fun cancelCountdown() {
         handler.removeCallbacks(tick)
+        if (countdown > 0 && handler.hasCallbacks(dark)) {
+            handler.removeCallbacks(dark)
+            dark.run()
+        }
         countdown = 0
     }
 
@@ -682,6 +709,7 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
             timer > 0 -> {
                 countdown = timer
                 handler.postDelayed(tick, 1000)
+                wink()
             }
             else -> fire()
         }
@@ -773,6 +801,7 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         play(MediaActionSound.START_VIDEO_RECORDING)
         recordedSeconds = 0
         val needs = later
+        val filmed = format
         val keep = settings.keep
         activeRecording =
             pending.withAudioEnabled().start(context.mainExecutor) { event ->
@@ -780,6 +809,8 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
                 when (event) {
                     is VideoRecordEvent.Start -> recording = true
                     is VideoRecordEvent.Finalize -> {
+                        // the first seconds of a file say little about the rest
+                        if (recordedSeconds >= 5) settings.setPace(filmed, event.recordingStats.numBytesRecorded / recordedSeconds)
                         recording = false
                         activeRecording = null
                         videoCapture?.targetRotation = rotation
@@ -898,5 +929,11 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         private const val FOCUS_MS = 4000L
         /** Stops a video with a look is measured darker, so that a sky or a lamp keeps its drawing. */
         private const val DARKER = 0.67f
+        /** How long the flash is on for one second of the countdown. */
+        private const val WINK_MS = 90L
+        /** The phone itself needs this much of its storage, in bytes. */
+        private const val RESERVE = 500_000_000L
+        /** From here on the room for a video is said. */
+        private const val FEW_MINUTES = 15
     }
 }

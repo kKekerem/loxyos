@@ -97,7 +97,12 @@ open class CameraActivity : ComponentActivity() {
         window.setDecorFitsSystemWindows(false)
         controller = CameraController(this, CaptureJob.of(this), secure)
         val action = intent?.action
-        if (action == MediaStore.INTENT_ACTION_VIDEO_CAMERA) controller.choose(CaptureMode.VIDEO)
+        when {
+            savedInstanceState != null -> Unit
+            action == MediaStore.INTENT_ACTION_VIDEO_CAMERA -> controller.choose(CaptureMode.VIDEO)
+            // from its icon it opens as it was left; the quick ways in (power key, lock screen) are for a photo
+            action == Intent.ACTION_MAIN && controller.canSet && controller.settings.video -> controller.choose(CaptureMode.VIDEO)
+        }
         held =
             object : OrientationEventListener(this) {
                 private var quarter = 0

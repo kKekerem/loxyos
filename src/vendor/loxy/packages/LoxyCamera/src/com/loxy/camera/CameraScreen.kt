@@ -340,6 +340,7 @@ private fun Picture(controller: CameraController, angle: () -> Float, tall: () -
                     drawLine(ink, Offset(0f, y), Offset(size.width, y), 1f)
                 }
             }
+            if (!controller.asleep) Level(Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = cover.value }.background(Ground))
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = blink.value }.background(Color.Black))

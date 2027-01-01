@@ -27,6 +27,8 @@
     <!-- Settings (item 392) -->
     <string name="settings">Kamera ayarları</string>
     <string name="format">Video: %1$s. Kare hızını değiştirmek için dokun.</string>
+    <!-- "1080p · 30 · 6 dk": the phone has room for six more minutes -->
+    <string name="format_left">%1$s · %2$d dk</string>
     <string name="set_size">Çözünürlük</string>
     <string name="set_rate">Kare hızı</string>
     <string name="set_later">Saniyede %1$d kare yalnız ana kamerada. Görünümü çekimden sonra işlenir.</string>
@@ -44,7 +46,7 @@
     <string name="set_calm">Sarsıntıyı azalt</string>
     <string name="set_calm_note">Görüntünün kenarları biraz kırpılır</string>
     <string name="set_grid">Izgara</string>
-    <string name="set_grid_note">Ufku düz tutmana yardım eder, resimde çıkmaz</string>
+    <string name="set_grid_note">Ufuk düzelince ortadaki çizgi sarı olur, resimde çıkmaz</string>
     <string name="set_keep">İlk halini de sakla</string>
     <string name="set_keep_note">İşlenen videonun çekildiği hali galeride kalır</string>
     <!-- What would suit the scene, from Loxy AI (item 351.6) -->

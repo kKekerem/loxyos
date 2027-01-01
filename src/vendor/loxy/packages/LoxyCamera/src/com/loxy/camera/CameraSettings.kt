@@ -52,6 +52,16 @@ class CameraSettings(context: Context) {
         get() = store.getBoolean("izgara", false)
         set(v) = store.edit().putBoolean("izgara", v).apply()
 
+    /** What was taken last: the camera opens with it (item 403.97). */
+    var video: Boolean
+        get() = store.getBoolean("son_video", false)
+        set(v) = store.edit().putBoolean("son_video", v).apply()
+
+    /** Bytes a second of video took the last time, by what is filmed; 0 before the first one (item 403.96). */
+    fun pace(format: String): Long = store.getLong("hiz_$format", 0L)
+
+    fun setPace(format: String, bytes: Long) = store.edit().putLong("hiz_$format", bytes).apply()
+
     /** The video as it was filmed stays beside the developed one. */
     var keep: Boolean
         get() = store.getBoolean("ilk_hali", true)

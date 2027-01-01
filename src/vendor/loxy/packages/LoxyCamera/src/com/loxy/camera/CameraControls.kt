@@ -185,7 +185,12 @@ internal fun TopBar(controller: CameraController, angle: Float, cancel: () -> Un
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Words(controller.format, size = 15, weight = 600)
+                val left = remember(controller.format, controller.recording) { controller.minutesLeft() }
+                Words(
+                    if (left == null) controller.format else stringResource(R.string.format_left, controller.format, left),
+                    size = 15,
+                    weight = 600,
+                )
             }
         }
         val context = LocalContext.current
