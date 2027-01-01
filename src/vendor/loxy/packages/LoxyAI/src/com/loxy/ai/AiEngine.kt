@@ -18,6 +18,24 @@ enum class AiFault { NO_KEY, BAD_KEY, NO_CREDIT, NOT_ALLOWED, NO_MODEL, TOO_LONG
 
 class AiException(val fault: AiFault, message: String? = null) : Exception(message)
 
+/** Runs the tool a model asked for; the answer, or why there is none, is the block that goes back to it. */
+internal fun useTool(id: String, name: String, input: JSONObject?, tools: List<AiTool>, does: (String) -> Unit): JSONObject {
+    val out = JSONObject().put("type", "tool_result").put("tool_use_id", id)
+    val tool = tools.firstOrNull { it.name == name }
+    val wrong = when {
+        input == null -> "INVALID_JSON: the input could not be read, send it again"
+        tool == null -> "There is no such tool"
+        else -> ClaudeEngine.missing(tool.input, input)
+    }
+    if (wrong != null) return out.put("is_error", true).put("content", wrong)
+    does(tool!!.name)
+    tool.run(input!!).fold(
+        { out.put("content", it) },
+        { out.put("is_error", true).put("content", it.message ?: it.javaClass.simpleName) },
+    )
+    return out
+}
+
 /**
  * The service behind Loxy AI (item 351.3). Loxy AI's screens know only this; which company answers is decided by the key.
  * The first one is Claude ([ClaudeEngine]).

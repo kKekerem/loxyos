@@ -4,101 +4,61 @@
  */
 package com.loxy.ai.ui
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
+import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.LinearLayout
+import com.loxy.ai.AiCompany
 import com.loxy.ai.AiException
 import com.loxy.ai.AiFault
 import com.loxy.ai.AiKey
 import com.loxy.ai.AiPrefs
 import com.loxy.ai.AiRole
-import com.loxy.ai.ClaudeEngine
 import com.loxy.ai.R
-import com.loxy.common.LoxyDesign
-import com.loxy.drawing.ai.AiMarkView
-import com.loxy.kit.Card
-import com.loxy.kit.GroupTitle
-import com.loxy.kit.Ink
-import com.loxy.kit.Line
-import com.loxy.kit.LoxyGlassButton
-import com.loxy.kit.LoxyKitSwitch
-import com.loxy.kit.RoundIcon
-import com.loxy.kit.WriteField
-import com.loxy.kit.rememberInk
+import com.loxy.parca.ParcaBolum
+import com.loxy.parca.ParcaDugme
+import com.loxy.parca.ParcaMetinAlani
+import com.loxy.parca.ParcaSatir
+import com.loxy.parca.ParcaSayfa
+import com.loxy.parca.ParcaUyari
 import java.util.concurrent.Executors
-import com.loxy.parca.ParcaSembol
-import com.loxy.kit.Sign
 
 /**
- * Settings > Loxy AI (item 351.3). The page belongs to this app and not to Settings, because the key is typed here and
- * must not pass through another one.
+ * Settings > Loxy AI (items 351.3 and 388): who answers, how it opens, what is sent; and a page for each company with its
+ * key and its models. They belong to this app and not to Settings, because the key is typed here and must not pass through
+ * another one.
  */
-class AiSettingsActivity : ComponentActivity() {
+class AiSettingsActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
-    private lateinit var key: AiKey
     private lateinit var prefs: AiPrefs
     private lateinit var role: AiRole
+    private lateinit var page: ParcaSayfa
 
-    private var tail by mutableStateOf<String?>(null)
-    private var trying by mutableStateOf(false)
-    private var fault by mutableStateOf<AiFault?>(null)
-    private var model by mutableStateOf("")
-    private var models by mutableStateOf(emptyList<com.loxy.ai.AiModel>())
-    private var assistant by mutableStateOf(false)
-    private var power by mutableStateOf(false)
-    private var listen by mutableStateOf(true)
-    private var screen by mutableStateOf(false)
+    /** The company this page is about; null on the first page. */
+    private var company: AiCompany? = null
+    private var rows = emptyList<ParcaSatir>()
+    private var byKeys: ParcaSatir? = null
+    private var byBar: ParcaSatir? = null
+    private var listens: ParcaSatir? = null
+    private var main: ParcaSatir? = null
+    private var trying = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setDecorFitsSystemWindows(false)
         // a page that shows a key being typed stays out of screenshots and recordings
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-        key = AiKey(this)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         prefs = AiPrefs(this)
         role = AiRole(this)
-        setContent { Page(rememberInk()) }
+        company = intent.getStringExtra(COMPANY)?.let { AiCompany.of(it) }
+        build()
     }
 
     override fun onResume() {
         super.onResume()
-        tail = if (key.present) key.tail else null
-        model = prefs.model
-        models = prefs.models
-        listen = prefs.listen
-        screen = prefs.screenAlways
-        assistant = role.assistant
-        power = role.powerKey
+        show()
     }
 
     override fun onDestroy() {
@@ -106,117 +66,151 @@ class AiSettingsActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** The key is kept only when the service takes it; the same answer brings the list of models. */
-    private fun save(text: String) {
-        if (trying || text.isBlank()) return
+    private fun build() {
+        val c = company
+        page = ParcaSayfa(this, c?.title ?: getString(R.string.app_name))
+        if (c == null) first() else one(c)
+        page.goster()
+    }
+
+    // ------------------------------------------------------------------ the first page
+
+    private fun first() {
+        val who = page.bolum(getString(R.string.set_who))
+        rows = AiCompany.entries.map { c ->
+            who.satir(c.title).apply {
+                setOnClickListener { startActivity(Intent(this@AiSettingsActivity, AiSettingsActivity::class.java).putExtra(COMPANY, c.id)) }
+            }
+        }
+        who.dipnot(getString(R.string.set_who_more))
+
+        val open = page.bolum(getString(R.string.set_open))
+        main = switch(open, R.string.set_assistant, R.string.set_assistant_more, role.assistant) { on -> if (on != role.assistant) role.setAssistant(on) { show() } }
+        byKeys = switch(open, R.string.set_keys, R.string.set_keys_more, role.keys) { role.keys = it }
+        byBar = switch(open, R.string.set_bar, R.string.set_bar_more, role.bar) { role.bar = it }
+        listens = switch(open, R.string.set_listen, R.string.set_listen_more, prefs.listen) { prefs.listen = it }
+
+        val sent = page.bolum(getString(R.string.set_sent))
+        switch(sent, R.string.set_screen, R.string.set_screen_more, prefs.screenAlways) { prefs.screenAlways = it }
+        sent.dipnot(getString(R.string.set_sent_more))
+    }
+
+    /** What may have changed while the page was away: a key, the assistant. */
+    private fun show() {
+        if (company != null) return
+        AiCompany.entries.forEachIndexed { i, c ->
+            val key = AiKey(this, c)
+            val model = prefs.model(c)
+            rows[i].alt(
+                when {
+                    !key.present -> getString(R.string.set_add)
+                    else -> prefs.models(c).firstOrNull { it.id == model }?.name ?: getString(R.string.set_there)
+                }
+            )
+            rows[i].secili(key.present && c == prefs.company)
+        }
+        val on = role.assistant
+        main?.anahtar()?.setChecked(on, true)
+        byKeys?.anahtar()?.setChecked(role.keys, true)
+        byBar?.anahtar()?.setChecked(role.bar, true)
+        for (r in listOf(byKeys, byBar, listens)) r?.visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    private fun switch(b: ParcaBolum, title: Int, more: Int, on: Boolean, change: (Boolean) -> Unit): ParcaSatir {
+        val r = b.satir(getString(title)).alt(getString(more)).aksesuar(ParcaSatir.Aksesuar.ANAHTAR)
+        r.anahtar().setChecked(on, false)
+        r.anahtar().setDinleyici { _, x -> change(x) }
+        return r
+    }
+
+    // ------------------------------------------------------------------ one company
+
+    private fun one(c: AiCompany) {
+        val key = AiKey(this, c)
+        if (!key.present) {
+            ask(c)
+            return
+        }
+        val models = prefs.models(c)
+        val answers = page.bolum(null)
+        switch(answers, R.string.set_answers, R.string.set_answers_more, prefs.company == c) { on ->
+            prefs.company = if (on) c else AiCompany.entries.firstOrNull { it != c && AiKey(this, it).present } ?: c
+            if (!on && prefs.company == c) build() // there is no other one to answer
+        }
+        if (models.isNotEmpty()) {
+            val list = page.bolum(getString(R.string.set_model))
+            for (m in models) list.satir(m.name)
+            list.tekSecim(models.indexOfFirst { it.id == prefs.model(c) }) { _, i -> prefs.setModel(c, models[i].id) }
+        }
+        val own = page.bolum(getString(R.string.set_key))
+        own.satir(getString(R.string.set_key_there, key.tail))
+        own.satir(getString(R.string.set_key_forget)).yikici(true).setOnClickListener { forget(c, key) }
+        own.dipnot(getString(R.string.set_key_kept, c.maker))
+    }
+
+    private fun forget(c: AiCompany, key: AiKey) {
+        val no = ParcaUyari.Dugme(getString(R.string.set_keep), ParcaUyari.DugmeTuru.IPTAL, null)
+        val yes = ParcaUyari.Dugme(getString(R.string.set_key_forget), ParcaUyari.DugmeTuru.YIKICI) {
+            key.clear()
+            prefs.setModels(c, emptyList())
+            if (prefs.company == c) AiCompany.entries.firstOrNull { AiKey(this, it).present }?.let { prefs.company = it }
+            build()
+        }
+        ParcaUyari.uyari(page.kok, getString(R.string.set_forget_title, c.title), getString(R.string.set_forget_text, c.keys), listOf(no, yes), true)
+    }
+
+    private fun ask(c: AiCompany) {
+        val d = resources.displayMetrics.density
+        val field = ParcaMetinAlani(this).tur(ParcaMetinAlani.Tur.SIFRE).etiket(getString(R.string.set_key)).koyu(page.koyu)
+        field.alan().imeOptions = EditorInfo.IME_ACTION_DONE
+        // neither the keyboard nor the saved state of the page keeps what is typed here
+        field.alan().imeOptions = field.alan().imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        field.alan().isSaveEnabled = false
+        val save = ParcaDugme(this).tur(ParcaDugme.Tur.BIRINCIL).boy(ParcaDugme.Boy.BUYUK).yazi(getString(R.string.set_key_save)).tamGenislik(true).koyu(page.koyu)
+        val go = { save(c, field, save) }
+        save.setOnClickListener { go() }
+        field.alan().setOnEditorActionListener { _, a, _ -> (a == EditorInfo.IME_ACTION_DONE).also { if (it) go() } }
+        fun put(v: View, top: Float) {
+            val p = LinearLayout.LayoutParams(-1, -2)
+            p.setMargins((20 * d).toInt(), (top * d).toInt(), (20 * d).toInt(), 0)
+            page.sutun.addView(v, p)
+        }
+        put(field, 0f)
+        put(save, 18f)
+        // the words under it stand where a card's own note would
+        page.bolum(null).dipnot(getString(R.string.set_key_more, c.keys, c.maker))
+    }
+
+    /** The key is kept only when the company takes it; the same answer brings the list of its models. */
+    private fun save(c: AiCompany, field: ParcaMetinAlani, button: ParcaDugme) {
+        val text = field.metin().trim()
+        if (trying || text.isEmpty()) return
         trying = true
-        fault = null
+        field.hata(null)
+        button.yukleniyor(true, getString(R.string.set_key_trying))
         worker.execute {
             var wrong: AiFault? = null
             try {
-                val list = ClaudeEngine(text.trim()).models()
-                prefs.models = list
-                if (list.none { it.id == prefs.model }) list.firstOrNull()?.let { prefs.model = it.id }
-                key.put(text)
+                val list = c.engine(text, "").models()
+                if (list.isEmpty()) throw AiException(AiFault.NO_MODEL)
+                prefs.setModels(c, list)
+                if (list.none { it.id == prefs.model(c) }) prefs.setModel(c, list[0].id)
+                val first = AiCompany.entries.none { AiKey(this, it).present }
+                AiKey(this, c).put(text)
+                if (first) prefs.company = c
             } catch (e: AiException) {
                 wrong = e.fault
             }
             runOnUiThread {
                 trying = false
-                fault = wrong
-                onResume()
+                if (isDestroyed) return@runOnUiThread
+                button.yukleniyor(false, getString(R.string.set_key_save))
+                if (wrong != null) field.hata(getString(faultText(wrong))) else build()
             }
         }
     }
 
-    private fun forget() {
-        key.clear()
-        prefs.models = emptyList()
-        onResume()
-    }
-
-    @Composable
-    private fun Page(ink: Ink) {
-        val bars = WindowInsets.safeDrawing.asPaddingValues()
-        LazyColumn(
-            Modifier.fillMaxSize().background(ink.ground), contentPadding = PaddingValues(12.dp, bars.calculateTopPadding(), 12.dp, bars.calculateBottomPadding() + 28.dp)
-        ) {
-            item("title") {
-                Column(Modifier.fillMaxWidth().padding(20.dp, 52.dp, 20.dp, 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AndroidView({ AiMarkView(it) }, Modifier.size(104.dp), update = { it.think(trying) })
-                    Text(
-                        stringResource(R.string.app_name), Modifier.padding(top = 14.dp), color = ink.text, fontSize = LoxyDesign.TYPE_VIEWING_TITLE.sp, lineHeight = 40.sp,
-                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
-                    )
-                }
-            }
-            item("key") { KeyCard(ink) }
-            if (tail != null && models.isNotEmpty()) {
-                item("models") { GroupTitle(ink, stringResource(R.string.set_model)) }
-                itemsIndexed(models, { _, m -> m.id }) { i, m ->
-                    Card(ink, Modifier.animateItem(), i == 0, i == models.lastIndex) {
-                        Line(ink, null, m.name, null, { prefs.model = m.id; model = m.id }) {
-                            if (m.id == model) Sign(ParcaSembol.ONAY, 24.dp, ink.accent, says = stringResource(R.string.set_chosen))
-                        }
-                    }
-                }
-            }
-            item("open") {
-                GroupTitle(ink, stringResource(R.string.set_open))
-                Card(ink) {
-                    Switch(ink, R.string.set_assistant, R.string.set_assistant_more, assistant) { on -> role.setAssistant(on) { onResume() } }
-                    if (assistant) {
-                        Switch(ink, R.string.set_power, R.string.set_power_more, power) { on -> role.powerKey = on; onResume() }
-                        Switch(ink, R.string.set_listen, R.string.set_listen_more, listen) { on -> prefs.listen = on; listen = on }
-                    }
-                }
-            }
-            item("sent") {
-                GroupTitle(ink, stringResource(R.string.set_sent))
-                Card(ink) { Switch(ink, R.string.set_screen, R.string.set_screen_more, screen) { on -> prefs.screenAlways = on; screen = on } }
-                Text(
-                    stringResource(R.string.set_sent_more), Modifier.padding(24.dp, 14.dp), color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun KeyCard(ink: Ink) {
-        val end = tail
-        if (end != null) {
-            Card(ink) {
-                Line(ink, ParcaSembol.ANAHTAR, stringResource(R.string.set_key), stringResource(R.string.set_key_there, end), null) {
-                    RoundIcon(ink, ParcaSembol.KAPAT, stringResource(R.string.set_key_forget)) { forget() }
-                }
-            }
-            return
-        }
-        // the text is held here only until it is saved, and is not written into the saved state of the page
-        var text by androidx.compose.runtime.remember { mutableStateOf("") }
-        Card(ink) {
-            Column(Modifier.fillMaxWidth().padding(14.dp, 14.dp, 14.dp, 16.dp)) {
-                WriteField(
-                    ink, text, stringResource(R.string.set_key_hint),
-                    keys = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), done = { save(text) }, ground = ink.plate,
-                    secret = true
-                ) { text = it }
-                val wrong = fault
-                if (wrong != null) {
-                    Text(stringResource(faultText(wrong)), Modifier.padding(10.dp, 10.dp, 10.dp, 0.dp), color = ink.text, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp)
-                }
-                Box(Modifier.height(12.dp))
-                LoxyGlassButton(
-                    stringResource(if (trying) R.string.set_key_trying else R.string.set_key_save), { save(text) }, Modifier.fillMaxWidth().height(52.dp),
-                    enabled = text.isNotBlank() && !trying, primary = true
-                )
-            }
-        }
-        Text(stringResource(R.string.set_key_more), Modifier.padding(24.dp, 14.dp), color = ink.soft, fontSize = LoxyDesign.TYPE_ROW_SUMMARY.sp, lineHeight = 19.sp)
-    }
-
-    @Composable
-    private fun Switch(ink: Ink, title: Int, more: Int, on: Boolean, change: (Boolean) -> Unit) {
-        Line(ink, null, stringResource(title), stringResource(more), { change(!on) }) { LoxyKitSwitch(on, change) }
+    private companion object {
+        const val COMPANY = "company"
     }
 }

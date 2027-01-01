@@ -10,8 +10,8 @@ import android.os.Process
 import android.provider.Settings
 
 /**
- * Loxy AI's place in the system: Android's assistant, and what the power key does when it is held. Both are Android's own
- * settings, nothing is kept twice. Only the switches in Settings > Loxy AI change them, and switching off gives back what
+ * Loxy AI's place in the system: Android's assistant, and what the keys and the bar at the bottom do. Nothing is kept
+ * twice. Only the switches in Settings > Loxy AI change them, and switching off gives back what
  * was there before.
  */
 class AiRole(private val context: Context) {
@@ -21,45 +21,63 @@ class AiRole(private val context: Context) {
     val assistant: Boolean
         get() = roles.getRoleHolders(RoleManager.ROLE_ASSISTANT).contains(context.packageName)
 
-    /** [done] is told whether it worked. */
+    /** [done] is told whether it worked. With the assistant come both ways to open it; each can be switched off by itself. */
     fun setAssistant(on: Boolean, done: (Boolean) -> Unit) {
         val now = roles.getRoleHolders(RoleManager.ROLE_ASSISTANT).firstOrNull()
         val me = Process.myUserHandle()
         if (on) {
             if (now != context.packageName) prefs.before = now
-            roles.addRoleHolderAsUser(RoleManager.ROLE_ASSISTANT, context.packageName, 0, me, context.mainExecutor) { done(it) }
+            roles.addRoleHolderAsUser(RoleManager.ROLE_ASSISTANT, context.packageName, 0, me, context.mainExecutor) { worked ->
+                if (worked) {
+                    keys = true
+                    bar = true
+                }
+                done(worked)
+            }
             return
         }
-        if (powerKey) powerKey = false
+        if (keys) keys = false
+        if (bar) bar = false
         val old = prefs.before
         if (old != null) roles.addRoleHolderAsUser(RoleManager.ROLE_ASSISTANT, old, 0, me, context.mainExecutor) { done(it) }
         else roles.removeRoleHolderAsUser(RoleManager.ROLE_ASSISTANT, context.packageName, 0, me, context.mainExecutor) { done(it) }
     }
 
     /**
-     * Holding the power key opens the assistant. The power menu then answers to power and volume up together, the pair
-     * Android's own page for this key sets as well.
+     * Power and volume up together open the assistant (the user's choice, 23 Dec 2026). The pair was one way to the power
+     * menu, so that holding the power key has to open the menu from then on.
      */
-    var powerKey: Boolean
-        get() = Settings.Global.getInt(context.contentResolver, Settings.Global.POWER_BUTTON_LONG_PRESS, -1) == ASSISTANT
+    var keys: Boolean
+        get() = Settings.Global.getInt(context.contentResolver, Settings.Global.KEY_CHORD_POWER_VOLUME_UP, -1) == PAIR_ASSISTANT
         set(on) {
             val cr = context.contentResolver
+            if (on == keys) return
             if (on) {
-                prefs.powerBefore = Settings.Global.getInt(cr, Settings.Global.POWER_BUTTON_LONG_PRESS, -1)
-                Settings.Global.putInt(cr, Settings.Global.POWER_BUTTON_LONG_PRESS, ASSISTANT)
-                Settings.Global.putInt(cr, Settings.Global.KEY_CHORD_POWER_VOLUME_UP, POWER_MENU)
+                prefs.keysBefore = Settings.Global.getString(cr, Settings.Global.KEY_CHORD_POWER_VOLUME_UP)
+                prefs.powerBefore = Settings.Global.getString(cr, Settings.Global.POWER_BUTTON_LONG_PRESS)
+                Settings.Global.putInt(cr, Settings.Global.POWER_BUTTON_LONG_PRESS, POWER_MENU)
+                Settings.Global.putInt(cr, Settings.Global.KEY_CHORD_POWER_VOLUME_UP, PAIR_ASSISTANT)
             } else {
-                val old = prefs.powerBefore
-                Settings.Global.putString(cr, Settings.Global.POWER_BUTTON_LONG_PRESS, if (old < 0 || old == ASSISTANT) null else old.toString())
-                Settings.Global.putString(cr, Settings.Global.KEY_CHORD_POWER_VOLUME_UP, null)
+                Settings.Global.putString(cr, Settings.Global.KEY_CHORD_POWER_VOLUME_UP, prefs.keysBefore)
+                Settings.Global.putString(cr, Settings.Global.POWER_BUTTON_LONG_PRESS, prefs.powerBefore)
             }
         }
 
-    private companion object {
-        /** PhoneWindowManager.LONG_PRESS_POWER_ASSISTANT */
-        const val ASSISTANT = 5
+    /** Holding the bar at the bottom of the screen opens the assistant; the home screen's gestures ask for it. */
+    var bar: Boolean
+        get() = Settings.Secure.getInt(context.contentResolver, BAR, 0) == 1
+        set(on) {
+            Settings.Secure.putInt(context.contentResolver, BAR, if (on) 1 else 0)
+        }
 
-        /** PhoneWindowManager.POWER_VOLUME_UP_BEHAVIOR_GLOBAL_ACTIONS */
-        const val POWER_MENU = 2
+    private companion object {
+        /** PhoneWindowManager.LONG_PRESS_POWER_GLOBAL_ACTIONS */
+        const val POWER_MENU = 1
+
+        /** KeyGestureController.POWER_VOLUME_UP_BEHAVIOR_ASSISTANT */
+        const val PAIR_ASSISTANT = 3
+
+        /** NavHandleLongPressHandler.OPENS_ASSISTANT */
+        const val BAR = "loxy_ai_bar"
     }
 }

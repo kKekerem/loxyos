@@ -37,7 +37,6 @@ import com.loxy.drawing.ai.AiLightView
  */
 class AiSession(context: Context) : VoiceInteractionSession(context) {
     private val prefs = AiPrefs(context)
-    private val key = AiKey(context)
     private val owner = Owner()
     private lateinit var light: AiLightView
     private var leaving = false
@@ -95,12 +94,12 @@ class AiSession(context: Context) : VoiceInteractionSession(context) {
         owner.to(Lifecycle.State.RESUMED)
         left = false
         leaving = false
-        hasKey = key.present
+        hasKey = AiKey(context, prefs.company).present
         sees = false
         canSee = words.isNotEmpty() || picture != null
         val tools = AiTools(context) { go(it) }
         chat?.close()
-        chat = AiChat({ key.get()?.let { ClaudeEngine(it, prefs.model) } }, AiWords.SCREEN, tools.all)
+        chat = AiChat({ AiCompany.answering(context) }, AiWords.SCREEN, tools.all)
         val at = birth(args?.getInt(AssistUtils.INVOCATION_TYPE_KEY, AssistUtils.INVOCATION_TYPE_UNKNOWN) ?: 0)
         light.light.from(at.first, at.second)
         light.set(true)

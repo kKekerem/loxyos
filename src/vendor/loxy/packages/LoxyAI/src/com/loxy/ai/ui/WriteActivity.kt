@@ -39,10 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.loxy.ai.AiChat
+import com.loxy.ai.AiCompany
 import com.loxy.ai.AiKey
 import com.loxy.ai.AiPrefs
 import com.loxy.ai.AiWords
-import com.loxy.ai.ClaudeEngine
 import com.loxy.ai.R
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxySheetView
@@ -70,9 +70,8 @@ class WriteActivity : ComponentActivity() {
             finish()
             return
         }
-        val key = AiKey(this)
-        val prefs = AiPrefs(this)
-        chat = AiChat({ key.get()?.let { ClaudeEngine(it, prefs.model) } }, AiWords.WRITE, emptyList())
+        val key = AiKey(this, AiPrefs(this).company)
+        chat = AiChat({ AiCompany.answering(this) }, AiWords.WRITE, emptyList())
         window.setDecorFitsSystemWindows(false)
         val root = FrameLayout(this)
         setContentView(root)

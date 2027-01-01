@@ -61,29 +61,11 @@ class ClaudeEngine(
             val results = JSONArray()
             for (b in turn.parts) {
                 if (b.type != "tool_use") continue
-                results.put(run(b, tools, does))
+                results.put(useTool(b.start.getString("id"), b.start.getString("name"), b.input(), tools, does))
             }
             history.put(message("user", results))
         }
         throw AiException(AiFault.OTHER, "too many rounds")
-    }
-
-    private fun run(b: ClaudeStream.Part, tools: List<AiTool>, does: (String) -> Unit): JSONObject {
-        val out = JSONObject().put("type", "tool_result").put("tool_use_id", b.start.getString("id"))
-        val input = b.input()
-        val tool = tools.firstOrNull { it.name == b.start.getString("name") }
-        val wrong = when {
-            input == null -> "INVALID_JSON: the input could not be read, send it again"
-            tool == null -> "There is no such tool"
-            else -> missing(tool.input, input)
-        }
-        if (wrong != null) return out.put("is_error", true).put("content", wrong)
-        does(tool!!.name)
-        tool.run(input!!).fold(
-            { out.put("content", it) },
-            { out.put("is_error", true).put("content", it.message ?: it.javaClass.simpleName) },
-        )
-        return out
     }
 
     private fun send(history: JSONArray, system: String, tools: List<AiTool>, gone: () -> Boolean, say: (String) -> Unit): ClaudeStream {

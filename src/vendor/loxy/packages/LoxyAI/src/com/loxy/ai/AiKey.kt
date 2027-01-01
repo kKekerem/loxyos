@@ -19,31 +19,36 @@ import javax.crypto.spec.GCMParameterSpec
  * stored encrypted, and the key that opens it lies in the phone's Keystore and never comes out. Nothing here writes it to
  * a log, a backup or another app; the page shows its last four characters.
  */
-class AiKey(context: Context) {
+class AiKey(context: Context, company: AiCompany) {
     private val store = context.getSharedPreferences("key", Context.MODE_PRIVATE)
 
+    /** Claude's stand where they stood when it was the only one. */
+    private val own = if (company == AiCompany.CLAUDE) "" else "." + company.id
+    private val sealed = SEALED + own
+    private val tailed = TAIL + own
+
     val present: Boolean
-        get() = store.contains(SEALED)
+        get() = store.contains(sealed)
 
     /** The last four characters, to recognise it by. */
     val tail: String
-        get() = store.getString(TAIL, "").orEmpty()
+        get() = store.getString(tailed, "").orEmpty()
 
     fun put(text: String) {
         val clean = text.trim()
         require(clean.isNotEmpty())
         val c = Cipher.getInstance(WAY)
         c.init(Cipher.ENCRYPT_MODE, key())
-        val sealed = c.doFinal(clean.toByteArray())
+        val shut = c.doFinal(clean.toByteArray())
         store.edit()
-            .putString(SEALED, Base64.encodeToString(c.iv + sealed, Base64.NO_WRAP))
-            .putString(TAIL, clean.takeLast(4))
+            .putString(sealed, Base64.encodeToString(c.iv + shut, Base64.NO_WRAP))
+            .putString(tailed, clean.takeLast(4))
             .apply()
     }
 
     /** Null when there is none, or when the Keystore no longer has its key (then it has to be typed again). */
     fun get(): String? {
-        val all = store.getString(SEALED, null) ?: return null
+        val all = store.getString(sealed, null) ?: return null
         return try {
             val b = Base64.decode(all, Base64.NO_WRAP)
             val c = Cipher.getInstance(WAY)
@@ -56,7 +61,9 @@ class AiKey(context: Context) {
     }
 
     fun clear() {
-        store.edit().clear().apply()
+        store.edit().remove(sealed).remove(tailed).commit()
+        // the phone's own key opens all of them: it goes with the last one
+        if (store.all.keys.any { it.startsWith(SEALED) }) return
         runCatching { KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(NAME) }
     }
 
