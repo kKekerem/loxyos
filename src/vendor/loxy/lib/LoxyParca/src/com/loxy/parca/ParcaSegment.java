@@ -14,6 +14,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
@@ -424,8 +425,18 @@ public class ParcaSegment extends View implements CamliParca {
                 mText.setTextSize(boy);
                 mText.setColor(col);
                 mText.setTypeface(ParcaYazi.yuz(yakin > 0.5f ? 600 : 500));
+                // long names (a headset maker's, other languages): smaller first, cut short only below 11 dp
+                String ad = o.yazi;
+                float sigar = s - 12 * mDensity;
+                float en = mText.measureText(ad);
+                if (en > sigar && sigar > 0f) {
+                    mText.setTextSize(Math.max(11f * mDensity, boy * sigar / en));
+                    if (mText.measureText(ad) > sigar) {
+                        ad = TextUtils.ellipsize(ad, mText, sigar, TextUtils.TruncateAt.END).toString();
+                    }
+                }
                 Paint.FontMetrics fm = mText.getFontMetrics();
-                c.drawText(o.yazi, cx, mKuyu.centerY() - (fm.ascent + fm.descent) / 2f, mText);
+                c.drawText(ad, cx, mKuyu.centerY() - (fm.ascent + fm.descent) / 2f, mText);
             }
         }
     }
