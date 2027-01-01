@@ -89,6 +89,14 @@ public class LoxyApp extends Application {
         mWorker.post(() -> new RootGrants(this, mWorker).start());
         // ... and a phone that stays locked for long restarts (item 290).
         mWorker.post(() -> new LockRestart(this, mWorker).start());
+        mWorker.post(() -> {
+            try {
+                // Turned over it stops ringing, picked up it rings more quietly (item 403.69, 403.70).
+                new RingController(this, mWorker).start();
+            } catch (Throwable e) {
+                Log.e(TAG, "The ring does not listen to the hand", e);
+            }
+        });
         try {
             // What the small pieces of the lock screen and the AOD say (item 399).
             new LockFactsKeeper(this).start();

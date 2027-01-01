@@ -585,6 +585,11 @@
     <string name="lxs_loxy_wall_flow_s">Uyanınca ve kilit açılınca duvar kağıdı tek hareketle yerine oturur</string>
     <string name="lxs_loxy_wall_effect_t">Hava efekti</string>
     <string name="lxs_cat_fx">Efektler</string>
+    <string name="lxs_cat_ring">Telefon çalarken</string>
+    <string name="lxs_loxy_ring_flip_t">Ters çevirince sustur</string>
+    <string name="lxs_loxy_ring_flip_s">Ekranı aşağı bakacak şekilde koyunca zil susar, arama sürer</string>
+    <string name="lxs_loxy_ring_lift_t">Eline alınca kıs</string>
+    <string name="lxs_loxy_ring_lift_s">Masadan kaldırınca zil alçalır, arama bitince ses eski haline döner</string>
     <string name="lxs_loxy_sound_theme_t">Tema</string>
     <string name="lxs_loxy_action_test_sound_t">Dinle</string>
     <string name="lxs_loxy_action_test_sound_s">Seçili temanın bildirim sesini çalar</string>

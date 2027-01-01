@@ -39,4 +39,19 @@
             android:summary="@string/lxs_loxy_haptic_audio_s"
             android:defaultValue="true" />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_ring"
+        android:title="@string/lxs_cat_ring">
+        <SwitchPreferenceCompat
+            android:key="loxy_ring_flip"
+            android:title="@string/lxs_loxy_ring_flip_t"
+            android:summary="@string/lxs_loxy_ring_flip_s"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_ring_lift"
+            android:title="@string/lxs_loxy_ring_lift_t"
+            android:summary="@string/lxs_loxy_ring_lift_s"
+            android:defaultValue="true" />
+    </PreferenceCategory>
 </PreferenceScreen>

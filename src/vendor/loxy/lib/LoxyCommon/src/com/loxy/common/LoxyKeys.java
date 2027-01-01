@@ -277,6 +277,8 @@ public final class LoxyKeys {
     public static final String LIFT_SENSITIVITY = "loxy_lift_sensitivity"; // 0..100 (50)
     public static final String BACK_TAP = "loxy_back_tap";            // JSON {"double": action, "triple": action}
     public static final String BACK_TAP_SENSITIVITY = "loxy_back_tap_sensitivity"; // 0..100 (50)
+    public static final String RING_FLIP = "loxy_ring_flip";          // 0/1 (1) turned on its face it stops ringing
+    public static final String RING_LIFT = "loxy_ring_lift";          // 0/1 (1) picked up it rings more quietly
     public static final String BADGE_STYLE = "loxy_badge_style";      // number|dot|off (number, like One UI)
     // Gesture/back-tap actions may also be "shortcut:<id>" to run a Kestirmeler (Shortcuts app) shortcut.
 
