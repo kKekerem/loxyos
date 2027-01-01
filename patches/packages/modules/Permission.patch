@@ -1,0 +1,297 @@
+diff --git a/PermissionController/Android.bp b/PermissionController/Android.bp
+index 60fde09..a96519b 100644
+--- a/PermissionController/Android.bp
++++ b/PermissionController/Android.bp
+@@ -82,6 +82,11 @@ android_library {
+     sdk_version: "system_current",
+     min_sdk_version: "30",
+     use_resource_processor: true,
++    // Loxy: res-loxy has Android's Turkish words the way the phone speaks (tools/liste/sen.py); the last one wins
++    resource_dirs: [
++        "res",
++        "res-loxy",
++    ],
+     manifest: "AndroidManifest-lib.xml",
+     srcs: [
+         "src/**/*.java",
+diff --git a/PermissionController/res-loxy/values-tr/loxy_sen.xml b/PermissionController/res-loxy/values-tr/loxy_sen.xml
+new file mode 100644
+index 0000000..180a56a
+--- /dev/null
++++ b/PermissionController/res-loxy/values-tr/loxy_sen.xml
+@@ -0,0 +1,275 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
++<resources xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="search_menu" msgid="1914043873178389845">"Ayarlarda ara"</string>
++    <string name="wifi_check_password_try_again" msgid="8817789642851605628">"Şifreyi kontrol et ve tekrar dene"</string>
++    <string name="tap_to_sign_up" msgid="5356397741063740395">"Kaydolmak için dokun"</string>
++    <string name="osu_sign_up_failed" msgid="5605453599586001793">"Kayıt işlemi tamamlanamadı. Tekrar denemek için dokun."</string>
++    <string name="bluetooth_pairing_decline" msgid="6483118841204885890">"Vazgeç"</string>
++    <string name="bluetooth_pairing_will_share_phonebook" msgid="3064334458659165176">"Eşleme işlemi, bağlantı kurulduğunda kişilerine ve çağrı geçmişine erişim izni verir."</string>
++    <string name="accessibility_wifi_off" msgid="1195445715254137155">"Wi-Fi kapalı."</string>
++    <string name="accessibility_no_wifi" msgid="5297119459491085771">"Wi-Fi bağlantısı kesildi."</string>
++    <string name="accessibility_wifi_one_bar" msgid="6025652717281815212">"Wi-Fi sinyal gücü tek çubuk."</string>
++    <string name="accessibility_wifi_two_bars" msgid="687800024970972270">"Wi-Fi sinyal gücü iki çubuk."</string>
++    <string name="accessibility_wifi_three_bars" msgid="779895671061950234">"Wi-Fi sinyal gücü üç çubuk."</string>
++    <string name="accessibility_wifi_signal_full" msgid="7165262794551355617">"Wi-Fi sinyal gücü tam."</string>
++    <string name="accessibility_wifi_other_device" msgid="2815627624555795918">"Telefonuna bağlandı."</string>
++    <string name="tts_play_example_title" msgid="1599468547216481684">"Bir örnek dinle"</string>
++    <string name="tts_reset_speech_pitch_summary" msgid="6822904157021406449">"Metin sesli okuma tonunu varsayılan ayara sıfırla."</string>
++    <string name="choose_profile" msgid="343803890897657450">"Profil seç"</string>
++    <string name="enable_adb_wireless_summary" msgid="7344391423657093011">"Wi-Fi bağlandığında hata ayıklama modu"</string>
++    <string name="adb_wireless_list_empty_off" msgid="1713707973837255490">"Mevcut cihazları görmek ve kullanmak için kablosuz hata ayıklamayı aç"</string>
++    <string name="adb_pair_method_qrcode_summary" msgid="7130694277228970888">"Yeni cihazları QR kodu tarayıcıyı kullanarak eşle"</string>
++    <string name="adb_pair_method_code_summary" msgid="6370414511333685185">"Yeni cihazları altı basamaklı kodu kullanarak eşle"</string>
++    <string name="adb_wireless_connection_failed_message" msgid="9213896700171602073">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazının aynı ağa bağlı olduğundan emin ol"</string>
++    <string name="adb_pairing_device_dialog_failed_msg" msgid="6611097519661997148">"Cihazın aynı ağa bağlı olduğundan emin ol."</string>
++    <string name="adb_wireless_qrcode_summary" msgid="8051414549011801917">"QR kodu tarayarak Wi-Fi üzerinden cihaz eşle"</string>
++    <string name="adb_wireless_unavailable_disconnected" msgid="8819105186435736128">"Kullanılamıyor (Wi-Fi yok)"</string>
++    <string name="adb_wireless_qrcode_pairing_description" msgid="6014121407143607851">"QR kodu tarayarak Wi-Fi üzerinden cihaz eşle"</string>
++    <string name="adb_wireless_no_network_msg" msgid="2365795244718494658">"Bir Wi-Fi ağına bağlan"</string>
++    <string name="bt_hci_snoop_log_summary" msgid="6808538971394092284">"Bluetooth paketlerini yakala. (Bu ayarı değiştirdikten sonra Bluetooth seçimini değiştir)"</string>
++    <string name="wifi_verbose_logging" msgid="1785910450009679371">"Wi-Fi ayrıntılı günlük kaydını etkinleştir"</string>
++    <string name="wifi_scan_throttling" msgid="2985624788509913617">"Wi-Fi taramasını sınırlandır"</string>
++    <string name="wifi_non_persistent_mac_randomization" msgid="7482769677894247316">"Wi-Fi kalıcı olmayan MAC rastgele hale getirme modu"</string>
++    <string name="bluetooth_select_avrcp_version_dialog_title" msgid="7846922290083709633">"Bluetooth AVRCP Sürümünü seç"</string>
++    <string name="bluetooth_select_map_version_dialog_title" msgid="7085934373987428460">"Bluetooth MAP Sürümünü seç"</string>
++    <string name="select_private_dns_configuration_dialog_title" msgid="3731422918335951912">"Gizli DNS Modunu Seç"</string>
++    <string name="private_dns_mode_provider_hostname_hint" msgid="6564868953748514595">"DNS sağlayıcının ana makine adını gir"</string>
++    <string name="wifi_verbose_logging_summary" msgid="4993823188807767892">"Wi-Fi günlük kaydı seviyesini artır. Wi-Fi Seçici\'de her bir SSID RSSI için göster."</string>
++    <string name="dev_logpersist_clear_warning_message" msgid="6447590867594287413">"Kalıcı günlük kaydediciyle artık izlemediğimizde, telefonunda bulunan günlük kaydedici verilerini silmemiz gerekmektedir."</string>
++    <string name="select_logpersist_dialog_title" msgid="7745193591195485594">"Cihazda kalıcı olarak depolanacak günlük arabelleklerini seç"</string>
++    <string name="mobile_data_always_on_summary" msgid="1112156365594371019">"Wi-Fi etkin bile olsa mobil veri kullanımını her zaman etkin tut (ağlar arasında hızlı geçiş yapmak için)"</string>
++    <string name="adb_warning_message" msgid="8145270656419669221">"USB hata ayıklaması yalnızca geliştirme amaçlıdır. Verileri bilgisayarınla telefonun arasında kopyalamak, bildirim göndermeksizin uygulamaları telefonuna yüklemek ve günlük verilerini okumak için kullan."</string>
++    <string name="adbwifi_warning_message" msgid="8005936574322702388">"Kablosuz hata ayıklama işlevi yalnızca geliştirme amaçlıdır. Verileri bilgisayarınla telefonun arasında kopyalamak, bildirim göndermeksizin uygulamaları telefonuna yüklemek ve günlük verilerini okumak için kullan."</string>
++    <string name="adb_keys_warning_message" msgid="7827514623080777814">"Daha önce yetki verdiğin tüm bilgisayarların ve ağların adb hata ayıklama erişimini iptal etmek istiyor musun?"</string>
++    <string name="dev_settings_warning_message" msgid="37741686486073668">"Bu ayarlar yalnızca geliştirme amaçlıdır. Telefonunun veya cihazdaki uygulamaların bozulmasına veya hatalı çalışmasına neden olabilir."</string>
++    <string name="enable_linux_terminal_summary" msgid="2029479880888108902">"(Deneysel) Android\'de Linux terminali çalıştır"</string>
++    <string name="disable_linux_terminal_disclaimer" msgid="3054320531778388231">"Devre dışı bırakırsan Linux terminali verileri temizlenir"</string>
++    <string name="select_application" msgid="2543228890535466325">"Uygulama seç"</string>
++    <string name="local_backup_password_summary_change" msgid="1707357670383995567">"Masaüstü tam yedeklemelerinin şifresini değiştirmek veya kaldırmak için dokun"</string>
++    <string name="inactive_app_inactive_summary" msgid="3161222402614236260">"Etkin değil. Geçiş yapmak için dokun."</string>
++    <string name="inactive_app_active_summary" msgid="8047630990208722344">"Etkin. Geçiş yapmak için dokun."</string>
++    <string name="runningservices_settings_summary" msgid="1046080643262665743">"Şu anda çalışan hizmetleri görüntüle ve denetle"</string>
++    <string name="select_webview_provider_toast_text" msgid="8512254949169359848">"Bu seçenek artık geçerli değil. Tekrar dene."</string>
++    <string name="accessibility_display_daltonizer_preference_subtitle" msgid="1522101114585266455">"Renk düzeltme aşağıdaki durumlarda faydalı olabilir:&lt;br/&gt; &lt;ol&gt; &lt;li&gt;&amp;nbsp;Renkleri daha doğru görmek istediğinde&lt;/li&gt; &lt;li&gt;&amp;nbsp;Odaklanmak için renkleri kaldırmak istediğinde&lt;/li&gt; &lt;/ol&gt;"</string>
++    <string name="power_incompatible_charging_settings_home_page" msgid="1322050766135126880">"<xliff:g id="LEVEL">%1$s</xliff:g> - Şarj aksesuarını kontrol et"</string>
++    <string name="power_remaining_duration_only_enhanced" msgid="2527842780666073218">"Kullanımına dayalı olarak yaklaşık <xliff:g id="TIME_REMAINING">%1$s</xliff:g> kaldı"</string>
++    <string name="power_discharging_duration_enhanced" msgid="1800465736237672323">"Kullanımına dayalı olarak yaklaşık <xliff:g id="TIME_REMAINING">%1$s</xliff:g> kaldı (<xliff:g id="LEVEL">%2$s</xliff:g>)"</string>
++    <string name="power_discharge_by_enhanced" msgid="563438403581662942">"Kullanımına göre pilin <xliff:g id="TIME">%1$s</xliff:g> civarına kadar yeteceği tahmin ediliyor (<xliff:g id="LEVEL">%2$s</xliff:g>)"</string>
++    <string name="power_discharge_by_only_enhanced" msgid="3268796172652988877">"Kullanımına göre pilin <xliff:g id="TIME">%1$s</xliff:g> civarına kadar yeteceği tahmin ediliyor"</string>
++    <string name="retail_demo_reset_message" msgid="5392824901108195463">"Demo modunda sıfırlamak için şifreyi gir"</string>
++    <string name="ime_security_warning" msgid="6547562217880551450">"Bu giriş yöntemi, şifreler ve kredi kartı numaraları gibi kişisel veriler de dahil olmak üzere yazdığın tüm metni toplayabilir. Bu yöntem, <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> uygulamasının bir özelliğidir. Bu giriş yöntemini kullanmak istiyor musun?"</string>
++    <string name="direct_boot_unaware_dialog_message" msgid="7845398276735021548">"Not: Yeniden başlatma sonrasında, telefonunun kilidi açılıncaya kadar bu uygulama başlatılamaz"</string>
++    <string name="cancel" msgid="8943320028373963831">"Vazgeç"</string>
++    <string name="alarms_and_reminders_footer_title" msgid="6302587438389079695">"Bu uygulamanın alarm kurmasına ve zamana bağlı işlemler programlamasına izin ver. Bu izin, uygulamanın arka planda çalışmasına olanak sağlayarak daha fazla pil harcanmasına neden olabilir.\n\nBu izin verilmezse bu uygulama tarafından programlanmış mevcut alarmlar ve zamana bağlı etkinlikler çalışmaz."</string>
++    <string name="zen_mode_do_not_disturb_name" msgid="6798711401734798283">"Rahatsız Etme"</string>
++    <string name="zen_mode_settings_title" msgid="7374070457626419755">"Rahatsız Etme"</string>
++    <string name="zen_mode_settings_turn_on_dialog_title" msgid="2760567063190790696">"Rahatsız Etmeyin\'i aç"</string>
++    <string name="zen_alarm_warning_indef" msgid="4146527909616457163">"<xliff:g id="WHEN">%1$s</xliff:g> olarak ayarlanmış bir sonraki alarmından önce bu işlevi kapatmazsan alarmı duymayacaksın"</string>
++    <string name="zen_alarm_warning" msgid="245729928048586280">"<xliff:g id="WHEN">%1$s</xliff:g> olarak ayarlanmış bir sonraki alarmını duymayacaksın"</string>
++    <string name="zen_mode_forever" msgid="3339224497605461291">"Sen kapatana kadar"</string>
++    <string name="media_output_status_require_premium" msgid="8411255800047014822">"Geçiş yapmak için hesabı yükselt"</string>
++    <string name="media_output_status_try_after_ad" msgid="8312579066856015441">"Reklamdan sonra tekrar dene"</string>
++    <string name="media_output_status_device_in_low_power_mode" msgid="8184631698321758451">"Burada oynatmak için cihazı uyandır"</string>
++    <string name="profile_connect_timeout_subtext" msgid="4043408193005851761">"Bağlanırken sorun oluştu. Cihazı kapatıp tekrar aç"</string>
++    <string name="shared_data_summary" msgid="5516326713822885652">"Paylaşılan verileri görüntüle ve değiştir"</string>
++    <string name="shared_data_query_failure_text" msgid="3489828881998773687">"Paylaşılan veri alınırken hata oluştu. Tekrar dene."</string>
++    <string name="shared_data_no_accessors_dialog_text" msgid="8903738462570715315">"Bu paylaşılan veri için alınmış kiralama bulunmuyor. Bunu silmek ister misin?"</string>
++    <string name="delete_blob_confirmation_text" msgid="7807446938920827280">"Bu paylaşılan verileri silmek istediğinden emin misin?"</string>
++    <string name="user_add_profile_item_summary" msgid="5418602404308968028">"Hesabındaki uygulamalara ve içeriğe erişimi kısıtlayabilirsin"</string>
++    <string name="user_add_user_message_long" msgid="1527434966294733380">"Ek kullanıcılar oluşturarak bu cihazı başkalarıyla paylaşabilirsin. Her kullanıcının uygulamalarla, duvar kağıdıyla ve başka ayarlarla özelleştirebileceği kendi alanı olur. Kullanıcılar ayrıca Wi-Fi ağı gibi herkesi etkileyen cihaz ayarlarını değiştirebilirler.\n\nYeni bir kullanıcı eklediğinde, ilgili kişinin kendi alanını ayarlaması gerekir.\n\nHer kullanıcı diğer tüm kullanıcılar için uygulamaları güncelleyebilir. Erişilebilirlik ayarları ve hizmetleri yeni kullanıcıya aktarılamayabilir."</string>
++    <string name="user_add_user_message_short" msgid="3295959985795716166">"Yeni bir kullanıcı eklediğinde, bu kişinin kendi alanını ayarlaması gerekir.\n\nHerhangi bir kullanıcı, diğer tüm kullanıcılar için uygulamaları güncelleyebilir."</string>
++    <string name="user_setup_dialog_message" msgid="269931619868102841">"İlgili kişinin cihazı almak ve kendi alanını ayarlamak için müsait olduğundan emin ol"</string>
++    <string name="user_need_lock_message" msgid="4311424336209509301">"Kısıtlanmış bir profil oluşturabilmen için uygulamalarını ve kişisel verilerini korumak üzere bir ekran kilidi oluşturman gerekir."</string>
++    <string name="edit_user_info_message" msgid="6677556031419002895">"Seçtiğin ad ve resim bu cihazı kullanan herkese görünür."</string>
++    <string name="guest_exit_dialog_message_non_ephemeral" msgid="223385323235719442">"Oturumdaki etkinliği kaydedebilir ya da tüm uygulama ve verileri silebilirsin"</string>
++    <string name="guest_notification_non_ephemeral" msgid="6843799963012259330">"Etkinliklerini çıkarken kaydedebilir veya silebilirsin"</string>
++    <string name="guest_notification_non_ephemeral_non_first_login" msgid="8009307983766934876">"Oturum etkinliklerini silmek için sıfırlayabilir ya da çıkarken kaydedebilir veya silebilirsin"</string>
++    <string name="failed_attempts_now_wiping_profile" msgid="7626589520888963129">"Çok fazla sayıda hatalı denemede yapıldı. İş profilin ve verileri silinecek."</string>
++    <string name="cached_apps_freezer_reboot_dialog_text" msgid="695330563489230096">"Bu değişikliğin geçerli olması için telefonunun yeniden başlatılması gerekir. Şimdi yeniden başlat veya iptal et."</string>
++    <string name="allow_turn_screen_on_description" msgid="43834403291575164">"Bir uygulamanın ekranı açmasına izin ver. İzin verildiğinde, uygulama senin belirgin niyetin olmadan istediği zaman ekranı açabilir."</string>
++    <string name="bt_le_audio_broadcast_dialog_sub_title" msgid="268234802198852753">"<xliff:g id="SWITCHAPP">%1$s</xliff:g> uygulamasında anons yapar veya çıkışı değiştirirsen mevcut anonsun duraklatılır"</string>
++    <string name="bt_le_audio_broadcast_dialog_switch_app" msgid="5749813313369517812">"<xliff:g id="SWITCHAPP">%1$s</xliff:g> uygulamasında anons yap"</string>
++    <string name="grant_dialog_button_allow_selected_photos" msgid="5497042471576153842">"Fotoğraf ve video seç"</string>
++    <string name="grant_dialog_button_allow_more_selected_photos" msgid="5145657877588697709">"Daha fazla seç"</string>
++    <string name="auto_permission_manager_summary" msgid="9157438376234301354">"Takvim, arama kayıtları ve diğer etkinliklerdeki veri erişimini yönet"</string>
++    <string name="granted_permission_decision" msgid="7824827491551861365">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasının <xliff:g id="PERMISSION_NAME">%2$s</xliff:g> erişimine izin verdin"</string>
++    <string name="denied_permission_decision" msgid="5308961501779563781">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasının <xliff:g id="PERMISSION_NAME">%2$s</xliff:g> erişimini reddettin"</string>
++    <string name="app_disable_dlg_text" msgid="3126943217146120240">"Bu uygulamayı devre dışı bırakırsan Android ve diğer uygulamalar artık beklendiği gibi çalışmayabilir. Telefonunda önceden yüklü olarak geldiğinden bu uygulamayı silemeyeceğini unutma. Devre dışı bıraktığında bu uygulamayı kapatır ve telefonunda gizlersin."</string>
++    <string name="storage_supergroup_warning_allow" msgid="103093462784523190">"Bu uygulama Android\'in daha eski bir sürümü için tasarlandı. Bu izni verirsen uygulama tüm depolama alanına (fotoğraf, video, müzik, ses ve diğer dosyalar dahil) erişebilir."</string>
++    <string name="storage_supergroup_warning_deny" msgid="6420765672683284347">"Bu uygulama Android\'in daha eski bir sürümü için tasarlandı. Bu izni vermezsen uygulamanın tüm depolama alanına erişimi (fotoğraf, video, müzik, ses ve diğer dosyalar dahil) reddedilir."</string>
++    <string name="system_warning" msgid="1173400963234358816">"Bu izni reddedersen telefonunun temel özellikleri artık beklendiği gibi çalışmayabilir."</string>
++    <string name="deny_read_media_visual_warning" msgid="3982586279917232827">"Bu uygulama Android\'in daha eski bir sürümü için tasarlandı. Bu uygulamanın fotoğraf ve videolara erişimine izin vermezsen müzik ve diğer ses içeriklerine erişim de reddedilir."</string>
++    <string name="deny_read_media_aural_warning" msgid="8928699919508646732">"Bu uygulama Android\'in daha eski bir sürümü için tasarlandı. Bu uygulamanın müzik ve diğer ses içeriklerine erişimine izin vermezsen fotoğraf ve videolara erişim de reddedilir."</string>
++    <string name="cdm_profile_revoke_warning" msgid="4443893270719106700">"Bu izni reddedersen telefonunun bu uygulama tarafından yönetilen bazı özellikleri artık beklendiği gibi çalışmayabilir."</string>
++    <string name="permission_review_title_template_install" msgid="1284337937156289081">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının nelere erişmesine izin vereceğini seç"</string>
++    <string name="permission_review_title_template_update" msgid="3232333580548588657">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; güncellendi. Bu uygulamanın nelere erişmesine izin verileceğini seç."</string>
++    <string name="review_button_cancel" msgid="2191147944056548886">"Vazgeç"</string>
++    <string name="agent_activity_timeline_top_intro_title" msgid="7546537264364923134">"Bu yapay zeka asistanı, bilgi almak veya senin adına işlem yapmak için bu uygulamalara erişti. Bunu istediğin zaman <xliff:g id="APP_NAME">%1$s</xliff:g> ayarlarından değiştirebilirsin."</string>
++    <string name="auto_permission_usage_summary" msgid="7335667266743337075">"İzinleri son kullanan uygulamaları görüntüle"</string>
++    <string name="permission_group_usage_subtitle_24h" msgid="5120155996322114181">"<xliff:g id="PERMGROUP">%1$s</xliff:g> izin grubunun, son 24 saat içinde uygulamalar tarafından kullanımının zaman çizelgesi"</string>
++    <string name="permission_group_usage_subtitle_7d" msgid="1465828402260324654">"<xliff:g id="PERMGROUP">%1$s</xliff:g> izin grubunun, son 7 gün içinde uygulamalar tarafından kullanımının zaman çizelgesi"</string>
++    <string name="permission_usage_access_dialog_subtitle" msgid="4171772805196955753">"Bu uygulamanın <xliff:g id="PERMGROUP">%1$s</xliff:g> iznini kullandığı zaman"</string>
++    <string name="manage_permission_summary" msgid="4117555482684114317">"Uygulamaların <xliff:g id="PERMGROUP">%1$s</xliff:g> bilgilerine erişimini kontrol et"</string>
++    <string name="app_permission_button_ask_or_when_you_share" msgid="5609521340593096465">"Paylaştığında her seferinde sorulsun veya izin verilsin"</string>
++    <string name="app_permission_location_accuracy_subtitle" msgid="2654077606404987210">"Tam konum kapalıyken uygulamalar, yaklaşık konumuna erişebilir"</string>
++    <string name="auto_revoke_summary" msgid="5867548789805911683">"Bu uygulama birkaç ay boyunca kullanılmazsa verilerini korumak için uygulamanın izinleri kaldırılır."</string>
++    <string name="auto_revoke_summary_with_permissions" msgid="389712086597285013">"Uygulama birkaç ay boyunca kullanılmazsa şu izinler verilerini korumak için kaldırılacak: <xliff:g id="PERMS">%1$s</xliff:g>"</string>
++    <string name="auto_revoked_apps_page_summary" msgid="6594753657893756536">"Birkaç aydır kullanmadığın uygulamaların izinleri verilerini korumak için kaldırıldı."</string>
++    <string name="auto_revoke_open_app_message" msgid="8075556291711205039">"İzinleri tekrar onaylamak istiyorsan uygulamayı aç."</string>
++    <string name="auto_manage_title" msgid="7693181026874842935">"İzinleri otomatik olarak yönet"</string>
++    <string name="unused_apps_page_summary" msgid="1867593913217272155">"Uygulama birkaç ay kullanılmazsa:\n\n• Verilerini korumak için izinler kaldırılır\n• Pilden tasarruf etmek için bildirimler durdurulur\n• Yer açmak için geçici dosyalar kaldırılır\n\nİzinleri ve bildirimleri yeniden etkinleştirmek için uygulamayı aç."</string>
++    <string name="unused_apps_page_tv_summary" msgid="2624911608663778308">"Uygulama bir ay kullanılmazsa:\n\n• Verilerini korumak için izinler kaldırılır\n• Yer açmak için geçici dosyalar kaldırılır\n\nİzinleri yeniden etkinleştirmek için uygulamayı aç."</string>
++    <string name="app_permission_footer_special_file_access" msgid="1884202176147657788">"Tüm dosyaların yönetilmesine izin verirsen bu uygulama, bu cihazdaki ortak depolama alanında veya bu cihaza bağlı depolama cihazlarında bulunan tüm dosyalara erişebilir, bunları değiştirebilir ve silebilir. Uygulama, sana sormadan dosyalara erişebilir."</string>
++    <string name="special_file_access_dialog" msgid="583804114020740610">"Bu uygulamaya, bu cihazdaki veya bu cihaza bağlı herhangi bir depolama cihazındaki dosyalara erişim izni ve bu dosyaları değiştirme, silme izni verilsin mi? Bu uygulama, sana sormadan dosyalara erişebilir."</string>
++    <string name="permission_description_summary_activity_recognition" msgid="2652850576497070146">"Bu izne sahip uygulamalar, yürüyüş, bisiklete binme, araba kullanma, adım sayısı gibi fiziksel aktivitelerine erişebilir"</string>
++    <string name="permission_description_summary_calendar" msgid="103329982944411010">"Bu izne sahip uygulamalar takvimine erişebilir"</string>
++    <string name="permission_description_summary_contacts" msgid="2337798886460408996">"Bu izne sahip uygulamalar kişilerine erişebilir"</string>
++    <string name="permission_description_summary_sensors" msgid="1836045815643119949">"Bu izne sahip uygulamalar hayati belirtilerinle ilgili sensör verilerine erişebilir"</string>
++    <string name="permission_description_summary_storage" msgid="6575759089065303346">"Bu izne sahip uygulamalar, telefonundaki fotoğraflara, medyalara ve dosyalara erişebilir."</string>
++    <string name="permission_description_summary_read_media_aural" msgid="3354728149930482199">"Bu izne sahip uygulamalar telefonunda müzik ve diğer ses dosyalarına erişebilir"</string>
++    <string name="permission_description_summary_read_media_visual" msgid="4991801977881732641">"Bu izne sahip uygulamalar telefonunda fotoğraf ve videolara erişebilir"</string>
++    <string name="storage_footer_hyperlink_text" msgid="8873343987957834810">"Tüm dosyalara erişebilen diğer uygulamaları gör"</string>
++    <string name="allow_for_compatibility_nearby_devices_footer" msgid="4788336711372843546">"&lt;b&gt;Uygulamanın çalışmaya devam etmesine izin ver&lt;/b&gt;&lt;br&gt;&lt;br&gt;Bir uygulamanın çalışmaya devam edebilmesi için yalnızca yerel ağına erişmesine ve bu ağdaki cihazlara bağlanmasına izin verilebilir.&lt;br&gt;&lt;br&gt;Uygulamanın yakındaki tüm cihazları bulup bağlanmasına izin vermediğin sürece Bluetooth ve diğer teknolojileri kullanarak cihazlara bağlanamaz."</string>
++    <string name="allowed_for_compatibility_nearby_devices_footer" msgid="75018894064754943">"&lt;b&gt;Uygulamanın çalışması için izin verildi&lt;/b&gt;&lt;br&gt;&lt;br&gt;Bir uygulamanın çalışmaya devam edebilmesi için yalnızca yerel ağına erişmesine ve bu ağdaki cihazlara bağlanmasına izin verilebilir.&lt;br&gt;&lt;br&gt;Uygulamanın yakındaki tüm cihazları bulup bağlanmasına izin vermediğin sürece Bluetooth ve diğer teknolojileri kullanarak cihazlara bağlanamaz."</string>
++    <string name="auto_revoke_permission_reminder_notification_content" msgid="4492228990462107487">"İzinler gizliliğini korumak için kaldırıldı. İncelemek için dokun"</string>
++    <string name="auto_revoke_permission_notification_content" msgid="5125990886047799375">"Bazı uygulamalar birkaç aydır kullanılmadı. İncelemek için dokun."</string>
++    <string name="unused_apps_notification_content" msgid="9195026773244581246">"İzinler ve geçici dosyalar kaldırıldı, bildirimler durduruldu. İncelemek için dokun."</string>
++    <string name="unused_apps_safety_center_card_title" msgid="5638409355530099149">"İzinleri kaldırılan uygulamaları incele"</string>
++    <string name="unused_apps_safety_center_card_content" msgid="1088557243627427820">"Bir süredir kullanmadığın uygulamalardaki izinler ile geçici dosyalar kaldırıldı ve bildirimler durduruldu."</string>
++    <string name="unused_apps_safety_center_action_title" msgid="8865914432518993194">"Uygulamaları incele"</string>
++    <string name="post_drive_permission_decision_reminder_title" msgid="1290697371418139976">"Son izinleri kontrol et"</string>
++    <string name="post_drive_permission_decision_reminder_summary_1_app_1_permission" msgid="670521503734140711">"Sürüş sırasında <xliff:g id="APP">%1$s</xliff:g> uygulamasına <xliff:g id="PERMISSION">%2$s</xliff:g> erişim izni verdin"</string>
++    <string name="post_drive_permission_decision_reminder_summary_1_app_2_permissions" msgid="671791184670801301">"Sürüş sırasında <xliff:g id="APP">%1$s</xliff:g> uygulamasına <xliff:g id="PERMISSION_1">%2$s</xliff:g> ve <xliff:g id="PERMISSION_2">%3$s</xliff:g> erişim izni verdin"</string>
++    <string name="post_drive_permission_decision_reminder_summary_1_app_multi_permission" msgid="4080701771111456927">"Sürüş sırasında <xliff:g id="APP">%2$s</xliff:g> uygulamasına <xliff:g id="COUNT">%1$d</xliff:g> izin verdin"</string>
++    <string name="post_drive_permission_decision_reminder_summary_multi_apps" msgid="5253882771252863902">"{count,plural, =1{Sürüş sırasında <xliff:g id="APP_0">%1$s</xliff:g> uygulamasına ve # uygulamaya daha erişim izni verdin}other{Sürüş sırasında <xliff:g id="APP_1">%1$s</xliff:g> uygulamasına ve # uygulamaya daha erişim izni verdin}}"</string>
++    <string name="auto_revoke_preference_summary" msgid="5517958331781391481">"İzinler gizliliğini korumak için kaldırıldı"</string>
++    <string name="background_location_access_reminder_notification_title" msgid="1140797924301941262">"<xliff:g id="APP_NAME">%s</xliff:g>, arka planda konumuna erişti"</string>
++    <string name="background_location_access_reminder_notification_content" msgid="7787084707336546245">"Bu uygulama, konumuna her zaman erişebilir. Değiştirmek için dokun."</string>
++    <string name="notification_listener_reminder_notification_title" msgid="3747210460187479091">"Bildirim erişimine sahip olan uygulamayı incele"</string>
++    <string name="notification_listener_reminder_notification_content" msgid="831476101108863427">"<xliff:g id="APP_NAME">%s</xliff:g>, bildirimlerindeki içerikleri kapatabilir, bu içeriklerle ilgili işlem yapabilir ve bunlara erişebilir"</string>
++    <string name="notification_listener_warning_card_content" msgid="7840973324284115893">"Bu uygulama, bildirimlerindeki içerikleri kapatabilir, bu içeriklerle ilgili işlem yapabilir ve bunlara erişebilir. Bazı uygulamaların istenen şekilde çalışabilmeleri için bu erişime ihtiyaçları vardır."</string>
++    <string name="notification_listener_remove_access_button_label" msgid="7101898782417817097">"Erişimi kaldır"</string>
++    <string name="accessibility_access_reminder_notification_title" msgid="2971317234668807566">"Tam cihaz erişimine sahip olan uygulamayı incele"</string>
++    <string name="accessibility_access_reminder_notification_content" msgid="7389454158175306720">"<xliff:g id="APP_NAME">%s</xliff:g>, ekranını görüntüleyebilir ve telefonunda işlem gerçekleştirebilir. Erişilebilirlik uygulamaları, istenen şekilde çalışmak için bu tür bir erişime ihtiyaç duyar."</string>
++    <string name="accessibility_access_warning_card_content" msgid="4370327190293217358">"Bu uygulama, ekranını görüntüleyebilir ve telefonunda işlem gerçekleştirebilir. Erişilebilirlik uygulamaları, istenen şekilde çalışmak için bu tür bir erişime ihtiyaç duyar. Yine de ilgili uygulamayı kontrol edip güvenilir olduğundan emin ol."</string>
++    <string name="accessibility_remove_access_button_label" msgid="44145801526711640">"Erişimi kaldır"</string>
++    <string name="accessibility_show_all_apps_button_label" msgid="960067249326392280">"Tam erişime sahip olan uygulamaları görüntüle"</string>
++    <string name="auto_revoke_after_notification_content_one" msgid="6804038707453662753">"<xliff:g id="APP_NAME">%s</xliff:g> birkaç aydır kullanılmadı. İncelemek için dokun."</string>
++    <string name="auto_revoke_after_notification_content_two" msgid="9108709764831425172">"<xliff:g id="APP_NAME">%s</xliff:g> ve 1 diğer uygulama birkaç aydır kullanılmadı. İncelemek için dokun."</string>
++    <string name="auto_revoke_after_notification_content_many" msgid="4774106206289751220">"<xliff:g id="APP_NAME">%1$s</xliff:g> ve <xliff:g id="NUMBER_OF_APPS">%2$s</xliff:g> diğer uygulama birkaç aydır kullanılmadı. İncelemek için dokun."</string>
++    <string name="auto_revoke_before_notification_content_one" msgid="1156635373417068822">"İzinler gizliliğini korumak için kaldırılacak. İncelemek için dokun."</string>
++    <string name="unused_app_permissions_removed_summary" msgid="6779039455326071033">"Verilerini korumak için birkaç aydır kullanmadığın uygulamaların izinleri kaldırıldı"</string>
++    <string name="unused_app_permissions_removed_summary_some" msgid="5080490037831563441">"Birkaç aydır kullanmadığın uygulamaların izinleri verilerini korumak için kaldırıldı"</string>
++    <string name="accessibility_service_dialog_title_single" msgid="7956432823014102366">"<xliff:g id="SERVICE_NAME">%s</xliff:g> hizmetinin telefonuna tam erişimi var"</string>
++    <string name="accessibility_service_dialog_title_multiple" msgid="5527879210683548175">"<xliff:g id="NUM_SERVICES">%s</xliff:g> erişilebilirlik uygulamalarının, telefonuna tam erişimi var"</string>
++    <string name="accessibility_service_dialog_bottom_text_single" msgid="1128666197822205958">"<xliff:g id="SERVICE_NAME">%s</xliff:g> ekranını, işlemlerini ve girişlerini görebilir, işlemler gerçekleştirebilir ve ekranı kontrol edebilir."</string>
++    <string name="accessibility_service_dialog_bottom_text_multiple" msgid="7009848932395519852">"Bu uygulamalar ekranını, işlemlerini ve girişlerini görebilir, işlemler gerçekleştirebilir ve ekranı kontrol edebilir."</string>
++    <string name="role_assistant_description" msgid="6622458130459922952">"Asistan uygulamaları görüntülemekte olduğun ekrandaki bilgilere dayalı olarak sana yardım edebilir. Bazı uygulamalar entegre yardım sağlamak için hem başlatıcıyı hem de ses girişi hizmetlerini destekler."</string>
++    <string name="role_browser_description" msgid="3465253637499842671">"İnternete erişmeni sağlayan ve dokunduğun bağlantıları görüntüleyen uygulamalar"</string>
++    <string name="role_browser_request_title" msgid="2895200507835937192">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan tarayıcı uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_dialer_description" msgid="8768708633696539612">"Telefonunda telefon aramaları almana ve yapmana olanak tanıyan uygulamalar"</string>
++    <string name="role_dialer_request_title" msgid="5959618560705912058">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan telefon uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_dialer_request_description" msgid="6288839625724909320">"Bu uygulama Kamera, Kişiler, Mikrofon, Telefon ve SMS\'ine erişebilecek"</string>
++    <string name="role_sms_description" msgid="3424020199148153513">"Kısa mesaj, fotoğraf ve video gibi içerikleri göndermek ve almak için telefon numaranı kullanabileceğin uygulamalar"</string>
++    <string name="role_sms_request_title" msgid="7953552109601185602">"<xliff:g id="APP_NAME">%1$s</xliff:g> varsayılan SMS uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_sms_request_description" msgid="2691004766132144886">"Bu uygulama Kamera, Kişiler, Dosyalar ve medya, Mikrofon, Telefon ve SMS\'ine erişebilecek"</string>
++    <string name="role_emergency_description" msgid="5051840234887686630">"Tıbbi bilgilerini kaydetmene ve acil durumda müdahale eden kişilerin bu bilgilere erişmesine; önemli meteoroloji olayları ve salgınlarla ilgili uyarılar almana, yardıma ihtiyacın olduğunda başkalarına bilgi vermeye olanak tanıyan uygulamalar"</string>
++    <string name="role_emergency_request_title" msgid="8469579020654348567">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan acil durum uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_home_description" msgid="7997371519626556675">"Android telefonunun ana ekranı yerine geçen, telefonunun içeriklerine ve özelliklerine erişmeni sağlayan, genellikle başlatıcılar olarak adlandırılan uygulamalar"</string>
++    <string name="role_home_request_title" msgid="738136983453341081">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan ana ekran uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_call_redirection_description" msgid="6091669882014664420">"Giden aramalarını başka bir telefon numarasına yönlendirmene olanak tanıyan uygulamalar"</string>
++    <string name="role_call_redirection_request_title" msgid="2816244455003562925">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan arama yönlendirme uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_call_screening_request_title" msgid="7358309224566977290">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan arayan kimliği ve spam uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_automotive_navigation_request_title" msgid="7525693151489384300">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan navigasyon uygulaman olarak ayarlansın mı?"</string>
++    <string name="role_watch_description" msgid="267003778693177779">"<xliff:g id="APP_NAME">%1$s</xliff:g> adlı uygulamanın bildirimlerinle etkileşimde bulunup Telefon, SMS, Kişiler ve Takvim izinlerine erişmesine izin verilir."</string>
++    <string name="role_notes_description" msgid="8496852798616883551">"Telefonunda not almana olanak tanıyan uygulamalar"</string>
++    <string name="role_wallet_description" msgid="3726535836165949838">"Cüzdan uygulamaları; kredi ve bağlılık kartlarını, araba anahtarlarını ve diğer bilgileri depolayarak çeşitli işlem türlerinde sana kolaylık sağlayabilir."</string>
++    <string name="role_wallet_request_title" msgid="4770217108262737093">"<xliff:g id="APP_NAME">%1$s</xliff:g>, varsayılan cüzdan uygulaman olarak ayarlansın mı?"</string>
++    <string name="home_confirmation_title" msgid="8070603501839126093">"Varsayılan ana ekran uygulaman &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; olarak değiştirilsin mi?"</string>
++    <string name="home_confirmation_message" msgid="248811491851505593">"Bu işlem ana ekranının yerini alır ve telefonundaki özelliklere erişimi etkileyebilir.&lt;br&gt;&lt;br&gt;Bu seçimi dilediğin zaman &lt;b&gt;Varsayılan ana ekran uygulaması&lt;/b&gt; ayarlarından değiştirebilirsin."</string>
++    <string name="encryption_unaware_confirmation_message" msgid="8274491794636402484">"Not: Telefonunu yeniden başlatırsan ve ekran kilidi kullanıyorsan, telefonunun kilidini açmadan bu uygulama başlayamaz."</string>
++    <string name="assistant_confirmation_message" msgid="7476540402884416212">"Asistan, ekranında görünür olan veya uygulamaların içinden erişilebilen bilgiler dahil olmak üzere sisteminde kullanılan uygulamalar hakkındaki bilgileri okuyabilecektir."</string>
++    <string name="assistant_confirmation_title_v37" msgid="4998437583005547092">"Dijital asistan uygulaman &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; olarak değiştirilsin mi?"</string>
++    <string name="assistant_confirmation_message_v37" msgid="4763150587952308197">"Bu asistan, uygulamaların asistanınla paylaşmayı seçtiği veriler ve mesajların gibi bilgilere erişebilir."</string>
++    <string name="assistant_confirmation_message_access_restored_v37" msgid="2731391781319881100">"Bu asistan, mesajların gibi bilgilere ve uygulamaların asistanınla paylaşmayı seçtiği verilere erişebilir.&lt;br&gt;&lt;br&gt;Daha önce <xliff:g id="APP_NAME">%1$s</xliff:g> için ekran ve uygulama verilerini etkinleştirdiğinden, ekranında açık olan uygulamanın içeriğine de erişmesine izin verilir."</string>
++    <string name="incident_report_dialog_text" msgid="1819244417678973362">"<xliff:g id="APP_NAME_0">%1$s</xliff:g>, bu cihazda <xliff:g id="DATE">%2$s</xliff:g> saat <xliff:g id="TIME">%3$s</xliff:g> itibarıyla kaydedilen hata raporunu yüklemek istiyor. Hata raporları telefonunla ilgili veya uygulamalar tarafından günlüğe kaydedilmiş kişisel bilgiler (örneğin kullanıcı adları, konum verisi, cihaz tanımlayıcılar ve ağ bilgileri) içerir. Hata raporlarını yalnızca bu bilgileri verme konusunda güvendiğin kişi ve uygulamalarla paylaş. \n\n<xliff:g id="APP_NAME_1">%4$s</xliff:g> uygulamasının hata raporu yüklemesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_storage_isolated" msgid="4892154224026852295">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının telefonundaki fotoğraf ve medya içeriğine erişmesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_contacts" msgid="8391550064551053695">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının kişilerine erişmesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_device_aware_contacts" msgid="731025863972535928">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının, &lt;b&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/b&gt; cihazında kişilerine erişmesine izin verilsin mi?"</string>
++    <string name="permgroupbackgroundrequestdetail_location" msgid="8021219324989662957">"Bu uygulama, kullanmadığın sırada bile konum bilgine sürekli olarak erişmek isteyebilir. "<annotation id="link">"Ayarlar\'da izin ver."</annotation></string>
++    <string name="permgroupupgraderequestdetail_location" msgid="1550899076845189165">"Bu uygulama, kullanmadığın sırada bile konum bilgine sürekli olarak erişmek isteyebilir. "<annotation id="link">"Ayarlar\'da izin ver."</annotation></string>
++    <string name="permgrouprequest_calendar" msgid="1493150855673603806">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının takvimine erişmesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_device_aware_calendar" msgid="7161929851377463612">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının, &lt;b&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/b&gt; cihazında takvimine erişmesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_storage" msgid="8717773092518621602">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının telefonundaki fotoğraf, medya ve dosyalara erişmesine izin verilsin mi?"</string>
++    <string name="permgroupbackgroundrequestdetail_microphone" msgid="553702902263681838">"Bu uygulama, kullanmadığın sırada bile sürekli olarak ses kaydetmek isteyebilir. "<annotation id="link">"Ayarlar\'da izin ver."</annotation></string>
++    <string name="permgroupupgraderequestdetail_microphone" msgid="2870497719571464239">"Bu uygulama, kullanmadığın sırada bile sürekli olarak ses kaydetmek istiyor. "<annotation id="link">"Ayarlar\'da izin ver."</annotation></string>
++    <string name="permgrouprequest_activityRecognition" msgid="5415121592794230330">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasına fiziksel aktivitene erişme izni verilsin mi?"</string>
++    <string name="permgrouprequest_device_aware_activityRecognition" msgid="1243869530588745374">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının, &lt;b&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/b&gt; cihazında fiziksel aktivitene erişmesine izin verilsin mi?"</string>
++    <string name="permgroupbackgroundrequestdetail_camera" msgid="4458783509089859078">"Bu uygulama, kullanmadığın sırada bile sürekli olarak resim çekmek ve video kaydetmek isteyebilir. "<annotation id="link">"Ayarlar\'da izin ver."</annotation></string>
++    <string name="permgroupupgraderequestdetail_camera" msgid="6642747548010962597">"Bu uygulama, kullanmadığın sırada bile sürekli olarak resim çekmek ve video kaydetmek istiyor. "<annotation id="link">"Ayarlar\'da izin ver."</annotation></string>
++    <string name="permgrouprequest_calllog" msgid="2065327180175371397">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının telefon arama kayıtlarına erişmesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_device_aware_calllog" msgid="8220927190376843309">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının, &lt;b&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/b&gt; cihazında telefonundaki arama kayıtlarına erişmesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_sensors" msgid="4397358316850652235">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının hayati belirtilerinle ilgili sensör verilerine erişmesine izin verilsin mi?"</string>
++    <string name="permgroupupgraderequestdetail_sensors" msgid="6651914048792092835">"Bu uygulama, kullanmadığın sırada bile hayati belirtilerinle ilgili sensör verilerine sürekli olarak erişmek istiyor. Bu değişikliği yapmak için "<annotation id="link">"ayarlara git."</annotation></string>
++    <string name="permgroupbackgroundrequest_sensors" msgid="5661924322018503886">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının hayati belirtilerinle ilgili sensör verilerine erişmesine izin verilsin mi?"</string>
++    <string name="permgroupbackgroundrequest_device_aware_sensors" msgid="3687673359121603824">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının, &lt;b&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/b&gt; cihazında hayati bulgularınla ilgili sensör verilerine erişmesine izin verilsin mi?"</string>
++    <string name="permgroupbackgroundrequestdetail_sensors" msgid="7726767635834043501">"Bu uygulamanın, kullanmadığın sırada bile vücut sensörü verilerine sürekli olarak erişmesine izin vermek için "<annotation id="link">"ayarlara git."</annotation></string>
++    <string name="permgrouprequest_notifications" msgid="6396739062335106181">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının sana bildirim göndermesine izin verilsin mi?"</string>
++    <string name="permgrouprequest_device_aware_notifications" msgid="857671638951040514">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının sana &lt;b&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/b&gt; cihazında bildirim göndermesine izin verilsin mi?"</string>
++    <string name="auto_granted_permission_notification_body" msgid="5040234389205471318">"Kuruluşun <xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasının konumuna erişmesine izin veriyor"</string>
++    <string name="exempt_mic_camera_info_label" msgid="6273581737010902815">"<xliff:g id="APP_NAME">%1$s</xliff:g>, Android korumalıdır. Verilerin bu cihazda işlendiği için bu uygulamanın izin kullanımı durum çubuğunda veya gizlilik kontrol panelinde gösterilmez."</string>
++    <string name="exempt_info_label" msgid="6286190981253476699">"<xliff:g id="APP_NAME">%1$s</xliff:g>, Android korumalıdır. Verilerin bu cihazda işlendiği için bu uygulamanın izin kullanımı gizlilik kontrol panelinde gösterilmez."</string>
++    <string name="blocked_mic_summary" msgid="8960466941528458347">"Mikrofon verileri, bir acil durum numarasını aradığında paylaşılmaya devam edilebilir."</string>
++    <string name="automotive_required_app_summary" msgid="6514902316658090465">"Bu uygulama, araba üreticin tarafından gerekli kılınmıştır"</string>
++    <string name="safety_center_issue_card_dismiss_confirmation_message" msgid="3775418736671093563">"Daha fazla korumaya sahip olmak için güvenlik ve gizlilik ayarlarını istediğin zaman gözden geçir."</string>
++    <string name="safety_center_issue_card_cancel_dismiss_button" msgid="2874578798877712346">"Vazgeç"</string>
++    <string name="privacy_controls_qs" msgid="5780144882040591169">"Gizlilik kontrollerin"</string>
++    <string name="manage_permissions_qs" msgid="3780541819763475434">"İzinleri yönet"</string>
++    <string name="safety_center_background_location_access_notification_title" msgid="8933610618810588237">"Arka planda konum erişimine sahip olan uygulamayı incele"</string>
++    <string name="safety_center_background_location_access_reminder_notification_content" msgid="4066560182507301022">"<xliff:g id="APP_NAME">%s</xliff:g>, uygulama kapalıyken bile konumuna her zaman erişebilir"</string>
++    <string name="safety_center_background_location_access_reminder_title" msgid="5477847038103863843">"Arka planda konum erişimine sahip olan uygulamayı incele"</string>
++    <string name="safety_center_background_location_access_reminder_summary" msgid="7431657777510537658">"Bu uygulama kapalı olduğunda bile her zaman konumuna erişebilir.\n\nBazı güvenlik ve acil durum uygulamalarının doğru şekilde çalışabilmesi için arka planda konum bilgine erişmesi gerekir."</string>
++    <string name="mic_toggle_description" msgid="9163104307990677157">"Uygulamalar ve hizmetler için. Bu ayar kapalıyken bir acil durum numarasını aradığında mikrofon verileri paylaşılmaya devam edilebilir."</string>
++    <string name="location_settings_subtitle" msgid="2328360561197430695">"Konum erişimi olan uygulama ve hizmetlere göz at"</string>
++    <string name="show_clip_access_notification_summary" msgid="3532020182782112687">"Uygulamalar kopyaladığın metne, resimlere veya diğer içeriklere eriştiğinde mesaj gösterilsin"</string>
++    <string name="permission_rationale_data_sharing_varies_message" msgid="4224469559084489222">"Veri uygulamaları; uygulama sürümün, kullanımın, bölgen ve yaşına göre değişiklik gösterebilir. "<annotation id="link">"Veri paylaşımı hakkında daha fazla bilgi"</annotation></string>
++    <string name="permission_rationale_data_sharing_varies_message_without_link" msgid="4912763761399025094">"Veri uygulamaları; uygulama sürümün, kullanımın, bölgen ve yaşına göre değişiklik gösterebilir."</string>
++    <string name="permission_rationale_location_settings_title" msgid="7204145004850190953">"Konum verilerin"</string>
++    <string name="permission_rationale_permission_settings_message" msgid="631286040979660267">"Bu uygulamanın erişimini "<annotation id="link">"gizlilik ayarlarından"</annotation>" değiştirebilirsin"</string>
++    <string name="app_location_permission_rationale_subtitle" msgid="6986985722752868692">"Bu uygulama, konum verilerini üçüncü taraflarla paylaşabileceğini belirtti"</string>
++    <string name="data_sharing_updates_summary" msgid="764113985772233889">"Konum verilerini paylaşma şekillerini değiştiren uygulamaları incele"</string>
++    <string name="data_sharing_updates_subtitle" msgid="6311537708950632329">"Bu uygulamalar, konum verilerini paylaşma şekillerini değiştirdi. Daha önce paylaşmadıkları konum verilerini paylaşmaya başlamış olabilecekleri gibi reklam ya da pazarlama için paylaşmaya başlamış da olabilirler."</string>
++    <string name="shares_location_with_third_parties" msgid="2278051743742057767">"Konum verilerin artık üçüncü taraflarla paylaşılıyor"</string>
++    <string name="shares_location_with_third_parties_for_advertising" msgid="1918588064014480513">"Konum verilerin artık reklam ve pazarlama amacıyla üçüncü taraflarla paylaşılıyor"</string>
++    <string name="safety_label_changes_notification_desc" msgid="7808764283266234675">"Bazı uygulamalar, konum verilerini paylaşma şeklini değiştirdi"</string>
++    <string name="test_otp_msg" msgid="7559110574222727550">"Tek kullanımlık şifren 132435"</string>
++    <string name="enhanced_confirmation_dialog_desc" msgid="5921240234843839219">"Güvenliğin için bu ayar şu anda kullanılamıyor."</string>
++    <string name="enhanced_confirmation_phone_state_dialog_desc" msgid="3803423079498712549">"Bu ayar, telefonunu ve verilerini korumak için engellenmiştir.<xliff:g id="SCAM_USE_SETTING_DESCRIPTION">%1$s</xliff:g>"</string>
++    <string name="enhanced_confirmation_phone_state_dialog_install_desc" msgid="6400007048943674066">"<xliff:g id="EMPTY_LINE">
++
++</xliff:g>Dolandırıcılar, yeni bir kaynaktan bilinmeyen uygulamaları yüklemeni isteyerek zararlı uygulamalar yüklemeye çalışabilir."</string>
++    <string name="enhanced_confirmation_phone_state_dialog_a11y_desc" msgid="6567523001053288057">"<xliff:g id="EMPTY_LINE">
++
++</xliff:g>Dolandırıcılar, bir uygulama için erişilebilirlik erişimine izin vermeni isteyerek telefonunun kontrolünü ele geçirmeye çalışabilir."</string>
++    <string name="enhanced_confirmation_dialog_desc_permission" msgid="3150778951946468945">"Uygulama, kişisel ve finansal bilgilerini riske atabilecek hassas bir izne erişim istedi.<xliff:g id="ID_1">&lt;br&gt;&lt;br&gt;</xliff:g>Bu kısıtlı izin olmadan uygulama düzgün çalışmayabilir. &lt;a href=<xliff:g id="LEARN_MORE_LINK">%1$s</xliff:g>&gt;Erişime nasıl izin vereceğini öğren&lt;/a&gt;"</string>
++    <string name="enhanced_confirmation_dialog_desc_role" msgid="6369601947905234551">"Uygulama, kişisel ve finansal bilgilerini riske atabilecek hassas bilgilere erişim izni istedi.<xliff:g id="ID_1">&lt;br&gt;&lt;br&gt;</xliff:g>Bu kısıtlı izinler olmadan uygulama düzgün çalışmayabilir. &lt;a href=<xliff:g id="LEARN_MORE_LINK">%1$s</xliff:g>&gt;Erişime nasıl izin vereceğini öğren&lt;/a&gt;"</string>
++    <string name="enhanced_confirmation_dialog_desc_settings_default" msgid="6911632348359332981">"Bu izne erişim, kişisel ve finansal bilgilerini riske atabilir.<xliff:g id="ID_1">&lt;br&gt;&lt;br&gt;</xliff:g>Bu kısıtlı izin olmadan uygulama düzgün çalışmayabilir. &lt;a href=<xliff:g id="LEARN_MORE_LINK">%1$s</xliff:g>&gt;Erişime nasıl izin vereceğini öğren&lt;/a&gt;"</string>
++    <string name="enhanced_confirmation_dialog_learn_more" msgid="5226619861379095709">"Daha fazla bilgi edin"</string>
++    <string name="permission_grant_dialog_streaming_blocked_description" msgid="838165608934085319">"Bu uygulama ek izinler istiyor ancak akış oturumundayken izin verilemez. Önce telefonunda ilgili izni ver."</string>
++    <string name="privacy_dashboard_emergency_location_dialog_description" msgid="5815970230573483329">"Bu uygulama, bir acil durum numarasına telefon ederken veya mesaj gönderirken telefonunun konumuna erişti. Bu durum, uygulamanın konum izni olmadığında veya cihazın konumu kapalı olduğunda bile yaşanabilir ."<a href="https://support.google.com/android/answer/9319337">"Daha fazla bilgi edin"</a>"."</string>
++    <string name="wear_check_your_phone_title" msgid="7957291983474981420">"Telefonunu kontrol et"</string>
++    <string name="wear_phone_connection_error" msgid="8934350845737930783">"Telefonuna ulaşılamadı"</string>
++    <string name="wear_phone_connection_should_retry" msgid="2835355845567088003">"Yeniden denemek istiyor musun?"</string>
++    <string name="app_function_agent_list_summary" msgid="5591295514604863634">"Bu cihazdaki temsilcilerin erişimini yönet"</string>
++    <string name="app_function_agent_list_empty_summary" msgid="610653760323174019">"Bu özelliği etkinleştirmek için telefonuna bir temsilci uygulaması yükle"</string>
++    <string name="app_function_agent_access_summary" msgid="6732843077882189740">"Bu temsilcinin bilgi almak ve senin adına işlem yapmak için erişebileceği uygulamalar ve ayarlar"</string>
++    <string name="app_function_target_access_summary" msgid="6099120829640806490">"Bu uygulamada senin adına bilgilere erişebilen ve işlem yapabilen temsilciler"</string>
++    <string name="request_app_function_access_dialog_description" msgid="155777384496379754">"Bu temsilci, bilgi alıp adına işlem yapmak için <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> uygulamasına erişebilecek"</string>
++    <string name="request_read_screen_context_dialog_description" msgid="627006720540705018">"Bu asistan, ekranında açık olan uygulamanın bilgi ve içeriğine erişebilir"</string>
++    <string name="read_screen_context_setting_default_description" msgid="4349794650902006368">"Asistanın, ekranında açık olan uygulamadaki bilgi ve içeriklere erişmesine izin ver"</string>
++    <string name="read_screen_context_setting_description" msgid="3610476260828196298">"<xliff:g id="ASSISTANT_APP_NAME">%1$s</xliff:g> uygulamasının, ekranında açık olan uygulamadaki bilgi ve içeriklere erişmesine izin ver"</string>
++    <string name="request_location_button_permissions_dialog_title" msgid="1305012762950180684">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; uygulamasının, paylaşmayı seçtiğinde tam konuma erişmesine izin verilsin mi?"</string>
++    <string name="request_location_button_permissions_dialog_subtitle" msgid="4401187641885414225">"Paylaştığında bu uygulama, sen uygulamayı kapatana kadar tam konuma erişebilir"</string>
++</resources>

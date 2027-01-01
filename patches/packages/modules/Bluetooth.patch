@@ -1,0 +1,49 @@
+diff --git a/android/app/Android.bp b/android/app/Android.bp
+index d39ca34..4f60c22 100644
+--- a/android/app/Android.bp
++++ b/android/app/Android.bp
+@@ -146,6 +146,12 @@ android_library {
+     ],
+     manifest: "LibAndroidManifest.xml",
+ 
++    // Loxy: res-loxy has Android's Turkish words the way the phone speaks (tools/liste/sen.py); the last one wins
++    resource_dirs: [
++        "res",
++        "res-loxy",
++    ],
++
+     srcs: [
+         ":statslog-bluetooth-java-gen",
+         ":statslog-bt-restricted-java-gen",
+diff --git a/android/app/res-loxy/values-tr/loxy_sen.xml b/android/app/res-loxy/values-tr/loxy_sen.xml
+new file mode 100644
+index 0000000..a3c694a
+--- /dev/null
++++ b/android/app/res-loxy/values-tr/loxy_sen.xml
+@@ -0,0 +1,26 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
++<resources xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="permlab_bluetoothShareManager" msgid="5297865456717871041">"İndirme yöneticisine eriş."</string>
++    <string name="airplane_error_msg" msgid="4853111123699559578">"Uçak modunda Bluetooth\'u kullanamazsın."</string>
++    <string name="bt_enable_line1" msgid="8429910585843481489">"Bluetooth hizmetlerini kullanmak için öncelikle Bluetooth\'u açman gerekir."</string>
++    <string name="bt_enable_line2" msgid="1466367120348920892">"Bluetooth\'u şimdi açmak istiyor musun?"</string>
++    <string name="bt_enable_cancel" msgid="6770180540581977614">"Vazgeç"</string>
++    <string name="enabling_progress_title" msgid="5262637688863903594">"Bekle..."</string>
++    <string name="bt_toast_1" msgid="8791691594887576215">"Dosya alınacak. İlerlemeyi Bildirimler panelinden izleyebilirsin."</string>
++    <string name="ErrorTooManyRequests" msgid="5049670841391761475">"Çok fazla sayıda istek işleniyor. Daha sonra yeniden dene."</string>
++    <string name="status_no_sd_card_default" msgid="8878262565692541241">"SD kart yok. Aktarılan dosyaları kaydetmek için bir SD kart tak."</string>
++    <string name="bluetooth_enabled_apm_message" msgid="6168686193308136881">"Wi-Fi\'yi açık tutarsan telefonun, daha sonra tekrar uçak modunda olduğunda Wi-Fi\'yi açık tutar"</string>
++    <string name="bluetooth_stays_on_message" msgid="3669663452593157737">"Telefonun, uçak modundayken Bluetooth\'u açık tutmayı hatırlar. Açık kalmasını istemiyorsan Bluetooth\'u kapat."</string>
++    <string name="bluetooth_stays_on_message_due_to_watch" msgid="6174290516042701934">"Telefonun, kol saatine bağlıyken uçak modunda Bluetooth\'u açık tutar."</string>
++    <string name="bluetooth_and_wifi_stays_on_title" msgid="5821932798860821244">"Wi-Fi ve Bluetooth açık kalır"</string>
++    <string name="bluetooth_and_wifi_stays_on_message" msgid="7848565203843882558">"Telefonun, uçak modundayken Wi-Fi\'yi ve Bluetooth\'u açık tutmayı hatırlar. Açık kalmasını istemiyorsan Wi-Fi\'yi ve Bluetooth\'u kapat."</string>
++    <string name="bluetooth_enabled_auto_on_message" msgid="2790514825041114851">"Bunu istediğin zaman Ayarlar\'da değiştirebilirsin"</string>
++    <string name="auracast_connect_device_message" msgid="4461776363082532493">"Dinlemeye başlamak için LE Audio cihazını bağla"</string>
++    <string name="auracast_listen_on_device_message" msgid="3719491065367993094">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> cihazında <xliff:g id="STREAM_NAME">%1$s</xliff:g> ses yayınını dinle"</string>
++    <string name="auracast_connect_action" msgid="7157544449029291355">"Bağlantı kur"</string>
++    <string name="auracast_connection_failed_message" msgid="6490085541428198952">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> cihazında <xliff:g id="STREAM_NAME">%1$s</xliff:g> ses yayınına bağlanılamadı."</string>
++    <string name="pbap_session_key_dialog_title" msgid="5103201901254778256">"%1$s için oturum anahtarını yaz"</string>
++    <string name="auth_notif_message" msgid="7044369885874418693">"%1$s için oturum anahtarını yaz"</string>
++</resources>
