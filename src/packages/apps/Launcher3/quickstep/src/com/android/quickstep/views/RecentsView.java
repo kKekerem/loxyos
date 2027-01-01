@@ -4682,16 +4682,11 @@ public abstract class RecentsView<
             return;
         }
         if (mShowEmptyMessage && mEmptyTextLayout != null) {
-            // Offsets icon and text up so that the vertical center of screen (accounting for
-            // insets) is between icon and text.
-            int offset = (mEmptyIcon.getIntrinsicHeight() + mEmptyMessagePadding) / 2;
-
+            // Loxy (item 403.36): one calm sentence in the middle, no symbol over it.
             canvas.save();
-            canvas.translate(getScrollX() + (mInsets.left - mInsets.right) / 2f,
-                    (mInsets.top - mInsets.bottom) / 2f - offset);
-            mEmptyIcon.draw(canvas);
-            canvas.translate(mEmptyMessagePadding,
-                    mEmptyIcon.getBounds().bottom + mEmptyMessagePadding);
+            canvas.translate(getScrollX() + (mInsets.left - mInsets.right) / 2f + mEmptyMessagePadding,
+                    (mInsets.top - mInsets.bottom) / 2f
+                            + (getHeight() - mEmptyTextLayout.getHeight()) / 2f);
             mEmptyTextLayout.draw(canvas);
             canvas.restore();
         }

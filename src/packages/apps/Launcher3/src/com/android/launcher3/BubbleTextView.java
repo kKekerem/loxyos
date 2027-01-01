@@ -762,6 +762,26 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         applyLabel(info.title, info.contentDescription,
                 info instanceof ItemInfoWithIcon infoWithIcon
                 && infoWithIcon.isInactiveArchive(), info.isDisabled());
+        mLoxyNew = com.android.launcher3.loxy.LoxyNewApps.isNew(getContext(), info);
+    }
+
+    /** Loxy (item 403.23): the app was installed and not opened yet. */
+    private boolean mLoxyNew;
+    @Nullable private android.graphics.Paint mLoxyNewPaint;
+
+    /** Loxy: the blue dot before the name; where the name takes all of the width it stands at its very start. */
+    private void loxyDrawNew(Canvas canvas) {
+        int alpha = Color.alpha(getCurrentTextColor());
+        if (!mLoxyNew || alpha == 0 || getLayout() == null || TextUtils.isEmpty(getText())) return;
+        if (mLoxyNewPaint == null) mLoxyNewPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        mLoxyNewPaint.setColor(com.loxy.common.LoxyColors.pick(com.loxy.common.LoxyColors.BLUE,
+                Utilities.isDarkTheme(getContext())));
+        mLoxyNewPaint.setAlpha(alpha);
+        float r = getTextSize() * 0.24f;
+        float left = getCompoundPaddingLeft() + getLayout().getLineLeft(0);
+        float x = getScrollX() + Math.max(r, left - r * 2.4f);
+        float y = getExtendedPaddingTop() + (getLayout().getLineTop(0) + getLayout().getLineBottom(0)) / 2f;
+        canvas.drawCircle(x, y, r, mLoxyNewPaint);
     }
 
     /**
@@ -869,6 +889,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     @Override
     public void onVisibilityAggregated(boolean isVisible) {
         super.onVisibilityAggregated(isVisible);
+        if (mLoxyNew && isVisible && getTag() instanceof ItemInfo i
+                && !com.android.launcher3.loxy.LoxyNewApps.isNew(getContext(), i)) {
+            mLoxyNew = false; // opened meanwhile, from here or from another place
+            invalidate();
+        }
         if (mIcon != null) {
             mIcon.setVisible(isVisible, false);
         }
@@ -967,6 +992,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         drawSelectedBackgroundIfNecessary(canvas);
 
         super.onDraw(canvas);
+        loxyDrawNew(canvas);
         drawDotIfNecessary(canvas);
         drawRunningAppIndicatorIfNecessary(canvas);
     }
