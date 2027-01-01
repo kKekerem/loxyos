@@ -330,6 +330,17 @@ private fun Picture(controller: CameraController, angle: () -> Float, tall: () -
                 coordinateTransformer = transformer,
             )
         }
+        if (controller.grid) {
+            Canvas(Modifier.fillMaxSize()) {
+                val ink = Color.White.copy(alpha = 0.34f)
+                for (i in 1..2) {
+                    val x = size.width * i / 3f
+                    val y = size.height * i / 3f
+                    drawLine(ink, Offset(x, 0f), Offset(x, size.height), 1f)
+                    drawLine(ink, Offset(0f, y), Offset(size.width, y), 1f)
+                }
+            }
+        }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = cover.value }.background(Ground))
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = blink.value }.background(Color.Black))
         if (controller.error) {

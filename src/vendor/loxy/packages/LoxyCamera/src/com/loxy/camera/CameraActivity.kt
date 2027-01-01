@@ -79,6 +79,7 @@ open class CameraActivity : ComponentActivity() {
         super.onResume()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         controller.wake()
+        controller.refresh()
         held.enable()
         watch()
     }

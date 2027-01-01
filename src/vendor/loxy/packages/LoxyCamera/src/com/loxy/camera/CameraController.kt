@@ -9,8 +9,10 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.params.TonemapCurve
 import android.media.AudioManager
 import android.media.MediaActionSound
 import android.net.Uri
@@ -19,10 +21,12 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import android.view.Surface
+import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.DynamicRange
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -31,11 +35,13 @@ import androidx.camera.core.MirrorMode
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
+import androidx.camera.video.HighSpeedVideoSessionConfig
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.PendingRecording
 import androidx.camera.video.Quality
@@ -153,6 +159,26 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var activeRecording: Recording? = null
+    val settings = CameraSettings(context)
+    private val able = CameraAbility.of(context)
+    /** What the settings were when the camera was bound. */
+    private var bound = ""
+    private var liveLook: LiveLook? = null
+    /** What a video filmed now still needs afterwards; null when it is finished as it is. */
+    private var later: Develop? = null
+    /** The light this session is measured with, in steps of the camera: below 0 while the look brings it back. */
+    private var lightBase = 0
+    /** The size and rate of the next video, "1080p · 60". */
+    var format by mutableStateOf("")
+        private set
+    var grid by mutableStateOf(settings.grid)
+        private set
+    /** The settings belong to the user's own camera, not to another app's request or the lock screen. */
+    val canSet: Boolean
+        get() = job == null && !secure
+    /** Whether the lens in use has more than one rate to choose from. */
+    val rates: Boolean
+        get() = canSet && !front && !wide && able.rates.size > 1
     private var rotation = Surface.ROTATION_0
     @Volatile private var session: CameraCaptureSession? = null
     private var focusId = 0
@@ -211,8 +237,127 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
             )
             .build()
 
-    private fun buildPreview(video: Boolean): Preview {
+    /**
+     * The picture as plain as the camera gives it: a known curve instead of the maker's, no drawn edges, little smoothing.
+     * What a phone's video is recognised by is done to it there; [LookPainter] does it better afterwards.
+     */
+    private fun plain(b: Preview.Builder, info: CameraInfo) {
+        val can = Camera2CameraInfo.from(info)
+        val e = Camera2Interop.Extender(b)
+        val tones = can.getCameraCharacteristic(CameraCharacteristics.TONEMAP_AVAILABLE_TONE_MAP_MODES) ?: IntArray(0)
+        if (CaptureRequest.TONEMAP_MODE_PRESET_CURVE in tones) {
+            e.setCaptureRequestOption(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_PRESET_CURVE)
+            e.setCaptureRequestOption(CaptureRequest.TONEMAP_PRESET_CURVE, CaptureRequest.TONEMAP_PRESET_CURVE_SRGB)
+        } else if (CaptureRequest.TONEMAP_MODE_CONTRAST_CURVE in tones) {
+            val n = (can.getCameraCharacteristic(CameraCharacteristics.TONEMAP_MAX_CURVE_POINTS) ?: 64).coerceIn(2, 64)
+            val line = FloatArray(n * 2)
+            for (i in 0 until n) {
+                // more points in the dark, where the curve is steep
+                val x = (i / (n - 1f)) * (i / (n - 1f))
+                line[i * 2] = x
+                line[i * 2 + 1] = if (x <= 0.0031308f) x * 12.92f else 1.055f * Math.pow(x.toDouble(), 1 / 2.4).toFloat() - 0.055f
+            }
+            e.setCaptureRequestOption(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_CONTRAST_CURVE)
+            e.setCaptureRequestOption(CaptureRequest.TONEMAP_CURVE, TonemapCurve(line, line, line))
+        }
+        if (CaptureRequest.EDGE_MODE_OFF in (can.getCameraCharacteristic(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES) ?: IntArray(0))) {
+            e.setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+        }
+        val calm = can.getCameraCharacteristic(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES) ?: IntArray(0)
+        if (CaptureRequest.NOISE_REDUCTION_MODE_FAST in calm) {
+            e.setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_FAST)
+        }
+    }
+
+    private fun named(lines: Int, rate: Int) = (if (lines > 1080) "4K" else "${lines}p") + " · " + rate
+
+    /** 60 or 120 pictures a second: the camera and the encoder alone, nothing in between ([VideoLab] does the rest). */
+    private fun bindFast(p: ProcessCameraProvider, o: LifecycleOwner, by: CameraSelector, info: CameraInfo, want: Int): Camera? {
+        if (Recorder.getHighSpeedVideoCapabilities(info)?.isQualitySupported(Quality.FHD, DynamicRange.SDR) != true) return null
+        val preview = buildPreview(true, null)
+        val recorder = Recorder.Builder().setQualitySelector(QualitySelector.from(Quality.FHD)).build()
+        val vc = VideoCapture.Builder(recorder).setTargetRotation(rotation).build()
+        for (rate in intArrayOf(want, 120)) {
+            val c = HighSpeedVideoSessionConfig(vc, preview, CameraAbility.only(rate))
+            if (!info.isSessionConfigSupported(c)) continue
+            val d = Develop(settings.lines, want, settings.look, rate / want)
+            later = d.takeIf { it.look != Look.OFF || it.lines > 1080 || it.every > 1 }
+            videoCapture = vc
+            format = named(d.lines, want)
+            return p.bindToLifecycle(o, by, c)
+        }
+        return null
+    }
+
+    private fun bindVideo(p: ProcessCameraProvider, o: LifecycleOwner, by: CameraSelector, info: CameraInfo): Camera {
+        imageCapture = null
+        val main = job == null && !front && !wide
+        val want = if (main) settings.rate.takeIf { it in able.rates } ?: 30 else 30
+        if (want > 30) {
+            try {
+                bindFast(p, o, by, info, want)?.let { return it }
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "No $want pictures a second", e)
+                p.unbindAll()
+            }
+        }
+        later = null
+        val uhd = main && settings.lines > 1080 && able.uhd
+        val sizes =
+            when {
+                job?.small == true -> listOf(Quality.SD)
+                uhd -> listOf(Quality.UHD, Quality.FHD)
+                else -> listOf(Quality.FHD)
+            }
+        val recorder =
+            Recorder.Builder()
+                .setQualitySelector(QualitySelector.fromOrderedList(sizes, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)))
+                .build()
+        val b =
+            VideoCapture.Builder(recorder)
+                .setTargetRotation(rotation)
+                .setMirrorMode(MirrorMode.MIRROR_MODE_OFF)
+                .setVideoStabilizationEnabled(settings.calm && Recorder.getVideoCapabilities(info).isStabilizationSupported)
+        if (settings.steady && CameraAbility.only(30) in info.supportedFrameRateRanges) b.setTargetFrameRate(CameraAbility.only(30))
+        val vc = b.build()
+        videoCapture = vc
+        if (main && settings.lines > 1080 && !uhd && able.uhdLater) later = Develop(settings.lines, 30, Look.OFF, 1)
+        format = named(if (main) settings.lines else 1080, 30)
+        val look = settings.look
+        val group = UseCaseGroup.Builder().addUseCase(buildPreview(true, info.takeIf { look != Look.OFF })).addUseCase(vc)
+        if (look != Look.OFF) {
+            val l = liveLook ?: LiveLook(LiveLookWork()).also { liveLook = it }
+            l.work.look = look
+            val light = info.exposureState
+            val step = light.exposureCompensationStep.toFloat()
+            if (light.isExposureCompensationSupported && step > 0f) {
+                lightBase = -(DARKER / step).roundToInt().coerceAtMost(-light.exposureCompensationRange.lower)
+            }
+            l.work.stops = -lightBase * step
+            group.addEffect(l)
+        }
+        return p.bindToLifecycle(o, by, group.build())
+    }
+
+    private fun chosen() = with(settings) { "$lines/$rate/$look/$steady/$calm" }
+
+    /** Back from the settings: the camera starts again only when something about the video changed. */
+    fun refresh() {
+        grid = settings.grid
+        if (mode == CaptureMode.VIDEO && !recording && !asleep && camera != null && bound != chosen()) bind()
+    }
+
+    /** The next rate this lens can do; the number on the screen is the button. */
+    fun nextRate() {
+        if (!rates || recording) return
+        val r = able.rates
+        settings.rate = r[(r.indexOf(settings.rate) + 1) % r.size]
+        bind()
+    }
+
+    private fun buildPreview(video: Boolean, plain: CameraInfo?): Preview {
         val b = Preview.Builder().setResolutionSelector(ratio(video))
+        if (plain != null) plain(b, plain)
         // the first finished frame of a new session: the new camera really shows something
         Camera2Interop.Extender(b)
             .setSessionCaptureCallback(
@@ -245,6 +390,7 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         gliding = false
         glide.stop()
         live = false
+        lightBase = 0
         try {
             p.unbindAll()
             val info = p.getCameraInfo(selector)
@@ -262,32 +408,15 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
                         imageCapture = ic
                         videoCapture = null
                         applyFlash()
-                        p.bindToLifecycle(o, selector, buildPreview(false), ic)
+                        p.bindToLifecycle(o, selector, buildPreview(false, null), ic)
                     }
-                    CaptureMode.VIDEO -> {
-                        val recorder =
-                            Recorder.Builder()
-                                .setQualitySelector(
-                                    QualitySelector.from(
-                                        if (job?.small == true) Quality.SD else Quality.FHD,
-                                        FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
-                                    )
-                                )
-                                .build()
-                        val vc =
-                            VideoCapture.Builder(recorder)
-                                .setTargetRotation(rotation)
-                                .setMirrorMode(MirrorMode.MIRROR_MODE_OFF)
-                                .setVideoStabilizationEnabled(
-                                    Recorder.getVideoCapabilities(info).isStabilizationSupported
-                                )
-                                .build()
-                        videoCapture = vc
-                        imageCapture = null
-                        p.bindToLifecycle(o, selector, buildPreview(true), vc)
-                    }
+                    CaptureMode.VIDEO -> bindVideo(p, o, selector, info)
                 }
             camera = c
+            bound = chosen()
+            if (c.cameraInfo.exposureState.isExposureCompensationSupported) {
+                c.cameraControl.setExposureCompensationIndex(lightBase)
+            }
             val state = c.cameraInfo.zoomState.value
             val most = state?.maxZoomRatio ?: 1f
             when {
@@ -489,8 +618,9 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         exposure = value
         val c = camera ?: return
         val range = c.cameraInfo.exposureState.exposureCompensationRange
-        val index = if (value >= 0f) value * range.upper else -value * range.lower
-        c.cameraControl.setExposureCompensationIndex(index.roundToInt())
+        // by hand from where the measuring stands, to the same ends
+        val index = if (value >= 0f) lightBase + value * (range.upper - lightBase) else lightBase - value * (range.lower - lightBase)
+        c.cameraControl.setExposureCompensationIndex(index.roundToInt().coerceIn(range.lower, range.upper))
     }
 
     // ------------------------------------------------------------------ the shot
@@ -601,6 +731,8 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
             }
         play(MediaActionSound.START_VIDEO_RECORDING)
         recordedSeconds = 0
+        val needs = later
+        val keep = settings.keep
         activeRecording =
             pending.withAudioEnabled().start(context.mainExecutor) { event ->
                 recordedSeconds = TimeUnit.NANOSECONDS.toSeconds(event.recordingStats.recordedDurationNanos)
@@ -622,7 +754,11 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
                                 file?.delete()
                             }
                             file != null -> review = file
-                            else -> last = Shot(event.outputResults.outputUri, true)
+                            else -> {
+                                val uri = event.outputResults.outputUri
+                                last = Shot(uri, true)
+                                if (needs != null) VideoLab.add(context, uri, needs, keep)
+                            }
                         }
                     }
                     else -> Unit
@@ -709,6 +845,8 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         activeRecording?.stop()
         provider?.unbindAll()
         camera = null
+        liveLook?.work?.release()
+        liveLook = null
         sound.release()
     }
 
@@ -716,5 +854,7 @@ class CameraController(private val context: Context, val job: CaptureJob?, priva
         private const val TAG = "LoxyCamera"
         private const val FOLDER = "DCIM/Camera"
         private const val FOCUS_MS = 4000L
+        /** Stops a video with a look is measured darker, so that a sky or a lamp keeps its drawing. */
+        private const val DARKER = 0.67f
     }
 }

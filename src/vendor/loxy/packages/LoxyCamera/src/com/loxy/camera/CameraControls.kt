@@ -4,6 +4,7 @@
  */
 package com.loxy.camera
 
+import android.content.Intent
 import android.graphics.ImageDecoder
 import android.graphics.RectF
 import android.net.Uri
@@ -167,20 +168,51 @@ internal fun TopBar(controller: CameraController, angle: Float, cancel: () -> Un
         ) {
             it.setSeconds(controller.recordedSeconds)
         }
-        Symbol(
-            when (controller.timer) {
-                3 -> R.drawable.ic_timer_3
-                10 -> R.drawable.ic_timer_10
-                else -> R.drawable.ic_timer
-            },
-            if (controller.timer == 0) stringResource(R.string.timer_off)
-            else stringResource(R.string.timer_on, controller.timer),
-            angle,
-            { controller.nextTimer() },
-            Modifier.align(Alignment.TopEnd),
-            there = rests,
-            active = controller.timer > 0,
-        )
+        if (video && controller.format.isNotEmpty()) {
+            val said = stringResource(R.string.format, controller.format)
+            Box(
+                Modifier.align(Alignment.TopCenter)
+                    .height(BAR)
+                    .clickable(
+                        remember { MutableInteractionSource() },
+                        null,
+                        enabled = rests && controller.rates,
+                        role = Role.Button,
+                    ) {
+                        controller.nextRate()
+                    }
+                    .semantics { contentDescription = said }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Words(controller.format, size = 15, weight = 600)
+            }
+        }
+        val context = LocalContext.current
+        Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Symbol(
+                when (controller.timer) {
+                    3 -> R.drawable.ic_timer_3
+                    10 -> R.drawable.ic_timer_10
+                    else -> R.drawable.ic_timer
+                },
+                if (controller.timer == 0) stringResource(R.string.timer_off)
+                else stringResource(R.string.timer_on, controller.timer),
+                angle,
+                { controller.nextTimer() },
+                there = rests,
+                active = controller.timer > 0,
+            )
+            if (controller.canSet) {
+                Symbol(
+                    R.drawable.ic_settings,
+                    stringResource(R.string.settings),
+                    angle,
+                    { context.startActivity(Intent(context, CameraSettingsActivity::class.java)) },
+                    there = rests,
+                )
+            }
+        }
     }
 }
 

@@ -24,4 +24,34 @@
     <string name="permission_button">İzin ver</string>
     <string name="no_camera">Kamera açılamadı</string>
     <string name="asleep">Kamera kapandı. Açmak için dokun.</string>
+    <!-- Settings (item 392) -->
+    <string name="settings">Kamera ayarları</string>
+    <string name="format">Video: %1$s. Kare hızını değiştirmek için dokun.</string>
+    <string name="set_size">Çözünürlük</string>
+    <string name="set_rate">Kare hızı</string>
+    <string name="set_later">Saniyede %1$d kare yalnız ana kamerada. Görünümü çekimden sonra işlenir.</string>
+    <string name="set_later_uhd">1080p çekilir, sonra telefonda 4K ve %1$d kareye işlenir. Uzun videolarda zaman alır.</string>
+    <string name="set_look">Videonun görünümü</string>
+    <string name="set_look_note">Kamera görüntüyü işlemeden verir. Işığı, rengi ve keskinliği Loxy ayarlar.</string>
+    <string name="look_natural">Doğal</string>
+    <string name="look_vivid">Canlı</string>
+    <string name="look_warm">Sıcak</string>
+    <string name="look_cinema">Sinema</string>
+    <string name="look_off">Kapalı</string>
+    <string name="set_motion">Akıcılık</string>
+    <string name="set_steady">Sabit kare hızı</string>
+    <string name="set_steady_note">Karanlıkta da takılmaz, görüntü biraz daha koyu olur</string>
+    <string name="set_calm">Sarsıntıyı azalt</string>
+    <string name="set_calm_note">Görüntünün kenarları biraz kırpılır</string>
+    <string name="set_grid">Izgara</string>
+    <string name="set_grid_note">Ufku düz tutmana yardım eder, resimde çıkmaz</string>
+    <string name="set_keep">İlk halini de sakla</string>
+    <string name="set_keep_note">İşlenen videonun çekildiği hali galeride kalır</string>
+    <!-- Developing a video after it was filmed -->
+    <string name="lab_channel">Video işleme</string>
+    <string name="lab_title">Video işleniyor</string>
+    <string name="lab_text">%%%1$d</string>
+    <string name="lab_stop">Vazgeç</string>
+    <string name="lab_failed">Video işlenemedi</string>
+    <string name="lab_failed_text">Çekildiği haliyle galeride duruyor</string>
 </resources>
