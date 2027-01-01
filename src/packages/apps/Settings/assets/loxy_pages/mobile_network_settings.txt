@@ -1,0 +1,20 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s enabled_state_container|
+r mobile_data_enable|Mobil veri|
+r button_roaming_key|Dolaşım|Yurt dışında mobil veri, ek ücret çıkabilir
+r calls_preference|Aramalarda bu SIM|
+r sms_preference|SMS'te bu SIM|
+s calling_category|
+r enhanced_4g_lte|VoLTE|Aramalar daha net, internet kesilmez
+r wifi_calling|Wi-Fi'den arama|
+r mms_message|Mobil veri kapalıyken MMS gelsin|
+s apn_and_protection_container|Şebeke
+r preferred_network_mode_key,enabled_networks_key|Ağ türü|
+r auto_select_key|Ağı kendin seç|
+r enable_2g|2G kapalı kalsın|Sahte baz istasyonlarına karşı; 112 her zaman aranır
+r require_cellular_encryption|Yalnız şifreli ağlar|
+s |
+r telephony_apn_key|Erişim noktaları|
+r phone_number|Telefon numarası|Görmek için dokun
+r network_mode_imei_info|IMEI|Görmek için dokun

@@ -132,7 +132,7 @@ internal class PickParts(private val k: PickKit) {
             it.concat(to)
             under.ciz(it)
         }
-        k.glass(c, knob, min(knob.width(), knob.height()) / 2f, kind, t, n = 2f)
+        k.glass(c, knob, min(knob.width(), knob.height()) / 2f, kind, t, n = 2f, place = "tutamak")
         c.restoreToCount(n)
         return true
     }

@@ -1,0 +1,20 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h duzey parlaklik
+x brightness
+s category_brightness|
+r auto_brightness_entry|Otomatik parlaklık|Bulunduğun yerin ışığına göre
+r night_display|Göz konforu|
+s category_key_appearance|Yazı ve renk
+r text_reading_options|Yazı ve ekran boyutu|
+r color_mode|Renkler|
+r color_contrast|Karşıtlık|
+s category_lock_display|Açılma ve kapanma
+r screen_timeout|Kendiliğinden kapanma|
+r tap_to_wake|Çift dokununca aç ve kapat|
+r lift_to_wake|Kaldırınca aç|
+r lockscreen_from_display_settings|Kilit ekranı ve AOD|
+s category_other|
+r auto_rotate,device_state_auto_rotate|Otomatik döndürme|
+r screensaver|Ekran koruyucu|
+r show_operator_name|Operatör adı üst barda|

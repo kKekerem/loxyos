@@ -48,10 +48,6 @@ public class LoxyNotifFiltersFragment extends SettingsPreferenceFragment {
         Context ctx = getPrefContext();
         PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(ctx);
         setPreferenceScreen(screen);
-        LoxyPreviewPreference preview = new LoxyPreviewPreference(ctx, null);
-        preview.setKey("loxy_preview");
-        preview.setPage("loxy_page_notifications");
-        screen.addPreference(preview);
 
         Preference add = new Preference(ctx);
         add.setKey("loxy_filter_add");

@@ -284,6 +284,22 @@ public final class LoxyClockFace {
         return smooth(doze * 2f);
     }
 
+    /** Item 404.6: the colour the matt numerals have at this moment: awake, on the AOD or between the two. */
+    public static int inkNow(Style s, Env env) {
+        final float turn = aodLight(env.doze);
+        final int own = ink(s, env);
+        if (turn <= 0f) return own;
+        final int light = (s.color != 0 ? s.color & 0xFFFFFF : 0xFFFFFF)
+                | (Math.round(255 * LoxyAodLook.light(env.aodLook, env.form())) << 24);
+        return blend(own, light, turn);
+    }
+
+    /** Whether the numerals themselves are what is seen now, not the dots or LEDs they turn into. */
+    public static boolean numeralsShown(Env env) {
+        return env.doze <= 0f || (env.aodLook != LoxyAodLook.DOTS && env.aodLook != LoxyAodLook.LED)
+                || env.form() < 0.3f;
+    }
+
     /** Item 317.13: glass fades into matt numerals, matt ones into the AOD's light; then its look forms. */
     private void paintAod(Canvas c, Style s, Env env, float turn) {
         final boolean glass = s.glass && env.glassMode != GLASS_OFF;
@@ -335,10 +351,12 @@ public final class LoxyClockFace {
             rollGlass(c, s, env);
             return;
         }
-        if (s.glass && env.glassMode == GLASS_OWN && env.sharpWallpaper != null && !env.sharpWallpaper.isRecycled()
-                && mGlass.draw(c, numeralPath(), numeralKey(), wallpaper(env, 0), wallpaper(env, s.kind), env.density,
-                        s.kind, ground(env), glassTint(s))) {
-            return;
+        if (s.glass && env.glassMode == GLASS_OWN && env.sharpWallpaper != null && !env.sharpWallpaper.isRecycled()) {
+            final LoxyCam.Glass glass = LoxyCam.now().glass(PLACE, s.kind);
+            if (mGlass.draw(c, numeralPath(), numeralKey(), wallpaper(env, 0f), frosted(env, glass), env.density, glass,
+                    ground(env), glassTint(s))) {
+                return;
+            }
         }
         if (rolling(env)) {
             drawRolling(c, ink, env);
@@ -481,6 +499,7 @@ public final class LoxyClockFace {
 
     /** Item 308 in a picture: every numeral is a glass of its own while the time rolls. */
     private void rollGlass(Canvas c, Style s, Env env) {
+        final LoxyCam.Glass glass = LoxyCam.now().glass(PLACE, s.kind);
         for (int i = 0; i < mNow.lines.length && i < env.rolls.length; i++) {
             final float y = mNow.y[i];
             final int line = i;
@@ -498,17 +517,18 @@ public final class LoxyClockFace {
                         c.concat(move);
                         // its picture ends at its outline: the numeral beside it stays
                         c.clipPath(mOne);
-                        final Shader behind = moved(wallpaper(env, 0), back);
-                        final Shader soft = moved(wallpaper(env, s.kind), back);
+                        final Shader behind = moved(wallpaper(env, 0f), back);
+                        final Shader soft = moved(frosted(env, glass), back);
                         mRollGlass.computeIfAbsent(line * 100 + id, k -> new LoxyGlassShape())
                                 .draw(c, mOne, ch + "@" + slot + "@" + x + "@" + mNow.numerals.key()
-                                        + mNow.numerals.size(), behind, soft, env.density, s.kind, ground(env), glassTint(s));
+                                        + mNow.numerals.size(), behind, soft, env.density, glass, ground(env), glassTint(s));
                         c.restoreToCount(n);
                     });
         }
     }
 
     private static Shader moved(Shader s, Matrix by) {
+        if (s == null) return null;
         final Matrix local = new Matrix();
         s.getLocalMatrix(local);
         local.postConcat(by);
@@ -516,16 +536,19 @@ public final class LoxyClockFace {
         return s;
     }
 
-    /** Item 315: how wide the softened picture is, by kind: three passes of FROST_REACH pixels, 1.1 and 9 dp. */
-    private static final int[] FROST_WIDTH = {0, 0, 640, 128};
+    /** Item 315: three passes of FROST_REACH pixels over a picture so wide blur it by FROST / width dp. */
+    private static final float FROST = 1280f;
     private static final int FROST_REACH = 2;
-    private static final java.util.List<java.util.WeakHashMap<Bitmap, Bitmap>> sFrost =
-            java.util.List.of(new java.util.WeakHashMap<>(), new java.util.WeakHashMap<>());
+    /** By the width: a picture is softened once for every blur in use. */
+    private static final java.util.HashMap<Integer, java.util.WeakHashMap<Bitmap, Bitmap>> sFrost =
+            new java.util.HashMap<>();
 
-    /** The picture as the light or the heavy kind blurs it. */
-    private static synchronized Bitmap frost(Bitmap b, int kind) {
-        final int width = FROST_WIDTH[kind];
-        Bitmap f = sFrost.get(kind - LoxyGlassShape.LIGHT).get(b);
+    /** The picture blurred by {@code dp}. */
+    private static synchronized Bitmap frost(Bitmap b, float dp) {
+        final int width = clamp(Math.round(FROST / dp / 8f) * 8, 64, 640);
+        final java.util.WeakHashMap<Bitmap, Bitmap> made =
+                sFrost.computeIfAbsent(width, w -> new java.util.WeakHashMap<>());
+        Bitmap f = made.get(b);
         if (f != null) return f;
         Bitmap s = b.getConfig() == Bitmap.Config.HARDWARE ? b.copy(Bitmap.Config.ARGB_8888, false) : b;
         while (s.getWidth() > width * 2) {
@@ -559,13 +582,24 @@ public final class LoxyClockFace {
             o = t;
         }
         f = Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888);
-        sFrost.get(kind - LoxyGlassShape.LIGHT).put(b, f);
+        made.put(b, f);
         return f;
     }
 
-    private static Shader wallpaper(Env env, int kind) {
+    /** The clock's section in the glass file. */
+    private static final String PLACE = "kilit_saat";
+    /** Dp: less blur than this is none. */
+    private static final float BLURRED = 0.4f;
+
+    /** The wallpaper as {@code glass} blurs it, null for a glass that does not. */
+    private static Shader frosted(Env env, LoxyCam.Glass glass) {
+        return glass.blur < BLURRED ? null : wallpaper(env, glass.blur);
+    }
+
+    /** The wallpaper behind the numerals, blurred by {@code blur} dp (0 = the picture itself). */
+    private static Shader wallpaper(Env env, float blur) {
         final Bitmap sharp = env.sharpWallpaper;
-        final Bitmap b = kind >= LoxyGlassShape.LIGHT ? frost(sharp, kind) : sharp;
+        final Bitmap b = blur >= BLURRED ? frost(sharp, blur) : sharp;
         final Matrix m = new Matrix();
         if (env.sharpToScreen != null) {
             m.set(env.sharpToScreen);
@@ -581,12 +615,17 @@ public final class LoxyClockFace {
     }
 
     private static int ground(Env env) {
-        return env.lightWallpaper ? 2 : 1;
+        return env.lightWallpaper ? LoxyCam.GROUND_LIGHT : LoxyCam.GROUND_DARK;
     }
 
-    /** A colour the user picked sits inside the glass, half strong; else the glass is neutral. */
+    /** A colour the user picked sits inside the glass; else the glass is neutral. */
     public static int glassTint(Style s) {
-        return s.color == 0 ? 0 : (s.color & 0xFFFFFF) | 0x80000000;
+        return glassTint(s.color);
+    }
+
+    /** A colour the user picked as it lies in glass numerals: clear (414: half of it was dull), what is behind still shows. */
+    public static int glassTint(int color) {
+        return color == 0 ? 0 : LoxyDesign.withAlpha(color, LoxyCam.now().share("okunan.renk"));
     }
 
     /** The matt numerals' colour: the user's, else the wallpaper's own. */

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2027 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+  What stands on top of a page or at its end (LoxyPageHead); the pieces come from the Stüdyo.
+-->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingTop="10dp"
+    android:paddingBottom="26dp" />

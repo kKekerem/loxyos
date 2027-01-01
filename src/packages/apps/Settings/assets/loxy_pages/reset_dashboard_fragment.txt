@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c RED
+s |
+r network_reset_mobile_network_settings_pref|Mobil ağ|Erişim noktaları ve şebeke seçimi ilk hâline döner
+r network_reset_bluetooth_wifi_pref|Wi-Fi ve Bluetooth|Kayıtlı ağlar ve cihazlar unutulur
+r reset_app_prefs|Uygulama tercihleri|İzinler ve varsayılanlar ilk hâline döner, veri silinmez
+s |
+r erase_euicc_data|eSIM'leri sil|Operatörle yapılan sözleşme sürer
+r reset_delete_private_space|Özel alanı sil|İçindekiler gider
+h yikici Telefondaki her şeyi sil|factory_reset|Fotoğraflar, uygulamalar ve hesaplar geri gelmez

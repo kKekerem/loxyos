@@ -24,7 +24,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 
 import com.loxy.common.LoxyColors;
-import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
 
 import java.util.ArrayList;
@@ -36,17 +35,16 @@ import com.loxy.common.LoxySquircle;
  * bizim tam cam olmalı seçtiğimiz"; v5 "biraz daha şeffaf, biraz daha geniş"; v7 the same glass piece added to the
  * underline and chip styles).
  *
- * <p>Over content (with a {@link ParcaZemin}) the well is our glass and the selection is a pill of exactly our glass
- * (only the rim fitted to its height). When the selection changes, the pill lifts and swells 13 x 7 dp, flies to the
- * new segment on the {@link ParcaYay#SECIM} spring stretching along its speed like a drop of liquid, and settles
- * back; the labels under it magnify 14 % while the glass passes. Holding the selected segment and dragging moves the
- * pill with the finger. Without a zemin (inside a list or a form) it is drawn flat like the reference: a fill-colour
- * well and a raised white pill.
+ * <p>Over content ({@link #setLiquidGlass}) the well is our glass. When the selection changes, its pill turns into the same
+ * glass, lifts and swells 13 x 7 dp, flies to the new segment on the {@link ParcaYay#SECIM} spring stretching along its
+ * speed like a drop of liquid, and settles back; the labels under it magnify 14 % while the glass passes. Holding the
+ * selected segment and dragging moves the pill with the finger. Inside a list or a form it is drawn flat like the
+ * reference: a fill-colour well and a raised white pill.
  *
  * <p>Real control: segments are separate accessibility nodes (selected state, click action), arrow keys move the
  * selection, right-to-left order, disabled segments, saved selection, haptics on change.
  */
-public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliParca {
+public class ParcaSegment extends View implements CamliParca {
 
     public enum Bicim {
         /** Glass well, our glass pill (default). */
@@ -87,6 +85,9 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
     /** THE glass for the travelling selection piece (the same material, ParcaMercek). */
     private final ParcaMercek mMercek = new ParcaMercek(this);
 
+    /** How much larger the labels look through it (LoxySegment has the same). */
+    private static final float BUYUTME = 0.14f;
+
     /** Room kept around the well for the swell of the travelling pill. */
     private static final float PAY_YATAY_DP = 15f;
     private static final float PAY_DIKEY_DP = 9f;
@@ -100,13 +101,11 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
     private final LoxySpringValue mKonum;
     private final LoxySpringValue mSisme;
     private Bicim mBicim = Bicim.STANDART;
-    private ParcaZemin mZemin;
     private Boolean mKoyuZorla;
     private int mVurgu;
     private int mSecili;
     private float mHiz;
     private boolean mSurukleniyor;
-    private float mParlaklik = 0.3f;
     private Dinleyici mDinleyici;
     private int mOdakSanal = -1;
     /** Label scale of chips that had to shrink to fit. */
@@ -175,11 +174,6 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
         invalidate();
     }
 
-    @Override
-    public void zeminDegisti(ParcaZemin z) {
-        invalidate();
-    }
-
     public void setKoyu(Boolean koyu) {
         mKoyuZorla = koyu;
         mVurgu = ParcaVurgu.renk(getContext());
@@ -231,7 +225,7 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
         return getLayoutDirection() == LAYOUT_DIRECTION_RTL;
     }
 
-    /** Whether THE glass is behind this segment (ParcaCamKatmani); the segment then draws no well of its own. */
+    /** Whether this segment is glass; it then draws no well of its own. */
     private boolean cam() {
         return ParcaCam.camli(this);
     }
@@ -285,18 +279,7 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
                 }
             }
         }
-        zeminiEsle();
         invalidateOutline();
-    }
-
-    @Override
-    protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        super.onLayout(changed, l, t, r, b);
-        zeminiEsle();
-    }
-
-    private void zeminiEsle() {
-        // nothing to map: THE glass does it by itself
     }
 
     /** The glass shape: the well (for chips, the capsule around all of them). */
@@ -363,33 +346,22 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
         } else if (!cam()) {
             duz(c, koyu, ramp, s1);
         } else {
-            // THE glass is the well; the segment draws its selection on it
-            if (mBicim == Bicim.ALT_CIZGI) {
-                float s = seg();
-                float x = segSol(mKonum.value());
-                mPaint.setColor(camYazi());
-                LoxySquircle.draw(c, x + s * 0.25f, mKuyu.bottom - 7f * mDensity, x + s * 0.75f, mKuyu.bottom - 4.5f * mDensity, 1.25f * mDensity, mPaint);
-                if (s1 > 0.01f) {
-                    RectF h = hap();
-                    h.inset(-ParcaYay.Sisme.SECIM_YATAY_DP * mDensity * s1, -ParcaYay.Sisme.SECIM_DIKEY_DP * mDensity * s1);
-                    mMercek.cizCam(c, h, h.height() / 2f, s1);
-                }
-            } else {
-                RectF h = hap();
-                h.inset(-ParcaYay.Sisme.SECIM_YATAY_DP * mDensity * s1, -ParcaYay.Sisme.SECIM_DIKEY_DP * mDensity * s1);
-                // the selection is THE glass (a piece of the same material): at rest it carries the kind's colour,
-                // while it travels it lifts, swells and bends what is behind, then settles
-                mMercek.cizCam(c, h, h.height() / 2f, s1);
+            // the well is the system's glass. At rest the selection is a flat capsule on it; while it travels its fill gives
+            // way to a piece of the same glass, under which the labels bend and grow (LoxySegment does the same)
+            RectF h = hap();
+            h.inset(-ParcaYay.Sisme.SECIM_YATAY_DP * mDensity * s1, -ParcaYay.Sisme.SECIM_DIKEY_DP * mDensity * s1);
+            if (mBicim != Bicim.ALT_CIZGI) {
                 int dolgu;
-                if (mBicim == Bicim.VURGU) dolgu = (mVurgu & 0x00FFFFFF) | (Math.round(255 * (0.92f - 0.55f * s1)) << 24);
+                if (mBicim == Bicim.VURGU) dolgu = mVurgu | 0xFF000000;
                 else if (mBicim == Bicim.BEYAZ_HAP) dolgu = (Math.round(255 * (0.95f - 0.85f * s1)) << 24) | 0x00FFFFFF;
                 else dolgu = (Math.round(255 * (koyu ? 0.16f : 0.5f) * (1f - s1)) << 24) | 0x00FFFFFF;
                 if ((dolgu >>> 24) > 2) {
                     mPaint.setColor(dolgu);
-                    LoxySquircle.draw(c, h, h.height() / 2f, mPaint);
+                    ParcaKenar.dolu(c, h, h.height() / 2f, mPaint, mDensity);
                 }
             }
-            yazilar(c, camYazi(), s1, koyu);
+            ParcaMercek.Icerik ustu = cv -> camUstu(cv, s1, koyu);
+            if (s1 <= 0.01f || !mMercek.gezdir(c, h, h.height() / 2f, BUYUTME, ustu, s1)) ustu.ciz(c);
         }
         if (isFocused() && !isInTouchMode()) {
             mPaint.setStyle(Paint.Style.STROKE);
@@ -401,6 +373,17 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
             mPaint.setStyle(Paint.Style.FILL);
         }
         if (!isEnabled()) c.restore();
+    }
+
+    /** What lies on the glass well: the labels, and the line under the chosen one. */
+    private void camUstu(Canvas c, float s1, boolean koyu) {
+        if (mBicim == Bicim.ALT_CIZGI) {
+            float s = seg();
+            float x = segSol(mKonum.value());
+            mPaint.setColor(camYazi());
+            LoxySquircle.draw(c, x + s * 0.25f, mKuyu.bottom - 7f * mDensity, x + s * 0.75f, mKuyu.bottom - 4.5f * mDensity, 1.25f * mDensity, mPaint);
+        }
+        yazilar(c, camYazi(), s1, koyu);
     }
 
     /** The flat look for content areas: fill-colour well, raised pill. */
@@ -427,19 +410,18 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
             Oge o = mOgeler.get(i);
             float yakin = Math.max(0f, 1f - Math.abs(mKonum.value() - i));
             float cx = segSol(i) + s / 2f;
-            float buyut = 1f + 0.14f * camNe * yakin;
             int col = renk;
             if (mBicim == Bicim.BEYAZ_HAP && cam()) col = LoxyColors.mix(renk, 0xFF000000, yakin * (1f - camNe));
             if (mBicim == Bicim.ALT_CIZGI) col = LoxyColors.mix((renk & 0x00FFFFFF) | 0xB3000000, renk, yakin);
             if (!o.etkin) col = (col & 0x00FFFFFF) | 0x59000000;
             if (o.sembol != null) {
-                int g = Math.round(19 * mDensity * buyut);
+                int g = Math.round(19 * mDensity);
                 o.sembol.setBounds(Math.round(cx - g / 2f), Math.round(mKuyu.centerY() - g / 2f), Math.round(cx + g / 2f),
                         Math.round(mKuyu.centerY() + g / 2f));
                 o.sembol.setTint(col);
                 o.sembol.draw(c);
             } else {
-                mText.setTextSize(boy * buyut);
+                mText.setTextSize(boy);
                 mText.setColor(col);
                 mText.setTypeface(ParcaYazi.yuz(yakin > 0.5f ? 600 : 500));
                 Paint.FontMetrics fm = mText.getFontMetrics();
@@ -449,6 +431,21 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
     }
 
     private void jetonlar(Canvas c, boolean koyu, LoxyColors.Ramp ramp, float s1) {
+        if (cam() && s1 > 0.01f && mOgeler.size() > 1) {
+            float p = Math.max(0f, Math.min(mOgeler.size() - 1, mKonum.value()));
+            int i0 = (int) Math.floor(p);
+            int i1 = Math.min(mOgeler.size() - 1, i0 + 1);
+            float t = p - i0;
+            RectF a = mOgeler.get(i0).kutu;
+            RectF b = mOgeler.get(i1).kutu;
+            RectF g = new RectF(a.left + (b.left - a.left) * t, a.top, a.right + (b.right - a.right) * t, a.bottom);
+            g.inset(-10f * mDensity * s1, -6f * mDensity * s1);
+            if (mMercek.gezdir(c, g, g.height() / 2f, BUYUTME, cv -> jetonCiz(cv, koyu, ramp), s1)) return;
+        }
+        jetonCiz(c, koyu, ramp);
+    }
+
+    private void jetonCiz(Canvas c, boolean koyu, LoxyColors.Ramp ramp) {
         mText.setTextSize(mBicim.yazi * mDensity * mJetonOlcek);
         boolean camli = cam();
         for (int i = 0; i < mOgeler.size(); i++) {
@@ -471,17 +468,6 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
             mText.setTypeface(ParcaYazi.yuz(500));
             Paint.FontMetrics fm = mText.getFontMetrics();
             c.drawText(o.yazi, o.kutu.centerX(), o.kutu.centerY() - (fm.ascent + fm.descent) / 2f, mText);
-        }
-        if (camli && s1 > 0.01f && mOgeler.size() > 1) {
-            float p = Math.max(0f, Math.min(mOgeler.size() - 1, mKonum.value()));
-            int i0 = (int) Math.floor(p);
-            int i1 = Math.min(mOgeler.size() - 1, i0 + 1);
-            float t = p - i0;
-            RectF a = mOgeler.get(i0).kutu;
-            RectF b = mOgeler.get(i1).kutu;
-            RectF g = new RectF(a.left + (b.left - a.left) * t, a.top, a.right + (b.right - a.right) * t, a.bottom);
-            g.inset(-10f * mDensity * s1, -6f * mDensity * s1);
-            mMercek.cizCam(c, g, g.height() / 2f, s1);
         }
     }
 
@@ -677,12 +663,5 @@ public class ParcaSegment extends View implements ParcaZemin.Dinleyici, CamliPar
         mKonum.snapTo(mSecili);
         mSisme.snapTo(0f);
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

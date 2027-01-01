@@ -1,0 +1,16 @@
+# Item 411.3: what the kernel of the Redmi Note 8 Pro (4.14, MediaTek) is told once the phone is up. It lies in /system_ext, so
+# that vendor and boot stay as they are; it comes after the vendor's own values, which are meant for the same moment.
+
+on property:sys.boot_completed=1
+    # The vendor's values after boot go to an eMMC. This phone has UFS (sda, sdb, sdc): its queue kept the ones of the boot.
+    write /sys/block/sdc/queue/nr_requests 128
+    write /sys/block/sdc/queue/add_random 0
+    # a finished request comes back on the core that waits for it
+    write /sys/block/sdc/queue/rq_affinity 2
+
+    # Free memory is made in the background earlier, so that a frame does not have to wait until some is found.
+    write /proc/sys/vm/watermark_scale_factor 40
+    # names and folders that are open again and again stay in memory longer
+    write /proc/sys/vm/vfs_cache_pressure 60
+    # the statistics of every core once in ten seconds instead of each second
+    write /proc/sys/vm/stat_interval 10

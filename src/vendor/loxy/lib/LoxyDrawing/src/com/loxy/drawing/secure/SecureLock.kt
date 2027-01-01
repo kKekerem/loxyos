@@ -164,7 +164,8 @@ class SecureLock(locked: Boolean) {
         bow.strokeWidth = w
         bow.color = Color.BLACK
         inner.set(min(left, leg) * u - w / 2, (shoulder - high) * u - w / 2, max(left, leg) * u + w / 2, foot * u)
-        bow.shader = LoxyEdge.light(inner, color, alpha)
+        bow.alpha = (255 * alpha).toInt()
+        bow.shader = LoxyEdge.light(inner, color)
         c.drawPath(way, bow)
         bow.shader = null
         bow.strokeWidth = max(1f, w - 2 * line)

@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+s |
+r zen_access_switch|Modları değiştirebilsin|

@@ -25,8 +25,6 @@ public final class LoxyIconTones {
     private static final float EVEN = 0.10f;
     /** A plate that white can no longer be read on takes dark ink. */
     private static final float WHITE_READS = 1.75f;
-    /** Light falls from above on ground and drawing: the shades between the top of an icon and its foot. */
-    private static final float FALL = 0.13f;
 
     // ------------------------------------------------------------------ the shades
 
@@ -67,45 +65,6 @@ public final class LoxyIconTones {
         final int[] out = new int[256];
         for (int i = 0; i < 256; i++) out[i] = at(plate, i / 255f, light);
         return out;
-    }
-
-    /** The ground at the top of an icon, where the light falls on it. */
-    public static int top(int plate) {
-        return ground(plate, 0.5f);
-    }
-
-    /** The ground at the foot of an icon. */
-    public static int foot(int plate) {
-        return ground(plate, -0.5f);
-    }
-
-    /** The ground alone, for what draws its own face on it: {@code top} and {@code foot} are the icon's ends. */
-    public static android.graphics.Shader fall(int plate, float top, float foot) {
-        return new android.graphics.LinearGradient(0f, top, 0f, foot, new int[] {top(plate), plate, foot(plate)}, null,
-                android.graphics.Shader.TileMode.CLAMP);
-    }
-
-    /**
-     * The same light as a veil over something already in the shades of {@code plate}: white thinning out from the top,
-     * black gathering toward the foot.
-     */
-    public static android.graphics.Shader veil(int plate, float top, float foot) {
-        final float l = shine(plate);
-        final float up = clamp((shine(top(plate)) - l) / Math.max(0.05f, 1f - l));
-        final float down = clamp((l - shine(foot(plate))) / Math.max(0.05f, l));
-        return new android.graphics.LinearGradient(0f, top, 0f, foot, new int[] {
-                Color.argb(Math.round(255f * up), 255, 255, 255), Color.argb(0, 255, 255, 255),
-                Color.argb(0, 0, 0, 0), Color.argb(Math.round(255f * down), 0, 0, 0)},
-                new float[] {0f, 0.5f, 0.5f, 1f}, android.graphics.Shader.TileMode.CLAMP);
-    }
-
-    private static float shine(int c) {
-        return light(red(c), green(c), blue(c));
-    }
-
-    private static int ground(int plate, float up) {
-        final boolean light = lightInk(plate);
-        return at(plate, P + FALL * (light ? up : -up), light);
     }
 
     /** One shade: {@code tone} 0..1 as in {@link #shades}. */
@@ -166,15 +125,8 @@ public final class LoxyIconTones {
             final boolean light = picture || lightInk(plate);
             final int[] shade = shades(plate, light);
             final float through = 1f - clamp(strength);
-            // a picture brings its own light
-            final int[] fall = new int[height];
-            for (int y = 0; !picture && y < height; y++) {
-                fall[y] = Math.round(255f * FALL * (0.5f - (y + 0.5f) / height) * (light ? 1f : -1f));
-            }
             if (through < 0.004f) {
-                for (int y = 0, i = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++, i++) to[i] = shade[step(tone[i], fall[y])];
-                }
+                for (int i = 0; i < to.length; i++) to[i] = shade[tone[i] & 0xFF];
                 return;
             }
             if (own == null) {
@@ -193,18 +145,13 @@ public final class LoxyIconTones {
                 b[i] = s[2];
             }
             for (int i = 0; i < to.length; i++) {
-                final int t = step(tone[i], fall[i / width]);
+                final int t = tone[i] & 0xFF;
                 final float oa = own[2 * i], ob = own[2 * i + 1];
                 // near white no colour has room: what is to show its own steps down a little
                 final float rich = (float) Math.sqrt(oa * oa + ob * ob);
                 to[i] = rgb(l[t] * (1f - 0.75f * through * rich), mix(a[t], oa, through), mix(b[t], ob, through));
             }
         }
-    }
-
-    private static int step(byte tone, int more) {
-        final int t = (tone & 0xFF) + more;
-        return t < 0 ? 0 : t > 255 ? 255 : t;
     }
 
     /** Reads {@code flat}, the whole icon as the plate shows it, unmasked. */

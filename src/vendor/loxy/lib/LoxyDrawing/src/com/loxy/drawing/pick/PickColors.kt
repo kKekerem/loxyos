@@ -6,8 +6,10 @@ package com.loxy.drawing.pick
 
 import android.content.Context
 import android.graphics.Color
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
+import com.loxy.common.LoxyGlassHue
 import com.loxy.common.LoxyGround
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
@@ -33,7 +35,8 @@ object PickColors {
         LoxyKeys.KB_BG_COLOR to LoxyKeys.KB_BG,
         LoxyKeys.KB_KEY_COLOR to LoxyKeys.KB_THEME,
         LoxyKeys.KB_TEXT_COLOR to LoxyKeys.KB_THEME,
-    ) + listOf(LoxyMaterial.SHADE, LoxyMaterial.DRAWER).associate { LoxyGround.PREFIX + it + LoxyGround.COLOR to LoxyGround.PREFIX + it }
+        CardHueScene.OWN to CardHueScene.KEY,
+    ) + listOf(LoxyMaterial.SHADE, LoxyMaterial.DRAWER).associate { LoxyGround.key(it, LoxyGround.COLOR) to LoxyGround.key(it, LoxyGround.KIND) }
 
     class Role(val value: String, val name: String, val color: Int)
 
@@ -45,10 +48,10 @@ object PickColors {
 
     /** Whether something lies on the colour: grounds take a deeper tone of the wallpaper's colours. */
     @JvmStatic
-    fun ground(key: String): Boolean = key.endsWith("_bg") || key.endsWith("_bg_color") || key.startsWith(LoxyGround.PREFIX)
+    fun ground(key: String): Boolean = key.endsWith("_bg") || key.endsWith("_bg_color") || LoxyGround.isKey(key)
 
     /** Whether it can store a colour that changes with the wallpaper; otherwise only the colour itself. */
-    private fun follows(key: String) = key != ACCENT && key != CLOCK
+    private fun follows(key: String) = key != ACCENT && key != CLOCK && key != CardHueScene.OWN
 
     /** The colours the phone offers for [key] by itself; [color] = what a stored value paints, [automatic] = what "" does. */
     fun roles(key: String, automatic: Int, color: (String) -> Int): List<Role> {
@@ -73,8 +76,9 @@ object PickColors {
         return when {
             key == LoxyKeys.KB_KEY_COLOR -> ramp.raised
             key == LoxyKeys.KB_TEXT_COLOR -> ramp.labelPrimary
-            key == LoxyKeys.KB_BG_COLOR || key.startsWith(LoxyGround.PREFIX) -> ramp.groupedBackground
+            key == LoxyKeys.KB_BG_COLOR || LoxyGround.isKey(key) -> ramp.groupedBackground
             key == CLOCK -> Color.WHITE
+            key == CardHueScene.OWN -> Color.parseColor(LoxyCam.factory(key))
             else -> LoxyDesign.accent(context)
         } or OPAQUE
     }
@@ -86,6 +90,7 @@ object PickColors {
         LoxyKeys.ICON_COLOR_BG -> if (now in COLOURED) now else "tones"
         LoxyKeys.ICON_COLOR_GLYPH -> if (now in COLOURED && now != "tones") now else "tinted"
         LoxyKeys.KB_BG_COLOR -> if (now == "theme") "solid" else now
+        CardHueScene.OWN -> LoxyGlassHue.FROM_OWN
         else -> now
     }
 

@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r mouse_settings|Fare|İmleç hızı, düğmeler, kaydırma
+r trackpad_settings,touchpad_settings|Dokunmatik yüzey|Tıklama ve kaydırma
+r keyboard_settings|Klavye|Diller ve kısayollar
+s |
+r device_dashboard_display|Ekran|
+r device_dashboard_sound|Ses|

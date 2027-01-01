@@ -11,6 +11,7 @@ import android.app.settings.SettingsEnums
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
+import android.icu.text.ListFormatter
 import android.os.Build
 import android.os.SELinux
 import android.os.SystemProperties
@@ -43,6 +44,7 @@ import com.loxy.drawing.secure.SecureLockView
 import com.loxy.parca.ParcaDugme
 import com.loxy.parca.ParcaSembol
 import com.loxy.parca.ParcaYazi
+import java.io.File
 import java.text.DateFormat
 import java.text.ParseException
 import java.text.SimpleDateFormat
@@ -77,6 +79,7 @@ internal object LoxySecureIcon {
         "loxy_state_data" -> ParcaSembol.ANAHTAR
         "loxy_state_boot" -> ParcaSembol.CIP
         "loxy_state_rules" -> ParcaSembol.TERMINAL
+        "loxy_state_marks" -> ParcaSembol.KALKAN
         "loxy_state_patch" -> ParcaSembol.TAKVIM
         "loxy_state_adb" -> ParcaSembol.BOCEK
         "loxy_state_root" -> ParcaSembol.INGILIZ_ANAHTARI
@@ -200,6 +203,7 @@ class LoxySecureController(context: Context, key: String) : BasePreferenceContro
         bootloader()
         val rules = SELinux.isSELinuxEnabled() && SELinux.isSELinuxEnforced()
         state("loxy_state_rules", rules, if (rules) R.string.loxy_state_rules_on else R.string.loxy_state_rules_off)
+        marks()
         patch()
         val cr = mContext.contentResolver
         val adb = Settings.Global.getInt(cr, Settings.Global.ADB_ENABLED, 0) != 0 ||
@@ -294,6 +298,22 @@ class LoxySecureController(context: Context, key: String) : BasePreferenceContro
         )
     }
 
+    /** Item 411: what apps for money look for in a system before they work on it, read the way they read it. */
+    private fun marks() {
+        val found = ArrayList<String>()
+        if (SU.any { File(it).exists() }) found += mContext.getString(R.string.loxy_state_marks_su)
+        if (SystemProperties.getInt("ro.debuggable", 0) == 1) found += mContext.getString(R.string.loxy_state_marks_debug)
+        if ("test-keys" in Build.TAGS) found += mContext.getString(R.string.loxy_state_marks_key)
+        state(
+            "loxy_state_marks", found.isEmpty(),
+            if (found.isEmpty()) {
+                mContext.getString(R.string.loxy_state_marks_none)
+            } else {
+                mContext.getString(R.string.loxy_state_marks_some, ListFormatter.getInstance().format(found))
+            },
+        )
+    }
+
     private fun patch() {
         try {
             val d = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(Build.VERSION.SECURITY_PATCH)!!
@@ -350,6 +370,7 @@ class LoxySecureController(context: Context, key: String) : BasePreferenceContro
     private companion object {
         const val LOOK = "loxy_look"
         const val SYSTEM = "loxy_system"
+        val SU = listOf("/system/xbin/su", "/system/bin/su", "/system_ext/bin/su", "/vendor/bin/su", "/sbin/su")
 
         /** A security patch older than this is worth a look. */
         const val OLD_PATCH = 180 * DateUtils.DAY_IN_MILLIS

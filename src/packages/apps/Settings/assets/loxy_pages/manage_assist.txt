@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h buz SOHBET_BALONLARI|Güç tuşunu basılı tutunca açılan uygulama.
+s |
+r default_assist|Yardımcı uygulama|
+s |Ekranda ne görebilsin
+r context|Ekrandaki yazı|
+r screenshot|Ekranın resmi|
+r flash|Bakarken kenarlar parlasın|
+f Yardımcı ekranına baktığı zaman kenardaki ışıktan anlarsın.

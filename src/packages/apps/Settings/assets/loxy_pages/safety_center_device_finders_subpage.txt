@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz HARITA|Telefonun çalınırsa ya da kaybolursa onu bulabilir, kilitleyebilir ve silebilirsin.
+s |
+r device_finder|Cihazımı bul|
+r android_theft_protection|Hırsızlık koruması|

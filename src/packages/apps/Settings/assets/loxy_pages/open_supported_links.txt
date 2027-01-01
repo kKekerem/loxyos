@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s supported_links_radio_group|
+f youtube.com, youtu.be ve m.youtube.com

@@ -262,10 +262,6 @@ constructor(
         if (loxyPack.isNotEmpty()) themeCode = "$themeCode|pack:$loxyPack"
         // the live clock and calendar turned off: the icons are made again, with their own pictures
         if (!loxySettings.isIconAnimEnabled) themeCode = "$themeCode|still"
-        // Loxy: the built-in icon set is drawn with the accent and the light / dark surface.
-        if (loxyPack == com.android.launcher3.loxy.LoxySystemIcons.PACK_ID) {
-            themeCode = "$themeCode|" + com.android.launcher3.loxy.LoxySystemIcons.stateCode(context)
-        }
 
         val iconControllerFactory =
             if (oldState?.themeCode == themeCode) {

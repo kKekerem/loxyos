@@ -114,14 +114,7 @@ public class ParcaPopover extends FrameLayout implements CamliParca {
 
     /** The full-screen container a view can host a popover in (its window's content frame). */
     public static ViewGroup kokBul(View v) {
-        // a glass stage holding the content is the container: what opens there is drawn as real glass
-        ParcaCamSahnesi sahne = ParcaCamSahnesi.bul(v);
-        if (sahne != null) return sahne;
         View k = v.getRootView().findViewById(android.R.id.content);
-        if (k instanceof ViewGroup && ((ViewGroup) k).getChildCount() == 1
-                && ((ViewGroup) k).getChildAt(0) instanceof ParcaCamSahnesi) {
-            return (ViewGroup) ((ViewGroup) k).getChildAt(0);
-        }
         if (k instanceof ViewGroup) return (ViewGroup) k;
         return v.getRootView() instanceof ViewGroup ? (ViewGroup) v.getRootView() : null;
     }
@@ -383,12 +376,5 @@ public class ParcaPopover extends FrameLayout implements CamliParca {
     protected void onDetachedFromWindow() {
         mAcilma.stop();
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

@@ -80,6 +80,25 @@ internal class LoxyRollingClock(private val glass: View) {
         count = n
     }
 
+    /**
+     * Item 404.6: every character of the clock at rest, as [p] draws it: the character, its outline (a new path) and the
+     * middle of its line's figures.
+     */
+    fun each(p: LoxyRollingText.Glyphs, give: (Char, Path, Float) -> Unit) {
+        for (l in 0 until count) {
+            val text = rolls[l].text()
+            if (text.length > widths.size) continue
+            p.widths(text, widths)
+            var at = x[l]
+            for (i in text.indices) {
+                val shape = Path()
+                p.outline(text[i], text.length - 1 - i, at, y[l], shape)
+                give(text[i], shape, y[l] + p.centre())
+                at += widths[i]
+            }
+        }
+    }
+
     /** Ends the roll and gives the glass back to its outline. */
     fun release() {
         if (paths == null) return

@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+k gesture_left_back_sensitivity,gesture_right_back_sensitivity
+h ikincil Dene|assistant_gesture_navigation_tutorial
+s assistant_gesture_category|
+r assistant_gesture_corner_swipe|Alt köşeden yardımcıyı çağır|
+f Duyarlık arttıkça uygulamaların kendi kenar hareketleri zor çalışır.

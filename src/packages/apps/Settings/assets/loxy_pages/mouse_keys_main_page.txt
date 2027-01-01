@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k mouse_keys_max_speed_slider,mouse_keys_acceleration_slider
+s |
+r mouse_key_use_primary_key_preference|Sayı tuşları olmadan da çalışsın|
+r mouse_keys_shortcut_preference|Hızlı açma|
+h ikincil İlk hâline döndür|mouse_keys_reset_button

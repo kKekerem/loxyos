@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c PURPLE
+h buz GOZ_KAPALI|Özel alan uygulama listesinden kalkar; telefona bakan biri onun varlığını bilmez.
+s private_space_access|Gizliyken nasıl açılır
+r search_when_locked_footer|Uygulama aramasına "özel alan" yaz|
+r tap_tile_footer|Çıkan sonuca dokun|
+r unlock_profile_footer|Kilidini aç|

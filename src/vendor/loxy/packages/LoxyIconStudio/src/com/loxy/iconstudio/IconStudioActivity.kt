@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +68,7 @@ import com.loxy.common.LoxyGlassShader
 import com.loxy.common.LoxyKeys
 import com.loxy.kit.Card
 import com.loxy.kit.CardShape
+import com.loxy.kit.GlassGround
 import com.loxy.kit.GroupTitle
 import com.loxy.kit.Ink
 import com.loxy.kit.edge
@@ -79,10 +81,11 @@ import com.loxy.parca.ParcaRenkSatiri
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 
 /**
- * Loxy İkon Stüdyosu: the look of the launcher icons with a live preview of the user's own
+ * Loxy Simge Stüdyosu: the look of the launcher icons with a live preview of the user's own
  * apps on the user's own wallpaper. Every choice is written at once; the launcher redraws its
  * icons by itself. Flat modes have no effect at all (user, 11 Nov).
  */
@@ -113,9 +116,11 @@ private fun StudioScreen() {
     /** Item 366, the shades of one colour: how deep it is, how much of the app's own colours goes. */
     var shade by remember { mutableStateOf(StudioPrefs.percent(cr, LoxyKeys.ICON_SHADE, 50)) }
     var strength by remember { mutableStateOf(StudioPrefs.percent(cr, LoxyKeys.ICON_STRENGTH, 100)) }
+    /** Item 404.5: the light or the dark side of the clear icons. */
+    var light by remember { mutableStateOf(StudioPrefs.light(cr)) }
     val look =
-        remember(mode, bg, glyph, detail, shade, strength) {
-            StudioPrefs.look(context, mode, bg, glyph, detail, shade, strength)
+        remember(mode, bg, glyph, detail, shade, strength, light) {
+            StudioPrefs.look(context, mode, bg, glyph, detail, shade, strength, light)
         }
     /** Per-app colours (raw JSON) and the app being coloured on its own (null = every app). */
     var appRaw by remember { mutableStateOf(StudioPrefs.appColors(cr)) }
@@ -129,16 +134,20 @@ private fun StudioScreen() {
         apps = withContext(renderDispatcher) { IconRenderer.previewApps(context, PREVIEW_COUNT) }
         wallpaper = withContext(renderDispatcher) { loadWallpaper(context) }
     }
-    LaunchedEffect(look, appRaw, apps) {
+    val wanted by rememberUpdatedState(look to appRaw)
+    LaunchedEffect(apps) {
         if (apps.isEmpty()) return@LaunchedEffect
-        icons =
-            withContext(renderDispatcher) {
-                apps.map {
-                    val pkg = it.info.componentName.packageName
-                    val own = StudioPrefs.lookForApp(context, look, appRaw, pkg)
-                    renderer.render(it, ICON_PX, own).asImageBitmap()
+        // icons of ice take longer than a frame: while a colour is dragged the newest look follows the finished one
+        snapshotFlow { wanted }.conflate().collect { (now, raw) ->
+            icons =
+                withContext(renderDispatcher) {
+                    apps.map {
+                        val pkg = it.info.componentName.packageName
+                        val own = StudioPrefs.lookForApp(context, now, raw, pkg)
+                        renderer.render(it, ICON_PX, own).asImageBitmap()
+                    }
                 }
-            }
+        }
     }
     val targetPkg = target?.info?.componentName?.packageName
     // The colour rows edit either every app or the chosen one.
@@ -152,7 +161,7 @@ private fun StudioScreen() {
                 .systemBarsPadding()
     ) {
         // The top third is for looking (constitution): the live preview, nothing to touch.
-        Preview(ink, apps, icons, wallpaper)
+        Preview(ink, apps, icons, wallpaper, look)
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(bottom = 24.dp),
@@ -162,6 +171,17 @@ private fun StudioScreen() {
                 Chips(StudioPrefs.MODES.map { Chip(it.second) }, StudioPrefs.MODES.indexOfFirst { it.first == mode }) {
                     mode = StudioPrefs.MODES[it].first
                     StudioPrefs.put(cr, LoxyKeys.ICON_MODE, mode)
+                }
+            }
+            if (look.clear) {
+                item {
+                    GroupTitle(ink, "Açık mı koyu mu")
+                    Chips(StudioPrefs.LIGHTS.map { Chip(it.second) }, StudioPrefs.LIGHTS.indexOfFirst { it.first == light }) {
+                        light = StudioPrefs.LIGHTS[it].first
+                        // the look may still be stored under its old name, which had the side in it
+                        StudioPrefs.put(cr, LoxyKeys.ICON_MODE, mode)
+                        StudioPrefs.put(cr, LoxyKeys.ICON_LIGHT, light)
+                    }
                 }
             }
             if (look.flat) {
@@ -232,6 +252,7 @@ private fun StudioScreen() {
                 val reset by rememberUpdatedState {
                     StudioPrefs.reset(context)
                     mode = StudioPrefs.DEFAULT_MODE
+                    light = LoxyGlassShader.LIGHT_AUTO
                     bg = ""
                     glyph = ""
                     detail = ""
@@ -251,7 +272,7 @@ private fun StudioScreen() {
 }
 
 @Composable
-private fun Preview(ink: Ink, apps: List<PreviewApp>, icons: List<ImageBitmap>, wallpaper: ImageBitmap?) {
+private fun Preview(ink: Ink, apps: List<PreviewApp>, icons: List<ImageBitmap>, wallpaper: ImageBitmap?, look: IconLook) {
     Box(
         modifier =
             Modifier.fillMaxWidth()
@@ -281,11 +302,17 @@ private fun Preview(ink: Ink, apps: List<PreviewApp>, icons: List<ImageBitmap>, 
                         ) {
                             val bmp = icons.getOrNull(i)
                             if (bmp != null) {
-                                Image(
-                                    bitmap = bmp,
-                                    contentDescription = apps[i].label,
-                                    modifier = Modifier.size(56.dp),
-                                )
+                                Box {
+                                    // Item 404.5: the glass of a clear icon is the system's own, over the wallpaper behind it
+                                    if (look.clear) {
+                                        GlassGround("simge", 23.dp, Color(look.bg), Modifier.size(56.dp), Color(look.bg))
+                                    }
+                                    Image(
+                                        bitmap = bmp,
+                                        contentDescription = apps[i].label,
+                                        modifier = Modifier.size(56.dp),
+                                    )
+                                }
                             } else {
                                 Spacer(Modifier.size(56.dp))
                             }

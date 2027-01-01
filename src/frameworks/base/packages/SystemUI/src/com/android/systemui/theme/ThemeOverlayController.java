@@ -94,6 +94,8 @@ import com.google.ux.material.libmonet.dynamiccolor.DynamicScheme;
 import com.google.ux.material.libmonet.dynamiccolor.MaterialDynamicColors;
 import com.google.ux.material.libmonet.hct.Hct;
 import com.google.ux.material.libmonet.palettes.TonalPalette;
+import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyRoles;
 
 import kotlinx.coroutines.flow.Flow;
 import kotlinx.coroutines.flow.StateFlow;
@@ -671,13 +673,20 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         }
         mLoxyExtraDark = mSecureSettings.getIntForUser(LOXY_EXTRA_DARK_ACTIVE, 0,
                 mUserTracker.getUserId()) != 0;
+        if (loxyAccent == 0 && !"auto".equals(loxyAccentStr)) {
+            // nothing was chosen: the blue the Loxy parts take as well, not the wallpaper's hue
+            loxyAccent = LoxyDesign.ACCENT_DEFAULT;
+        }
         if (loxyAccent != 0) {
             // Loxy OS: manual accent colour (Windows-style) overrides the wallpaper seed.
             mainColor = loxyAccent | 0xFF000000;
+            mLoxyAccent = LoxyRoles.chosen(mainColor);
         } else if (currentColors == null) {
             mainColor = Color.TRANSPARENT;
+            mLoxyAccent = LoxyRoles.chosen(LoxyDesign.ACCENT_DEFAULT);
         } else {
             mainColor = getNeutralColor(currentColors);
+            mLoxyAccent = null; // the scheme's own hue, see createOverlays
         }
 
         if (mMainWallpaperColor == mainColor && !forceReload) {
@@ -730,6 +739,11 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         mDarkColorScheme = new ColorScheme(color, true /* isDark */, mThemeStyle, mContrast);
         mLightColorScheme = new ColorScheme(color, false /* isDark */, mThemeStyle, mContrast);
         mColorScheme = isNightMode() ? mDarkColorScheme : mLightColorScheme;
+        final DynamicScheme loxyScheme = mLightColorScheme.getMaterialScheme();
+        mLoxyAccents = new int[][] {
+                mLoxyAccent != null ? mLoxyAccent : LoxyRoles.found(loxyScheme.primaryPalette.tone(50)),
+                LoxyRoles.found(loxyScheme.secondaryPalette.tone(50)),
+                LoxyRoles.found(loxyScheme.tertiaryPalette.tone(50))};
 
         mAccentOverlay = newFabricatedOverlay("accent");
         assignColorsToOverlay(mAccentOverlay, DynamicColors.getAllAccentPalette());
@@ -761,16 +775,29 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private static final String LOXY_EXTRA_DARK_ACTIVE = "loxy_extra_dark_active";
     private static final String LOXY_ACCENT_COLOR = "loxy_accent_color";
     private volatile boolean mLoxyExtraDark;
+    /** The accent on light and on dark pages; null: the wallpaper's hue. */
+    private int[] mLoxyAccent;
+    /** The three accent ladders of the scheme (primary, secondary, tertiary), each as such a pair. */
+    private int[][] mLoxyAccents;
+
+    /** Step {@code name} ("accent2_300") of an accent's ladder. */
+    private int loxyStep(String name) {
+        return LoxyRoles.step(mLoxyAccents[name.charAt(6) - '1'], Integer.parseInt(name.substring(8)));
+    }
 
     /**
      * Loxy three-colour system (user decision 10 Nov): black, white and the accent. Every colour
      * of the neutral palettes loses its chroma (pure greys of the same tone, no wallpaper or
      * accent tint), pages are pure black / pure white and the surface containers (cards, menus,
      * dialogs, options) are only a step lighter than black or darker than white. "Ekstra koyu"
-     * keeps the containers black too. Accent palettes are untouched.
+     * keeps the containers black too. The roles of the accent are the clear accent itself (item
+     * 414, {@link LoxyRoles}): Material's own tones of it are pastel.
      */
     private int loxyArgb(String name, DynamicColor color, ColorScheme scheme, boolean dark) {
         DynamicScheme s = scheme.getMaterialScheme();
+        if (name.startsWith("accent")) return loxyStep(name);
+        int role = LoxyRoles.of(name, mLoxyAccents[0], dark);
+        if (role != 0) return role;
         int argb = color.getArgb(s);
         if (name.startsWith("surface_effect")) return loxyEffect(name, argb, dark);
         TonalPalette palette = color.palette.apply(s);
@@ -851,11 +878,11 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             Resources.Theme theme = mContext.getTheme();
             MaterialDynamicColors dynamicColors = new MaterialDynamicColors();
             if (!(res.getColor(android.R.color.system_accent1_500, theme)
-                    == mColorScheme.getAccent1().getS500()
+                    == loxyStep("accent1_500")
                     && res.getColor(android.R.color.system_accent2_500, theme)
-                    == mColorScheme.getAccent2().getS500()
+                    == loxyStep("accent2_500")
                     && res.getColor(android.R.color.system_accent3_500, theme)
-                    == mColorScheme.getAccent3().getS500()
+                    == loxyStep("accent3_500")
                     && res.getColor(android.R.color.system_neutral1_500, theme)
                     == loxyGrey(mColorScheme.getNeutral1().getS500())
                     && res.getColor(android.R.color.system_neutral2_500, theme)
@@ -872,14 +899,14 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     && res.getColor(android.R.color.system_surface_light, theme)
                     == loxySurface("surface", false, false)
                     && res.getColor(android.R.color.system_primary_container_dark, theme)
-                    == dynamicColors.primaryContainer().getArgb(
-                    mDarkColorScheme.getMaterialScheme())
+                    == LoxyRoles.of("primary_container", mLoxyAccents[0], true)
                     && res.getColor(android.R.color.system_primary_container_light, theme)
-                    == dynamicColors.primaryContainer().getArgb(
-                    mLightColorScheme.getMaterialScheme())
+                    == LoxyRoles.of("primary_container", mLoxyAccents[0], false)
+                    // an update may answer the roles differently under the same accent (item 414)
+                    && res.getColor(android.R.color.system_secondary_container_dark, theme)
+                    == LoxyRoles.of("secondary_container", mLoxyAccents[0], true)
                     && res.getColor(android.R.color.system_primary_fixed, theme)
-                    == dynamicColors.primaryFixed().getArgb(
-                    mLightColorScheme.getMaterialScheme()))) {
+                    == LoxyRoles.of("primary_fixed", mLoxyAccents[0], isNightMode()))) {
                 return false;
             }
         }

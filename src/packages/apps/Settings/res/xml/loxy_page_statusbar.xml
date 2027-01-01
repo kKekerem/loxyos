@@ -6,19 +6,13 @@
     android:key="loxy_page_statusbar"
     android:title="@string/lxs_page_loxy_page_statusbar">
 
-    <PreferenceCategory
-        android:key="lxcat_test"
-        android:title="@string/lxs_cat_test">
-        <Preference
-            android:key="loxy_action_show_qs"
-            android:title="@string/lxs_loxy_action_show_qs_t"
-            android:summary="@string/lxs_loxy_action_show_qs_s"
-            android:persistent="false" />
-    </PreferenceCategory>
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_statusbar_entries"
+        android:entryValues="@array/loxy_tabs_statusbar_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_sb"
-        android:title="@string/lxs_cat_sb">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_sb">
         <ListPreference
             android:key="loxy_sb_battery"
             android:title="@string/lxs_loxy_sb_battery_t"
@@ -68,11 +62,10 @@
             android:summary="@string/lxs_lx_sb_icons_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxyStatusIconsFragment" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_qs"
-        android:title="@string/lxs_cat_qs">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_qs">
         <ListPreference
             android:key="loxy_qs_layout"
             android:title="@string/lxs_loxy_qs_layout_t"
@@ -121,5 +114,10 @@
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
             android:defaultValue="4" />
-    </PreferenceCategory>
+        <Preference
+            android:key="loxy_action_show_qs"
+            android:title="@string/lxs_loxy_action_show_qs_t"
+            android:summary="@string/lxs_loxy_action_show_qs_s"
+            android:persistent="false" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

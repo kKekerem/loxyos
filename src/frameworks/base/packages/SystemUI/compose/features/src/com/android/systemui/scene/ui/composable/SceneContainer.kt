@@ -164,6 +164,9 @@ private fun InternalSceneContainer(
                 com.android.systemui.scene.ui.composable.transitions.LoxyShadeMotion.CURTAIN,
             )
             .value
+    // Loxy 404.7: so is the way to the always-on display
+    val loxyAodDirect =
+        com.android.systemui.loxy.rememberLoxyString(com.loxy.common.LoxyKeys.AOD_DIRECT, "1").value
     val sceneTransitions =
         remember(
             hapticFeedback,
@@ -172,6 +175,7 @@ private fun InternalSceneContainer(
             resources,
             viewModel.toBouncerTransitionViewModel,
             loxyShadeAnim,
+            loxyAodDirect,
         ) {
             com.android.systemui.scene.ui.composable.transitions.LoxyShadeMotion.style = loxyShadeAnim
             transitionsBuilder.build(

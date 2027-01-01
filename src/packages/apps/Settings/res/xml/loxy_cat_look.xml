@@ -6,12 +6,8 @@
     android:key="loxy_cat_look"
     android:title="@string/lxs_page_loxy_cat_look">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
-
-    <PreferenceCategory
-        android:key="lxcat_look"
-        android:title="@string/lxs_cat_look">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_look">
         <Preference
             android:key="lx_p_appearance"
             android:title="@string/lxs_lx_p_appearance_t"
@@ -34,5 +30,5 @@
             android:summary="@string/lxs_lx_saved_themes_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxySavedThemesFragment" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

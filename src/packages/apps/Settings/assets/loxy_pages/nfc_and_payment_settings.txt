@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz NFC|Telefonu bir karta, etikete ya da ödeme cihazına değdir. Anten arka kapağın ortasında.
+s nfc_payment_category|
+r default_payment_app|Temassız ödeme|
+r nfc_secure_settings|Ödeme için kilit açık olsun|

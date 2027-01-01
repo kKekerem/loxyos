@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- 417.4: the words of an alert's main button that take something away for good; LoxyAlert makes that button red. -->
+    <string-array name="loxy_red_buttons" translatable="false">
+        <item>Delete</item>
+        <item>Delete all</item>
+        <item>Erase</item>
+        <item>Erase all</item>
+        <item>Forget</item>
+        <item>Reset</item>
+        <item>Format</item>
+        <item>Uninstall</item>
+        <item>Remove account</item>
+        <item>Empty trash</item>
+        <item>Erase everything</item>
+    </string-array>
+</resources>

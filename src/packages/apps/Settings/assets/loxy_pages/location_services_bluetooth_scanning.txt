@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz BLUETOOTH|Bluetooth kapalıyken bile çevredeki cihazlara bakılır. Konum daha doğru bulunur, cihazlara bağlanılmaz.

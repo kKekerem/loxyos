@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h sayi saat
+s time_format_options_category|
+r time_format_automatic|Dile göre|
+r time_format_12_hour|12 saat|ÖÖ 10.08
+r time_format_24_hour|24 saat|10.08

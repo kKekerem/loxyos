@@ -31,8 +31,8 @@ import java.util.List;
  * Chip / filter pill (item 161.2, "Çip / filtre hapı"): a small capsule that is selected or not, with an optional
  * symbol in front and an optional remove "×" at the end.
  *
- * <p>Off: the theme's fill colour, primary label. On: the accent as a soft tint with an accent label and a tick that
- * is written in where the symbol was (or in front, if none) — like the reference's filter bar. With glass
+ * <p>Off: the theme's fill colour, primary label. On: the accent itself (item 414) with the label that reads on it and
+ * a tick that is written in where the symbol was (or in front, if none). With glass
  * ({@link #setLiquidGlass}) the chip is our glass and "on" carries the accent inside it. Press: swells on
  * {@link ParcaYay#BASMA}. The "×" is its own touch target (32 dp); removing folds the chip to nothing on a spring
  * before it tells the listener, so a row of chips closes the gap smoothly.
@@ -69,6 +69,9 @@ public class ParcaCip extends View implements CamliParca {
     private boolean mCarpiBasili;
     private Integer mVurgu;
     private Boolean mKoyuZorla;
+    private boolean mDolu;
+    private boolean mDaire;
+    private float mBoy = 34f;
     private Dinleyici mDinleyici;
 
     public ParcaCip(Context c) {
@@ -83,7 +86,7 @@ public class ParcaCip extends View implements CamliParca {
         mBasili = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.BASMA), (v, h, s) -> invalidate());
         mSecim = new LoxySpringValue(0f, ParcaYay.uygun(c, ParcaYay.SECIM), (v, h, s) -> {
             mTik.setCizim(Math.max(0f, Math.min(1f, v)));
-            requestLayout();
+            if (!mDolu) requestLayout();
             invalidate();
         });
         mKatlanma = new LoxySpringValue(1f, ParcaYay.uygun(c, ParcaYay.APPLE_SMOOTH), (v, h, s) -> {
@@ -174,6 +177,40 @@ public class ParcaCip extends View implements CamliParca {
         return this;
     }
 
+    /**
+     * One of the options of a choice: the chosen one is filled with the accent and has no tick, so that no chip changes
+     * its width and none jumps to another line.
+     */
+    public ParcaCip dolu(boolean dolu) {
+        mDolu = dolu;
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /** Height in dp; 34 is the filter bar's. */
+    public ParcaCip boy(float dp) {
+        mBoy = dp;
+        requestLayout();
+        return this;
+    }
+
+    /** As wide as it is high, with its one or two letters in the middle: a day of the week. */
+    public ParcaCip daire(boolean daire) {
+        mDaire = daire;
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
+    /** Letters of its own (a chip that stands for a typeface); null = the system's. */
+    public ParcaCip yuz(android.graphics.Typeface yuz) {
+        mYazi.setTypeface(yuz != null ? yuz : ParcaYazi.boya(ParcaYazi.Stil.ALT_BASLIK_KALIN, d).getTypeface());
+        requestLayout();
+        invalidate();
+        return this;
+    }
+
     public ParcaCip dinleyici(Dinleyici l) {
         mDinleyici = l;
         return this;
@@ -193,7 +230,7 @@ public class ParcaCip extends View implements CamliParca {
         float s = Math.max(0f, Math.min(1f, mSecim.value()));
         if (mSimge != null) return 22 * d + 2 * d;
         if (mSembol != null) return 18 * d + 6 * d;
-        return (18 * d + 6 * d) * s;
+        return mDolu ? 0f : (18 * d + 6 * d) * s;
     }
 
     private float sonEn() {
@@ -203,10 +240,12 @@ public class ParcaCip extends View implements CamliParca {
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
         float k = Math.max(0f, Math.min(1f, mKatlanma.value()));
-        float w = 14 * d + onEn() + mYazi.measureText(mMetin) + sonEn() + (mKaldirilabilir ? 8 * d : 14 * d);
+        float w = mDaire ? mBoy * d - 1f
+                : 14 * d + onEn() + mYazi.measureText(mMetin) + sonEn() + (mKaldirilabilir ? 8 * d : 14 * d);
         int pad = Math.round(4 * d);
-        int ww = Math.round((w + 2 * pad) * k);
-        int hh = Math.round(34 * d + 2 * pad);
+        // never narrower than the text, not by a part of a pixel either: the name would end in dots
+        int ww = (int) Math.ceil((w + 8 * d) * k) + 1;
+        int hh = Math.round(mBoy * d + 2 * pad);
         setMeasuredDimension(resolveSize(ww, wSpec), resolveSize(hh, hSpec));
     }
 
@@ -242,15 +281,20 @@ public class ParcaCip extends View implements CamliParca {
         mR.set(cx - gw / 2f, cy - gh / 2f, cx + gw / 2f, cy + gh / 2f);
         float r = mR.height() / 2f;
         int kapali = ramp.fill | 0xFF000000 & ramp.fill;
-        int acik = LoxyColors.mix(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF, vurgu, koyu ? 0.32f : 0.16f);
-        if (cam) {
-            ParcaCamKatmani katman = ParcaCam.katman(this);
-            if (katman != null) katman.setTon(s > 0.01f ? (vurgu & 0x00FFFFFF) | (Math.round(0x70 * s) << 24) : 0);
+        // a chosen chip is the colour itself, never a dim shade of it (item 414)
+        if (SistemCam.camMi(this)) {
+            SistemCam.ton(this, s > 0.01f ? (vurgu & 0x00FFFFFF) | (Math.round(255 * s) << 24) : 0);
+        } else if (cam) {
+            // in a picture whose glass is painted for it
+            if (s > 0.01f) {
+                mBoya.setColor((vurgu & 0x00FFFFFF) | (Math.round(255 * s) << 24));
+                ParcaKenar.govde(c, mR, r, mBoya, koyu, d);
+            }
         } else {
-            mBoya.setColor(LoxyColors.mix(LoxyColors.mix(kapali, acik, s), 0xFF000000, 0.08f * Math.min(1f, b)));
+            mBoya.setColor(LoxyColors.mix(LoxyColors.mix(kapali, vurgu, s), 0xFF000000, 0.08f * Math.min(1f, b)));
             ParcaKenar.govde(c, mR, r, mBoya, koyu, d);
         }
-        int yazi = LoxyColors.mix(ramp.labelPrimary, vurgu, s);
+        int yazi = LoxyColors.mix(ramp.labelPrimary, LoxyColors.onColor(vurgu), s);
         if (cam && s < 0.5f) yazi = koyu ? 0xFFFFFFFF : 0xE6000000;
         float x = mR.left + 14 * d;
         float g = 18 * d;
@@ -260,7 +304,7 @@ public class ParcaCip extends View implements CamliParca {
             mSimge.draw(c);
             x += gs + 6 * d - 4 * d;
         } else if (mSembol != null) {
-            if (s > 0.01f) {
+            if (s > 0.01f && !mDolu) {
                 // the symbol turns into the tick
                 float a = 1f - s;
                 int gs = Math.round(g * Math.max(0.01f, a));
@@ -279,7 +323,7 @@ public class ParcaCip extends View implements CamliParca {
                 mSembol.draw(c);
             }
             x += g + 6 * d;
-        } else if (s > 0.01f) {
+        } else if (s > 0.01f && !mDolu) {
             mTik.setBounds(Math.round(x), Math.round(cy - g / 2f), Math.round(x + g), Math.round(cy + g / 2f));
             mTik.setTint(yazi);
             mTik.setAlpha(Math.round(255 * s));
@@ -288,7 +332,11 @@ public class ParcaCip extends View implements CamliParca {
             x += (g + 6 * d) * s;
         }
         mYazi.setColor(yazi);
-        float bos = mR.right - x - sonEn() - (mKaldirilabilir ? 8 * d : 14 * d);
+        if (mDaire) {
+            c.drawText(mMetin, cx - mYazi.measureText(mMetin) / 2f, ParcaYazi.ortaTaban(mYazi, cy), mYazi);
+            return;
+        }
+        float bos =mR.right - x - sonEn() - (mKaldirilabilir ? 8 * d : 14 * d);
         String m = TextUtils.ellipsize(mMetin, mYazi, Math.max(0f, bos), TextUtils.TruncateAt.END).toString();
         c.drawText(m, x, ParcaYazi.ortaTaban(mYazi, cy), mYazi);
         if (mKaldirilabilir) {
@@ -523,12 +571,5 @@ public class ParcaCip extends View implements CamliParca {
                 satirH = Math.max(satirH, h);
             }
         }
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+s |
+r phone_information_v2|Telefon bilgisi|Şebeke, IMS ve sinyal
+r radio_info_settings|Cihaz bilgisi|

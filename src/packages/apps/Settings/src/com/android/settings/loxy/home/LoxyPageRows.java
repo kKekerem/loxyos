@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.TwoStatePreference;
@@ -98,7 +99,9 @@ public final class LoxyPageRows {
         if (c == null) return null;
         String subject = subject(f.getClass().getName());
         if (subject == null && f.getActivity() != null) subject = subject(f.getActivity());
-        int[] pair = subject == null ? LoxyColors.BLUE : ParcaAyarSimgesi.renk(subject);
+        int[] own = f instanceof PreferenceFragmentCompat
+                ? LoxyPagePlan.color(((PreferenceFragmentCompat) f).getPreferenceScreen()) : null;
+        int[] pair = own != null ? own : subject == null ? LoxyColors.BLUE : ParcaAyarSimgesi.renk(subject);
         if (pair == LoxyColors.RED || pair == LoxyColors.GRAY) return null;
         return LoxyColors.words(pair, LoxyDesign.theme(c) != LoxyDesign.THEME_LIGHT);
     }

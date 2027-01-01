@@ -33,15 +33,19 @@
     </style>
     <style name="SettingsLibCollapsingToolbarLayoutStyle.Expressive">
         <item name="contentScrim">@color/settingslib_materialColorSurface</item>
+        <!-- Loxy (417.3): the big title starts where the words of the rows start -->
+        <item name="expandedTitleMarginStart">@dimen/loxy_title_side</item>
+        <item name="expandedTitleMarginEnd">@dimen/loxy_title_side</item>
+        <item name="expandedTitleMarginBottom">@dimen/loxy_title_bottom</item>
     </style>
 
     <style name="SettingsLibCollapsingToolbarTitle.Collapsed" parent="@style/TextAppearance.SettingsLib.TitleLarge.Emphasized">
         <!--set dp because we don't want size adjust when font size change-->
-        <item name="android:textSize">22dp</item>
+        <item name="android:textSize">20dp</item>
     </style>
 
     <style name="SettingsLibCollapsingToolbarTitle.Expanded" parent="@style/TextAppearance.SettingsLib.DisplaySmall.Emphasized">
-        <item name="android:textSize">36dp</item>
+        <item name="android:textSize">34dp</item>
     </style>
 
     <style name="Widget.SettingsLib.Material3Expressive.FloatingToolbar" parent="Base.Widget.Material3.FloatingToolbar">

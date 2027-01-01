@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz KISILER|Telefonu paylaşırken herkesin kendi ekranı, uygulamaları ve dosyaları olur.
+s |
+r user_add|Kullanıcı ekle|
+s |Misafir
+r remove_guest_on_exit|Çıkınca her şey silinsin|
+r enable_guest_calling|Arama yapabilsin|
+s |
+r user_settings_add_users_when_locked|Kilit ekranından kullanıcı eklenebilsin|

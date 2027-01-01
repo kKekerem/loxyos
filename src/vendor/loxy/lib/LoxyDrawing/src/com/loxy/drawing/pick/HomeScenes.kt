@@ -119,7 +119,7 @@ class HomeGridScene : PhoneScene() {
     }
 
     private fun fit(base: Float, s: RectF, cols: Int, rows: Int, top: Float, bottom: Float) =
-        min(base, min(s.width() / cols * 0.74f, (bottom - top) / rows * 0.74f))
+        min(base, min(s.width() / cols, (bottom - top) / rows) * Home.ROOM)
 }
 
 /** The app drawer: a list, pages, or letters; each moves the way it is used. */

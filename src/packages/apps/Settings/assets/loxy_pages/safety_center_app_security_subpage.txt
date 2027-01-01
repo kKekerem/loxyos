@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz IZGARA|Kurulu uygulamalar düzenli olarak taranır.
+s |
+r app_protection_service|Zararlı uygulama taraması|

@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r copyright|Telif hakkı|
+r license|Açık kaynak lisansları|
+r terms|Şartlar ve koşullar|
+r module_license|Google Play sistemi lisansları|
+r webview_license|Web görünümü lisansı|
+r wallpaper_attributions|Duvar kağıdı katkıları|

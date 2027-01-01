@@ -7,10 +7,13 @@ package com.android.settings.loxy;
 import android.content.ContentResolver;
 import android.graphics.Color;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.preference.PreferenceDataStore;
 
+import com.loxy.common.LoxyCam;
+import com.loxy.common.LoxyGlassShader;
 import com.loxy.common.LoxyKeys;
 
 import org.json.JSONException;
@@ -28,6 +31,7 @@ import org.json.JSONObject;
  *  - loxy_v_force_resizable     -> Global force_resizable_activities
  *  - loxy_v_freeform            -> Global enable_freeform_support
  *  - loxy_v_edge_{left,right}_{up,down} -> one slot of the loxy_edge_gestures JSON
+ *  - loxy_cam.*                 -> the line of that name in the glass file (item 421, {@link LoxyCam})
  * Float keys (loxy_motion_*_damping, *_stiffness, *_scale) are stored as strings ("0.93")
  * while their sliders work on ints (hundredths, see {@link #floatScale}).
  */
@@ -185,7 +189,7 @@ public class LoxySecureDataStore extends PreferenceDataStore {
         // so the weight slider always shows what the lock screen draws.
         if (V_CLOCK_FACE.equals(key) && value != null
                 && !value.equals(getString(V_CLOCK_FACE, null))) {
-            int w = LoxyLockPage.defaultWeight(value);
+            int w = defaultWeight(value);
             if (w > 0) {
                 if (stages(LoxyKeys.CLOCK_WEIGHT)) mStaged.put(LoxyKeys.CLOCK_WEIGHT, w);
                 else writeInt(LoxyKeys.CLOCK_WEIGHT, w);
@@ -195,7 +199,28 @@ public class LoxySecureDataStore extends PreferenceDataStore {
         changed(key);
     }
 
+    /** Natural weight of a clock face; 0 = it has one weight only (monospace, dots, Android's clock). */
+    private static int defaultWeight(String face) {
+        switch (face) {
+            case "LOXY_HAIRLINE":
+                return 100;
+            case "LOXY_SERIF":
+                return 400;
+            case "LOXY_SANS":
+                return 700;
+            case "LOXY_GLASS":
+            case "LOXY_CURSIVE":
+                return 500;
+            default:
+                return 0;
+        }
+    }
+
     private void writeBoolean(String key, boolean value) {
+        if (LoxyCam.isKey(key)) {
+            LoxyCam.put(mResolver, key, value ? LoxyCam.YES : LoxyCam.NO);
+            return;
+        }
         if (LoxyLockClockPick.owns(key)) {
             LoxyLockClockPick.put(mResolver, key, value);
             return;
@@ -213,6 +238,10 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     }
 
     private void writeInt(String key, int value) {
+        if (LoxyCam.isKey(key)) {
+            LoxyCam.put(mResolver, key, LoxyCam.fromSlider(key, value));
+            return;
+        }
         if (LoxyLockClockPick.owns(key)) {
             LoxyLockClockPick.put(mResolver, key, value);
             return;
@@ -232,6 +261,11 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     }
 
     private void writeString(String key, String value) {
+        if (LoxyCam.isKey(key)) {
+            // a colour that was taken back: the file's own line again
+            LoxyCam.put(mResolver, key, TextUtils.isEmpty(value) ? null : value);
+            return;
+        }
         if (LoxyLockClockPick.owns(key)) {
             LoxyLockClockPick.put(mResolver, key, value);
             return;
@@ -289,6 +323,13 @@ public class LoxySecureDataStore extends PreferenceDataStore {
             case V_CLOCK_FACE:
                 putClockFace(value);
                 break;
+            case LoxyKeys.ICON_LIGHT:
+                // until 31 Dec "light" and "dark" were part of the look's own name
+                if (LoxyGlassShader.isClear(Settings.Secure.getString(mResolver, LoxyKeys.ICON_MODE))) {
+                    Settings.Secure.putString(mResolver, LoxyKeys.ICON_MODE, LoxyGlassShader.MODE_CLEAR);
+                }
+                Settings.Secure.putString(mResolver, key, value);
+                break;
             case LoxyKeys.AOD_STYLE:
                 Settings.Secure.putString(mResolver, key, value);
                 // The dimmed wallpaper is drawn by AOSP's AOD pipeline: it needs AOD on (also the full-screen
@@ -306,6 +347,7 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     @Override
     public boolean getBoolean(String key, boolean defValue) {
         if (mStaged.get(key) instanceof Boolean) return (Boolean) mStaged.get(key);
+        if (LoxyCam.isKey(key)) return LoxyCam.now().on(key);
         if (LoxyLockClockPick.owns(key)) return LoxyLockClockPick.getBoolean(mResolver, key, defValue);
         if (V_FORCE_RESIZABLE.equals(key) || V_FREEFORM.equals(key)) {
             return Settings.Global.getInt(mResolver, globalKey(key), defValue ? 1 : 0) != 0;
@@ -316,6 +358,7 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     @Override
     public int getInt(String key, int defValue) {
         if (mStaged.get(key) instanceof Integer) return (Integer) mStaged.get(key);
+        if (LoxyCam.isKey(key)) return LoxyCam.now().slider(key);
         if (LoxyLockClockPick.owns(key)) return LoxyLockClockPick.getInt(mResolver, key, defValue);
         if (V_BACK_LEFT.equals(key) || V_BACK_RIGHT.equals(key)) {
             float now = Settings.Secure.getFloat(mResolver, backKey(key), 1.0f);
@@ -347,6 +390,7 @@ public class LoxySecureDataStore extends PreferenceDataStore {
     @Override
     public String getString(String key, String defValue) {
         if (mStaged.get(key) instanceof String) return (String) mStaged.get(key);
+        if (LoxyCam.isKey(key)) return LoxyCam.now().row(key);
         if (LoxyLockClockPick.owns(key)) return LoxyLockClockPick.getString(mResolver, key);
         if (key.startsWith(V_EDGE_PREFIX)) {
             return edgeGestures(mResolver).optString(key.substring(V_EDGE_PREFIX.length()),
@@ -380,6 +424,18 @@ public class LoxySecureDataStore extends PreferenceDataStore {
             }
             case V_CLOCK_FACE:
                 return getClockFace(defValue);
+            case LoxyKeys.ICON_MODE: {
+                String v = Settings.Secure.getString(mResolver, key);
+                if (v == null) return defValue;
+                return LoxyGlassShader.isClear(v) ? LoxyGlassShader.MODE_CLEAR : v;
+            }
+            case LoxyKeys.ICON_LIGHT: {
+                String v = Settings.Secure.getString(mResolver, key);
+                if (v != null) return v;
+                String mode = Settings.Secure.getString(mResolver, LoxyKeys.ICON_MODE);
+                if (LoxyGlassShader.MODE_CLEAR_LIGHT.equals(mode)) return LoxyGlassShader.LIGHT_LIGHT;
+                return LoxyGlassShader.MODE_CLEAR_DARK.equals(mode) ? LoxyGlassShader.LIGHT_DARK : defValue;
+            }
             default: {
                 String v = Settings.Secure.getString(mResolver, key);
                 return v == null ? defValue : v;

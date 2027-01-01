@@ -6,12 +6,8 @@
     android:key="loxy_page_navigation"
     android:title="@string/lxs_page_loxy_page_navigation">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
-
-    <PreferenceCategory
-        android:key="lxcat_edge"
-        android:title="@string/lxs_cat_edge_2">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_edge">
         <ListPreference
             android:key="loxy_v_edge_left_up"
             android:title="@string/lxs_loxy_v_edge_left_up_t"
@@ -40,5 +36,5 @@
             android:entryValues="@array/loxy_edge_action_values"
             android:defaultValue="none"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

@@ -72,8 +72,6 @@ public final class LoxyLayeredIconDrawable {
     private static final float TILT_DEADBAND = 0.04f;
     /** Low pass of the accelerometer before the dead band (share of each new sample). */
     private static final float TILT_SMOOTHING = 0.3f;
-    /** Light rotation at full tilt (radians). */
-    private static final float TILT_SHIMMER = 0.55f;
 
     private LoxyLayeredIconDrawable() { }
 
@@ -195,29 +193,29 @@ public final class LoxyLayeredIconDrawable {
             float tilt = p.tiltEffective();
             float fgDx = 0f;
             float fgDy = 0f;
-            float shimmer = 0f;
             if (tilt > 0f) {
                 fgDx = mState.tiltX() * tilt * TILT_TRAVEL * size;
                 fgDy = mState.tiltY() * tilt * TILT_TRAVEL * size;
-                shimmer = mState.tiltX() * tilt * TILT_SHIMMER;
             }
+            // how long one pixel of the screen is in the icon's own measure
+            final float pxSize = size / Math.max(1f, bounds.width() * area);
 
             int save = canvas.save();
             canvas.translate(bounds.left, bounds.top);
             canvas.scale(bounds.width() / (float) size, bounds.height() / (float) size);
             canvas.scale(area, area, size / 2f, size / 2f);
             if (!clear && !p.flat() && LoxyGlassShader.isSupported() && !p.lowTier()) {
-                drawWithShader(canvas, r, p, size, bounds.width() * area, shimmer, fgDx, fgDy);
+                drawWithShader(canvas, r, p, pxSize, fgDx, fgDy);
             } else {
                 if (mShapePath == null) {
                     mShapePath = mShape.pathFor(size);
                 }
                 if (clear) {
                     LoxyGlassIconRenderer.drawClear(canvas, mLayers, r, p, mShapePath,
-                            !LoxyIconGlass.holds(hostView()), clearInk(mHost, r), fgDx, fgDy, mAlpha, mFilter);
+                            !LoxyIconGlass.holds(hostView()), clearInk(mHost, r), pxSize, fgDx, fgDy, mAlpha,
+                            mFilter);
                 } else {
-                    LoxyGlassIconRenderer.drawFallback(canvas, mLayers, r, p, mShapePath, fgDx, fgDy,
-                            mAlpha);
+                    LoxyGlassIconRenderer.drawPlain(canvas, mLayers, r, p, mShapePath, pxSize, fgDx, fgDy, mAlpha);
                 }
             }
             canvas.restoreToCount(save);
@@ -225,16 +223,14 @@ public final class LoxyLayeredIconDrawable {
 
         @TargetApi(Build.VERSION_CODES.TIRAMISU)
         private void drawWithShader(Canvas canvas, LoxyIconStyle.Resolved r,
-                LoxyGlassShader.Params p, int size, float drawnPx, float shimmer, float fgDx,
-                float fgDy) {
+                LoxyGlassShader.Params p, float pxSize, float fgDx, float fgDy) {
             if (mShaders == null) {
                 mShaders = new LoxyGlassIconRenderer.LayerShaders(mLayers);
             }
             mPaint.setAlpha(mAlpha);
             LoxyGlassShader.Program program = mState.program();
-            float pxSize = size / Math.max(1f, drawnPx);
             LoxyGlassIconRenderer.drawShader(canvas, program, mPaint, mLayers, mShaders, r, p,
-                    mShape, pxSize, shimmer, fgDx, fgDy);
+                    mShape, pxSize, fgDx, fgDy);
         }
 
         @Nullable

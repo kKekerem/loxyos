@@ -4,7 +4,6 @@
  */
 package com.android.settings.loxy;
 
-import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -27,9 +26,7 @@ import java.util.Locale;
 
 /**
  * Real data for the icon, motion and capsule previews of Loxy UI (no fake data, §8d): the
- * launchable apps with their icon LAYERS kept apart (background, foreground, monochrome glyph),
- * the current home wallpaper and one shared blurred copy of it (the "frost" texture every glass
- * icon samples from its own position, LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1.4).
+ * launchable apps with their icon LAYERS kept apart (background, foreground, monochrome glyph).
  *
  * <p>Loaded once per process on a worker thread; views register a listener and redraw when the
  * data arrives.
@@ -69,7 +66,30 @@ final class LoxyIconAssets {
             return toned;
         }
 
-        /** Average colour of the icon (chromatic shadow, capsule tint). */
+        private Bitmap lifted;
+        private String liftedFor;
+        private Integer rim;
+
+        /** The foreground for the dark plate: what was made for a light one is lighter there, the rest as the app drew it. */
+        Bitmap lifted(String shape) {
+            if (lifted == null || !shape.equals(liftedFor)) {
+                int n = fore.getWidth();
+                lifted = fore.copy(Bitmap.Config.ARGB_8888, true);
+                com.loxy.common.LoxyIconPlate.lift(lifted,
+                        LoxyIconRenderer.shapePath(new android.graphics.RectF(0f, 0f, n, n), shape));
+                lifted.setHasMipMap(true);
+                liftedFor = shape;
+            }
+            return lifted;
+        }
+
+        /** The colour along the icon's edge: what its line lies on. */
+        int rim() {
+            if (rim == null) rim = com.loxy.common.LoxyIconPlate.rim(back, fore);
+            return rim;
+        }
+
+        /** Average colour of the icon (capsule tint). */
         int color;
     }
 
@@ -80,65 +100,14 @@ final class LoxyIconAssets {
     private static final int MAX_ICONS = 28;
     private static final Object LOCK = new Object();
     private static volatile List<Icon> sIcons;
-    private static volatile Bitmap sWall;
     private static boolean sLoading;
     private static final List<Listener> sWaiting = new ArrayList<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-
-    private static Bitmap sBlurSrc;
-    /** One blurred copy per pass count (1..5), made on first use. */
-    private static final Bitmap[] sBlur = new Bitmap[6];
 
     /** The loaded icons (empty until ready, never null). */
     static List<Icon> icons() {
         List<Icon> l = sIcons;
         return l != null ? l : Collections.emptyList();
-    }
-
-    /** The home wallpaper scaled to at most 640 px tall, or null. */
-    static Bitmap wallpaper() {
-        return sWall;
-    }
-
-    static boolean ready() {
-        return sIcons != null;
-    }
-
-    /** Finds a loaded icon by package. */
-    static Icon find(String pkg) {
-        for (Icon i : icons()) {
-            if (i.pkg.equals(pkg)) return i;
-        }
-        return null;
-    }
-
-    /**
-     * The shared blurred wallpaper. {@code frost} 0..100 picks the number of dual-filter
-     * passes (down-sample by two, then up-sample by two: the dual Kawase idea, no Gaussian).
-     */
-    static Bitmap blurredWallpaper(int frost) {
-        Bitmap src = sWall;
-        if (src == null) return null;
-        int passes = 1 + Math.round(Math.max(0, Math.min(100, frost)) / 100f * 4f);
-        synchronized (LOCK) {
-            if (sBlurSrc != src) {
-                java.util.Arrays.fill(sBlur, null);
-                sBlurSrc = src;
-            }
-            if (sBlur[passes] != null) return sBlur[passes];
-            Bitmap b = src;
-            List<int[]> sizes = new ArrayList<>();
-            for (int i = 0; i < passes; i++) {
-                sizes.add(new int[] {b.getWidth(), b.getHeight()});
-                b = Bitmap.createScaledBitmap(b, Math.max(2, b.getWidth() / 2),
-                        Math.max(2, b.getHeight() / 2), true);
-            }
-            for (int i = sizes.size() - 1; i >= 0; i--) {
-                b = Bitmap.createScaledBitmap(b, sizes.get(i)[0], sizes.get(i)[1], true);
-            }
-            sBlur[passes] = b;
-            return b;
-        }
     }
 
     /** Icon pack, theme and faces the loaded icons were made for. */
@@ -162,10 +131,8 @@ final class LoxyIconAssets {
         new Thread(() -> {
             List<Icon> icons = load(app, px);
             applyPack(app, pack, icons, px);
-            Bitmap wall = loadWallpaper(app);
             final List<Listener> notify;
             synchronized (LOCK) {
-                sWall = wall;
                 sIcons = icons;
                 sState = state;
                 sLoading = false;
@@ -299,7 +266,7 @@ final class LoxyIconAssets {
         try {
             String p = com.loxy.common.LoxyKeys.getString(ctx.getContentResolver(),
                     com.loxy.common.LoxyKeys.ICON_PACK, "");
-            // "loxy" is Launcher3's built-in set (not a package): previews keep app glyphs.
+            // "loxy" was a set drawn by hand until 1 Jan 2027: a phone that had chosen it shows the apps' own icons
             return "loxy".equals(p) ? "" : p;
         } catch (RuntimeException e) {
             return "";
@@ -359,22 +326,5 @@ final class LoxyIconAssets {
         d.setBounds(-ext, -ext, px + ext, px + ext);
         d.draw(new Canvas(b));
         return b;
-    }
-
-    private static Bitmap loadWallpaper(Context ctx) {
-        try {
-            WallpaperManager wm = WallpaperManager.getInstance(ctx);
-            Drawable d = wm.getDrawable(WallpaperManager.FLAG_SYSTEM);
-            if (d == null) return null;
-            int iw = Math.max(1, d.getIntrinsicWidth()), ih = Math.max(1, d.getIntrinsicHeight());
-            float sc = Math.min(1f, 640f / ih);
-            int w = Math.max(1, Math.round(iw * sc)), h = Math.max(1, Math.round(ih * sc));
-            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            d.setBounds(0, 0, w, h);
-            d.draw(new Canvas(b));
-            return b;
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 }

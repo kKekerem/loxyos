@@ -319,8 +319,6 @@ public class ParcaBildirimKarti extends View implements CamliParca {
 
     @Override
     public void draw(Canvas c) {
-        // the real glass: drawn in its stage's glass layer, not with the content (ParcaCamSahnesi)
-        if (ParcaCamSahnesi.atla(this, c)) return;
         float k = Math.max(0f, Math.min(1f, mCokme.value()));
         if (k < 0.999f) {
             c.save();

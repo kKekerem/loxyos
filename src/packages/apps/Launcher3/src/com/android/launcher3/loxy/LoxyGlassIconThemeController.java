@@ -151,11 +151,11 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
                     && u.bitmaps[0] != null) {
                 return new Baked(u.bitmaps[0], u.meta1 != 0, u.meta0);
             }
-            if (u.kind == LoxyGlassIconRenderer.KIND_LAYERED && u.bitmaps.length == 3
-                    && u.bitmaps[1] != null && u.bitmaps[2] != null) {
+            if (u.kind == LoxyGlassIconRenderer.KIND_LAYERED && u.bitmaps.length == 2
+                    && u.bitmaps[1] != null) {
                 Bitmap fg = u.bitmaps[1];
                 return new Layered(new LoxyGlassIconRenderer.Layers(fg.getWidth(), u.bitmaps[0],
-                        fg, u.bitmaps[2], u.meta0, u.meta1 != 0), mShape);
+                        fg, u.meta0, u.meta1), mShape);
             }
         } catch (RuntimeException e) {
             Log.w(TAG, "Unable to restore a glass icon", e);
@@ -203,9 +203,7 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
         LoxyIconStyle.Resolved r = c == null ? mResolved : mResolved.withColors(c[0], c[1]);
         LoxyGlassShader.Params p = r.style.params;
         int color = p.isClearMode() ? 0 : LoxyGlassShader.MODE_DEFAULT.equals(p.mode) ? own : r.bg;
-        LoxyGlassIconRenderer.Layers layers = LoxyGlassShader.MODE_TONES.equals(p.mode)
-                ? LoxyGlassIconRenderer.tonesPlateLayers(size, color)
-                : LoxyGlassIconRenderer.plateLayers(size, color);
+        LoxyGlassIconRenderer.Layers layers = LoxyGlassIconRenderer.plateLayers(size, color);
         if (r.style.isDrawTime()) {
             plate = new LoxyLayeredIconDrawable.Factory(layers.toHardware(), mShape);
         } else {
@@ -241,7 +239,6 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
             l.bg.recycle();
         }
         l.fg.recycle();
-        l.shadow.recycle();
     }
 
     @Nullable
@@ -365,8 +362,7 @@ public final class LoxyGlassIconThemeController implements IconThemeController {
         @Override
         public byte[] serialize() {
             return LoxyGlassIconRenderer.pack(LoxyGlassIconRenderer.KIND_LAYERED,
-                    layers.fgAverage, layers.darkBase ? 1 : 0, layers.bg, layers.fg,
-                    layers.shadow);
+                    layers.fgAverage, layers.rim, layers.bg, layers.fg);
         }
     }
 }

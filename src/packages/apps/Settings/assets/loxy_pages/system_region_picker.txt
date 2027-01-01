@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s system_region_suggested_category|Önerilenler
+s system_region_all_supported_category|Bütün bölgeler
+f Tarih, saat ve sıcaklık seçtiğin bölgeye göre yazılır.

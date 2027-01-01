@@ -78,12 +78,19 @@
         <item name="android:dropDownVerticalOffset">@dimen/min_tap_target_size</item>
     </style>
 
+    <!-- Loxy 417.4: the windows with fields (Wi-Fi, VPN, Ethernet, private DNS): the system's capsule with its name
+         inside, the phone's own accent and inks, values in the accent colour (values/loxy_styles.xml). -->
     <style name="Theme.Network" parent="@style/Theme.Material3.DynamicColors.DayNight">
-        <item name="textInputStyle">@style/Widget.Network.TextInputLayout</item>
+        <item name="textInputStyle">@style/Widget.Loxy.TextInputLayout</item>
+        <item name="textInputFilledStyle">@style/Widget.Loxy.TextInputLayout</item>
+        <item name="colorPrimary">@color/materialColorPrimary</item>
+        <item name="colorAccent">@color/materialColorPrimary</item>
+        <item name="android:colorAccent">@color/materialColorPrimary</item>
+        <item name="android:textColorPrimary">@color/materialColorOnSurface</item>
+        <item name="android:spinnerItemStyle">@style/LoxyWindow.ChoiceWords</item>
     </style>
 
-    <style name="Widget.Network.TextInputLayout"
-           parent="Widget.Material3.TextInputLayout.FilledBox"/>
+    <style name="Widget.Network.TextInputLayout" parent="Widget.Loxy.TextInputLayout"/>
 
     <style name="Widget.Network.TextInputLayout.WifiConfig">
         <item name="android:layout_width">match_parent</item>
@@ -331,11 +338,7 @@
         <item name="android:textColor">?android:attr/colorError</item>
     </style>
 
-    <style name="TextAppearance.RemoveDialogContent"
-           parent="@android:style/TextAppearance.DeviceDefault">
-        <item name="android:textSize">16sp</item>
-        <item name="android:textColor">@color/materialColorOnSurface</item>
-    </style>
+    <style name="TextAppearance.RemoveDialogContent" parent="@style/TextAppearance.LoxyWindow" />
 
     <style name="TextAppearance.SearchBar">
         <item name="android:layout_gravity">center</item>
@@ -372,10 +375,8 @@
         <item name="android:textSize">16sp</item>
     </style>
 
-    <style name="TextAppearance.DialogMessage"
-           parent="@*android:style/TextAppearance.DeviceDefault.Body1">
-        <item name="android:textSize">16sp</item>
-    </style>
+    <!-- Loxy (417.4): what a window says is 15 sp in the second ink, whoever builds it -->
+    <style name="TextAppearance.DialogMessage" parent="@style/TextAppearance.LoxyWindow" />
 
     <style name="SuggestionCardText">
         <item name="android:textAlignment">viewStart</item>
@@ -550,21 +551,10 @@
         <item name="android:textSize">16dp</item>
     </style>
 
-    <style name="device_info_dialog_label">
-        <item name="android:textAlignment">viewStart</item>
-        <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
-        <item name="android:textSize">20sp</item>
-        <item name="android:textColor">@color/materialColorOnSurfaceVariant</item>
-    </style>
+    <!-- Loxy (417.4): a name was 20 sp grey and its value 14 sp; now as in every window (loxy_styles.xml) -->
+    <style name="device_info_dialog_label" parent="LoxyWindow.InfoName" />
 
-    <style name="device_info_dialog_value">
-        <item name="android:textAlignment">viewStart</item>
-        <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/materialColorOnSurface</item>
-        <item name="android:paddingBottom">24dp</item>
-        <item name="android:textIsSelectable">true</item>
-    </style>
+    <style name="device_info_dialog_value" parent="LoxyWindow.InfoValue" />
 
     <style name="DeviceAudioSharingText">
         <item name="android:textAlignment">center</item>

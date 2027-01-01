@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h buz TABLET|Katlanan telefonu kapatınca dıştaki ekran ne yapsın?

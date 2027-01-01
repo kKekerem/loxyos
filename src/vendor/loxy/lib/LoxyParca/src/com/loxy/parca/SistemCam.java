@@ -13,8 +13,8 @@ import java.lang.reflect.Method;
  * The system's material (Loxy OS 15 Dec 2026: "bunu sistemsel olarak yapacaksın. sistemin kodlarında olacak bu is
  * glass true"). {@code android.view.View} carries the "is glass" flag and the edge strip itself
  * ({@code setLoxyGlass}, {@code setLoxyEdge}, frameworks/base, com.android.internal.loxy.LoxyMaterial); this class
- * only reaches them from the parts. On a system without them (an older build) it says so, and the parts fall back to
- * their old in-app glass until the device gets the new system.
+ * only reaches them from the parts. On a system without them (the workshop's, another phone's) it says so, and the parts
+ * are solid.
  */
 public final class SistemCam {
     private static final String TAG = "SistemCam";
@@ -75,6 +75,11 @@ public final class SistemCam {
     /** Glass whose kind the user picks for this place in Loxy UI ("dock", "bildirim", "menu"...). */
     public static boolean yer(View v, String yer) {
         return cagir(v, "setLoxyGlassPlace", String.class, yer);
+    }
+
+    /** A colour inside the glass of [v], as strong as its alpha; what is behind still bends through it. 0 = none. */
+    public static boolean ton(View v, int renk) {
+        return cagir(v, "setLoxyGlassTint", int.class, renk);
     }
 
     private static boolean cagir(View v, String ad, Class<?> tip, Object deger) {

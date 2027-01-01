@@ -319,12 +319,13 @@ public class ParcaAvatar extends View {
             mBoya.setShader(new LinearGradient(cx, cy - r, cx, cy + r, ust, alt, Shader.TileMode.CLAMP));
         } else {
             int[][] gp = gradyan(k.ad);
-            int ust = LoxyColors.mix(LoxyColors.pick(gp[0], koyu), 0xFFFFFFFF, 0.12f);
-            int alt = LoxyColors.pick(gp[1], koyu);
-            mBoya.setShader(new LinearGradient(cx, cy - r, cx, cy + r, ust, alt, Shader.TileMode.CLAMP));
+            // two neighbouring hues at their full purity (414)
+            mBoya.setShader(new LinearGradient(cx, cy - r, cx, cy + r, LoxyColors.pick(gp[0], koyu),
+                    LoxyColors.pick(gp[1], koyu), Shader.TileMode.CLAMP));
         }
         c.drawCircle(cx, cy, r, mBoya);
         mBoya.setShader(null);
+        ParcaKenar.daire(c, cx, cy, r, mGri || h.isEmpty() ? 0xFF86868B : LoxyColors.pick(gradyan(k.ad)[0], koyu), koyu, d);
         if (h.isEmpty()) {
             // a person: head and shoulders in white, clipped to the circle
             mBoya.setColor(0xFFFFFFFF);

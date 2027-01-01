@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: the colour of the glass cards (item 404.3); always opened as the page of its choice. Lines of the glass file,
+     [renk] and [parca.…] renkli (item 421). -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_card_hue"
+    android:title="@string/lxs_page_loxy_page_card_hue">
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_renk">
+        <ListPreference
+            android:key="loxy_cam.renk.kaynak"
+            android:title="@string/lxs_loxy_cam_renk_t"
+            android:entries="@array/loxy_cam_renk_entries"
+            android:entryValues="@array/loxy_cam_renk_values"
+            app:useSimpleSummaryProvider="true" />
+        <com.android.settings.loxy.LoxyColorRolePreference
+            android:key="loxy_cam.renk.secilen"
+            android:title="@string/lxs_loxy_cam_renk_ozel_t" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.renk.guc"
+            android:title="@string/lxs_loxy_cam_renk_guc_t"
+            app:showSeekBarValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_renk_yer"
+        android:title="@string/lxs_cat_renk_yer">
+        <SwitchPreferenceCompat
+            android:key="loxy_cam.parca.bildirim.renkli"
+            android:title="@string/lxs_renk_yer_bildirim" />
+        <SwitchPreferenceCompat
+            android:key="loxy_cam.parca.medya_kontrol.renkli"
+            android:title="@string/lxs_renk_yer_medya" />
+        <SwitchPreferenceCompat
+            android:key="loxy_cam.parca.widget.renkli"
+            android:title="@string/lxs_renk_yer_widget" />
+        <SwitchPreferenceCompat
+            android:key="loxy_cam.parca.uyari.renkli"
+            android:title="@string/lxs_renk_yer_uyari" />
+        <SwitchPreferenceCompat
+            android:key="loxy_cam.parca.menu.renkli"
+            android:title="@string/lxs_renk_yer_menu" />
+        <SwitchPreferenceCompat
+            android:key="loxy_cam.parca.dock.renkli"
+            android:title="@string/lxs_renk_yer_dock" />
+        <SwitchPreferenceCompat
+            android:key="loxy_cam.parca.klasor.renkli"
+            android:title="@string/lxs_renk_yer_klasor" />
+    </PreferenceCategory>
+</PreferenceScreen>

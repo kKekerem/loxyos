@@ -6,12 +6,21 @@
     android:key="loxy_page_display"
     android:title="@string/lxs_page_loxy_page_display">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
+    <!-- One tab: the picture stays at the top, there is nothing to switch between -->
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_display_entries"
+        android:entryValues="@array/loxy_tabs_display_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_scale"
-        android:title="@string/lxs_cat_scale">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_font">
+        <ListPreference
+            android:key="loxy_v_font"
+            android:title="@string/lxs_loxy_v_font_t"
+            android:entries="@array/loxy_font_entries"
+            android:entryValues="@array/loxy_font_values"
+            android:defaultValue="default"
+            app:useSimpleSummaryProvider="true" />
         <!-- 15 Dec (243-20): the size is Android's own Display size slider (one setting, one place) -->
         <ListPreference
             android:key="loxy_resolution"
@@ -20,17 +29,5 @@
             android:entryValues="@array/loxy_resolution_values"
             android:defaultValue="native"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_font"
-        android:title="@string/lxs_cat_font">
-        <ListPreference
-            android:key="loxy_v_font"
-            android:title="@string/lxs_loxy_v_font_t"
-            android:entries="@array/loxy_font_entries"
-            android:entryValues="@array/loxy_font_values"
-            android:defaultValue="default"
-            app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

@@ -797,7 +797,7 @@ class LoxyCanvasEditorModel(app: Application) : AndroidViewModel(app) {
 
         private fun limitText(max: Int) = "Bu öğeden en fazla $max tane olabilir"
 
-        /** Natural weight of each face (LoxyLockPage.defaultWeight); 0 = one weight only. */
+        /** Natural weight of each face (as in LoxySecureDataStore); 0 = one weight only. */
         private fun defaultWeight(face: String): Int = when (face) {
             "LOXY_HAIRLINE" -> 100
             "LOXY_SERIF" -> 400

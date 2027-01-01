@@ -25,7 +25,6 @@ fun TransitionBuilder.lockscreenToGoneWithAnimationOverLockscreenTransition() {
 
     fractionRange(end = 0.3f, easing = Easings.PredictiveBack) {
         // Fade out all lock screen elements, except the status bar.
-        fade(LockscreenElementKeys.Region.Upper)
         fade(LockscreenElementKeys.LockIcon)
         fade(LockscreenElementKeys.AmbientIndicationArea)
         fade(LockscreenElementKeys.Region.Lower)
@@ -33,6 +32,10 @@ fun TransitionBuilder.lockscreenToGoneWithAnimationOverLockscreenTransition() {
 
         fade(LockscreenElementKeys.BehindScrim)
     }
+
+    // Loxy 404.6: the clock stands until its copy has left for the next screen's clock (LoxyClockTravel); without one it
+    // goes right after the rest.
+    fractionRange(start = 0.24f, end = 0.4f) { fade(LockscreenElementKeys.Region.Upper) }
 }
 
 fun TransitionBuilder.lockscreenToGoneTransition() {
@@ -47,5 +50,6 @@ fun TransitionBuilder.lockscreenToGoneTransition() {
 fun TransitionBuilder.aodToGoneTransition() {
     spec = LoxySceneSprings.Unlock
 
-    fractionRange(end = 0.2f) { fade(LockscreenElementKeys.Root) }
+    // Loxy 404.6: two frames later than AOSP's, for the copy of the clock to take its place
+    fractionRange(start = 0.08f, end = 0.28f) { fade(LockscreenElementKeys.Root) }
 }

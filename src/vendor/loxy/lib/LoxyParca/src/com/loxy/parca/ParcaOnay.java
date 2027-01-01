@@ -23,7 +23,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Checkable;
 
 import com.loxy.common.LoxyColors;
-import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
 
@@ -307,10 +306,10 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
         mCamR.set(cx - r * k, cy - r * k, cx + r * k, cy + r * k);
         float rad = mBicim == Bicim.KUTU ? r * k * 0.56f : r * k * 2f;
         if (on > 0.001f) {
-            // the mark's colour on top of the glass (the glass itself is ParcaCamKatmani)
-            mPaint.setColor((mVurgu & 0x00FFFFFF) | (Math.round(255 * 0.92f * on) << 24));
-            if (mBicim == Bicim.KUTU) LoxySquircle.draw(c, mCamR, rad, mPaint);
-            else c.drawCircle(cx, cy, r * k, mPaint);
+            // the mark's colour on top of the system's glass
+            mPaint.setColor((mVurgu & 0x00FFFFFF) | (Math.round(255 * on) << 24));
+            if (mBicim == Bicim.KUTU) ParcaKenar.dolu(c, mCamR, rad, mPaint, mDensity);
+            else ParcaKenar.daireDolu(c, cx, cy, r * k, mPaint, mDensity);
         }
         switch (mBicim) {
             case RADYO:
@@ -351,11 +350,10 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
         switch (mBicim) {
             case RADYO:
                 mPaint.setColor(ramp.fill);
-                c.drawCircle(cx, cy, r, mPaint);
-                ParcaKenar.daire(c, cx, cy, r, ramp.fill, koyu, mDensity);
+                ParcaKenar.daireGovde(c, cx, cy, r, mPaint, koyu, mDensity);
                 if (a > 0.01f) {
                     mPaint.setColor(mVurgu);
-                    c.drawCircle(cx, cy, r * Math.min(1f, a * 1.25f), mPaint);
+                    ParcaKenar.daireGovde(c, cx, cy, r * Math.min(1f, a * 1.25f), mPaint, koyu, mDensity);
                     float nokta = Math.max(0f, Math.min(1f, (a - 0.35f) / 0.65f));
                     mPaint.setColor(beyaz);
                     c.drawCircle(cx, cy, r * 0.38f * nokta * Math.max(1f, a), mPaint);
@@ -367,16 +365,15 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
                 c.drawCircle(cx, cy, r - mCizgi.getStrokeWidth() / 2f, mCizgi);
                 if (a > 0.01f) {
                     mPaint.setColor(mVurgu);
-                    c.drawCircle(cx, cy, r * 0.5f * a, mPaint);
+                    ParcaKenar.daireDolu(c, cx, cy, r * 0.5f * a, mPaint, mDensity);
                 }
                 break;
             case CAM_RADYO:
                 mPaint.setColor(ramp.fill);
-                c.drawCircle(cx, cy, r, mPaint);
-                ParcaKenar.daire(c, cx, cy, r, ramp.fill, koyu, mDensity);
+                ParcaKenar.daireGovde(c, cx, cy, r, mPaint, koyu, mDensity);
                 if (a > 0.01f) {
                     mPaint.setColor(mVurgu);
-                    c.drawCircle(cx, cy, r * Math.min(1f, a * 1.25f), mPaint);
+                    ParcaKenar.daireGovde(c, cx, cy, r * Math.min(1f, a * 1.25f), mPaint, koyu, mDensity);
                     camBoncuk(c, cx, cy, r, a, koyu, ramp);
                 }
                 break;
@@ -399,7 +396,7 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
                 mPath.reset();
                 LoxySquircle.addRect(mPath, kutu, s * 0.28f, LoxySquircle.N_CARD);
                 mPaint.setColor(ramp.fill);
-                c.drawPath(mPath, mPaint);
+                ParcaKenar.dolu(c, mPath, kutu, s * 0.28f, mPaint, mDensity);
                 ParcaKenar.cizgi(c, kutu, s * 0.28f, ramp.fill, koyu, mDensity);
                 if (a > 0.01f) {
                     c.save();
@@ -408,7 +405,8 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
                     c.scale(k, k, cx, cy);
                     mPaint.setColor(mVurgu);
                     mPaint.setAlpha(Math.round(255 * on));
-                    c.drawPath(mPath, mPaint);
+                    ParcaKenar.dolu(c, mPath, kutu, s * 0.28f, mPaint, mDensity);
+                    ParcaKenar.cizgi(c, kutu, s * 0.28f, mPaint.getColor(), koyu, mDensity);
                     mPaint.setAlpha(255);
                     mCizgi.setColor(beyaz);
                     mCizgi.setStrokeWidth(2.2f * mDensity * mBoyDp / 22f);
@@ -424,8 +422,7 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
             }
             default: // DAIRE_ONAY
                 mPaint.setColor(ramp.fill);
-                c.drawCircle(cx, cy, r, mPaint);
-                ParcaKenar.daire(c, cx, cy, r, ramp.fill, koyu, mDensity);
+                ParcaKenar.daireGovde(c, cx, cy, r, mPaint, koyu, mDensity);
                 if (a > 0.01f) yukselenDaire(c, cx, cy, r, a, beyaz);
                 break;
         }
@@ -445,7 +442,7 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
         c.scale(k, k, cx, cy);
         mPaint.setColor(mVurgu);
         mPaint.setAlpha(Math.round(255 * on));
-        c.drawCircle(cx, cy, r, mPaint);
+        ParcaKenar.daireGovde(c, cx, cy, r, mPaint, koyu(), mDensity);
         mPaint.setAlpha(255);
         mCizgi.setColor(beyaz);
         mCizgi.setStrokeWidth(2.2f * mDensity * mBoyDp / 22f);
@@ -467,19 +464,18 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
 
     /** A glass bead in the middle of the radio that bends the accent under it. */
     private void camBoncuk(Canvas c, float cx, float cy, float r, float a, boolean koyu, LoxyColors.Ramp ramp) {
-        // the bead is THE glass as a lens over the radio's own colours (ParcaMercek)
         if (mMercek == null) mMercek = new ParcaMercek(this);
         float br = r * 0.62f * Math.max(0f, Math.min(1.1f, (a - 0.2f) / 0.8f));
         if (br <= 0.5f) return;
-        final float rr = r;
-        final float aa = a;
-        mMercek.ciz(c, new RectF(cx - br, cy - br, cx + br, cy + br), br, new RectF(cx - r, cy - r, cx + r, cy + r),
-                cv -> {
-                    mPaint.setColor(ramp.fill);
-                    cv.drawCircle(cx, cy, rr, mPaint);
-                    mPaint.setColor(mVurgu);
-                    cv.drawCircle(cx, cy, rr * Math.min(1f, aa * 1.25f), mPaint);
-                }, 0f);
+        boolean cam = mMercek.ciz(c, new RectF(cx - br, cy - br, cx + br, cy + br), br, 0f, cv -> {
+            mPaint.setColor(mVurgu);
+            cv.drawCircle(cx, cy, r * Math.min(1f, a * 1.25f), mPaint);
+        }, 1f);
+        if (!cam) {
+            // where nothing may be glass: the dot of the plain radio
+            mPaint.setColor(LoxyColors.onColor(mVurgu));
+            c.drawCircle(cx, cy, br * 0.6f, mPaint);
+        }
     }
 
     // ------------------------------------------------------------------ input
@@ -572,12 +568,5 @@ public class ParcaOnay extends View implements Checkable, CamliParca {
         mAnim.stop();
         mAnim.snapTo(mSecili || mKarisik ? 1f : 0f);
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

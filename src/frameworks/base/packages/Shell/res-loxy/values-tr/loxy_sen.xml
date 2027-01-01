@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="bugreport_updating_wait" msgid="3322151947853929470">"Bekle…"</string>
+    <string name="bugreport_finished_text" product="tv" msgid="5758325479058638893">"Hata raporunu paylaşmak için seç"</string>
+    <string name="bugreport_finished_text" product="default" msgid="8353769438382138847">"Hata raporunu paylaşmak için dokun"</string>
+    <string name="bugreport_finished_pending_screenshot_text" product="tv" msgid="2343263822812016950">"Hata raporunu ekran görüntüsüz paylaşmak için seç veya bitirmek için ekran görüntüsünü bekle"</string>
+    <string name="bugreport_finished_pending_screenshot_text" product="watch" msgid="1474435374470177193">"Hata raporunu ekran görüntüsüz paylaşmak için dokun veya bitirmek için ekran görüntüsünü bekle"</string>
+    <string name="bugreport_finished_pending_screenshot_text" product="default" msgid="1474435374470177193">"Hata raporunu ekran görüntüsüz paylaşmak için dokun veya bitirmek için ekran görüntüsünü bekle"</string>
+    <string name="bugreport_confirm" msgid="5917407234515812495">"Hata raporları, sistemin çeşitli günlük dosyalarından veriler içerir. Bu günlükler, hassas olarak kabul ettiğin verileri (uygulama kullanımı ve konum verileri gibi) içerebilir. Hata raporlarını yalnızca güvendiğin kişiler ve uygulamalarla paylaş."</string>
+</resources>

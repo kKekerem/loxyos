@@ -33,6 +33,9 @@ object LoxySceneSprings {
     /** The screen goes to sleep: the light leaves first, then the clock is there. */
     val Sleep: AnimationSpec<Float> = of(30f)
 
+    /** ... or straight to the always-on display, where nothing goes dark first (item 404.7). */
+    val Direct: AnimationSpec<Float> = of(150f)
+
     /** Dreams and the hub, which nobody waits for. */
     val Calm: AnimationSpec<Float> = of(42f)
 

@@ -17,10 +17,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceViewHolder;
 
-import com.android.internal.loxy.LoxyMaterial;
 import com.android.settings.R;
 import com.android.settingslib.widget.SliderPreference;
 import com.google.android.material.slider.Slider;
+import com.loxy.common.LoxyCam;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxySpringValue;
 
@@ -57,10 +57,26 @@ public class LoxySliderPreference extends SliderPreference {
             if (mNumber != null) mNumber.setText(LoxyUnits.of(getKey(), value));
             // the glass on the screen changes with the finger; the setting is stored when it lets go
             if (!fromUser) return;
-            LoxyMaterial.trial(getContext(), getKey(), Math.round(value));
+            if (LoxyCam.isKey(getKey())) {
+                String now = LoxyCam.fromSlider(getKey(), Math.round(value));
+                // the system's glass and the pictures read the file each with a class of their own
+                com.android.internal.loxy.LoxyCam.trial(getKey(), now);
+                LoxyCam.trial(getKey(), now);
+            }
             if (mOnMove != null) mOnMove.moved(getKey(), Math.round(value));
         });
         setLabelFormater(v -> LoxyUnits.of(getKey(), v));
+        limits();
+    }
+
+    /** A value of the glass file goes as far as the file says (item 421). */
+    private void limits() {
+        LoxyCam.Range r = LoxyCam.isKey(getKey()) ? LoxyCam.range(getKey()) : null;
+        if (r == null) return;
+        setMin(Math.min(0, getMin()));
+        setMax(Math.round(r.max * r.scale));
+        setMin(Math.round(r.min * r.scale));
+        setSliderIncrement(1);
     }
 
     public LoxySliderPreference(@NonNull Context context, @Nullable AttributeSet attrs) {
@@ -101,16 +117,17 @@ public class LoxySliderPreference extends SliderPreference {
     }
 
     /**
-     * Stands for the setting {@code key} from now on, {@code def} being its value as long as nobody set it: one row for a
-     * group of like settings. With {@code run} the thumb goes to the new value on a spring.
+     * Stands for the setting {@code key} from now on: one row for a group of like settings. With {@code run} the thumb goes
+     * to the new value on a spring.
      */
-    public void follow(@NonNull String key, int def, boolean run) {
+    public void follow(@NonNull String key, boolean run) {
         if (key.equals(getKey())) return;
         float from = mOnRun ? mRun.value() : getValue();
         mInitializing = true;
         try {
             setKey(key);
-            setValue(Math.round(onGrid(getPersistedInt(def))));
+            limits();
+            setValue(Math.round(onGrid(getPersistedInt(getMin()))));
         } finally {
             mInitializing = false;
         }

@@ -49,57 +49,19 @@ public final class LoxyGlass {
     /** Liquid glass, regular: light frost so text on it reads over busy content. */
     public static final int LIQUID = 6;
 
-    /** Default of {@link LoxyKeys#GLASS_TRANSPARENCY}: transparency first (user, 3 Dec). */
-    public static final int TRANSPARENCY_DEFAULT = 70;
-
-    /** Resolved paint values of one material in one appearance. Immutable. */
+    /**
+     * A body in one appearance: its own colour where it is no glass, and the colours of what stands on it. How glass looks
+     * stands in the glass file ({@link LoxyCam}) alone. Immutable.
+     */
     public static final class Style {
         public final int material;
         public final boolean dark;
-        /** Tint at the top and at the bottom of the surface (ARGB, alpha = strength). */
-        public final int fillTop;
-        public final int fillBottom;
-        /** Blur radius of whatever is behind the surface, in dp (0 = no blur). */
-        public final float blurDp;
-        /** Saturation of the blurred backdrop (1 = unchanged); frosted materials lift colour. */
-        public final float saturation;
-        /** Brightness offset of the blurred backdrop, -1..1 (light materials lift, dark ones sink). */
-        public final float luminance;
-        /** Inner rim: highlight at the top, shade at the bottom (ARGB). */
-        public final int rimTop;
-        public final int rimBottom;
-        /** Outer hairline that separates the surface from the content behind it (ARGB, 0 = none). */
-        public final int hairline;
-        /** Top sheen / specular streak (ARGB, 0 = none). */
-        public final int sheen;
-        /** Film grain strength 0..1 (frosted materials only). */
-        public final float grain;
-        /** Contact shadow colour (ARGB, 0 = none) and its blur radius in dp. */
-        public final int shadow;
-        public final float shadowDp;
-        /** True: draw the lens rim (liquid glass) when the GPU can. */
-        public final boolean lens;
-        /** True when the material became opaque acrylic (reduce transparency or a slow GPU). */
+        /** Nothing behind it is seen (reduce transparency, a slow GPU, or no glass chosen for it). */
         public final boolean opaque;
 
-        Style(int material, boolean dark, int fillTop, int fillBottom, float blurDp, float saturation,
-                float luminance, int rimTop, int rimBottom, int hairline, int sheen, float grain, int shadow,
-                float shadowDp, boolean lens, boolean opaque) {
+        Style(int material, boolean dark, boolean opaque) {
             this.material = material;
             this.dark = dark;
-            this.fillTop = fillTop;
-            this.fillBottom = fillBottom;
-            this.blurDp = blurDp;
-            this.saturation = saturation;
-            this.luminance = luminance;
-            this.rimTop = rimTop;
-            this.rimBottom = rimBottom;
-            this.hairline = hairline;
-            this.sheen = sheen;
-            this.grain = grain;
-            this.shadow = shadow;
-            this.shadowDp = shadowDp;
-            this.lens = lens;
             this.opaque = opaque;
         }
 
@@ -132,27 +94,7 @@ public final class LoxyGlass {
         }
     }
 
-    // Base tables: [material][appearance 0 = light, 1 = dark]. Tint alpha is the tinted end; the clear end is
-    // computed from it with the transparency slider (see style()).
-    //                                    fillTop     fillBottom  blurDp sat   lum
-    private static final float[][] BLUR = {
-            {18f, 22f}, {24f, 28f}, {30f, 32f}, {34f, 36f}, {30f, 32f}, {6f, 7f}, {12f, 14f}};
-    private static final float[][] SATURATION = {
-            {1.70f, 1.60f}, {1.75f, 1.65f}, {1.80f, 1.70f}, {1.80f, 1.70f}, {1.60f, 1.50f}, {1.35f, 1.30f},
-            {1.55f, 1.45f}};
-    private static final float[][] LUMINANCE = {
-            {0.06f, -0.08f}, {0.08f, -0.10f}, {0.10f, -0.12f}, {0.12f, -0.14f}, {0.08f, -0.12f}, {0.02f, -0.03f},
-            {0.05f, -0.06f}};
-    private static final int[][] TINT = {
-            // light                 dark
-            {0x40FFFFFF, 0x4A1C1C1E},   // ultra thin
-            {0x66FFFFFF, 0x731C1C1E},   // thin
-            {0x99F7F7F9, 0x9E1C1C1E},   // regular
-            {0xBFF2F2F7, 0xC7161618},   // thick
-            {0xB8F9F9F9, 0xBF1E1E20},   // chrome
-            {0x1AFFFFFF, 0x2E000000},   // clear (liquid)
-            {0x8CF5F5F7, 0x8A2A2A2D},   // liquid regular: frosted grey, more tinted (reference 27)
-    };
+    /** The colours of the bodies that are no glass: [material][appearance 0 = light, 1 = dark]. */
     private static final int[][] OPAQUE = {
             {0xFFF2F2F7, LoxyColors.RAISED_DARK}, {0xFFF2F2F7, LoxyColors.RAISED_DARK},
             {0xFFF9F9FB, LoxyColors.RAISED_DARK},
@@ -160,72 +102,16 @@ public final class LoxyGlass {
             {0xFFF4F4F6, LoxyColors.RAISED_DARK},
             {0xFFF4F4F6, LoxyColors.RAISED_DARK}};
 
-    /**
-     * Resolves a material for an appearance.
-     *
-     * @param transparency 0 (fully tinted) .. 100 (ultra clear), the user's slider
-     * @param reduce       "Şeffaflığı azalt" on
-     * @param tier         adaptive quality tier (0 full, 1 lighter blur, 2+ no blur)
-     */
-    public static Style style(int material, boolean dark, int transparency, boolean reduce, int tier) {
-        int m = Math.max(ULTRA_THIN, Math.min(LIQUID, material));
-        int a = dark ? 1 : 0;
-        boolean liquid = m == CLEAR || m == LIQUID;
-        if (reduce || tier >= 2) {
-            int base = OPAQUE[m][a];
-            return new Style(m, dark, base, shade(base, dark ? 0.06f : -0.03f), 0f, 1f, 0f,
-                    dark ? 0x1FFFFFFF : 0x99FFFFFF, dark ? 0x00000000 : 0x0A000000,
-                    dark ? 0x26FFFFFF : 0x1F000000, 0, 0f, liquid ? (dark ? 0x59000000 : 0x26000000) : 0,
-                    liquid ? 14f : 0f, false, true);
-        }
-        float t = Math.max(0, Math.min(100, transparency)) / 100f;
-        // 0..1 how much of the tint survives: the clear end keeps 35 % for frosted materials (they must stay
-        // readable) and 20 % for liquid glass.
-        float keep = 1f - t * (liquid ? 0.80f : 0.65f);
-        int tint = TINT[m][a];
-        int fillTop = withAlphaScale(tint, keep);
-        int fillBottom = withAlphaScale(shade(tint, dark ? -0.04f : -0.02f), keep * (liquid ? 0.85f : 1.08f));
-        float blur = BLUR[m][a] * (tier == 1 ? 0.5f : 1f) * (0.75f + 0.25f * keep);
-        float sat = 1f + (SATURATION[m][a] - 1f) * (0.6f + 0.4f * keep);
-        float lum = LUMINANCE[m][a] * keep;
-        int rimTop;
-        int rimBottom;
-        int hairline;
-        int sheen;
-        int shadow;
-        float shadowDp;
-        float grain;
-        // Restraint (design review 3 Dec, reference images): the edge is a faint light line, there is almost no
-        // sheen, no grain, and the lens refraction only appears on the clear glass that sits under a finger
-        // (switch knob, slider thumb, pressed buttons). Glass is for the floating functional layer only.
-        if (liquid) {
-            rimTop = dark ? 0x33FFFFFF : 0xB3FFFFFF;
-            rimBottom = dark ? 0x0FFFFFFF : 0x40FFFFFF;
-            hairline = dark ? 0x26000000 : 0x0F000000;
-            sheen = dark ? 0x0AFFFFFF : 0x1FFFFFFF;
-            shadow = dark ? 0x40000000 : 0x1F000000;
-            shadowDp = m == CLEAR ? 16f : 12f;
-            grain = 0f;
-        } else {
-            rimTop = dark ? 0x14FFFFFF : 0x66FFFFFF;
-            rimBottom = 0;
-            hairline = dark ? 0x14FFFFFF : 0x0F000000;
-            sheen = 0;
-            shadow = m == CHROME ? 0 : (dark ? 0x40000000 : 0x14000000);
-            shadowDp = m == CHROME ? 0f : 20f;
-            grain = 0f;
-        }
-        return new Style(m, dark, fillTop, fillBottom, blur, sat, lum, rimTop, rimBottom, hairline, sheen,
-                grain, shadow, shadowDp, false, false);
+    /** A material in an appearance. */
+    public static Style style(int material, boolean dark, boolean opaque) {
+        return new Style(Math.max(ULTRA_THIN, Math.min(LIQUID, material)), dark, opaque);
     }
 
-    /** Resolves a material from the system settings and the context's night mode. */
+    /** A material as the system settings and the context's night mode want it. */
     public static Style style(Context context, int material) {
         ContentResolver cr = context.getContentResolver();
-        return style(material, isDark(context),
-                LoxyKeys.getInt(cr, LoxyKeys.GLASS_TRANSPARENCY, TRANSPARENCY_DEFAULT),
-                LoxyKeys.getInt(cr, LoxyKeys.REDUCE_TRANSPARENCY, 0) != 0,
-                LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0));
+        return style(material, isDark(context), LoxyKeys.getInt(cr, LoxyKeys.REDUCE_TRANSPARENCY, 0) != 0
+                || LoxyKeys.getInt(cr, LoxyKeys.QUALITY_TIER, 0) >= 2);
     }
 
     /** Material for a {@link LoxyMaterial} surface id (the per-surface choice in Loxy UI). */
@@ -234,7 +120,7 @@ public final class LoxyGlass {
         int material;
         switch (choice) {
             case LoxyMaterial.OPAQUE:
-                return style(materialForSurface(surface), isDark(context), 0, true, 0);
+                return style(materialForSurface(surface), isDark(context), true);
             case LoxyMaterial.TRANSLUCENT:
                 material = THICK;
                 break;
@@ -243,13 +129,13 @@ public final class LoxyGlass {
                 break;
             default:
                 material = materialForSurface(surface);
-                // the place's kind in the system material: clear stays clear, heavy blur is the thick material
+                // what the glass file says about the part: clear stays clear, the heavy kind is the thick material
                 String place = LoxyMaterial.placeOf(surface);
                 if (place != null && !place.isEmpty()) {
-                    int kind = LoxyMaterial.camKind(context.getContentResolver(), place);
-                    if (kind == 1) {
+                    int kind = LoxyCam.now().kind(place);
+                    if (kind == LoxyCam.CLEAR) {
                         material = CLEAR;
-                    } else if (kind == 3) {
+                    } else if (kind == LoxyCam.HEAVY) {
                         material = THICK;
                     }
                 }
@@ -329,7 +215,7 @@ public final class LoxyGlass {
         java.lang.reflect.Method m = placeMethod();
         if (m != null) {
             try {
-                on = place != null && LoxyMaterial.camKind(host.getContext().getContentResolver(), place) > 0;
+                on = place != null && LoxyCam.now().kind(place) != LoxyCam.NONE;
                 m.invoke(host, on ? place : null);
             } catch (ReflectiveOperationException | RuntimeException e) {
                 on = false;
@@ -566,7 +452,7 @@ public final class LoxyGlass {
                 Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }
 
-    /** Multiplies a colour's alpha by [k]. */
+    /** A colour with [k] of its alpha. */
     public static int withAlphaScale(int color, float k) {
         int a = Math.round(Color.alpha(color) * Math.max(0f, Math.min(1f, k)));
         return (color & 0x00FFFFFF) | (a << 24);

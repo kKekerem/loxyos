@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r app_ops_settings_switch|Ekranı açabilsin|Alarm çalarken ekran kendiliğinden açılır

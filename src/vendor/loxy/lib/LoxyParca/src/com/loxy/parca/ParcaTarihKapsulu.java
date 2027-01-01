@@ -20,6 +20,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
+import com.loxy.common.LoxyTint;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -173,9 +174,9 @@ public class ParcaTarihKapsulu extends View implements CamliParca {
         float acik = Math.max(0f, Math.min(1f, mAcik.value()));
         kapsul(mR);
         if (!ParcaCam.camli(this)) {
-            int dolgu = LoxyColors.mix(ramp.fill | 0xFF000000 & ramp.fill, (vurgu & 0x00FFFFFF) | 0x33000000, acik);
-            mBoya.setColor(dolgu);
-            LoxySquircle.draw(c, mR, mR.height() / 2f, mBoya);
+            // open, its ground is the accent's own deep tone, not a wash of it (414)
+            mBoya.setColor(LoxyColors.mix(ramp.fill, LoxyTint.deep(vurgu, koyu), acik));
+            ParcaKenar.dolu(c, mR, mR.height() / 2f, mBoya, d);
         } else {
             invalidateOutline();
         }
@@ -284,12 +285,5 @@ public class ParcaTarihKapsulu extends View implements CamliParca {
         mBasili.stop();
         mAcik.stop();
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

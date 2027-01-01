@@ -148,7 +148,7 @@ class LoxyDialogBackground(context: Context, fill: Int) : GradientDrawable() { /
         shape = RECTANGLE
         setColor(fill)
         cornerRadius = LoxyDesign.dp(context, CORNER)
-        LoxyEdge.follow(context)
+        LoxyEdge.watch(context)
     }
 
     /** 215e-6e: the view is the system glass; this drawable then only gives the shape (outline). */

@@ -25,7 +25,7 @@ import com.loxy.common.LoxyEdge
  * system glass has the line already and does not take this.
  */
 fun Modifier.loxyEdge(shape: Shape, ground: Color): Modifier = drawWithCache {
-    android.app.ActivityThread.currentApplication()?.let { LoxyEdge.follow(it) }
+    android.app.ActivityThread.currentApplication()?.let { LoxyEdge.watch(it) }
     val inset = LoxyEdge.inset(density)
     val inner = Size(size.width - 2 * inset, size.height - 2 * inset)
     if (inner.minDimension <= 0f) return@drawWithCache onDrawWithContent { drawContent() }

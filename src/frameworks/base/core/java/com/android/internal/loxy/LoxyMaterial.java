@@ -4,10 +4,8 @@
  */
 package com.android.internal.loxy;
 
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Configuration;
-import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Outline;
@@ -20,11 +18,9 @@ import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.hardware.HardwareBuffer;
-import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemProperties;
-import android.provider.Settings;
 import android.util.Log;
 import android.view.SurfaceControl;
 import android.view.View;
@@ -52,58 +48,31 @@ import java.util.WeakHashMap;
  *       window this frame, by HWUI's own {@code BackdropFilterDrawable} — is softened a little and bent by a lens at
  *       its rim, with a faint tint, then the view draws over it. Real content, every frame; no pictures, no tricks
  *       in the apps.</li>
- *   <li><b>The edge strip</b> ({@link View#setLoxyEdge}, always on with the glass): a razor-thin, flat (no bevel,
- *       no curve shading), semi-transparent strip exactly along the view's outline, lit from the top left: brightest
- *       where the edge faces the light, still visible elsewhere.</li>
+ *   <li><b>The edge line</b> ({@link View#setLoxyEdge}, always on with the glass): one crisp hairline exactly along the
+ *       view's outline (no bevel, no curve shading, nothing that runs inwards), lit from above: bright where the edge faces
+ *       up, half transparent where no light comes ({@link LoxyLine}).</li>
  * </ul>
  * The shape is the view's outline. A view without one gets a continuous-corner shape (a capsule when it is small),
- * never a square. The numbers come from Loxy UI (Settings.Secure {@code loxy_cam_*}) and follow it live.
+ * never a square. Every number comes from the glass file ({@link LoxyCam}, item 421): none stands here.
  *
  * @hide
  */
 public final class LoxyMaterial {
     private static final String TAG = "LoxyMaterial";
 
-    /** Prefix of the system settings written by Loxy UI (Ayarlar → Loxy UI → Malzemeler → Sıvı cam). */
-    public static final String KEY_PREFIX = "loxy_cam_";
-
     /*
      * The three kinds of glass (user, 15 Dec: "camın 3 türü olsun"): clear where nothing is hard to read, light blur
-     * almost everywhere, heavy blur where text would be hard to read. Each kind's blur and tint, and which kind every
-     * place uses, are set one by one in Loxy UI.
+     * almost everywhere, heavy blur where text would be hard to read. What each is made of and which part of the system uses
+     * which is said in the glass file.
      */
     /** Not glass. */
-    public static final int KIND_NONE = 0;
+    public static final int KIND_NONE = LoxyCam.NONE;
     /** Clear: no blur (only the lens and a faint tint). */
-    public static final int KIND_CLEAR = 1;
+    public static final int KIND_CLEAR = LoxyCam.CLEAR;
     /** Light blur: the default almost everywhere. */
-    public static final int KIND_LIGHT = 2;
+    public static final int KIND_LIGHT = LoxyCam.LIGHT;
     /** Heavy blur: for places where text over the glass would be hard to read. */
-    public static final int KIND_HEAVY = 3;
-
-    /** Setting keys of the kinds, as Loxy UI writes them (index = kind). */
-    public static final String[] KIND_KEYS = {"", "seffaf", "hafif", "yogun"};
-
-    /**
-     * Every place glass is used (LOXY_SIVI_CAM_YERLERI.md) with its default kind. Loxy UI lists these and stores the
-     * user's choice as {@code loxy_cam_yer_<place>} (0 off, 1 clear, 2 light, 3 heavy).
-     */
-    public static final String[] PLACES = {
-            "kilit_saat", "kilit_dugme", "medya_kontrol", "tutamak",
-            "dock", "klasor", "sekme_cubugu", "arama", "dugme", "ses_paneli", "denetim_merkezi", "widget",
-            "bildirim", "menu", "popover", "alt_sayfa", "uyari", "klavye", "simge"};
-    private static final int[] PLACE_DEFAULTS = {
-            KIND_HEAVY, KIND_CLEAR, KIND_CLEAR, KIND_CLEAR,
-            KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_LIGHT, KIND_HEAVY, KIND_HEAVY, KIND_LIGHT,
-            KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_HEAVY, KIND_LIGHT};
-
-    /** The kind a place uses when the user has not chosen one. */
-    public static int defaultKind(String place) {
-        for (int i = 0; i < PLACES.length; i++) {
-            if (PLACES[i].equals(place)) return PLACE_DEFAULTS[i];
-        }
-        return KIND_LIGHT;
-    }
+    public static final int KIND_HEAVY = LoxyCam.HEAVY;
 
     /**
      * 356.3: places that lie straight on what is behind their window. Nothing of the window itself is ever drawn
@@ -142,11 +111,13 @@ public final class LoxyMaterial {
             + "uniform float uN;\n"
             + "uniform float uBezel;\n"
             + "uniform float uRefract;\n"
+            + "uniform float2 uAngle;\n"
             + "uniform float uDisperse;\n"
             + "uniform float uMag;\n"
             + "uniform float uSat;\n"
             + "uniform float uLift;\n"
             + "uniform half4 uTint;\n"
+            + "uniform float2 uDye;\n"
             + "uniform float uRead;\n"
             // 1 when SurfaceFlinger draws the glass over other windows: here only this window's own content is
             // bent, its transparency kept (the layer underneath shows through), no second tint
@@ -161,19 +132,7 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
             + "}\n"
-            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
-            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
-            + "half3 legible(half3 c, float m) {\n"
-            + "  if (m == 0.0) return c;\n"
-            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
-            + "  float dark = 1.0 - l;\n"
-            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
-            + "}\n"
-            + "half3 sat(half3 c, float s) {\n"
-            + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  return mix(half3(l), c, half(s));\n"
-            + "}\n"
+            + LoxyGlassCode.COMMON
             + "half4 main(float2 xy) {\n"
             + "  float2 hb = uSize * 0.5;\n"
             + "  float2 p = xy - uOrigin - hb;\n"
@@ -185,10 +144,9 @@ public final class LoxyMaterial {
             + "  float2 g = float2(sdShape(p + float2(e, 0.0), hb, r) - sdShape(p - float2(e, 0.0), hb, r),\n"
             + "                    sdShape(p + float2(0.0, e), hb, r) - sdShape(p - float2(0.0, e), hb, r));\n"
             + "  float2 n = g / max(length(g), 1e-4);\n"
-            // the lens: flat in the middle, a quarter-circle bezel at the rim bends what is behind inwards
+            // the lens: flat in the middle, its edge turns down and bends what is behind inwards
             + "  float t = clamp(1.0 + d / max(uBezel, 1.0), 0.0, 1.0);\n"
-            + "  float u = min(t, 0.985);\n"
-            + "  float prof = clamp(u / sqrt(1.0 - u * u) / 3.2, 0.0, 1.0);\n"
+            + "  float prof = bending(t, uAngle);\n"
             + "  float2 off = -n * prof * uRefract - p * uMag * (1.0 - 0.4 * t);\n"
             + "  half4 mid = backdrop.eval(xy + off);\n"
             + "  half3 col;\n"
@@ -207,8 +165,8 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = legible(mix(col, uTint.rgb, uTint.a), uRead);\n"
-            + "  return half4(col, 1.0);\n"
+            // 419: one even tone over the whole glass; nothing runs inwards from the edge
+            + "  return half4(legible(dye(col, uTint.rgb, float(uTint.a), uDye), uRead), 1.0);\n"
             + "}\n";
 
     /**
@@ -235,6 +193,7 @@ public final class LoxyMaterial {
             + "uniform float4 uOp;\n"
             + "uniform float uBezel;\n"
             + "uniform float uRefract;\n"
+            + "uniform float2 uAngle;\n"
             + "uniform float uDisperse;\n"
             + "uniform float uMag;\n"
             + "uniform float uSat;\n"
@@ -243,11 +202,11 @@ public final class LoxyMaterial {
             + "uniform float uTintG;\n"
             + "uniform float uTintB;\n"
             + "uniform float uTintA;\n"
+            + "uniform float2 uDye;\n"
             + "uniform float uRead;\n"
             + "uniform float uClear;\n"
-            // the strip: width in px, the light's gain on its side and on the other, the plain shift
+            // the line: its width in px, its light at the top, what there is of it without light, how soon the light ends
             + "uniform float4 uEdge;\n"
-            + "uniform float2 uLight;\n"
             + "uniform float uAlpha;\n"
             + "float sdShape(float2 p, float2 b, float2 c) {\n"
             + "  float2 q = abs(p) - b + c.x;\n"
@@ -257,19 +216,7 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - c.x;\n"
             + "}\n"
-            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
-            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
-            + "half3 legible(half3 c, float m) {\n"
-            + "  if (m == 0.0) return c;\n"
-            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
-            + "  float dark = 1.0 - l;\n"
-            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
-            + "}\n"
-            + "half3 sat(half3 c, float s) {\n"
-            + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  return mix(half3(l), c, half(s));\n"
-            + "}\n"
+            + LoxyGlassCode.COMMON
             + "half3 look(float2 q) {\n"
             + "  return uClear > 0.5 ? sharp.eval(q).rgb : backdrop.eval(q).rgb;\n"
             + "}\n"
@@ -310,8 +257,7 @@ public final class LoxyMaterial {
             // a continuous corner's field is a little flat: the distance in pixels
             + "    s = d / clamp(len / (2.0 * e), 0.5, 1.0);\n"
             + "    float t = clamp(1.0 + d / max(uBezel, 1.0), 0.0, 1.0);\n"
-            + "    float u = min(t, 0.985);\n"
-            + "    float prof = clamp(u / sqrt(1.0 - u * u) / 3.2, 0.0, 1.0);\n"
+            + "    float prof = bending(t, uAngle);\n"
             + "    float2 off = -n * prof * uRefract - p * uMag * (1.0 - 0.4 * t);\n"
             + "    if (uDisperse > 0.001) {\n"
             + "      float2 sp = n * prof * uRefract * 0.2 * uDisperse;\n"
@@ -322,18 +268,11 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = legible(mix(col, half3(uTintR, uTintG, uTintB), half(uTintA)), uRead);\n"
+            + "  col = legible(dye(col, half3(uTintR, uTintG, uTintB), uTintA, uDye), uRead);\n"
             + "  float band = uEdge.x > 0.0 ? clamp(uEdge.x + 0.5 + s, 0.0, 1.0) : 0.0;\n"
             + "  if (band > 0.001) {\n"
-            + "    float facing = max(0.0, dot(n, -uLight));\n"
-            + "    float away = max(0.0, dot(n, uLight));\n"
-            + "    half h = half(clamp(uEdge.y * pow(facing, 1.6) + uEdge.z * pow(away, 1.6), 0.0, 1.0));\n"
-            + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
-            + "    half sh = half(uEdge.w);\n"
-            + "    half3 o;\n"
-            + "    if (l > 0.62) { o = col * (1.0 - sh * (1.0 - 0.6 * h)); }\n"
-            + "    else { o = col + (1.0 - col) * min(sh + h, 1.0); }\n"
-            + "    col = mix(col, o, half(band));\n"
+            + "    half4 k = hairline(n, uEdge.y, uEdge.z, uEdge.w) * half(band);\n"
+            + "    col = k.rgb + col * (1.0 - k.a);\n"
             + "  }\n"
             + "  half cov = half(clamp(0.5 - s, 0.0, 1.0) * a * uAlpha);\n"
             + "  return mix(outside, half4(col, 1.0), cov);\n"
@@ -412,8 +351,8 @@ public final class LoxyMaterial {
     /**
      * 259: the glass over OTHER windows in a FREE shape (the lock clock's numerals; any outline path that is not a
      * rounded box). [shape] is this layer's own buffer, one pixel per layer pixel: r the coverage, g the signed distance
-     * to the edge (0.5 on it, 1 at uBezel inside, 0 at uBezel outside). The same lens as GLASS_SF, read from the mask;
-     * the razor-thin edge strip lit from the top left and a faint shadow away from the light are drawn here too.
+     * to the edge (0.5 on it, 1 at uBezel inside, 0 at uBezel outside). The same lens and the same line on its edge as
+     * GLASS_SF, read from the mask.
      */
     private static final String GLASS_SF_MASK = ""
             + "uniform shader backdrop;\n"
@@ -422,6 +361,7 @@ public final class LoxyMaterial {
             + "uniform float uDp;\n"
             + "uniform float uBezel;\n"
             + "uniform float uRefract;\n"
+            + "uniform float2 uAngle;\n"
             + "uniform float uDisperse;\n"
             + "uniform float uSat;\n"
             + "uniform float uLift;\n"
@@ -429,29 +369,12 @@ public final class LoxyMaterial {
             + "uniform float uTintG;\n"
             + "uniform float uTintB;\n"
             + "uniform float uTintA;\n"
+            + "uniform float2 uDye;\n"
             + "uniform float uRead;\n"
             + "uniform float uClear;\n"
-            + "uniform float uLightX;\n"
-            + "uniform float uLightY;\n"
-            + "uniform float uEdgeW;\n"
-            + "uniform float uEdgeGain;\n"
-            + "uniform float uEdgeBack;\n"
-            + "uniform float uEdgeShift;\n"
-            + "uniform float uShadow;\n"
+            + "uniform float4 uEdge;\n"
             + "uniform float uAlpha;\n"
-            // 318.10: text stands on the heavy kind. m > 0: nothing behind it gets lighter than m (white text), m < 0:
-            // nothing gets darker than 1 + m (dark text); what is already so stays nearly as it is
-            + "half3 legible(half3 c, float m) {\n"
-            + "  if (m == 0.0) return c;\n"
-            + "  float l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  if (m > 0.0) return c * half(m * (1.0 - exp(-l / m)) / max(l, 0.002));\n"
-            + "  float dark = 1.0 - l;\n"
-            + "  return 1.0 - (1.0 - c) * half(m * (exp(dark / m) - 1.0) / max(dark, 0.002));\n"
-            + "}\n"
-            + "half3 sat(half3 c, float s) {\n"
-            + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  return mix(half3(l), c, half(s));\n"
-            + "}\n"
+            + LoxyGlassCode.COMMON
             + "half3 look(float2 q) {\n"
             + "  return uClear > 0.5 ? sharp.eval(q).rgb : backdrop.eval(q).rgb;\n"
             + "}\n"
@@ -462,20 +385,13 @@ public final class LoxyMaterial {
             + "  half4 outside = sharp.eval(xy);\n"
             + "  half4 m = shape.eval(xy);\n"
             + "  float cover = float(m.r);\n"
-            + "  float2 L = float2(uLightX, uLightY);\n"
-            + "  if (cover < 0.004) {\n"
-            + "    if (uShadow <= 0.0) return outside;\n"
-            + "    float sh = smoothstep(0.42, 0.62, float(shape.eval(xy - L * 3.0 * uDp).g));\n"
-            + "    float sa = clamp(sh * uShadow * uAlpha, 0.0, 1.0);\n"
-            + "    return half4(outside.rgb * half(1.0 - sa), outside.a);\n"
-            + "  }\n"
+            + "  if (cover < 0.004) return outside;\n"
             + "  float sd = (float(m.g) - 0.5) * 2.0 * uBezel;\n"
             + "  float2 g = float2(sdAt(xy + float2(uDp, 0.0)) - sdAt(xy - float2(uDp, 0.0)),\n"
             + "                    sdAt(xy + float2(0.0, uDp)) - sdAt(xy - float2(0.0, uDp)));\n"
             + "  float2 n = -g / max(length(g), 1e-4);\n"
             + "  float t = clamp(1.0 - sd / max(uBezel, 1.0), 0.0, 1.0);\n"
-            + "  float u = min(t, 0.985);\n"
-            + "  float prof = clamp(u / sqrt(1.0 - u * u) / 3.2, 0.0, 1.0);\n"
+            + "  float prof = bending(t, uAngle);\n"
             + "  float2 off = -n * prof * uRefract;\n"
             + "  half3 col;\n"
             + "  if (uDisperse > 0.001) {\n"
@@ -486,18 +402,11 @@ public final class LoxyMaterial {
             + "  }\n"
             + "  col = sat(col, uSat);\n"
             + "  col = clamp(col + half(uLift), 0.0, 1.0);\n"
-            + "  col = legible(mix(col, half3(uTintR, uTintG, uTintB), half(uTintA)), uRead);\n"
-            + "  float facing = max(0.0, dot(n, -L));\n"
-            + "  float away = max(0.0, dot(n, L));\n"
-            + "  float band = clamp(uEdgeW + 0.5 - sd, 0.0, 1.0);\n"
+            + "  col = legible(dye(col, half3(uTintR, uTintG, uTintB), uTintA, uDye), uRead);\n"
+            + "  float band = uEdge.x > 0.0 ? clamp(uEdge.x + 0.5 - sd, 0.0, 1.0) : 0.0;\n"
             + "  if (band > 0.001) {\n"
-            + "    half h = half(clamp(uEdgeGain * pow(facing, 1.6) + uEdgeBack * pow(away, 1.6), 0.0, 1.0));\n"
-            + "    half l = dot(col, half3(0.2126, 0.7152, 0.0722));\n"
-            + "    half s = half(uEdgeShift);\n"
-            + "    half3 o;\n"
-            + "    if (l > 0.62) { o = col * (1.0 - s * (1.0 - 0.6 * h)); }\n"
-            + "    else { o = col + (1.0 - col) * min(s + h, 1.0); }\n"
-            + "    col = mix(col, o, half(band));\n"
+            + "    half4 k = hairline(n, uEdge.y, uEdge.z, uEdge.w) * half(band);\n"
+            + "    col = k.rgb + col * (1.0 - k.a);\n"
             + "  }\n"
             + "  half a = half(clamp(cover, 0.0, 1.0) * uAlpha);\n"
             + "  return mix(outside, half4(col, 1.0), a);\n"
@@ -506,9 +415,6 @@ public final class LoxyMaterial {
     private static IBinder sfMaskShader() {
         return sfHandle(true);
     }
-
-    /** 259: the shadow of a free-shaped glass. 0 since item 268 (user, 16 Dec: "gölge efekti felan yok"). */
-    private static final float FREE_SHADOW = 0f;
 
     /** One worker for the masks of free-shaped glass (their distance field is not built on the UI thread). */
     private static java.util.concurrent.ExecutorService sMaskExec;
@@ -524,114 +430,22 @@ public final class LoxyMaterial {
         return sMaskExec;
     }
 
-    /**
-     * The edge strip's light: the outline's outward normal against a light from the top left. Gives only how much
-     * light falls on each point of the edge (in red); the colour comes from {@link #EDGE_BLEND}.
-     */
-    private static final String EDGE = ""
-            + "uniform float2 uSize;\n"
-            + "uniform float uRadius;\n"
-            + "uniform float2 uLight;\n"
-            + "uniform float uGain;\n"
-            + "uniform float uBack;\n"
-            + "half4 main(float2 xy) {\n"
-            + "  float2 hb = uSize * 0.5;\n"
-            + "  float2 p = xy - hb;\n"
-            + "  float r = min(uRadius, min(hb.x, hb.y));\n"
-            + "  float2 q = abs(p) - (hb - r);\n"
-            + "  float2 n;\n"
-            + "  if (q.x > 0.0 && q.y > 0.0) { n = normalize(q); }\n"
-            + "  else if (q.x > q.y) { n = float2(1.0, 0.0); }\n"
-            + "  else { n = float2(0.0, 1.0); }\n"
-            + "  n *= float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);\n"
-            + "  float2 l = normalize(uLight);\n"
-            + "  float facing = max(0.0, dot(n, -l));\n"
-            + "  float back = max(0.0, dot(n, l));\n"
-            + "  half h = half(clamp(uGain * pow(facing, 1.6) + uBack * pow(back, 1.6), 0.0, 1.0));\n"
-            + "  return half4(h, h, h, 1.0);\n"
-            + "}\n";
+    // ------------------------------------------------------------------ the glass file (421)
 
-    /**
-     * The edge strip's colour (user, 15 Dec: "kendini belli edecek ama kalınlıkla değil renkle. beyazsa beyazın çok
-     * az değişik tonu"): a slightly shifted tone of whatever is under the strip — a touch deeper on a light surface,
-     * a touch lighter on a dark one, so white gets an off-white edge and blue a lighter blue. The light from the top
-     * left lifts it where it falls. Reads the destination (a runtime blender).
-     */
-    private static final String EDGE_BLEND = ""
-            + "uniform float uShift;\n"
-            + "half4 main(half4 src, half4 dst) {\n"
-            + "  half a = dst.a;\n"
-            + "  half3 c = a > 0.002 ? dst.rgb / a : half3(0.5);\n"
-            + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  half h = src.r;\n"
-            + "  half s = half(uShift);\n"
-            + "  half3 o;\n"
-            // light surfaces: a little deeper, less so where the light falls
-            + "  if (l > 0.62) { o = c * (1.0 - s * (1.0 - 0.6 * h)); }\n"
-            // dark surfaces: a little lighter, much lighter where the light falls
-            + "  else { o = c + (1.0 - c) * min(s + h, 1.0); }\n"
-            + "  half oa = max(a, 0.35);\n"
-            + "  return half4(o * oa, oa);\n"
-            + "}\n";
-
-    // ------------------------------------------------------------------ the numbers (Loxy UI)
-
-    /**
-     * The values of Loxy UI → Malzemeler → Sıvı cam. Defaults (item 268, user 16 Dec: "sadece jilet kadar ince bi
-     * çerçeve var kenarda. onun üstünden ışık vuruyo ve o ışık sadece ama sadece o çerçevede kalıyo gölge efekti
-     * felan yok. az sade ol"): the light lives only in the razor-thin strip; no shadow, no lift, no bevel shading, no
-     * tint on clear glass. The liquid bending at the edge stays (19:19: "liquid glass değil ki düz blur, düzelt").
-     * The knobs stay in Loxy UI.
-     */
-    static final class Params {
-        float bezelDp = 16f;
-        float refractDp = 16f;
-        /** Blur (dp) and tint (%) of each kind (index = kind; 0 unused). */
-        // user, 15 Dec: the light kind 25 % less blurred than 1.5 dp
-        final float[] kindBlurDp = {0f, 0f, 1.125f, 10f};
-        final float[] kindTintPct = {0f, 0f, 2f, 10f};
-        /** The user's kind per place (absent: the place's default). */
-        final java.util.HashMap<String, Integer> places = new java.util.HashMap<>();
-        float dispersion = 0.3f;
-        float saturation = 1.15f;
-        float magnify = 0f;
-        float lift = 0f;
-        float lightDeg = 45f;
-        float edgeGain = 1f;
-        float edgeWidthDp = 0.5f;
-        /** The strip's tone shift from what is under it (0.07 = 7 %). */
-        float edgeShift = 0.07f;
-        /** A weaker light from the bottom right (user's choice D, 15 Dec: light from the top left + a counter light). */
-        float edgeBack = 0.5f;
-
-        int kindFor(String place) {
-            Integer k = places.get(place);
-            return k != null ? Math.max(KIND_NONE, Math.min(KIND_HEAVY, k)) : defaultKind(place);
-        }
-    }
-
-    private static volatile Params sParams;
-    private static boolean sObserving;
     private static final Set<LoxyMaterial> sLive = Collections.newSetFromMap(new WeakHashMap<>());
+    private static volatile boolean sFollowing;
 
-    /** Values under a finger in Loxy UI ({@link #trial}), by the key without its prefix. */
-    private static final java.util.HashMap<String, String> sTrial = new java.util.HashMap<>();
-
-    /**
-     * Item 337: a knob of Loxy UI that a finger is moving. The glass of this process shows [value] at once; the setting is
-     * stored, for everybody, when the finger lets go. Keys that are not the glass's are ignored. Main thread.
-     */
-    public static void trial(Context c, String key, int value) {
-        if (key == null || !key.startsWith(KEY_PREFIX)) return;
-        Params before = params(c);
-        String v = String.valueOf(value);
-        if (v.equals(sTrial.put(key.substring(KEY_PREFIX.length()), v)) || before == null) return;
-        reload(c.getApplicationContext() != null ? c.getApplicationContext() : c);
+    /** What the glass file says now; from the first question on, this process follows its changes. */
+    static LoxyCam cam(Context c) {
+        if (!sFollowing) {
+            sFollowing = true;
+            LoxyCam.watch(c, LoxyMaterial::rebuild);
+        }
+        return LoxyCam.now();
     }
 
-    /** The user's numbers again, and every live glass of this process with them. */
-    private static void reload(Context app) {
-        sParams = load(app);
+    /** The file changed: every live glass of this process with it. */
+    private static void rebuild() {
         ArrayList<LoxyMaterial> live;
         synchronized (sLive) {
             live = new ArrayList<>(sLive);
@@ -639,89 +453,9 @@ public final class LoxyMaterial {
         for (LoxyMaterial m : live) m.refresh();
     }
 
-    private static float read(ContentResolver cr, String key, float def, float scale) {
-        try {
-            String s = sTrial.get(key);
-            if (s == null) s = Settings.Secure.getString(cr, KEY_PREFIX + key);
-            if (s == null || s.isEmpty()) return def;
-            return Float.parseFloat(s.trim()) / scale;
-        } catch (RuntimeException e) {
-            return def;
-        }
-    }
-
-    private static Params load(Context c) {
-        Params p = new Params();
-        ContentResolver cr = c.getContentResolver();
-        if (cr == null) return p;
-        p.bezelDp = read(cr, "kalinlik", p.bezelDp, 1f);
-        p.refractDp = read(cr, "kirilma", p.refractDp, 1f);
-        // blur in tenths of a dp (15 = 1.5 dp); "bulaniklik" is the older single knob = the light kind
-        float oldLight = read(cr, "bulaniklik", p.kindBlurDp[KIND_LIGHT], 10f);
-        float oldTint = read(cr, "ton", p.kindTintPct[KIND_LIGHT], 1f);
-        for (int k = KIND_CLEAR; k <= KIND_HEAVY; k++) {
-            float defBlur = k == KIND_LIGHT ? oldLight : p.kindBlurDp[k];
-            float defTint = k == KIND_LIGHT ? oldTint : p.kindTintPct[k];
-            p.kindBlurDp[k] = read(cr, "bulaniklik_" + KIND_KEYS[k], defBlur, 10f);
-            p.kindTintPct[k] = read(cr, "ton_" + KIND_KEYS[k], defTint, 1f);
-        }
-        for (String place : PLACES) {
-            float k = read(cr, "yer_" + place, -1f, 1f);
-            if (k >= 0f) p.places.put(place, (int) k);
-        }
-        p.dispersion = read(cr, "ayrisma", p.dispersion, 100f);
-        p.saturation = read(cr, "doygunluk", p.saturation, 100f);
-        p.magnify = read(cr, "buyutme", p.magnify, 1000f);
-        p.lift = read(cr, "aydinlik", p.lift, 1000f);
-        p.lightDeg = read(cr, "isik", p.lightDeg, 1f);
-        p.edgeGain = read(cr, "serit", p.edgeGain, 100f);
-        p.edgeWidthDp = read(cr, "serit_eni", p.edgeWidthDp, 100f);
-        p.edgeShift = read(cr, "serit_ton", p.edgeShift, 100f);
-        p.edgeBack = read(cr, "serit_karsi", p.edgeBack, 100f);
-        return p;
-    }
-
-    static Params params(Context c) {
-        Params p = sParams;
-        if (p != null) return p;
-        synchronized (LoxyMaterial.class) {
-            if (sParams == null) {
-                Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
-                sParams = load(app);
-                observe(app);
-            }
-            return sParams;
-        }
-    }
-
-    /** Follows Loxy UI: a changed knob rebuilds every live material of this process. */
-    private static void observe(Context app) {
-        if (sObserving || Looper.getMainLooper() == null) return;
-        sObserving = true;
-        try {
-            ContentObserver o = new ContentObserver(new Handler(Looper.getMainLooper())) {
-                @Override
-                public void onChange(boolean self) {
-                    sTrial.clear();
-                    reload(app);
-                }
-            };
-            ArrayList<String> keys = new ArrayList<>(java.util.Arrays.asList("kalinlik", "kirilma",
-                    "bulaniklik", "ayrisma", "doygunluk", "buyutme", "aydinlik", "ton", "isik", "serit",
-                    "serit_eni", "serit_ton", "serit_karsi"));
-            for (int k = KIND_CLEAR; k <= KIND_HEAVY; k++) {
-                keys.add("bulaniklik_" + KIND_KEYS[k]);
-                keys.add("ton_" + KIND_KEYS[k]);
-            }
-            for (String place : PLACES) keys.add("yer_" + place);
-            for (String k : keys) {
-                app.getContentResolver().registerContentObserver(
-                        Settings.Secure.getUriFor(KEY_PREFIX + k), false, o);
-            }
-        } catch (RuntimeException e) {
-            // no settings access in this process: the defaults stay
-            Log.w(TAG, "Loxy UI glass settings not followed here: " + e.getMessage());
-        }
+    private static boolean night(Context c) {
+        return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
     }
 
     // ------------------------------------------------------------------ per view
@@ -742,7 +476,8 @@ public final class LoxyMaterial {
     private boolean mClipOwned;
     private boolean mEffectSet;
     /** What the effect was last built from: rebuilt only when one of these changes. */
-    private Params mBuiltParams;
+    private LoxyCam mBuiltCam;
+    private LoxyCam.Look mBuiltLook;
     private float mBuiltW = -1f;
     private float mBuiltH;
     private float mBuiltR;
@@ -751,6 +486,10 @@ public final class LoxyMaterial {
     /** 258: the colour inside the glass (Apple's glassProminent); 0 = the neutral glass. */
     private int mTintColor;
     private int mBuiltTint;
+    /** 404.2: the colour of what this glass shows (its app), 0 = it has none. */
+    private int mAppHue;
+    private boolean mAppHueAlways;
+    private int mBuiltHue;
     /**
      * 259: the outline is a free shape (a path that is not convex: the lock clock's numerals), not a rounded box.
      * Over other windows its glass then takes the shape from a mask (mMaskBuf) built off the UI thread.
@@ -777,7 +516,6 @@ public final class LoxyMaterial {
 
     private final Outline mOutline = new Outline();
     private final Path mPath = new Path();
-    private final Path mLocal = new Path();
     private final RectF mRect = new RectF();
     private float mRadius;
     private boolean mContinuous;
@@ -785,10 +523,7 @@ public final class LoxyMaterial {
     private int mH;
 
     private RuntimeShader mGlassShader;
-    private RuntimeShader mEdgeShader;
-    private android.graphics.RuntimeXfermode mEdgeBlend;
-    private boolean mNoBlend;
-    private Paint mEdgePaint;
+    private Stroke mLine;
 
     /** The view's own render node (its position on screen each frame, for the layer over other windows). */
     private final RenderNode mNode;
@@ -830,6 +565,20 @@ public final class LoxyMaterial {
         return mEffKind;
     }
 
+    /**
+     * 404.2: the colour of the app whose card this glass is; used while the user wants cards in their app's colour
+     * ({@link LoxyGlassHue}). 0 = it has none. {@code always}: the user chose it for this app, it shows in any case.
+     */
+    public void setAppHue(int color, boolean always) {
+        if (color == mAppHue && always == mAppHueAlways) return;
+        mAppHue = color;
+        mAppHueAlways = always;
+        if (mGlass) {
+            update();
+            mView.invalidate();
+        }
+    }
+
     /** The place this view was given, or null. */
     public String getPlace() {
         return mPlace;
@@ -858,22 +607,10 @@ public final class LoxyMaterial {
     }
 
     /** What a glass that is read itself (numerals) stands on: nothing said, a dark picture, a light one. */
-    public static final int GROUND_NONE = 0;
-    public static final int GROUND_DARK = 1;
-    public static final int GROUND_LIGHT = 2;
+    public static final int GROUND_NONE = LoxyCam.GROUND_NONE;
+    public static final int GROUND_DARK = LoxyCam.GROUND_DARK;
+    public static final int GROUND_LIGHT = LoxyCam.GROUND_LIGHT;
     private int mGround = GROUND_NONE;
-    /** The approved glass's own tint (Loxy Galeri: 8 %), which such a glass has on top of its kind's. */
-    private static final float READ_TINT = 0.08f;
-    /** 318.10: the lightest (dark theme) and darkest (light theme) a heavy glass gets, so that its text is read. */
-    private static final float LEGIBLE_DARK = 0.44f;
-    private static final float LEGIBLE_LIGHT = 0.66f;
-
-    private static float legible(boolean dark) {
-        return dark ? LEGIBLE_DARK : LEGIBLE_LIGHT - 1f;
-    }
-
-    /** 315.3: how much of the colour behind the heavy kind lets through when it is read itself. */
-    private static final float READ_SATURATION = 0.7f;
 
     /**
      * 315 (the lock clock): a glass that is read itself. It is the same glass in the same three kinds; only its
@@ -889,7 +626,7 @@ public final class LoxyMaterial {
         }
     }
 
-    /** Glass whose kind the user chooses for this place in Loxy UI (one of {@link #PLACES}); null takes it off. */
+    /** Glass as the file has it for this part of the system ("dock", "bildirim"); null takes it off. */
     public void setPlace(String place) {
         mPlace = place;
         mKind = KIND_NONE;
@@ -898,7 +635,7 @@ public final class LoxyMaterial {
 
     /** Works out the kind in use and brings everything in line with it. */
     private void resolve() {
-        int k = mPlace != null ? params(mView.getContext()).kindFor(mPlace) : mKind;
+        int k = mPlace != null ? cam(mView.getContext()).kind(mPlace) : mKind;
         boolean on = k != KIND_NONE;
         boolean changed = k != mEffKind;
         mEffKind = k;
@@ -1137,18 +874,33 @@ public final class LoxyMaterial {
         return Math.max(0f, Math.min(Math.min(box.width(), box.height()) / 2f, near / 0.585786f));
     }
 
+    /** Gives a shader of the glass the numbers of {@code l}; {@code t} (0..1): how much of the lens there is. */
+    private static void lens(RuntimeShader s, LoxyCam.Look l, float magnify, float t) {
+        s.setFloatUniform("uBezel", l.rim);
+        s.setFloatUniform("uRefract", l.bend * t);
+        s.setFloatUniform("uAngle", l.sin, l.cot);
+        s.setFloatUniform("uDisperse", l.split * t);
+        s.setFloatUniform("uMag", (l.magnify + magnify) * t);
+        s.setFloatUniform("uSat", 1f + (l.saturation - 1f) * t);
+        s.setFloatUniform("uLift", l.lift * t);
+        s.setFloatUniform("uDye", l.up, l.down);
+    }
+
     /** Builds and sets the backdrop effect for the current shape and numbers. */
     private void update() {
         if (!mGlass) return;
         if (!measure()) return;
         Context c = mView.getContext();
-        Params p = params(c);
+        final LoxyCam cam = cam(c);
         float d = mView.getResources().getDisplayMetrics().density;
-        boolean dark = (c.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        final boolean dark = night(c);
         int kind = Math.max(KIND_CLEAR, mEffKind);
-        if (mEffectSet && p == mBuiltParams && dark == mBuiltDark && kind == mBuiltKind && mBuiltW == mRect.width()
+        final int hue = mTintColor != 0 || mGround != GROUND_NONE ? LoxyGlassHue.NEUTRAL
+                : mAppHueAlways && LoxyGlassHue.hasHue(mAppHue) ? mAppHue
+                : cam.hue().of(mPlace, mAppHue, cam.hue().at(mPlace) ? LoxyMark.accent(c) : 0);
+        if (mEffectSet && cam == mBuiltCam && dark == mBuiltDark && kind == mBuiltKind && mBuiltW == mRect.width()
                 && mBuiltH == mRect.height() && mBuiltR == mRadius && mBuiltTint == mTintColor
+                && mBuiltHue == hue
                 && !(mFree && mMaskDirty) && mBuiltMaskGen == mMaskGen) {
             return;
         }
@@ -1157,71 +909,33 @@ public final class LoxyMaterial {
             RuntimeShader s = mGlassShader;
             float half = Math.min(mRect.width(), mRect.height()) / 2f;
             final float reach = mContinuous ? Math.min(half, mRadius * REACH) : mRadius;
-            // the rim fits the object: never more than 80 % of its half size, the bend shrinks with it
-            float bez = Math.min(p.bezelDp * d, half * 0.8f);
-            float k = p.bezelDp > 0f ? bez / (p.bezelDp * d) : 1f;
+            final LoxyCam.Glass glass = cam.glass(mPlace, kind);
+            final LoxyCam.Look l = glass.box(half, d, dark, mGround, mTintColor, hue);
+            mBuiltLook = l;
             s.setFloatUniform("uOrigin", mRect.left, mRect.top);
             s.setFloatUniform("uSize", mRect.width(), mRect.height());
             s.setFloatUniform("uRadius", reach);
             s.setFloatUniform("uN", mContinuous ? CONTINUOUS : 2f);
-            s.setFloatUniform("uBezel", bez);
-            s.setFloatUniform("uRefract", p.refractDp * d * Math.max(0.55f, k));
-            s.setFloatUniform("uDisperse", half < 30f * d ? p.dispersion * 0.4f : p.dispersion);
-            s.setFloatUniform("uMag", p.magnify);
-            s.setFloatUniform("uLift", p.lift);
-            float ta = Math.max(0f, Math.min(1f, p.kindTintPct[kind] / 100f));
-            float saturation = p.saturation;
-            boolean whiteTint = !dark;
-            if (mGround != GROUND_NONE) {
-                ta = Math.min(1f, ta + READ_TINT);
-                whiteTint = mGround == GROUND_DARK;
-                if (kind == KIND_HEAVY) saturation = Math.min(saturation, READ_SATURATION);
-            } else if (whiteTint) {
-                ta = Math.min(1f, ta * 1.4f);
-            }
-            s.setFloatUniform("uSat", saturation);
-            // 258: a coloured glass carries its colour inside (strong enough to read as the button's colour, the
-            // backdrop still bends through it), the same in both themes
-            boolean tinted = android.graphics.Color.alpha(mTintColor) > 0;
-            float cr = android.graphics.Color.red(mTintColor) / 255f;
-            float cg = android.graphics.Color.green(mTintColor) / 255f;
-            float cb = android.graphics.Color.blue(mTintColor) / 255f;
-            float cA = Math.max(ta, 0.72f * android.graphics.Color.alpha(mTintColor) / 255f);
-            if (tinted) s.setFloatUniform("uTint", cr, cg, cb, cA);
-            else if (whiteTint) s.setFloatUniform("uTint", 1f, 1f, 1f, ta);
-            else s.setFloatUniform("uTint", 0f, 0f, 0f, ta);
-            float read = kind == KIND_HEAVY && !tinted && mGround == GROUND_NONE ? legible(dark) : 0f;
-            s.setFloatUniform("uRead", read);
+            lens(s, l, 0f, 1f);
+            s.setFloatUniform("uTint", l.red, l.green, l.blue, l.amount);
+            s.setFloatUniform("uRead", l.read);
             boolean sf = mSf != null && mSf.attached();
             // in a see-through window the in-window part never paints over what is behind (even past the layer bound)
             s.setFloatUniform("uKeep", sf || mSeeThrough ? 1f : 0f);
             if (sf) {
                 // the same lens over what lies behind the window, by SurfaceFlinger
-                float tr = whiteTint ? 1f : 0f;
-                float tA = ta;
-                float tg = tr;
-                float tb = tr;
-                if (tinted) {
-                    tr = cr;
-                    tg = cg;
-                    tb = cb;
-                    tA = cA;
-                }
-                mSfBlur = Math.round(p.kindBlurDp[kind] * d);
+                // (a view that is glass draws its line itself, boxes and free shapes get it from the lens)
+                mSfBlur = glass.blurPx(d);
+                // a material that blurs the clear kind has no use for the sharp picture
+                final float sharp = mSfBlur < 1 ? 1f : 0f;
                 if (mFree) {
                     // 259: a free shape: the mask layer (its distance field is built off the UI thread)
-                    if (mMaskDirty) askMask(p, d);
+                    if (mMaskDirty) askMask(glass.rimPx(d));
                     mSfCorner = 0f;
-                    // the whole view: the shadow reaches past the shape
                     mSfShape.set(0, 0, mW, mH);
-                    double la = Math.toRadians(p.lightDeg);
-                    float kb = p.bezelDp > 0f ? mMaskBezel / (p.bezelDp * d) : 1f;
-                    mSfUniforms = floats(d, mMaskBezel,
-                            p.refractDp * d * Math.max(0.55f, Math.min(1f, kb)),
-                            mMaskBezel < 30f * d ? p.dispersion * 0.4f : p.dispersion, saturation, p.lift,
-                            tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, (float) Math.cos(la), (float) Math.sin(la),
-                            Math.max(1f, p.edgeWidthDp * d), 0.45f * p.edgeGain, 0.45f * p.edgeBack, p.edgeShift,
-                            FREE_SHADOW, mSfAlpha);
+                    final LoxyCam.Look f = glass.free(mMaskBezel, d, dark, mGround, mTintColor, hue);
+                    mSfUniforms = floats(d, f.rim, f.bend, f.sin, f.cot, f.split, f.saturation, f.lift, f.red, f.green,
+                            f.blue, f.amount, f.up, f.down, f.read, sharp, f.line, f.lit, f.rest, f.fall, mSfAlpha);
                     if (mStamped || mMaskBuf != null) mSf.push(true);
                 } else {
                 // a circular corner inside the continuous one (the shader draws the exact shape, this only bounds the blur)
@@ -1239,13 +953,9 @@ public final class LoxyMaterial {
                     shape[13] = shape[15] = mContinuous ? CONTINUOUS : 2f;
                     shape[24] = shape[27] = 1f;
                 }
-                final double la = Math.toRadians(p.lightDeg);
-                // a view that is glass draws its strip itself, boxes get it from the lens
-                final float strip = mBoxed && p.edgeWidthDp > 0f ? Math.max(1f, p.edgeWidthDp * d) : 0f;
-                mSfUniforms = floats(shape, bez, p.refractDp * d * Math.max(0.55f, k),
-                        half < 30f * d ? p.dispersion * 0.4f : p.dispersion, p.magnify, saturation, p.lift,
-                        tr, tg, tb, tA, read, kind == KIND_CLEAR ? 1f : 0f, strip, 0.45f * p.edgeGain,
-                        0.45f * p.edgeBack, p.edgeShift, (float) Math.cos(la), (float) Math.sin(la), mSfAlpha);
+                mSfUniforms = floats(shape, l.rim, l.bend, l.sin, l.cot, l.split, l.magnify, l.saturation, l.lift, l.red,
+                        l.green, l.blue, l.amount, l.up, l.down, l.read, sharp, mBoxed ? l.line : 0f, l.lit, l.rest, l.fall,
+                        mSfAlpha);
                 mSf.push(!mBoxed);
                 }
             }
@@ -1254,18 +964,18 @@ public final class LoxyMaterial {
             // picture on every frame (a snapshot of the window, a flush and a blur for each of them).
             boolean outside = mStamped || mBoxed || (sf && nothingBehind());
             RenderEffect e = outside ? null : RenderEffect.createRuntimeShaderEffect(s, "backdrop");
-            float blur = p.kindBlurDp[kind] * d;
-            if (e != null && blur >= 0.5f) {
+            if (e != null && l.blur >= 0.5f) {
                 e = RenderEffect.createChainEffect(e,
-                        RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
+                        RenderEffect.createBlurEffect(l.blur, l.blur, Shader.TileMode.CLAMP));
             }
             mView.setBackdropRenderEffect(e);
             mEffectSet = true;
-            mBuiltParams = p;
+            mBuiltCam = cam;
             mBuiltDark = dark;
             mBoxDark = dark;
             mBuiltKind = kind;
             mBuiltTint = mTintColor;
+            mBuiltHue = hue;
             mBuiltMaskGen = mMaskGen;
             mBuiltW = mRect.width();
             mBuiltH = mRect.height();
@@ -1284,14 +994,13 @@ public final class LoxyMaterial {
      * 259: asks for the mask of the current free shape (coverage + signed distance) off the UI thread; it is put in
      * use, and the lens numbers rebuilt, when it arrives (an older answer is dropped).
      */
-    private void askMask(Params p, float d) {
+    private void askMask(float bezelMax) {
         mMaskDirty = false;
         final int ask = ++mMaskAsked;
         final int w = mW;
         final int h = mH;
         if (w <= 0 || h <= 0 || (long) w * h > 6_000_000L) return;
         final Path shape = new Path(mPath);
-        final float bezelMax = Math.max(1f, p.bezelDp * d);
         maskExec().execute(() -> {
             final float[] bez = new float[1];
             final HardwareBuffer buf = makeMask(shape, w, h, bezelMax, bez);
@@ -1391,7 +1100,7 @@ public final class LoxyMaterial {
             in[i] = sd;
             if (sd > depth) depth = sd;
         }
-        float bez = bezelFixed > 0f ? bezelFixed : Math.max(1.5f, Math.min(bezelMax, depth * 0.85f));
+        float bez = bezelFixed > 0f ? bezelFixed : Math.max(1.5f, Math.min(bezelMax, depth * freeShare()));
         bezOut[0] = bez;
         int[] px = sPx;
         for (int i = 0; i < n; i++) {
@@ -1404,6 +1113,11 @@ public final class LoxyMaterial {
         Bitmap hw = mask.copy(Bitmap.Config.HARDWARE, false);
         mask.recycle();
         return hw;
+    }
+
+    /** How much of a free shape's thickness bends. */
+    private static float freeShare() {
+        return LoxyCam.now().share("kucuk.serbest_kenar");
     }
 
     /** Squared Euclidean distance transform of [g] (0 = feature) in place: columns, then rows. */
@@ -1518,8 +1232,7 @@ public final class LoxyMaterial {
         if (mSf == null || !mSf.attached()) syncSf();
         if (mSf == null || !mSf.attached()) return false;
         final int n = Math.max(0, Math.min(MAX_BOXES, count));
-        final boolean dark = (mView.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        final boolean dark = night(mView.getContext());
         boolean same = n == mBoxCount && clipTop == mBoxTop && clipBottom == mBoxBottom && dark == mBoxDark
                 && mBuiltW >= 0f;
         for (int i = 0; same && i < n * BOX_FLOATS; i++) same = boxes[i] == mBoxes[i];
@@ -1641,8 +1354,8 @@ public final class LoxyMaterial {
             }
         }
         if (!missing.isEmpty()) {
-            final Params p = params(mView.getContext());
-            final float max = Math.max(1f, p.bezelDp * mView.getResources().getDisplayMetrics().density);
+            final float max = cam(mView.getContext()).glass(mPlace, Math.max(KIND_CLEAR, mEffKind))
+                    .rimPx(mView.getResources().getDisplayMetrics().density);
             maskExec().execute(() -> {
                 for (Path path : missing) buildStamp(path, max);
                 // every glass that waited for them looks again on its next frame
@@ -1681,7 +1394,7 @@ public final class LoxyMaterial {
             final int y = (int) Math.floor(b.top) - margin;
             final float[] bezel = new float[1];
             // every stamp has the same rim depth: they are one glass
-            final float fixed = Math.min(bezelMax, Math.min(b.width(), b.height()) * 0.5f * 0.85f);
+            final float fixed = Math.min(bezelMax, Math.min(b.width(), b.height()) * 0.5f * freeShare());
             final Bitmap mask = maskBitmap(path, x, y, (int) Math.ceil(b.right) + margin - x,
                     (int) Math.ceil(b.bottom) + margin - y, bezelMax, Math.max(1.5f, fixed), bezel);
             synchronized (sStamps) {
@@ -1835,7 +1548,7 @@ public final class LoxyMaterial {
                         mCm.set(new float[] {
                                 alpha, 0, 0, 0, 0,
                                 0, scale, 0, 0, 127.5f * (1f - scale),
-                                0, 0, 0, 0, 0,
+                                0, 0, 1, 0, 0,
                                 0, 0, 0, 1, 0});
                         mPiecePaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(mCm));
                     }
@@ -1887,13 +1600,11 @@ public final class LoxyMaterial {
             return;
         }
         if (!measure()) return;
-        Context c = mView.getContext();
-        Params p = params(c);
-        if (p.edgeWidthDp <= 0f) return;
-        float d = mView.getResources().getDisplayMetrics().density;
-        boolean dark = (c.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        float sw = Math.max(1f, p.edgeWidthDp * d);
+        final Context c = mView.getContext();
+        final LoxyCam cam = cam(c);
+        final LoxyCam.Line line = mGlass ? cam.glass(mPlace, Math.max(KIND_CLEAR, mEffKind)).line : cam.line();
+        final float d = mView.getResources().getDisplayMetrics().density;
+        final boolean dark = night(c);
         // the theme turned (dark ↔ light): the glass tint follows on the next frame
         if (mGlass && mEffectSet && dark != mBuiltDark) mView.post(this::update);
         // the layer over other windows fades with the view and its parents
@@ -1902,47 +1613,48 @@ public final class LoxyMaterial {
             // 259: a free-shaped glass over other windows gets its strip from the mask layer (exact normals)
             if (mFree && mGlass) return;
         }
-        if (mEdgePaint == null) {
-            mEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            mEdgePaint.setStyle(Paint.Style.STROKE);
-        }
-        if (mNoBlend) {
-            mEdgePaint.setXfermode(null);
-            mEdgePaint.setShader(null);
-            mEdgePaint.setColor(dark ? 0x30FFFFFF : 0x1C000000);
-        } else try {
-            if (mEdgeShader == null) mEdgeShader = new RuntimeShader(EDGE);
-            RuntimeShader s = mEdgeShader;
-            s.setFloatUniform("uSize", mRect.width(), mRect.height());
-            s.setFloatUniform("uRadius", mRadius);
-            double a = Math.toRadians(p.lightDeg);
-            s.setFloatUniform("uLight", (float) Math.cos(a), (float) Math.sin(a));
-            s.setFloatUniform("uGain", 0.45f * p.edgeGain);
-            s.setFloatUniform("uBack", 0.45f * p.edgeBack);
-            mEdgePaint.setShader(s);
-            if (mEdgeBlend == null) mEdgeBlend = new android.graphics.RuntimeXfermode(EDGE_BLEND);
-            mEdgeBlend.setFloatUniform("uShift", p.edgeShift);
-            mEdgePaint.setXfermode(mEdgeBlend);
-        } catch (RuntimeException ex) {
-            // no runtime blending here: a faint fixed tone instead
-            Log.w(TAG, "edge colour unavailable: " + ex.getMessage());
-            mNoBlend = true;
-            mEdgePaint.setXfermode(null);
-            mEdgePaint.setShader(null);
-            mEdgePaint.setColor(dark ? 0x30FFFFFF : 0x1C000000);
-        }
-        // a stroke twice as wide, clipped to the shape: exactly [sw] of it lies inside, along the edge
-        mEdgePaint.setStrokeWidth(sw * 2f);
+        if (line.width <= 0f) return;
+        if (mLine == null) mLine = new Stroke();
         int save = canvas.save();
         // View.draw runs scrolled; the outline is in the view's unscrolled coordinates
         canvas.translate(mView.getScrollX(), mView.getScrollY());
-        canvas.clipPath(mPath);
-        // the shader works in the shape's own box
-        canvas.translate(mRect.left, mRect.top);
-        mLocal.set(mPath);
-        mLocal.offset(-mRect.left, -mRect.top);
-        canvas.drawPath(mLocal, mEdgePaint);
+        // a free shape has no corner to go by: its light falls down over its upper half
+        mLine.draw(canvas, mPath, mRect, mFree ? mRect.height() / 2f : mContinuous ? mRadius * 1.2f : mRadius, line, d,
+                mGlass && mBuiltLook != null ? mBuiltLook.onDark : dark, 255);
         canvas.restoreToCount(save);
+    }
+
+    /** 419: the hairline of a shape: a stroke twice as wide, cut to the shape, so that exactly the line lies inside. */
+    private static final class Stroke {
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Matrix mPlace = new android.graphics.Matrix();
+        private Shader mLight;
+        private LoxyCam.Line mOf;
+        private boolean mOnDark;
+
+        Stroke() {
+            mPaint.setStyle(Paint.Style.STROKE);
+        }
+
+        void draw(Canvas canvas, Path shape, RectF box, float corner, LoxyCam.Line line, float density, boolean onDark,
+                int alpha) {
+            if (mLight == null || line != mOf || onDark != mOnDark) {
+                mOf = line;
+                mOnDark = onDark;
+                mLight = LoxyLine.light(line, onDark);
+            }
+            final float px = line.px(density);
+            mPlace.setScale(1f, Math.max(px, corner));
+            mPlace.postTranslate(0f, box.top);
+            mLight.setLocalMatrix(mPlace);
+            mPaint.setShader(mLight);
+            mPaint.setAlpha(alpha);
+            mPaint.setStrokeWidth(px * 2f);
+            final int save = canvas.save();
+            canvas.clipPath(shape);
+            canvas.drawPath(shape, mPaint);
+            canvas.restoreToCount(save);
+        }
     }
 
     // ------------------------------------------------------------------ surfaces that draw their own shape
@@ -1953,88 +1665,37 @@ public final class LoxyMaterial {
      * Settings → Loxy UI → Malzemeler → Sıvı cam. One setting, one place: these never keep values of their own.
      */
     public static final class Surface {
-        private Paint mPaint;
-        private RuntimeShader mShader;
-        private android.graphics.RuntimeXfermode mBlend;
-        private boolean mNoBlend;
-        private final Path mLocal = new Path();
-        private static final float VEIL_DARK = 0.42f;
-        private static final float VEIL_LIGHT = 0.46f;
+        private final Stroke mLine = new Stroke();
 
         /** Whether [place] is glass at all (kind ≠ none). */
         public static boolean isGlass(Context c, String place) {
-            return params(c).kindFor(place) != KIND_NONE;
+            return cam(c).kind(place) != KIND_NONE;
         }
 
         /** Blur radius (px) of [place]'s kind; 0 = clear glass or no glass. */
         public static int blurPx(Context c, String place) {
-            Params p = params(c);
-            int k = p.kindFor(place);
-            if (k == KIND_NONE) return 0;
-            return Math.round(p.kindBlurDp[k] * c.getResources().getDisplayMetrics().density);
-        }
-
-        /** Tint laid over the blurred backdrop for [place] (dark: a black veil, light: a white one). */
-        public static int tint(Context c, String place) {
-            Params p = params(c);
-            int k = p.kindFor(place);
-            if (k == KIND_NONE) return 0;
-            float a = Math.max(0f, Math.min(1f, p.kindTintPct[k] / 100f));
-            boolean dark = (c.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            a = Math.min(1f, dark ? a : a * 1.4f);
-            // 318.10: a plain veil cannot look at what is behind, so the heavy kind takes the veil its text needs over
-            // the opposite ground (a white picture in the dark theme, a black one in the light theme)
-            if (k == KIND_HEAVY) a = Math.max(a, dark ? VEIL_DARK : VEIL_LIGHT);
-            int al = Math.round(a * 255f);
-            return (al << 24) | (dark ? 0x000000 : 0xFFFFFF);
+            return isGlass(c, place) ? cam(c).glass(place).blurPx(c.getResources().getDisplayMetrics().density) : 0;
         }
 
         /**
-         * The edge strip along [shape] (in canvas coordinates; [bounds] its box, [radius] its corner): razor thin,
-         * flat, lit from the top left, shown by colour (a shade of what lies under it), never by width.
+         * Tint laid over the blurred backdrop for [place] (dark: a black veil, light: a white one). 318.10: a plain veil
+         * cannot look at what is behind, so the heavy kind takes the veil its text needs over the opposite ground.
+         */
+        public static int tint(Context c, String place) {
+            return isGlass(c, place) ? cam(c).glass(place).veil(night(c)) : 0;
+        }
+
+        /**
+         * The line along [shape] (in canvas coordinates; [bounds] its box, [radius] its corner): one crisp hairline, lit
+         * from above, half transparent where no light comes.
          */
         public void drawEdge(Canvas canvas, Context c, Path shape, RectF bounds, float radius, int alpha) {
-            Params p = params(c);
-            if (p.edgeWidthDp <= 0f || bounds.isEmpty()) return;
-            float sw = Math.max(1f, p.edgeWidthDp * c.getResources().getDisplayMetrics().density);
-            boolean dark = (c.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            if (mPaint == null) {
-                mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                mPaint.setStyle(Paint.Style.STROKE);
-            }
-            if (!mNoBlend) {
-                try {
-                    if (mShader == null) mShader = new RuntimeShader(EDGE);
-                    mShader.setFloatUniform("uSize", bounds.width(), bounds.height());
-                    mShader.setFloatUniform("uRadius", radius);
-                    double a = Math.toRadians(p.lightDeg);
-                    mShader.setFloatUniform("uLight", (float) Math.cos(a), (float) Math.sin(a));
-                    mShader.setFloatUniform("uGain", 0.45f * p.edgeGain);
-                    mShader.setFloatUniform("uBack", 0.45f * p.edgeBack);
-                    mPaint.setShader(mShader);
-                    if (mBlend == null) mBlend = new android.graphics.RuntimeXfermode(EDGE_BLEND);
-                    mBlend.setFloatUniform("uShift", p.edgeShift);
-                    mPaint.setXfermode(mBlend);
-                } catch (RuntimeException ex) {
-                    mNoBlend = true;
-                }
-            }
-            if (mNoBlend) {
-                mPaint.setXfermode(null);
-                mPaint.setShader(null);
-                mPaint.setColor(dark ? 0x30FFFFFF : 0x1C000000);
-            }
-            mPaint.setAlpha(alpha);
-            mPaint.setStrokeWidth(sw * 2f);
-            int save = canvas.save();
-            canvas.clipPath(shape);
-            canvas.translate(bounds.left, bounds.top);
-            mLocal.set(shape);
-            mLocal.offset(-bounds.left, -bounds.top);
-            canvas.drawPath(mLocal, mPaint);
-            canvas.restoreToCount(save);
+            drawEdge(canvas, c, cam(c).line(), shape, bounds, radius, alpha);
+        }
+
+        void drawEdge(Canvas canvas, Context c, LoxyCam.Line line, Path shape, RectF bounds, float radius, int alpha) {
+            if (line.width <= 0f || bounds.isEmpty()) return;
+            mLine.draw(canvas, shape, bounds, radius, line, c.getResources().getDisplayMetrics().density, night(c), alpha);
         }
     }
 
@@ -2067,7 +1728,7 @@ public final class LoxyMaterial {
          */
         public void draw(Canvas canvas, Context c, RectF box, float radius, float amount, float magnify,
                 Behind behind) {
-            draw(canvas, c, box, radius, amount, magnify, Math.max(KIND_CLEAR, params(c).kindFor(PLACE)), behind);
+            draw(canvas, c, box, radius, amount, magnify, Math.max(KIND_CLEAR, cam(c).kind(PLACE)), behind);
         }
 
         /** The same of a given kind: a loupe (334) is there to be read through, so it is always the clear one. */
@@ -2075,25 +1736,25 @@ public final class LoxyMaterial {
                 Behind behind) {
             float t = Math.max(0f, Math.min(1f, amount));
             if (box.isEmpty() || t <= 0f) return;
-            Params p = params(c);
+            final LoxyCam.Glass glass = cam(c).glass(PLACE, kind);
             float d = c.getResources().getDisplayMetrics().density;
             mPath.rewind();
             mPath.addRoundRect(box, radius, radius, Path.Direction.CW);
             int save = canvas.save();
             canvas.clipPath(mPath);
-            if (mNoShader || !canvas.isHardwareAccelerated() || !bend(canvas, p, box, radius, t, magnify, kind, d,
-                    behind)) {
+            if (mNoShader || !canvas.isHardwareAccelerated() || !bend(canvas, glass, box, radius, t, magnify, d,
+                    night(c), behind)) {
                 // a picture of the view taken in software: what is under the glass, unbent
                 behind.draw(canvas);
                 canvas.restoreToCount(save);
                 return;
             }
             canvas.restoreToCount(save);
-            mStrip.drawEdge(canvas, c, mPath, box, radius, Math.round(255f * t));
+            mStrip.drawEdge(canvas, c, glass.line, mPath, box, radius, Math.round(255f * t));
         }
 
-        private boolean bend(Canvas canvas, Params p, RectF box, float radius, float t, float magnify, int kind,
-                float d, Behind behind) {
+        private boolean bend(Canvas canvas, LoxyCam.Glass glass, RectF box, float radius, float t, float magnify,
+                float d, boolean dark, Behind behind) {
             // a pixel of air on each side: the picture under the glass ends outside its edge
             int l = (int) Math.floor(box.left) - 2;
             int tp = (int) Math.floor(box.top) - 2;
@@ -2101,26 +1762,21 @@ public final class LoxyMaterial {
             int h = (int) Math.ceil(box.bottom) + 2 - tp;
             try {
                 if (mShader == null) mShader = new RuntimeShader(GLASS);
-                float half = Math.min(box.width(), box.height()) / 2f;
-                float bez = Math.min(p.bezelDp * d, half * 0.8f);
-                float k = p.bezelDp > 0f ? bez / (p.bezelDp * d) : 1f;
+                final LoxyCam.Look look = glass.box(Math.min(box.width(), box.height()) / 2f, d, dark, GROUND_NONE, 0,
+                        LoxyGlassHue.NEUTRAL);
                 RuntimeShader s = mShader;
                 s.setFloatUniform("uOrigin", box.left - l, box.top - tp);
                 s.setFloatUniform("uSize", box.width(), box.height());
                 s.setFloatUniform("uRadius", radius);
                 s.setFloatUniform("uN", 2f);
-                s.setFloatUniform("uBezel", bez);
-                s.setFloatUniform("uRefract", p.refractDp * d * Math.max(0.55f, k) * t);
-                s.setFloatUniform("uDisperse", p.dispersion * 0.4f * t);
-                s.setFloatUniform("uMag", (p.magnify + 1f - 1f / (1f + magnify)) * t);
-                s.setFloatUniform("uSat", 1f + (p.saturation - 1f) * t);
-                s.setFloatUniform("uLift", p.lift * t);
+                lens(s, look, 1f - 1f / (1f + magnify), t);
+                // what the finger holds is as clear as water: no tone and no ice over the control's own drawing
                 s.setFloatUniform("uTint", 0f, 0f, 0f, 0f);
                 s.setFloatUniform("uRead", 0f);
                 // the control's own surroundings stay as see-through as they are
                 s.setFloatUniform("uKeep", 1f);
                 RenderEffect e = RenderEffect.createRuntimeShaderEffect(s, "backdrop");
-                float blur = p.kindBlurDp[kind] * d * t;
+                float blur = look.blur * t;
                 if (blur >= 0.5f) {
                     e = RenderEffect.createChainEffect(e,
                             RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.DECAL));
@@ -2870,10 +2526,11 @@ public final class LoxyMaterial {
 
     // ------------------------------------------------------------------ shapes
 
-    /** Small objects are capsules (Apple's buttons and bars); larger ones take a 24 dp continuous corner. */
+    /** Small objects are capsules; larger ones take a continuous corner. */
     static float defaultRadius(int w, int h, float d) {
+        final LoxyCam cam = LoxyCam.now();
         float half = Math.min(w, h) / 2f;
-        return Math.min(w, h) <= 64f * d ? half : Math.min(half, 24f * d);
+        return Math.min(w, h) <= cam.num("bicim.kapsul_siniri") * d ? half : Math.min(half, cam.num("bicim.kose") * d);
     }
 
     /** The shape for a view that had none: a capsule or a continuous-corner rectangle. */

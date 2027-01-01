@@ -36,8 +36,8 @@ import java.util.List;
  * separated by a thick band; an optional row of up to four symbol actions on top. Dragging over the rows highlights
  * them (a small tick of haptics per row) and lifting the finger runs the row under it, like the reference.
  *
- * <p>{@link #setLiquidGlass}: the card is our glass ({@link ParcaCamTarifi.Menu#KART}), the highlight a faint white
- * glass capsule; off: the raised flat card with a soft shadow.
+ * <p>{@link #setLiquidGlass}: the card is our glass, the highlight a faint white capsule; off: the raised flat card with
+ * a soft shadow.
  */
 public class ParcaMenu extends View implements CamliParca {
 
@@ -414,7 +414,7 @@ public class ParcaMenu extends View implements CamliParca {
         float r = simdikiKart(mSimdiki);
         boolean cam = ParcaCam.camli(this);
         if (cam) {
-            // THE glass is the card (ParcaCamKatmani follows it through the outline)
+            // the system's glass is the card and follows it through the outline
             invalidateOutline();
         } else {
             mPaint.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
@@ -747,12 +747,5 @@ public class ParcaMenu extends View implements CamliParca {
         mVurgu.stop();
         mVurguY.stop();
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

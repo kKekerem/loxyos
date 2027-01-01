@@ -59,7 +59,6 @@ public class ParcaTekerlek extends View {
     private final TextPaint mBirim = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mBoya = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mBant = new RectF();
-    private final RectF mLensAlan = new RectF();
     private ParcaMercek mMercek;
     private Bant mBantBicimi = Bant.DOLGU;
     private Boolean mKoyuZorla;
@@ -274,7 +273,6 @@ public class ParcaTekerlek extends View {
         }
         float rh = satir();
         mBant.set(pay, h / 2f - rh / 2f, w - pay, h / 2f + rh / 2f);
-        mLensAlan.set(mBant.left, mBant.top - rh * 1.5f, mBant.right, mBant.bottom + rh * 1.5f);
     }
 
     // ------------------------------------------------------------------ drawing
@@ -289,23 +287,18 @@ public class ParcaTekerlek extends View {
         c.clipOutRect(mBant);
         satirlar(c, ramp, false);
         c.restore();
-        if (mBantBicimi == Bant.CAM && c.isHardwareAccelerated()) {
-            if (mMercek == null) mMercek = new ParcaMercek(this).yaziIcin(true);
-            mMercek.ciz(c, mBant, rh / 2f, mLensAlan, cv -> {
-                cv.save();
-                cv.clipRect(mLensAlan);
-                satirlar(cv, ramp, true);
-                cv.restore();
-            }, 0f);
-        } else {
-            mBoya.setColor(koyu ? 0x3D767680 : 0x1F767680);
-            float r = 9f * mDensity;
-            ParcaKenar.govde(c, mBant, r, mBoya, koyu, mDensity);
-            c.save();
-            c.clipRect(mBant);
-            satirlar(c, ramp, true);
-            c.restore();
+        // the band of the chosen row: a grey capsule, with the glass on it that bends the row's ends
+        mBoya.setColor(koyu ? 0x3D767680 : 0x1F767680);
+        ParcaKenar.dolu(c, mBant, rh / 2f, mBoya, mDensity);
+        if (mBantBicimi == Bant.CAM) {
+            if (mMercek == null) mMercek = new ParcaMercek(this);
+            if (mMercek.ciz(c, mBant, rh / 2f, 0f, cv -> satirlar(cv, ramp, true), 1f)) return;
         }
+        ParcaKenar.cizgi(c, mBant, rh / 2f, mBoya.getColor(), koyu, mDensity);
+        c.save();
+        c.clipRect(mBant);
+        satirlar(c, ramp, true);
+        c.restore();
     }
 
     private void satirlar(Canvas c, LoxyColors.Ramp ramp, boolean tam) {

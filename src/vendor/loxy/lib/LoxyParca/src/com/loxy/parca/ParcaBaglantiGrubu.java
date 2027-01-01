@@ -142,11 +142,4 @@ public class ParcaBaglantiGrubu extends ViewGroup implements CamliParca, TahtaPa
         mBoya.setColor(LoxyColors.ramp(mZeminKoyu).cell);
         ParcaKenar.govde(c, mR, kose(), mBoya, mZeminKoyu, d);
     }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
-    }
 }

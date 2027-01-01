@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+k battery_header
+s power_usage_summary_category|
+r battery_saver_summary|Güç tasarrufu|
+s |
+r smart_battery_manager|Arka plan yöneticisi|

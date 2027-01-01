@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz EV|Seçtiğin sayfa ana ekranda bir simge olur.

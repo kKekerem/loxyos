@@ -41,8 +41,6 @@ public class LoxyIslandAppsFragment extends SettingsPreferenceFragment {
     private static final String TAG = "LoxyIslandApps";
     static final String SHOW = "show";
 
-    private LoxyPreviewPreference mPreview;
-
     @Override
     public int getMetricsCategory() {
         return SettingsEnums.PAGE_UNKNOWN;
@@ -53,10 +51,6 @@ public class LoxyIslandAppsFragment extends SettingsPreferenceFragment {
         Context ctx = getPrefContext();
         PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(ctx);
         setPreferenceScreen(screen);
-        mPreview = new LoxyPreviewPreference(ctx, null);
-        mPreview.setKey("loxy_preview");
-        mPreview.setPage("loxy_page_island");
-        screen.addPreference(mPreview);
 
         PreferenceCategory cat = new PreferenceCategory(ctx);
         cat.setTitle(R.string.loxy_gl_island_apps_group);
@@ -93,7 +87,6 @@ public class LoxyIslandAppsFragment extends SettingsPreferenceFragment {
             p.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
             p.setOnPreferenceChangeListener((pref, value) -> {
                 write(cr, pkg, String.valueOf(value));
-                if (mPreview != null) mPreview.refresh();
                 return true;
             });
             cat.addPreference(p);

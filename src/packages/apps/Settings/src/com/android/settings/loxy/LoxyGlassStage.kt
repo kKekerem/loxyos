@@ -23,6 +23,7 @@ import androidx.preference.PreferenceViewHolder
 import com.android.internal.loxy.LoxySegment
 import com.android.settings.R
 import com.android.settings.loxy.ltd.LoxySliderPreference
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyHaptics
 import com.loxy.common.LoxySpringValue
 import com.loxy.drawing.pick.HomePiece
@@ -307,15 +308,11 @@ object LoxyGlassPage {
     const val STAGE = "loxy_glass_stage"
     const val DETAIL = "loxy_glass_stage_detail"
 
-    private class Kind(val name: String, val title: String, val blur: Int, val tone: Int)
+    /** What the two rows below the stage are about, in the glass file, for one of the three kinds. */
+    private fun blur(kind: Int) = LoxyCam.KEY + "malzeme.bulaniklik_" + LoxyCam.kindName(kind)
+    private fun tone(kind: Int) = LoxyCam.KEY + "tur." + LoxyCam.kindName(kind) + ".ton"
 
-    /** The three kinds with what they have as long as nobody changes it (LoxyMaterial.Params). */
-    private val KINDS = arrayOf(Kind("seffaf", "Şeffaf cam", 0, 0), Kind("hafif", "Hafif cam", 11, 2), Kind("yogun", "Yoğun cam", 100, 10))
-    private const val BLUR = "loxy_cam_bulaniklik_"
-    private const val TONE = "loxy_cam_ton_"
-
-    /** The group of rows that is about the picked kind, and the two groups of the detail page. */
-    private const val OF_KIND = "lxcat_cam_tur"
+    /** The two groups of the detail page. */
     private val PARTS = arrayOf("lxcat_cam_serit", "lxcat_cam_mercek")
 
     /** The kind both pages show (1 clear, 2 light, 3 heavy) and the open part of the detail page; kept while Settings runs. */
@@ -332,14 +329,12 @@ object LoxyGlassPage {
 
     private fun follow(f: PreferenceFragmentCompat, run: Boolean) {
         if (f.preferenceScreen == null) return
-        val now = KINDS[kind - 1]
-        row(f, BLUR)?.follow(BLUR + now.name, now.blur, run)
-        row(f, TONE)?.follow(TONE + now.name, now.tone, run)
-        f.findPreference<Preference>(OF_KIND)?.title = now.title
+        row(f, ::blur)?.follow(blur(kind), run)
+        row(f, ::tone)?.follow(tone(kind), run)
         for ((i, group) in PARTS.withIndex()) f.findPreference<Preference>(group)?.isVisible = i == part
     }
 
     /** The one row that stands for the setting of all three kinds. */
-    private fun row(f: PreferenceFragmentCompat, group: String): LoxySliderPreference? =
-        KINDS.firstNotNullOfOrNull { f.findPreference<Preference>(group + it.name) as? LoxySliderPreference }
+    private fun row(f: PreferenceFragmentCompat, name: (Int) -> String): LoxySliderPreference? =
+        (LoxyCam.CLEAR..LoxyCam.HEAVY).firstNotNullOfOrNull { f.findPreference<Preference>(name(it)) as? LoxySliderPreference }
 }

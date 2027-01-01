@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s ethernet_category|
+r ethernet_data_usage|Uygulamalar|Hangisi ne kadar harcadı

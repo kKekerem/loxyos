@@ -5,6 +5,8 @@
 
 package com.loxy.iconstudio
 
+import android.app.WallpaperColors
+import android.app.WallpaperManager
 import android.content.ContentResolver
 import android.content.Context
 import android.content.om.OverlayManager
@@ -13,6 +15,7 @@ import android.graphics.Color
 import android.os.Process
 import android.provider.Settings
 import android.util.Log
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyGlassShader
@@ -36,6 +39,10 @@ data class IconLook(
     val tones: Boolean
         get() = mode == LoxyGlassShader.MODE_TONES
 
+    /** Item 404.5: only the app's sign, in [glyph]; its plate is the system's glass, dyed with [bg]. */
+    val clear: Boolean
+        get() = LoxyGlassShader.isClear(mode)
+
     /** True for the flat modes (plate + glyph); false draws the app's own icon. */
     val flat: Boolean
         get() = mode == LoxyGlassShader.MODE_DUO || mode == LoxyGlassShader.MODE_TRIO ||
@@ -57,14 +64,24 @@ object StudioPrefs {
     // item 246 (16 Dec): the default is the soft shape ("hala hepsi kare ... daha da yumuşat")
     const val DEFAULT_SHAPE = "com.loxy.overlay.shape.soft"
 
+    /** The same looks under the same names and in the same order as in Settings > Loxy UI > Simgeler. */
     val MODES =
         listOf(
+            LoxyGlassShader.MODE_DEFAULT to "Uygulamanın kendi rengi",
+            LoxyGlassShader.MODE_CLEAR to "Berrak",
+            LoxyGlassShader.MODE_TINTED to "Tek renk",
             LoxyGlassShader.MODE_TONES to "Renk tonları",
             LoxyGlassShader.MODE_DUO to "İki renk",
             LoxyGlassShader.MODE_TRIO to "Üç renk",
-            LoxyGlassShader.MODE_TINTED to "Tek renk",
             LoxyGlassShader.MODE_PIXEL to "Pixel",
-            LoxyGlassShader.MODE_DEFAULT to "Orijinal",
+        )
+
+    /** Item 404.5: the light and the dark side of the clear icons. */
+    val LIGHTS =
+        listOf(
+            LoxyGlassShader.LIGHT_AUTO to "Otomatik",
+            LoxyGlassShader.LIGHT_LIGHT to "Açık",
+            LoxyGlassShader.LIGHT_DARK to "Koyu",
         )
 
     val SHAPES =
@@ -96,9 +113,21 @@ object StudioPrefs {
             Swatch("#1C1C1E", "Grafit") // parca: LoxyColors.INK, kayıtlı değer,
         )
 
-    fun mode(cr: ContentResolver): String =
-        Settings.Secure.getString(cr, LoxyKeys.ICON_MODE)?.trim()?.takeIf { it.isNotEmpty() }
-            ?: DEFAULT_MODE
+    fun mode(cr: ContentResolver): String {
+        val set = Settings.Secure.getString(cr, LoxyKeys.ICON_MODE)?.trim()?.takeIf { it.isNotEmpty() }
+        return if (LoxyGlassShader.isClear(set)) LoxyGlassShader.MODE_CLEAR else set ?: DEFAULT_MODE
+    }
+
+    fun light(cr: ContentResolver): String {
+        val set = Settings.Secure.getString(cr, LoxyKeys.ICON_LIGHT)
+        if (set != null) return set
+        // until 31 Dec the side was part of the look's own name
+        return when (Settings.Secure.getString(cr, LoxyKeys.ICON_MODE)) {
+            LoxyGlassShader.MODE_CLEAR_LIGHT -> LoxyGlassShader.LIGHT_LIGHT
+            LoxyGlassShader.MODE_CLEAR_DARK -> LoxyGlassShader.LIGHT_DARK
+            else -> LoxyGlassShader.LIGHT_AUTO
+        }
+    }
 
     /** The stored colour role of [key], "" when the mode default is used. */
     fun role(cr: ContentResolver, key: String): String =
@@ -148,6 +177,7 @@ object StudioPrefs {
     fun reset(context: Context) {
         val cr = context.contentResolver
         put(cr, LoxyKeys.ICON_MODE, DEFAULT_MODE)
+        put(cr, LoxyKeys.ICON_LIGHT, LoxyGlassShader.LIGHT_AUTO)
         put(cr, LoxyKeys.ICON_COLOR_BG, "")
         put(cr, LoxyKeys.ICON_COLOR_GLYPH, "")
         put(cr, LoxyKeys.ICON_COLOR_DETAIL, "")
@@ -231,6 +261,7 @@ object StudioPrefs {
         detail: String,
         shade: Int = 50,
         strength: Int = 100,
+        light: String = LoxyGlassShader.LIGHT_AUTO,
     ): IconLook {
         val night =
             (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -244,6 +275,18 @@ object StudioPrefs {
             return if (c != 0) c else fallback
         }
         return when (mode) {
+            LoxyGlassShader.MODE_CLEAR -> {
+                // as LoxyIconStyle.resolve: the light glass keeps the sign readable, the dark one is a dark tone with a hint of the accent
+                val cam = LoxyCam.now()
+                val pale = onLightWallpaper(context)
+                if (LoxyGlassShader.dark(light, night)) {
+                    val dark = LoxyDesign.tint(sys("neutral1_900", LoxyColors.CELL_DARK), sys("accent1_500", LoxyDesign.ACCENT_DEFAULT), 0.18f)
+                    IconLook(mode, LoxyDesign.withAlpha(dark, LoxyGlassShader.clearTone(cam, true)), Color.WHITE, 0)
+                } else {
+                    val dye = LoxyDesign.withAlpha(if (pale) Color.WHITE else Color.BLACK, LoxyGlassShader.clearTone(cam, false))
+                    IconLook(mode, dye, if (pale) LoxyColors.INK else Color.WHITE, 0)
+                }
+            }
             LoxyGlassShader.MODE_TONES ->
                 tones(
                     color(bg, true) { LoxyIconColors.resolve(context, LoxyIconColors.DEFAULT_BG, true) },
@@ -292,6 +335,16 @@ object StudioPrefs {
             else -> IconLook(mode, 0, 0, 0)
         }
     }
+
+    /** Whether the names on the home screen are dark, as the launcher asks it. */
+    private fun onLightWallpaper(context: Context): Boolean =
+        try {
+            val colors = WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+            colors != null && colors.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "No wallpaper colours", e)
+            false
+        }
 
     /** The colour [value] paints for a role ([plate] for the background role). */
     fun colorOf(

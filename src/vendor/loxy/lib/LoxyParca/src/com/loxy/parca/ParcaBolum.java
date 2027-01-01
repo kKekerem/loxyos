@@ -56,6 +56,8 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
     private final float mDensity;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint mText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    /** The note under the card: always regular, however strong the heading is. */
+    private final TextPaint mNot = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path mKart = new Path();
     private final RectF mKartR = new RectF();
     private Boolean mKoyuZorla;
@@ -88,6 +90,8 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
         setWillNotDraw(false);
         mText.setTextSize(13f * mDensity);
         mText.setTypeface(ParcaYazi.yuz(400));
+        mNot.setTextSize(13f * mDensity);
+        mNot.setTypeface(ParcaYazi.yuz(400));
         mKalkis = new LoxySpringValue(0f, ParcaYay.uygun(context, ParcaYay.APPLE_BOUNCY), (v, h, st) -> {
             if (mKalkan != null) {
                 float k = 1f + 0.03f * v;
@@ -335,6 +339,10 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
         return mKenarsiz ? 0f : 16f * mDensity;
     }
 
+    private float notBosluk() {
+        return (mFerah ? 12 : 8) * mDensity;
+    }
+
     private float ustBosluk() {
         if (mFerah) return (mBaslik != null ? 46f : 14f) * mDensity;
         return mBaslik != null ? 38f * mDensity : 12f * mDensity;
@@ -354,10 +362,10 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
         }
         float total = ustBosluk() + h;
         if (mDipnot != null) {
-            int lw = Math.max(1, Math.round(inner - 32 * mDensity));
-            mDipnotLayout = StaticLayout.Builder.obtain(mDipnot, 0, mDipnot.length(), mText, lw)
+            int lw = Math.max(1, Math.round(inner - (mFerah ? 44 : 32) * mDensity));
+            mDipnotLayout = StaticLayout.Builder.obtain(mDipnot, 0, mDipnot.length(), mNot, lw)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(2f * mDensity, 1f).build();
-            total += 8 * mDensity + mDipnotLayout.getHeight() + 12 * mDensity;
+            total += notBosluk() + mDipnotLayout.getHeight() + 12 * mDensity;
         } else {
             total += 12 * mDensity;
         }
@@ -393,18 +401,15 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
             float tx = r2l ? mKartR.right - ic : mKartR.left + ic;
             c.drawText(mBaslik, tx, mKartR.top - (mFerah ? 12 : 9) * mDensity, mText);
         }
-        if (!mKartR.isEmpty()) {
-            if (ParcaCam.camli(this)) {
-                // THE glass is the card (ParcaCamKatmani): nothing to draw here
-            } else {
-                mPaint.setColor(ramp.cell);
-                c.drawPath(mKart, mPaint);
-            }
+        // a card of glass is drawn by the system
+        if (!mKartR.isEmpty() && !ParcaCam.camli(this)) {
+            mPaint.setColor(ramp.cell);
+            c.drawPath(mKart, mPaint);
         }
         if (mDipnotLayout != null) {
-            mText.setColor(ramp.labelSecondary);
+            mNot.setColor(ramp.labelSecondary);
             c.save();
-            c.translate(mKartR.left + 16 * mDensity, mKartR.bottom + 8 * mDensity);
+            c.translate(mKartR.left + (mFerah ? 22 : 16) * mDensity, mKartR.bottom + notBosluk());
             mDipnotLayout.draw(c);
             c.restore();
         }
@@ -445,12 +450,5 @@ public class ParcaBolum extends ViewGroup implements CamliParca {
     private void kenar(Canvas c, LoxyColors.Ramp ramp) {
         if (mKenarsiz || mKartR.isEmpty() || ParcaCam.camli(this)) return;
         ParcaKenar.cizgi(c, mKartR, mKose * mDensity, ramp.cell, koyu(), mDensity);
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

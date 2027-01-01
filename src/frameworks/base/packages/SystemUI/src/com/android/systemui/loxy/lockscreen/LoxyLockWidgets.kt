@@ -426,12 +426,7 @@ class LoxyWidgetFrame(
                     LoxyTheme.card(context),
                     LoxyMaterials.fillAlpha(LoxyMaterial.LOCK_WIDGET),
                 )
-            val shape =
-                LoxySquircleDrawable(
-                    fill,
-                    LoxyDesign.dp(context, LoxyDesign.RADIUS_L),
-                    specular = LoxyMaterials.wantsSpecularEdge(LoxyMaterial.LOCK_WIDGET),
-                )
+            val shape = LoxySquircleDrawable(fill, LoxyDesign.dp(context, LoxyDesign.RADIUS_L))
             background = shape
             clipToOutline = true
             // item 215e: the "widget" place of Loxy UI is system glass (shape from the drawable, body by the framework)

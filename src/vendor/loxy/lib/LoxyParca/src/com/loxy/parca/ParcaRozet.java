@@ -345,7 +345,7 @@ public class ParcaRozet extends View {
             int renk = LoxyColors.pick(mRenk, koyu);
             mBoya.setColor(renk);
             mR.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
-            LoxySquircle.draw(c, mR, h / 2f, mBoya);
+            ParcaKenar.govde(c, mR, h / 2f, mBoya, koyu, d);
             if (mTur == Tur.NOKTA) {
                 c.restore();
                 return;

@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s gesture_one_handed_mode_swipe_down|Aşağı çekince
+r gesture_one_handed_action_pull_screen_down|Ekran insin|
+r gesture_one_handed_action_show_notification|Bildirimler açılsın|
+s general_categories|
+r one_handed_shortcuts_preference|Hızlı açma|

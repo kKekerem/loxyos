@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k color_contrast_selector
+s |
+r high_text_contrast_enabled|Yazının çevresini doldur|Resim üstündeki yazılar da okunur

@@ -27,7 +27,6 @@ import android.view.ViewOutlineProvider;
 
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyHaptics;
-import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
 import com.loxy.parca.ParcaCamYuzey;
@@ -37,7 +36,6 @@ import com.loxy.parca.ParcaSembol;
 import com.loxy.parca.ParcaUygulamaSimgesi;
 import com.loxy.parca.ParcaYay;
 import com.loxy.parca.ParcaYazi;
-import com.loxy.parca.ParcaZemin;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,7 +53,7 @@ import java.util.Map;
  * press the wallpaper: edit mode (icons wiggle, drag to reorder, "−" to remove, "Düzenle" › add widget / customise).
  * Pull down: search. Every motion uses the springs from {@link EvAyarlari}.
  */
-public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
+public class LoxyEv extends FrameLayout {
 
     public interface Dinleyici {
         void ac(EvModeli.Uygulama u, RectF kaynak);
@@ -82,7 +80,6 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
     private EvModeli mM;
     private final Bitmap mDuvar;
     private final Matrix mDuvarM = new Matrix();
-    private ParcaZemin mZemin;
     private final boolean mOnizleme;
     private Dinleyici mDinleyici;
     private final EvWidgetCizici mW;
@@ -687,12 +684,6 @@ public class LoxyEv extends FrameLayout implements ParcaZemin.Saglayici {
     }
 
     // ------------------------------------------------------------------ drawing
-
-    @Override
-    public ParcaZemin parcaZemini() {
-        if (mZemin == null) mZemin = ParcaZemin.resim(mDuvar, this);
-        return mZemin;
-    }
 
     @Override
     protected void onDraw(Canvas c) {

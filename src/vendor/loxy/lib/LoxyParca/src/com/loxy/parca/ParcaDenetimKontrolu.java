@@ -468,8 +468,7 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
             dcx = rtl ? mR.right - sutun : mR.left + sutun;
         }
         mBoya.setColor(LoxyColors.mix(mKartta ? ramp.fill : perde(), mRenk, f));
-        c.drawCircle(dcx, cy, dr, mBoya);
-        ParcaKenar.daire(c, dcx, cy, dr, mBoya.getColor(), zeminKoyu(), d);
+        ParcaKenar.daireGovde(c, dcx, cy, dr, mBoya, zeminKoyu(), d);
         sembolCiz(c, dcx, cy, Math.round(2 * dr * ParcaOlcu.DAIREDE), LoxyColors.mix(murekkep(), 0xFFFFFFFF, f));
         // without a body the text stays on the tile, with one it stands on the white of the on state
         float ustunde = mGovdesiz ? 0f : f;
@@ -652,12 +651,5 @@ public class ParcaDenetimKontrolu extends View implements CamliParca, TahtaParca
         removeCallbacks(mUzunBasis);
         mBasili.stop();
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

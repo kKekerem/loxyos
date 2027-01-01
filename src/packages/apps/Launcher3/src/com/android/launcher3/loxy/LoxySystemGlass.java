@@ -8,7 +8,7 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 
-import com.loxy.common.LoxyMaterial;
+import com.loxy.common.LoxyCam;
 
 /**
  * The Loxy system glass for launcher views (item 215e, 16 Dec): View.setLoxyGlassPlace of the Loxy framework, by
@@ -17,9 +17,9 @@ import com.loxy.common.LoxyMaterial;
 public final class LoxySystemGlass {
     private LoxySystemGlass() {}
 
-    /** Whether the user's kind for [place] in Loxy UI is on (0 = off). */
+    /** Whether the glass file makes the part [place] of glass. */
     public static boolean placeOn(View v, String place) {
-        return LoxyMaterial.camKind(v.getContext().getContentResolver(), place) > 0;
+        return LoxyCam.now().kind(place) != LoxyCam.NONE;
     }
 
     /** Whether this system has the glass flag at all. */
@@ -86,6 +86,15 @@ public final class LoxySystemGlass {
     public static void setTint(View v, int color) {
         try {
             View.class.getMethod("setLoxyGlassTint", int.class).invoke(v, color);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // a system without the Loxy glass
+        }
+    }
+
+    /** 404.2: the colour of the app that [v] belongs to, for glass that takes the colour of its app; 0 for none. */
+    public static void setAppHue(View v, int color) {
+        try {
+            View.class.getMethod("setLoxyGlassAppHue", int.class, boolean.class).invoke(v, color, false);
         } catch (ReflectiveOperationException | RuntimeException e) {
             // a system without the Loxy glass
         }

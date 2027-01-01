@@ -18,19 +18,18 @@ import com.loxy.drawing.finger.FingerPainter;
 
 import java.util.List;
 
-/** Kilit ekranı ve AOD > Kilit açma animasyonları: what of it this phone has. */
+/** Kilit ekranı ve AOD > Hareket: what of it this phone has. */
 final class LoxyUnlockPage {
     private LoxyUnlockPage() {}
 
-    /** After the page, or the page of one of its choices, was built. */
+    /** After the page was read from its XML. */
     static void update(PreferenceFragmentCompat page) {
         Context c = page.getContext();
-        Preference face = page.findPreference(LoxyKeys.FACE_ANIM);
-        if (face != null) face.setVisible(Utils.hasFaceHardware(c));
+        if (!Utils.hasFaceHardware(c)) LoxyPicks.show(page.getPreferenceScreen(), LoxyKeys.FACE_ANIM, false);
         Preference finger = page.findPreference(LoxyKeys.FP_ANIM);
         if (!(finger instanceof ListPreference)) return;
         if (!Utils.hasFingerprintHardware(c)) {
-            finger.setVisible(false);
+            LoxyPicks.show(page.getPreferenceScreen(), LoxyKeys.FP_ANIM, false);
             return;
         }
         // where nothing (or a kind that no longer exists) is stored, the sensor's place decides
@@ -39,8 +38,6 @@ final class LoxyUnlockPage {
         list.setPersistent(false);
         list.setValue(now);
         list.setPersistent(true);
-        Preference options = page.findPreference("loxy_pick");
-        if (options instanceof LoxyPickOptions) ((LoxyPickOptions) options).refresh();
     }
 
     /** True when the finger goes on the back of the phone (or its place is not known). */

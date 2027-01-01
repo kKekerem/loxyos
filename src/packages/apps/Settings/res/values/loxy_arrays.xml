@@ -44,12 +44,10 @@
     <string-array name="loxy_kb_bg_entries" translatable="false">
         <item>Temanın rengi</item>
         <item>Düz renk</item>
-        <item>Renkten vurgu rengine geçiş</item>
     </string-array>
     <string-array name="loxy_kb_bg_values" translatable="false">
         <item>theme</item>
         <item>solid</item>
-        <item>gradient</item>
     </string-array>
     <string-array name="loxy_sound_theme_entries" translatable="false">
         <item>Android varsayılanı</item>
@@ -84,39 +82,70 @@
         <item>Camsız</item>
     </string-array>
     <string-array name="loxy_ground_values" translatable="false">
-        <item>3</item>
-        <item>2</item>
-        <item>1</item>
-        <item>0</item>
+        <item>yogun</item>
+        <item>hafif</item>
+        <item>seffaf</item>
+        <item>yok</item>
     </string-array>
+    <!-- Item 404.3: where the colour of a glass card comes from (LoxyGlassHue) -->
+    <string-array name="loxy_cam_renk_entries" translatable="false">
+        <item>Arkadan (duvar kağıdının renkleri camın içinden geçer)</item>
+        <item>Uygulama (her kart kendi uygulamasının renginde)</item>
+        <item>Vurgu (bütün kartlar telefonun vurgu renginde)</item>
+        <item>Seçtiğin (bütün kartlar senin seçtiğin renkte)</item>
+        <item>Renksiz (yalnız cam)</item>
+    </string-array>
+    <string-array name="loxy_cam_renk_values" translatable="false">
+        <item>arka</item>
+        <item>uygulama</item>
+        <item>vurgu</item>
+        <item>secilen</item>
+        <item>yok</item>
+    </string-array>
+    <!-- Item 415: what the glass is made of (the glass file's [malzeme.…]) -->
+    <string-array name="loxy_cam_doku_entries" translatable="false">
+        <item>Buz (az buzlu, kenarı belirgin kıvrılan)</item>
+        <item>Duru (buzsuz, tertemiz)</item>
+        <item>Buğu (nefes değmiş gibi)</item>
+        <item>Kar (en dolgun ve en okunaklı olanı)</item>
+        <item>Kristal (arkasını en çok büken)</item>
+    </string-array>
+    <string-array name="loxy_cam_doku_values" translatable="false">
+        <item>buz</item>
+        <item>duru</item>
+        <item>bugu</item>
+        <item>kar</item>
+        <item>kristal</item>
+    </string-array>
+    <!-- Item 414: the shared palette (LoxyColors), clear and saturated -->
     <string-array name="loxy_accent_entries" translatable="false">
         <item>Duvar kağıdından</item>
         <item>Mavi</item>
-        <item>Siyan</item>
-        <item>Kobalt</item>
-        <item>Ametist</item>
-        <item>Gül</item>
+        <item>Camgöbeği</item>
+        <item>Çivit</item>
+        <item>Mor</item>
+        <item>Pembe</item>
         <item>Kırmızı</item>
         <item>Turuncu</item>
         <item>Sarı</item>
-        <item>Zümrüt</item>
-        <item>Çimen</item>
+        <item>Yeşil</item>
+        <item>Nane</item>
         <item>Turkuaz</item>
         <item>Beyaz</item>
     </string-array>
     <string-array name="loxy_accent_values" translatable="false">
         <item>auto</item>
-        <item>#3E91FF</item>
-        <item>#38BDF8</item>
-        <item>#2563EB</item>
-        <item>#8B5CF6</item>
-        <item>#EC4899</item>
-        <item>#EF4444</item>
-        <item>#F97316</item>
-        <item>#FACC15</item>
-        <item>#10B981</item>
-        <item>#22C55E</item>
-        <item>#14B8A6</item>
+        <item>#0091FF</item>
+        <item>#00C0E8</item>
+        <item>#6155F5</item>
+        <item>#CB30E0</item>
+        <item>#FF2D55</item>
+        <item>#FF383C</item>
+        <item>#FF8D28</item>
+        <item>#FFCC00</item>
+        <item>#34C759</item>
+        <item>#00C8B3</item>
+        <item>#00C3D0</item>
         <item>#FFFFFF</item>
     </string-array>
     <string-array name="loxy_switch_style_entries" translatable="false">
@@ -231,9 +260,9 @@
     </string-array>
     <string-array name="loxy_resolution_entries" translatable="false">
         <item>Doğal</item>
-        <item>QHD+ (1440)</item>
-        <item>FHD+ (1080)</item>
-        <item>HD+ (720)</item>
+        <item>QHD+ (eni 1440 piksel)</item>
+        <item>FHD+ (eni 1080 piksel)</item>
+        <item>HD+ (eni 720 piksel)</item>
     </string-array>
     <string-array name="loxy_resolution_values" translatable="false">
         <item>native</item>
@@ -368,7 +397,7 @@
         <item>off</item>
     </string-array>
     <string-array name="loxy_button_anim_entries" translatable="false">
-        <item>Kenar şişer (iPhone gibi)</item>
+        <item>Kenar şişer (basılan tuşun yanında)</item>
         <item>Işık (tuşun yanında parlar)</item>
         <item>Halkalar (tuştan yayılır)</item>
         <item>Işık çizgisi (kenarı dolaşır)</item>
@@ -388,7 +417,7 @@
         <item>off</item>
     </string-array>
     <string-array name="loxy_unlock_effect_entries" translatable="false">
-        <item>Tek akış (ColorOS gibi)</item>
+        <item>Tek akış (kilit ekranı ana ekrana tek harekette dönüşür)</item>
         <item>Yok</item>
         <item>Solma</item>
         <item>Girdap</item>
@@ -758,50 +787,173 @@
         <item>performance</item>
     </string-array>
     <string-array name="loxy_icon_mode_entries" translatable="false">
+        <item>Uygulamanın kendi rengi</item>
+        <item>Berrak (Simgenin kendisi cam olur, arkasındaki duvar kağıdı görünür)</item>
+        <item>Koyu</item>
+        <item>Tek renk</item>
         <item>Renk tonları</item>
         <item>İki renk</item>
+        <item>Otomatik (Temaya göre açık ya da koyu)</item>
         <item>Üç renk</item>
-        <item>Tek renk</item>
         <item>Pixel</item>
-        <item>Uygulamanın kendi rengi</item>
-        <item>Koyu</item>
-        <item>Otomatik (temaya göre)</item>
-        <item>Açık cam</item>
-        <item>Koyu cam</item>
     </string-array>
     <string-array name="loxy_icon_mode_values" translatable="false">
+        <item>default</item>
+        <item>clear</item>
+        <item>dark</item>
+        <item>tinted</item>
         <item>tones</item>
         <item>duo</item>
+        <item>auto</item>
         <item>trio</item>
-        <item>tinted</item>
         <item>pixel</item>
-        <item>default</item>
+    </string-array>
+    <!-- Item 404.5: see-through and one-colour icons have a light and a dark side -->
+    <string-array name="loxy_icon_light_entries" translatable="false">
+        <item>Otomatik (Temayla birlikte değişir)</item>
+        <item>Açık</item>
+        <item>Koyu</item>
+    </string-array>
+    <string-array name="loxy_icon_light_values" translatable="false">
+        <item>auto</item>
+        <item>light</item>
         <item>dark</item>
-        <item>auto</item>
-        <item>clear_light</item>
-        <item>clear_dark</item>
     </string-array>
-    <string-array name="loxy_icon_specular_entries" translatable="false">
-        <item>Otomatik</item>
-        <item>İçte</item>
-        <item>Dışta</item>
-        <item>Kapalı</item>
+    <!-- Item 391 -->
+    <string-array name="loxy_widget_shape_entries" translatable="false">
+        <item>Loxy</item>
+        <item>Yuvarlak</item>
+        <item>Hap</item>
+        <item>Kemer</item>
+        <item>Yonca</item>
     </string-array>
-    <string-array name="loxy_icon_specular_values" translatable="false">
-        <item>auto</item>
-        <item>inside</item>
-        <item>outside</item>
-        <item>off</item>
+    <string-array name="loxy_widget_shape_values" translatable="false">
+        <item>loxy</item>
+        <item>round</item>
+        <item>pill</item>
+        <item>arch</item>
+        <item>four_sided_cookie</item>
     </string-array>
-    <string-array name="loxy_icon_shadow_entries" translatable="false">
-        <item>Nötr</item>
-        <item>Renkli</item>
-        <item>Yok</item>
+    <!-- Item 375: the tabs of the pages (LoxyTabsPreference); values = the categories each of them shows -->
+    <string-array name="loxy_tabs_icons_entries" translatable="false">
+        <item>Görünüm</item>
+        <item>Boyut</item>
+        <item>Şekil</item>
+        <item>Cam</item>
     </string-array>
-    <string-array name="loxy_icon_shadow_values" translatable="false">
-        <item>neutral</item>
-        <item>chromatic</item>
-        <item>none</item>
+    <string-array name="loxy_tabs_icons_values" translatable="false">
+        <item>lxcat_mode lxcat_roles lxcat_studio</item>
+        <item>lxcat_size</item>
+        <item>lxcat_shape</item>
+        <item>lxcat_glass</item>
+    </string-array>
+    <string-array name="loxy_tabs_home_entries" translatable="false">
+        <item>Düzen</item>
+        <item>Menü</item>
+        <item>Hareket</item>
+    </string-array>
+    <string-array name="loxy_tabs_home_values" translatable="false">
+        <item>lxcat_grid lxcat_home_rows</item>
+        <item>lxcat_drawer</item>
+        <item>lxcat_anim</item>
+    </string-array>
+    <string-array name="loxy_tabs_aod_entries" translatable="false">
+        <item>Kilit</item>
+        <item>AOD</item>
+        <item>Hareket</item>
+        <item>Şarj</item>
+    </string-array>
+    <string-array name="loxy_tabs_aod_values" translatable="false">
+        <item>lxcat_lock_edit lxcat_lock_layout lxcat_lock_android</item>
+        <item>lxcat_aod</item>
+        <item>lxcat_unlock</item>
+        <item>lxcat_charge</item>
+    </string-array>
+    <string-array name="loxy_tabs_statusbar_entries" translatable="false">
+        <item>Durum çubuğu</item>
+        <item>Panel</item>
+    </string-array>
+    <string-array name="loxy_tabs_statusbar_values" translatable="false">
+        <item>lxcat_sb</item>
+        <item>lxcat_qs</item>
+    </string-array>
+    <string-array name="loxy_tabs_volume_power_entries" translatable="false">
+        <item>Ses</item>
+        <item>Güç</item>
+    </string-array>
+    <string-array name="loxy_tabs_volume_power_values" translatable="false">
+        <item>lxcat_vol</item>
+        <item>lxcat_power</item>
+    </string-array>
+    <string-array name="loxy_tabs_notifications_entries" translatable="false">
+        <item>Bildirim</item>
+        <item>Kenar ışığı</item>
+    </string-array>
+    <string-array name="loxy_tabs_notifications_values" translatable="false">
+        <item>lxcat_style</item>
+        <item>lxcat_edge</item>
+    </string-array>
+    <string-array name="loxy_tabs_keyboard_entries" translatable="false">
+        <item>Görünüm</item>
+        <item>Düzen</item>
+        <item>Efekt</item>
+    </string-array>
+    <string-array name="loxy_tabs_keyboard_values" translatable="false">
+        <item>lxcat_kb</item>
+        <item>lxcat_kb_layout</item>
+        <item>lxcat_kb_fx</item>
+    </string-array>
+    <string-array name="loxy_tabs_ground_entries" translatable="false">
+        <item>Panel</item>
+        <item>Uygulama menüsü</item>
+    </string-array>
+    <string-array name="loxy_tabs_ground_values" translatable="false">
+        <item>lxcat_ground_shade</item>
+        <item>lxcat_ground_drawer</item>
+    </string-array>
+    <string-array name="loxy_tabs_appearance_entries" translatable="false">
+        <item>Tema</item>
+        <item>Denetimler</item>
+    </string-array>
+    <string-array name="loxy_tabs_appearance_values" translatable="false">
+        <item>lxcat_theme</item>
+        <item>lxcat_components</item>
+    </string-array>
+    <string-array name="loxy_tabs_motion_entries" translatable="false">
+        <item>Panel</item>
+        <item>Tuşlar</item>
+    </string-array>
+    <string-array name="loxy_tabs_motion_values" translatable="false">
+        <item>lxcat_gesture</item>
+        <item>lxcat_buttons</item>
+    </string-array>
+    <string-array name="loxy_tabs_island_entries" translatable="false">
+        <item>Biçim</item>
+        <item>Neyi göstersin</item>
+        <item>Denetimler</item>
+    </string-array>
+    <string-array name="loxy_tabs_island_values" translatable="false">
+        <item>lxcat_island</item>
+        <item>lxcat_island_show</item>
+        <item>lxcat_island_controls</item>
+    </string-array>
+    <string-array name="loxy_tabs_display_entries" translatable="false">
+        <item>Yazı</item>
+    </string-array>
+    <string-array name="loxy_tabs_display_values" translatable="false">
+        <item>lxcat_font</item>
+    </string-array>
+    <string-array name="loxy_tabs_glass_places_entries" translatable="false">
+        <item>Ana ekran</item>
+        <item>Kilit</item>
+        <item>Panel</item>
+        <item>Uygulama</item>
+    </string-array>
+    <string-array name="loxy_tabs_glass_places_values" translatable="false">
+        <item>lxcat_cam_ev</item>
+        <item>lxcat_cam_kilit</item>
+        <item>lxcat_cam_panel</item>
+        <item>lxcat_cam_uygulama</item>
     </string-array>
     <string-array name="loxy_edge_action_entries" translatable="false">
         <item>Kapalı</item>
@@ -851,7 +1003,7 @@
         <item>home</item>
         <item>back</item>
     </string-array>
-    <!-- 15 Dec 2026: the kinds of the system glass (LoxyMaterial KIND_*) -->
+    <!-- 15 Dec 2026: the kinds of the system glass, as the glass file names them -->
     <string-array name="loxy_cam_tur_adlar" translatable="false">
         <item>Kapalı</item>
         <item>Şeffaf</item>
@@ -859,10 +1011,10 @@
         <item>Yoğun bulanık</item>
     </string-array>
     <string-array name="loxy_cam_tur_degerler" translatable="false">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
+        <item>yok</item>
+        <item>seffaf</item>
+        <item>hafif</item>
+        <item>yogun</item>
     </string-array>
     <string-array name="loxy_v_lock_clock_entries">
         <item>Yumuşak</item>

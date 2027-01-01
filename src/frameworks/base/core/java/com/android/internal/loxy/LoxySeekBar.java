@@ -518,25 +518,25 @@ public final class LoxySeekBar {
         float r = mTrack.height() / 2f;
         mPaint.setStyle(Paint.Style.FILL);
         mPaint.setColor(inactive);
-        c.drawRoundRect(mTrack, r, r, mPaint);
-        LoxyEdge.draw(c, mHost.getContext(), mTrack, r, inactive, 1f);
+        LoxyTint.body(c, mHost.getContext(), mPaint, mTrack, r, 1f);
         if (secX != x) {
             mPaint.setColor(dark ? 0x66EBEBF5 : 0x4D3C3C43);
-            part(c, secX, mirror, r);
+            part(secX, mirror);
+            c.drawRoundRect(mTmp, r, r, mPaint);
         }
         mPaint.setColor(active);
-        part(c, x, mirror, r);
-        LoxyEdge.draw(c, mHost.getContext(), mTmp, r, active, 1f);
+        part(x, mirror);
+        LoxyTint.body(c, mHost.getContext(), mPaint, mTmp, r, 1f);
     }
 
     /** The track from its start to [x] (a capsule at least as long as it is high). */
-    private void part(Canvas c, float x, boolean mirror, float r) {
+    /** The filled part of the rail up to {@code x}, into {@link #mTmp}. */
+    private void part(float x, boolean mirror) {
         if (mirror) {
             mTmp.set(Math.min(mTrack.right - mTrack.height(), x), mTrack.top, mTrack.right, mTrack.bottom);
         } else {
             mTmp.set(mTrack.left, mTrack.top, Math.max(mTrack.left + mTrack.height(), x), mTrack.bottom);
         }
-        c.drawRoundRect(mTmp, r, r, mPaint);
     }
 
     private void ticks(Canvas c, boolean dark, float start, float end, int n) {
@@ -552,6 +552,6 @@ public final class LoxySeekBar {
     private static int accent(Context c) {
         android.util.TypedValue v = new android.util.TypedValue();
         if (c.getTheme().resolveAttribute(android.R.attr.colorAccent, v, true)) return v.data;
-        return 0xFF0A84FF;
+        return 0xFF0091FF;
     }
 }

@@ -6,13 +6,11 @@ package com.loxy.drawing.pick
 
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.typing.KeyPress
 import com.loxy.drawing.typing.KeyboardLook
@@ -45,7 +43,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
 
     protected fun look(theme: String, bg: String, k: PickKit): KeyboardLook =
         KeyboardLook.of(theme, k.theme, k.accent, bg, k.color("loxy_kb_bg_color"), k.color("loxy_kb_key_color"), k.color("loxy_kb_text_color"),
-            k.number(PLACE, LoxyGlassShape.HEAVY) != 0)
+            k.kind(PLACE) != LoxyCam.NONE)
 
     override fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val look = look(to, k)
@@ -54,19 +52,13 @@ abstract class KeyboardScene : ScreenScene(1f) {
         val typed = TIMES.count { t > it }
         if (look.glass) {
             k.behind(c, s) { app(it, s, typed, k) }
-            k.glass(c, panel, k.dp(30f), k.number(PLACE, LoxyGlassShape.HEAVY), 1f, look.tint, dark = look.night)
-            if (look.veil != 0) {
-                k.fill.shader = LinearGradient(0f, panel.top, 0f, panel.bottom, look.veil and 0xFFFFFF, look.veil, Shader.TileMode.CLAMP)
-                k.fill.color = Color.BLACK
-                c.drawPath(k.outline(panel, k.dp(30f), LoxySquircle.N_CARD), k.fill)
-            }
+            k.glass(c, panel, k.dp(30f), k.kind(PLACE), 1f, look.tint, dark = look.night, place = PLACE)
         } else {
             app(c, s, typed, k)
-            k.fill.shader = LinearGradient(0f, panel.top, 0f, panel.bottom, look.ground, look.groundEnd, Shader.TileMode.CLAMP)
-            k.fill.color = Color.BLACK
+            k.fill.shader = null
+            k.fill.color = look.ground
             c.drawRect(panel, k.fill)
         }
-        k.fill.shader = null
         for (row in rows) for (key in row) {
             val i = WORD.indexOf(key.label)
             plate(c, key, look, i >= 0 && key.label.isNotEmpty() && t > TIMES[i] && t < TIMES[i] + HELD, k)
@@ -200,7 +192,7 @@ abstract class KeyboardScene : ScreenScene(1f) {
         const val SHIFT = "⇧"
         const val DELETE = "⌫"
         const val ENTER = "⏎"
-        const val PLACE = "loxy_cam_yer_klavye"
+        const val PLACE = "klavye"
         const val LETTER = 21f
         const val HELD = 0.11f
         val WORD = listOf("l", "o", "x", "y")

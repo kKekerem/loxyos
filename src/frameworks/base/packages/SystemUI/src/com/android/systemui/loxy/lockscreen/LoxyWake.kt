@@ -4,6 +4,7 @@
  */
 package com.android.systemui.loxy.lockscreen
 
+import android.os.SystemClock
 import com.android.systemui.keyguard.WakefulnessLifecycle
 
 /**
@@ -18,6 +19,11 @@ object LoxyWake {
 
     var asleep = false
         private set
+
+    private var since = 0L
+
+    /** For how long it has been so, in ms. */
+    fun age(): Long = SystemClock.uptimeMillis() - since
 
     private val listeners = ArrayList<Listener>()
 
@@ -46,6 +52,7 @@ object LoxyWake {
     private fun tell(now: Boolean) {
         if (now == asleep) return
         asleep = now
+        since = SystemClock.uptimeMillis()
         for (l in listeners.toTypedArray()) l.turned(now)
     }
 }

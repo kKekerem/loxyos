@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r spatial_audio_group|Üç boyutlu ses|
+r bluetooth_audio_device_type_group|Türü|
+s bluetooth_related_tools|
+r live_caption|Canlı altyazı|

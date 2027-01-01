@@ -21,10 +21,10 @@ import android.util.Log
 import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
+import com.android.systemui.loxy.LoxyEdgeDrawable
 import com.android.systemui.loxy.LoxyMaterials
 import com.android.systemui.loxy.LoxyPrefs
 import com.android.systemui.loxy.LoxySysuiKeys
-import com.android.systemui.loxy.LoxySpecularEdgeDrawable
 import com.android.systemui.res.R
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
@@ -193,7 +193,7 @@ object LoxyVolumeDialog {
                 glass = true
                 removeBackdropBlur(v)
                 v.alpha = 1f
-                if (v.foreground is LoxySpecularEdgeDrawable) v.foreground = null
+                if (v.foreground is LoxyEdgeDrawable) v.foreground = null
                 keepSystemGlass(v)
                 // AOSP builds its pair after attach (updateBackground): empty it again then
                 v.post { keepSystemGlass(v) }
@@ -218,9 +218,9 @@ object LoxyVolumeDialog {
             }
         }
         val background = root.findViewById<View>(R.id.volume_dialog_background) ?: return
-        // the system edge strip is on every object, glass on or off (15 Dec main directive)
-        if (background.foreground !is LoxySpecularEdgeDrawable) {
-            background.foreground = LoxySpecularEdgeDrawable(radius.toFloat())
+        // the edge line is on every object, glass on or off (15 Dec main directive)
+        if (background.foreground !is LoxyEdgeDrawable) {
+            background.foreground = LoxyEdgeDrawable(radius.toFloat())
         }
     }
 

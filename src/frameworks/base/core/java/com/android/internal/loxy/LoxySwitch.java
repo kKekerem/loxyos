@@ -230,8 +230,7 @@ public final class LoxySwitch {
     private void track(Canvas c, int color) {
         mPaint.setStyle(Paint.Style.FILL);
         mPaint.setColor(color);
-        c.drawRoundRect(mTrack, mTrack.height() / 2f, mTrack.height() / 2f, mPaint);
-        LoxyEdge.draw(c, mHost.getContext(), mTrack, mTrack.height() / 2f, color, 1f);
+        LoxyTint.body(c, mHost.getContext(), mPaint, mTrack, mTrack.height() / 2f, 1f);
     }
 
     /**
@@ -350,6 +349,6 @@ public final class LoxySwitch {
     private static int accent(Context c) {
         android.util.TypedValue v = new android.util.TypedValue();
         if (c.getTheme().resolveAttribute(android.R.attr.colorAccent, v, true)) return v.data;
-        return 0xFF0A84FF;
+        return 0xFF0091FF;
     }
 }

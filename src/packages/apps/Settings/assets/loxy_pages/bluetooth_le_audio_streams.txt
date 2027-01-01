@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c PINK
+h buz ANTEN|Yakınında sesini paylaşan bir cihazı ya da salondaki yayını dinle.
+s audio_streams_nearby_category|
+r audio_streams_scan_qr_code|Karekod okut|

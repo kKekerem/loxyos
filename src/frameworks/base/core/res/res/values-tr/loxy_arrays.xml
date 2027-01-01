@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string-array name="loxy_red_buttons" translatable="false">
+        <item>Sil</item>
+        <item>Tümünü sil</item>
+        <item>Hepsini sil</item>
+        <item>Her şeyi sil</item>
+        <item>Yine de sil</item>
+        <item>Unut</item>
+        <item>Sıfırla</item>
+        <item>Biçimlendir</item>
+        <item>Hesabı kaldır</item>
+        <item>Uygulamayı kaldır</item>
+        <item>Kullanıcıyı sil</item>
+        <item>Çöp kutusunu boşalt</item>
+        <item>Yüzümü sil</item>
+        <item>Parmak izini sil</item>
+        <item>Yetkileri sil</item>
+        <item>Erişimi kaldır</item>
+        <item>Boşalt</item>
+        <item>Kilidi kaldır</item>
+        <item>Yetkiyi kaldır</item>
+    </string-array>
+</resources>

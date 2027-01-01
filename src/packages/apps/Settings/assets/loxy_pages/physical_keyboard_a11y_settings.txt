@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s keyboard_a11y_page_category|
+r keyboard_a11y_page_sticky_keys|Yapışkan tuşlar|Birleşimleri tek tek bas
+r keyboard_a11y_page_bounce_keys|Üst üste basmaları sayma|Aynı tuşa hızlı basınca bir kez yazar
+r keyboard_a11y_page_slow_keys|Yavaş tuşlar|Kısa dokunuşlar yazmaz
+r keyboard_a11y_page_mouse_keys|Tuşlarla imleç|

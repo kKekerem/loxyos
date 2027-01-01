@@ -34,6 +34,9 @@ object LoxyReveal {
      */
     fun forScreenOff(): LightRevealEffect? = byName(LoxyPrefs.getString(KEY_OFF, DEFAULT))
 
+    /** Only the light goes down, everywhere alike (item 404.7). */
+    fun plain(): LightRevealEffect? = byName(DEFAULT)
+
     private fun read(context: Context, key: String) =
         Settings.Secure.getString(context.contentResolver, key) ?: DEFAULT
 

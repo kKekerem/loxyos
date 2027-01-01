@@ -1,0 +1,2 @@
+# esle.py üretir; elle değiştirme
+c PURPLE

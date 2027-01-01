@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r interact_across_profiles_settings_switch|İkisi konuşabilsin|
+f İkisi birbirinin izinlerini ve verisini kullanır. Kişisel verini kuruluşunla paylaşmayacağına güveniyorsan aç; istediğin an kapatırsın.

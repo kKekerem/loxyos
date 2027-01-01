@@ -17,9 +17,17 @@ package com.android.systemui.scene.ui.composable.transitions
 
 import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.TransitionBuilder
+import com.android.systemui.loxy.lockscreen.LoxyAodDirect
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 
+/** The way to the always-on display from anywhere but the lock screen. */
 fun TransitionBuilder.goneToAodEnterFromTop() {
+    if (LoxyAodDirect.on()) {
+        // Item 404.7: the clock is there from the first moment, the app leaves behind it.
+        spec = LoxySceneSprings.Direct
+        fractionRange(end = 0.55f) { fade(LockscreenElementKeys.Root) }
+        return
+    }
     spec = LoxySceneSprings.Sleep
 
     // Translation, which accounts for both burn-in movement and the "enter from top" movement,

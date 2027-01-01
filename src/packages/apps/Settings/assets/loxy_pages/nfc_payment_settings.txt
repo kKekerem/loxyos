@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz KART|Ödeme uygulaması seçilmedi.
+s |
+r nfc_payment_app|Ödeme uygulaması|
+r nfc_foreground|Açık uygulama da ödeyebilsin|

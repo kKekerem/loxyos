@@ -181,19 +181,12 @@ public final class LoxyPadlock extends View {
                 leg * u, shoulder * u);
         mWay.lineTo(leg * u, (foot + 3.4f) * u);
         final float w = 2.7f * u * (0.62f + 0.38f * Math.abs(turn));
-        final LoxyMaterial.Params p = LoxyMaterial.params(getContext());
-        final float line = Math.max(1f, p.edgeWidthDp * mD);
+        final float line = Math.max(1f, LoxyMaterial.cam(getContext()).solid().px(mD));
         // its edge: the same light as on the body, then the bow itself a line's width inside
-        final float l = Math.min(left, leg) * u - w / 2;
-        final float t = (shoulder - high) * u - w / 2;
-        final float d = Math.max(w, Math.min(Math.abs(leg - left) * u + w, foot * u - t));
         mBow.setColor(Color.BLACK);
         mBow.setStrokeWidth(w);
-        mBow.setShader(new LinearGradient(l, t, l + d, t + d,
-                new int[] {LoxyEdge.tone(color, 0.45f * p.edgeGain, p.edgeShift, 1f),
-                        LoxyEdge.tone(color, 0f, p.edgeShift, 1f),
-                        LoxyEdge.tone(color, 0.26f * p.edgeBack, p.edgeShift, 1f)},
-                new float[] {0f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+        mBow.setShader(LoxyEdge.light(getContext(), (shoulder - high) * u - w / 2, (Math.abs(leg - left) * u + w) / 2,
+                color));
         c.drawPath(mWay, mBow);
         mBow.setShader(null);
         mBow.setStrokeWidth(Math.max(1f, w - 2 * line));
@@ -220,7 +213,7 @@ public final class LoxyPadlock extends View {
         final float t = mLight.getValue();
         final float a = smooth(0f, 0.12f, t) * (1f - smooth(0.72f, 1f, t));
         if (a <= 0.01f) return;
-        final float w = Math.max(1f, LoxyMaterial.params(getContext()).edgeWidthDp * mD);
+        final float w = Math.max(1f, LoxyMaterial.cam(getContext()).solid().px(mD));
         final float reach = 5.2f * u;
         final float x = mBody.left + mBody.width() * (-0.35f + 1.7f * t);
         mBox.set(mBody);

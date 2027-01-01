@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s saved_access_points_category|
+s subscribed_access_points_category|Abonelikler

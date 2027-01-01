@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c RED
+s |
+r gesture_emergency_summary|Beş basışla ara|
+r app_and_notif_cell_broadcast_settings|Afet ve hava uyarıları|

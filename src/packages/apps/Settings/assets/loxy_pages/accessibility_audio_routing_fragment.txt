@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz KULAKLIK|İşitme cihazın bağlıyken sesi ona ya da telefona gönder.
+s |
+r audio_routing_call|Aramalar|
+r audio_routing_media|Medya ve sistem sesleri|

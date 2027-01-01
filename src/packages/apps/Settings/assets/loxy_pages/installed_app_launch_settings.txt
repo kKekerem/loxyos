@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |Bağlantıya dokununca
+r app_launch_open_in_app|Uygulamada|
+r app_launch_open_in_browser|Tarayıcıda|
+s open_by_default_main_category|
+r open_by_default_add_link|Bağlantı ekle|
+s app_launch_other_defaults|
+r app_launch_clear_defaults|Varsayılanları sıfırla|

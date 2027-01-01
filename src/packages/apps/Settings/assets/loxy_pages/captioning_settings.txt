@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r captioning_appearance|Boyut ve görünüş|
+r captioning_more_options|Dil|
+f Bazı uygulamalar kendi altyazısını kullanır.

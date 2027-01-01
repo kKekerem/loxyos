@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s mobile_category|
+r data_usage_enable|Mobil veri|
+r cellular_data_usage|Uygulamalar|Hangisi ne kadar harcadı
+r billing_preference|Uyarı ve sınır|

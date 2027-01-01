@@ -6,19 +6,13 @@
     android:key="loxy_page_notifications"
     android:title="@string/lxs_page_loxy_page_notifications">
 
-    <PreferenceCategory
-        android:key="lxcat_test"
-        android:title="@string/lxs_cat_test_2">
-        <Preference
-            android:key="loxy_action_test_notification"
-            android:title="@string/lxs_loxy_action_test_notification_t"
-            android:summary="@string/lxs_loxy_action_test_notification_s"
-            android:persistent="false" />
-    </PreferenceCategory>
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_notifications_entries"
+        android:entryValues="@array/loxy_tabs_notifications_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_style"
-        android:title="@string/lxs_cat_style">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_style">
         <ListPreference
             android:key="loxy_notif_anim"
             android:title="@string/lxs_loxy_notif_anim_t"
@@ -39,22 +33,30 @@
             android:summary="@string/lxs_lx_app_styles_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxyAppStylesFragment" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_history"
-        android:title="@string/lxs_cat_history">
+        <!-- Item 404.3: the colour of the glass of the cards -->
+        <Preference
+            android:key="lx_notif_card_hue"
+            android:title="@string/lxs_page_loxy_page_card_hue"
+            android:summary="@string/lxs_page_loxy_page_card_hue_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_card_hue" />
+        </Preference>
         <Preference
             android:key="lx_notif_filters"
             android:title="@string/lxs_lx_notif_filters_t"
             android:summary="@string/lxs_lx_notif_filters_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxyNotifFiltersFragment" />
-    </PreferenceCategory>
+        <Preference
+            android:key="loxy_action_test_notification"
+            android:title="@string/lxs_loxy_action_test_notification_t"
+            android:summary="@string/lxs_loxy_action_test_notification_s"
+            android:persistent="false" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_edge"
-        android:title="@string/lxs_cat_edge">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_edge">
         <SwitchPreferenceCompat
             android:key="loxy_edge_light"
             android:title="@string/lxs_loxy_edge_light_t"
@@ -83,5 +85,5 @@
             app:seekBarIncrement="200"
             app:showSeekBarValue="true"
             android:defaultValue="2400" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

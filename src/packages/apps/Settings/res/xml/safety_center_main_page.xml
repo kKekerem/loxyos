@@ -125,12 +125,16 @@
             android:order="4"
             android:title="@string/loxy_state_rules" />
         <Preference
-            android:key="loxy_state_adb"
+            android:key="loxy_state_marks"
             android:order="5"
+            android:title="@string/loxy_state_marks" />
+        <Preference
+            android:key="loxy_state_adb"
+            android:order="6"
             android:title="@string/loxy_state_adb" />
         <Preference
             android:key="loxy_state_root"
-            android:order="6"
+            android:order="7"
             android:title="@string/loxy_root_t" />
     </PreferenceCategory>
 

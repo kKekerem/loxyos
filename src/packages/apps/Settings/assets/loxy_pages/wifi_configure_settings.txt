@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r enable_wifi_wakeup|Evdeyken kendi açılsın|Kayıtlı ve iyi çeken bir ağa yaklaşınca
+r notify_open_networks|Açık ağları haber ver|Herkese açık, iyi bir ağ varsa
+r wifi_cellular_data_fallback|İnternet yoksa mobil veriye geç|
+r allow_wep_networks|Eski (WEP) ağlara izin ver|Bu ağlardaki trafik kolayca okunur
+s |
+r install_credentials|Sertifika yükle|
+r wifi_direct|Wi-Fi Direct|

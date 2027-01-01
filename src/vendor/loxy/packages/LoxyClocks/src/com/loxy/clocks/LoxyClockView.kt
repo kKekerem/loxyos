@@ -198,6 +198,7 @@ class LoxyClockView(
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) leave(false)
         updateFollowing()
     }
 
@@ -495,6 +496,85 @@ class LoxyClockView(
     private fun canRoll() =
         doze == 0f && isShown && windowVisibility == VISIBLE && android.animation.ValueAnimator.areAnimatorsEnabled()
 
+    // Item 404.6: while the phone unlocks, a copy of this clock moves to the clock of the next screen; until it is there
+    // (or back) this one draws nothing.
+    private var away = false
+    /** Type size and vertical stretch of the classic numerals when they were drawn last (0: none were). */
+    private var shownType = 0f
+    private var shownStretch = 1f
+    private var shownStretchTop = 0f
+    private val place =
+        object : com.loxy.common.LoxyClockPlaces.Source {
+            override fun look(out: com.loxy.common.LoxyClockPlaces.Look) = lookNow(out)
+
+            override fun setAway(away: Boolean) = leave(away)
+        }
+
+    private fun leave(on: Boolean) {
+        if (away == on) return
+        away = on
+        if (on) glassView.visibility = View.INVISIBLE
+        invalidate()
+    }
+
+    /** What the user sees of this clock now, in screen pixels; false when nothing. */
+    private fun lookNow(out: com.loxy.common.LoxyClockPlaces.Look): Boolean {
+        if (!isAttachedToWindow || !isShown || windowVisibility != VISIBLE || width <= 0 || away) return false
+        // a panel or the PIN pad over the lock screen has taken the clock away already
+        var strength = alpha
+        var up = parent
+        while (up is View) {
+            strength *= up.alpha
+            up = up.parent
+        }
+        if (strength < 0.5f) return false
+        val el = if (large) faceElement() else null
+        val figure: Float
+        val glyphs: com.loxy.common.LoxyRollingText.Glyphs
+        val local = Matrix()
+        if (el != null) {
+            val style = com.loxy.common.LoxyClockFace.Style.fromProps(el.props)
+            glyphs = clockFace.numerals()
+            figure = clockFace.numerals().figure()
+            val ink = com.loxy.common.LoxyClockFace.inkNow(style, faceEnv)
+            out.ink = (ink and 0xFFFFFF) or (((ink ushr 24) * alphaPct / 100) shl 24)
+            out.kind = style.kind
+            out.plain = com.loxy.common.LoxyClockFace.numeralsShown(faceEnv)
+        } else {
+            if (shownType <= 0f || isLedActive() || style == LoxyClockStyle.DOTS) return false
+            applyFont(textPaint, doze > 0.5f)
+            textPaint.textSize = shownType
+            glyphs = textGlyphs.of(textPaint)
+            figure = textGlyphs.figure() * shownStretch
+            val c = if (doze > 0.5f) aodColor() else baseColor()
+            out.ink = (c and 0xFFFFFF) or ((255 * alphaPct / 100) shl 24)
+            out.kind = com.loxy.common.LoxyGlassShape.HEAVY
+            if (shownStretch > 1.001f) local.setScale(1f, shownStretch, 0f, shownStretchTop)
+        }
+        val k = scaleX
+        getLocationOnScreen(screenLoc)
+        // the clock region is centred on the screen, but its Compose holder's left is not where it is drawn (item 111)
+        val left = if (el != null) rootView.width / 2f + translationX - width * k / 2f else screenLoc[0].toFloat()
+        local.postScale(k, k)
+        local.postTranslate(left, screenLoc[1].toFloat())
+        val point = FloatArray(2)
+        rolling.each(glyphs) { c, shape, line ->
+            if (c.isDigit() || c == ':') {
+                shape.transform(local)
+                point[0] = 0f
+                point[1] = line
+                local.mapPoints(point)
+                out.add(c, shape, point[1])
+            }
+        }
+        out.figure = figure * k
+        out.glass = glassWanted && glassView.isLoxyGlass
+        out.alpha = glassView.alpha
+        out.ground = if (Color.luminance(themeColor) > 0.5f) 1 else 2
+        out.tint = if (userColor == 0) 0 else (userColor and 0xFFFFFF) or 0x80000000.toInt()
+        return out.text.isNotEmpty()
+    }
+
     // The subject drawn over the glass after the children (set while drawing this frame).
     private var subjectOn = false
     private var subjectAlpha = 1f
@@ -542,6 +622,7 @@ class LoxyClockView(
         cr.registerContentObserver(com.loxy.common.LoxyCanvasStore.URI, false, docObserver)
         loadDoc()
         LoxyGlassBackdrop.get(context).addListener(backdropChanged)
+        com.loxy.common.LoxyClockPlaces.add(place)
         if (large) {
             context.registerReceiver(
                 batteryReceiver,
@@ -572,6 +653,8 @@ class LoxyClockView(
             }
         }
         LoxyGlassBackdrop.get(context).removeListener(backdropChanged)
+        com.loxy.common.LoxyClockPlaces.remove(place)
+        away = false
         numerals.release()
         super.onDetachedFromWindow()
         updateFollowing()
@@ -631,6 +714,7 @@ class LoxyClockView(
         val turned = sleeps != asleep
         asleep = sleeps
         if (turned) {
+            leave(false)
             exchanged = true
             requestLayout()
             if (!sleeps) {
@@ -1022,6 +1106,7 @@ class LoxyClockView(
         subjectOn = false
         subjectCut = false
         rollGlass = false
+        if (away) return
         getLocationOnScreen(drawnAt)
         drawClock(canvas)
         val uses = subjectOn || subjectCut
@@ -1036,6 +1121,7 @@ class LoxyClockView(
     }
 
     override fun dispatchDraw(canvas: Canvas) {
+        if (away) return
         super.dispatchDraw(canvas)
         if (large && faceElement() != null) drawShine(canvas)
         // depth: the wallpaper's subject in front of the glass numerals
@@ -1126,7 +1212,7 @@ class LoxyClockView(
         // the wallpaper (SystemUI's clock theme knows it), a colour the user picked sits inside the glass
         glassView.setLoxyGlassKind(kind)
         glassView.setLoxyGlassGround(if (Color.luminance(themeColor) > 0.5f) 1 else 2)
-        glassView.setLoxyGlassTint(if (userColor == 0) 0 else (userColor and 0xFFFFFF) or 0x80000000.toInt())
+        glassView.setLoxyGlassTint(com.loxy.common.LoxyClockFace.glassTint(userColor))
         glassWanted = true
         return true
     }
@@ -1256,6 +1342,9 @@ class LoxyClockView(
         textPaint.getTextBounds(ls[0], 0, ls[0].length, digitBounds)
         val stretchTop = y + digitBounds.top
         val extra = (sy - 1f) * digitBounds.height()
+        shownType = textPaint.textSize
+        shownStretch = sy
+        shownStretchTop = stretchTop
         if (large) {
             drawDate(canvas, aod, width / 2f, pad + dateSize())
             drawCharge(canvas, aod, width / 2f,

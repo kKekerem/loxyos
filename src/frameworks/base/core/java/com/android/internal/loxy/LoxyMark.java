@@ -281,15 +281,13 @@ public final class LoxyMark extends Drawable {
         mPaint.setStyle(Paint.Style.FILL);
         int empty = dark ? 0x5C787880 : 0x33787880;
         mPaint.setColor(empty);
-        c.drawCircle(cx, cy, r, mPaint);
-        if (on < 0.99f) line(c, cx, cy, r, empty, 1f - on);
+        disc(c, cx, cy, r, 1f - on);
         if (a > 0.01f) {
             if (mKind == RADIO) {
                 mPaint.setColor(accent);
-                c.drawCircle(cx, cy, r * Math.min(1f, a * 1.25f), mPaint);
-                line(c, cx, cy, r * Math.min(1f, a * 1.25f), accent, 1f);
+                disc(c, cx, cy, r * Math.min(1f, a * 1.25f), 1f);
                 float dot = Math.max(0f, Math.min(1f, (a - 0.35f) / 0.65f));
-                mPaint.setColor(0xFFFFFFFF);
+                mPaint.setColor(LoxyTint.on(accent));
                 c.drawCircle(cx, cy, r * 0.38f * dot * Math.max(1f, a), mPaint);
             } else {
                 int s = c.save();
@@ -298,10 +296,9 @@ public final class LoxyMark extends Drawable {
                 c.scale(k, k, cx, cy);
                 mPaint.setColor(accent);
                 mPaint.setAlpha(Math.round(255 * on));
-                c.drawCircle(cx, cy, r, mPaint);
+                disc(c, cx, cy, r, 1f);
                 mPaint.setAlpha(255);
-                line(c, cx, cy, r, accent, on);
-                mLine.setColor(0xFFFFFFFF);
+                mLine.setColor(LoxyTint.on(accent));
                 mLine.setStrokeWidth(2.2f * mD);
                 tick(c, cx, cy, r * 0.62f, on);
                 c.restoreToCount(s);
@@ -310,10 +307,10 @@ public final class LoxyMark extends Drawable {
         if (save >= 0) c.restoreToCount(save);
     }
 
-    /** The razor-thin lit line of a disc (352). */
-    private void line(Canvas c, float cx, float cy, float r, int ground, float alpha) {
+    /** A round body in {@link #mPaint}'s colour; {@code line}: how much of its razor-thin line is there. */
+    private void disc(Canvas c, float cx, float cy, float r, float line) {
         mDisc.set(cx - r, cy - r, cx + r, cy + r);
-        LoxyEdge.draw(c, mContext, mDisc, r, ground, alpha);
+        LoxyTint.body(c, mContext, mPaint, mDisc, r, line);
     }
 
     /** The tick written along its path up to [progress]. */
@@ -328,13 +325,13 @@ public final class LoxyMark extends Drawable {
         c.drawPath(mPart, mLine);
     }
 
-    private static int accent(Context c) {
+    static int accent(Context c) {
         TypedValue v = new TypedValue();
         if (c.getTheme().resolveAttribute(android.R.attr.colorControlActivated, v, true)
                 && v.type >= TypedValue.TYPE_FIRST_COLOR_INT && v.type <= TypedValue.TYPE_LAST_COLOR_INT) {
             return v.data;
         }
         if (c.getTheme().resolveAttribute(android.R.attr.colorAccent, v, true)) return v.data;
-        return 0xFF0A84FF;
+        return 0xFF0091FF;
     }
 }

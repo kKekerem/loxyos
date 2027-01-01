@@ -387,11 +387,4 @@ public class ParcaCevirmeDugmesi extends View implements CamliParca {
         mKonum.stop();
         super.onDetachedFromWindow();
     }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
-    }
 }

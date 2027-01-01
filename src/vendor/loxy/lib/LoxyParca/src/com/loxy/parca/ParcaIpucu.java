@@ -246,7 +246,7 @@ public class ParcaIpucu extends View {
         float xr = 11 * d * xs;
         mBoya.setColor(koyu ? 0xFF3A3A3C : 0xFFE9E9EB);
         mBoya.setAlpha(alfa);
-        c.drawCircle(mX.centerX(), mX.centerY(), xr, mBoya);
+        ParcaKenar.daireGovde(c, mX.centerX(), mX.centerY(), xr, mBoya, koyu, d);
         mBoya.setColor(ramp.labelSecondary);
         mBoya.setAlpha(alfa);
         mBoya.setStrokeWidth(1.8f * d);
@@ -424,7 +424,7 @@ public class ParcaIpucu extends View {
             mX.set(getWidth() - pad - 22 * d, pad - 2 * d, getWidth() - pad + 2 * d, pad + 22 * d);
             mBoya.setColor(koyu ? 0xFF3A3A3C : 0xFFE9E9EB);
             mBoya.setAlpha(alfa);
-            c.drawCircle(mX.centerX(), mX.centerY(), 11 * d, mBoya);
+            ParcaKenar.daireGovde(c, mX.centerX(), mX.centerY(), 11 * d, mBoya, koyu, d);
             mBoya.setColor(ramp.labelSecondary);
             mBoya.setAlpha(alfa);
             mBoya.setStrokeWidth(1.8f * d);

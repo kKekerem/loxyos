@@ -28,7 +28,7 @@ import com.loxy.common.LoxySquircle;
  * <p>The user's rules for buttons: no square or rounded-rectangle buttons — capsules and circles only ("kare buton
  * olmaz"); vivid colour like the reference's Done button ("renk canlılığı, Apple'a çok benzesin"); every part
  * swells a little and settles back ("yay efekti, biraz daha fazla genişlesin sonra geri sönsün"); and with
- * {@link #setLiquidGlass} the button is our glass, the recipe chosen by its kind ({@link ParcaCamTarifi.Dugme}).
+ * {@link #setLiquidGlass} the button is our glass, a prominent one with its colour inside it.
  *
  * <p>Kinds: prominent (filled accent, white label), secondary (grey, primary label), plain (accent label, no
  * surface; glass rises under the finger), destructive (grey, red label), symbol circle (toolbar, sheet header) and
@@ -419,23 +419,20 @@ public class ParcaDugme extends View implements CamliParca {
         int yazi;
         if (!etkin) c.saveLayerAlpha(null, cam ? 150 : 100);
         if (cam) {
-            // THE glass is behind (shape = the capsule); a prominent button lays its colour on it
+            // the system draws the glass (shape = the capsule)
             int dolgu = 0;
-            if (mSecili && daire()) dolgu = 0xF2FFFFFF;
-            else if (mTur == Tur.BIRINCIL || mTur == Tur.DAIRE_BIRINCIL) dolgu = (renk & 0x00FFFFFF) | 0xE0000000;
-            ParcaCamKatmani katman = ParcaCam.katman(this);
-            if (katman != null) {
-                // 10 Dec (note 79, "onlarda sıvı cam yok"): the colour is carried inside the glass (72 %), so the
-                // bend, the hairline and the picture behind still show; a press deepens it a little
-                int ton = 0;
-                if (dolgu != 0) {
-                    int a = (dolgu >>> 24) == 0xF2 ? 0xD9 : 0xB8;
-                    ton = (LoxyColors.mix(dolgu, 0xFF000000, 0.10f * b1) & 0x00FFFFFF) | (a << 24);
-                }
-                katman.setTon(ton);
+            if (mSecili && daire()) dolgu = 0xFFFFFFFF;
+            else if (mTur == Tur.BIRINCIL || mTur == Tur.DAIRE_BIRINCIL) dolgu = renk | 0xFF000000;
+            // 10 Dec (note 79, "onlarda sıvı cam yok"): a prominent button carries its colour inside the glass, at its full
+            // strength (414), so the bend and the line still show; a press deepens it a little
+            if (dolgu != 0) dolgu = LoxyColors.mix(dolgu, 0xFF000000, 0.10f * b1);
+            if (SistemCam.camMi(this)) {
+                SistemCam.ton(this, dolgu);
             } else if (dolgu != 0) {
-                mPaint.setColor(LoxyColors.mix(dolgu, 0xFF000000, 0.10f * b1));
-                LoxySquircle.draw(c, mCizim, r, mPaint);
+                // in a picture whose glass is painted for it
+                mPaint.setColor(dolgu);
+                ParcaKenar.govde(c, mCizim, r, mPaint, koyu, mDensity);
+                mPaint.setAlpha(255);
             }
             yazi = yaziRengi(koyu, ramp, renk, true);
         } else {
@@ -443,8 +440,7 @@ public class ParcaDugme extends View implements CamliParca {
             if (dolgu != 0) {
                 // filled buttons darken a little under the finger
                 mPaint.setColor(LoxyColors.mix(dolgu, 0xFF000000, 0.12f * b1));
-                LoxySquircle.draw(c, mCizim, r, mPaint);
-                ParcaKenar.cizgi(c, mCizim, r, mPaint.getColor(), koyu, mDensity);
+                ParcaKenar.govde(c, mCizim, r, mPaint, koyu, mDensity);
                 mPaint.setAlpha(255);
             }
             if (mTur == Tur.CERCEVELI || mTur == Tur.KENAR) {
@@ -684,12 +680,5 @@ public class ParcaDugme extends View implements CamliParca {
         mBasili.snapTo(0f);
         removeCallbacks(mDondur);
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

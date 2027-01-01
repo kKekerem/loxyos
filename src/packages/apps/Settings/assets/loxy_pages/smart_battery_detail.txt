@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz CIP|Seyrek açtığın uygulamalar arka planda az pil harcar.
+s |
+r smart_battery|Kendiliğinden yönet|
+r auto_restriction|Çok harcayanı haber ver|
+r restricted_app|Kısıtladıkların|
+f Kısıtlanan bir uygulamanın bildirimi geç gelebilir.

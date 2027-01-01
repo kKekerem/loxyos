@@ -1,0 +1,689 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="search_menu" msgid="1914043873178389845">"Ayarlarda ara"</string>
+    <string name="wifi_check_password_try_again" msgid="8817789642851605628">"Şifreyi kontrol et ve tekrar dene"</string>
+    <string name="tap_to_sign_up" msgid="5356397741063740395">"Kaydolmak için dokun"</string>
+    <string name="osu_sign_up_failed" msgid="5605453599586001793">"Kayıt işlemi tamamlanamadı. Tekrar denemek için dokun."</string>
+    <string name="bluetooth_pairing_decline" msgid="6483118841204885890">"Vazgeç"</string>
+    <string name="bluetooth_pairing_will_share_phonebook" msgid="3064334458659165176">"Eşleme işlemi, bağlantı kurulduğunda kişilerine ve çağrı geçmişine erişim izni verir."</string>
+    <string name="accessibility_wifi_off" msgid="1195445715254137155">"Wi-Fi kapalı."</string>
+    <string name="accessibility_no_wifi" msgid="5297119459491085771">"Wi-Fi bağlantısı kesildi."</string>
+    <string name="accessibility_wifi_one_bar" msgid="6025652717281815212">"Wi-Fi sinyal gücü tek çubuk."</string>
+    <string name="accessibility_wifi_two_bars" msgid="687800024970972270">"Wi-Fi sinyal gücü iki çubuk."</string>
+    <string name="accessibility_wifi_three_bars" msgid="779895671061950234">"Wi-Fi sinyal gücü üç çubuk."</string>
+    <string name="accessibility_wifi_signal_full" msgid="7165262794551355617">"Wi-Fi sinyal gücü tam."</string>
+    <string name="accessibility_wifi_other_device" msgid="2815627624555795918">"Telefonuna bağlandı."</string>
+    <string name="tts_play_example_title" msgid="1599468547216481684">"Bir örnek dinle"</string>
+    <string name="tts_reset_speech_pitch_summary" msgid="6822904157021406449">"Metin sesli okuma tonunu varsayılan ayara sıfırla."</string>
+    <string name="choose_profile" msgid="343803890897657450">"Profil seç"</string>
+    <string name="enable_adb_wireless_summary" msgid="7344391423657093011">"Wi-Fi bağlandığında hata ayıklama modu"</string>
+    <string name="adb_wireless_list_empty_off" msgid="1713707973837255490">"Mevcut cihazları görmek ve kullanmak için kablosuz hata ayıklamayı aç"</string>
+    <string name="adb_pair_method_qrcode_summary" msgid="7130694277228970888">"Yeni cihazları QR kodu tarayıcıyı kullanarak eşle"</string>
+    <string name="adb_pair_method_code_summary" msgid="6370414511333685185">"Yeni cihazları altı basamaklı kodu kullanarak eşle"</string>
+    <string name="adb_wireless_connection_failed_message" msgid="9213896700171602073">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazının aynı ağa bağlı olduğundan emin ol"</string>
+    <string name="adb_pairing_device_dialog_failed_msg" msgid="6611097519661997148">"Cihazın aynı ağa bağlı olduğundan emin ol."</string>
+    <string name="adb_wireless_qrcode_summary" msgid="8051414549011801917">"QR kodu tarayarak Wi-Fi üzerinden cihaz eşle"</string>
+    <string name="adb_wireless_unavailable_disconnected" msgid="8819105186435736128">"Kullanılamıyor (Wi-Fi yok)"</string>
+    <string name="adb_wireless_qrcode_pairing_description" msgid="6014121407143607851">"QR kodu tarayarak Wi-Fi üzerinden cihaz eşle"</string>
+    <string name="adb_wireless_no_network_msg" msgid="2365795244718494658">"Bir Wi-Fi ağına bağlan"</string>
+    <string name="bt_hci_snoop_log_summary" msgid="6808538971394092284">"Bluetooth paketlerini yakala. (Bu ayarı değiştirdikten sonra Bluetooth seçimini değiştir)"</string>
+    <string name="wifi_verbose_logging" msgid="1785910450009679371">"Wi-Fi ayrıntılı günlük kaydını etkinleştir"</string>
+    <string name="wifi_scan_throttling" msgid="2985624788509913617">"Wi-Fi taramasını sınırlandır"</string>
+    <string name="wifi_non_persistent_mac_randomization" msgid="7482769677894247316">"Wi-Fi kalıcı olmayan MAC rastgele hale getirme modu"</string>
+    <string name="bluetooth_select_avrcp_version_dialog_title" msgid="7846922290083709633">"Bluetooth AVRCP Sürümünü seç"</string>
+    <string name="bluetooth_select_map_version_dialog_title" msgid="7085934373987428460">"Bluetooth MAP Sürümünü seç"</string>
+    <string name="select_private_dns_configuration_dialog_title" msgid="3731422918335951912">"Gizli DNS Modunu Seç"</string>
+    <string name="private_dns_mode_provider_hostname_hint" msgid="6564868953748514595">"DNS sağlayıcının ana makine adını gir"</string>
+    <string name="wifi_verbose_logging_summary" msgid="4993823188807767892">"Wi-Fi günlük kaydı seviyesini artır. Wi-Fi Seçici\'de her bir SSID RSSI için göster."</string>
+    <string name="dev_logpersist_clear_warning_message" msgid="6447590867594287413">"Kalıcı günlük kaydediciyle artık izlemediğimizde, telefonunda bulunan günlük kaydedici verilerini silmemiz gerekmektedir."</string>
+    <string name="select_logpersist_dialog_title" msgid="7745193591195485594">"Cihazda kalıcı olarak depolanacak günlük arabelleklerini seç"</string>
+    <string name="mobile_data_always_on_summary" msgid="1112156365594371019">"Wi-Fi etkin bile olsa mobil veri kullanımını her zaman etkin tut (ağlar arasında hızlı geçiş yapmak için)"</string>
+    <string name="adb_warning_message" msgid="8145270656419669221">"USB hata ayıklaması yalnızca geliştirme amaçlıdır. Verileri bilgisayarınla telefonun arasında kopyalamak, bildirim göndermeksizin uygulamaları telefonuna yüklemek ve günlük verilerini okumak için kullan."</string>
+    <string name="adbwifi_warning_message" msgid="8005936574322702388">"Kablosuz hata ayıklama işlevi yalnızca geliştirme amaçlıdır. Verileri bilgisayarınla telefonun arasında kopyalamak, bildirim göndermeksizin uygulamaları telefonuna yüklemek ve günlük verilerini okumak için kullan."</string>
+    <string name="adb_keys_warning_message" msgid="7827514623080777814">"Daha önce yetki verdiğin tüm bilgisayarların ve ağların adb hata ayıklama erişimini iptal etmek istiyor musun?"</string>
+    <string name="dev_settings_warning_message" msgid="37741686486073668">"Bu ayarlar yalnızca geliştirme amaçlıdır. Telefonunun veya cihazdaki uygulamaların bozulmasına veya hatalı çalışmasına neden olabilir."</string>
+    <string name="enable_linux_terminal_summary" msgid="2029479880888108902">"(Deneysel) Android\'de Linux terminali çalıştır"</string>
+    <string name="disable_linux_terminal_disclaimer" msgid="3054320531778388231">"Devre dışı bırakırsan Linux terminali verileri temizlenir"</string>
+    <string name="select_application" msgid="2543228890535466325">"Uygulama seç"</string>
+    <string name="local_backup_password_summary_change" msgid="1707357670383995567">"Masaüstü tam yedeklemelerinin şifresini değiştirmek veya kaldırmak için dokun"</string>
+    <string name="inactive_app_inactive_summary" msgid="3161222402614236260">"Etkin değil. Geçiş yapmak için dokun."</string>
+    <string name="inactive_app_active_summary" msgid="8047630990208722344">"Etkin. Geçiş yapmak için dokun."</string>
+    <string name="runningservices_settings_summary" msgid="1046080643262665743">"Şu anda çalışan hizmetleri görüntüle ve denetle"</string>
+    <string name="select_webview_provider_toast_text" msgid="8512254949169359848">"Bu seçenek artık geçerli değil. Tekrar dene."</string>
+    <string name="accessibility_display_daltonizer_preference_subtitle" msgid="1522101114585266455">"Renk düzeltme aşağıdaki durumlarda faydalı olabilir:&lt;br/&gt; &lt;ol&gt; &lt;li&gt;&amp;nbsp;Renkleri daha doğru görmek istediğinde&lt;/li&gt; &lt;li&gt;&amp;nbsp;Odaklanmak için renkleri kaldırmak istediğinde&lt;/li&gt; &lt;/ol&gt;"</string>
+    <string name="power_incompatible_charging_settings_home_page" msgid="1322050766135126880">"<xliff:g id="LEVEL">%1$s</xliff:g> - Şarj aksesuarını kontrol et"</string>
+    <string name="power_remaining_duration_only_enhanced" msgid="2527842780666073218">"Kullanımına dayalı olarak yaklaşık <xliff:g id="TIME_REMAINING">%1$s</xliff:g> kaldı"</string>
+    <string name="power_discharging_duration_enhanced" msgid="1800465736237672323">"Kullanımına dayalı olarak yaklaşık <xliff:g id="TIME_REMAINING">%1$s</xliff:g> kaldı (<xliff:g id="LEVEL">%2$s</xliff:g>)"</string>
+    <string name="power_discharge_by_enhanced" msgid="563438403581662942">"Kullanımına göre pilin <xliff:g id="TIME">%1$s</xliff:g> civarına kadar yeteceği tahmin ediliyor (<xliff:g id="LEVEL">%2$s</xliff:g>)"</string>
+    <string name="power_discharge_by_only_enhanced" msgid="3268796172652988877">"Kullanımına göre pilin <xliff:g id="TIME">%1$s</xliff:g> civarına kadar yeteceği tahmin ediliyor"</string>
+    <string name="retail_demo_reset_message" msgid="5392824901108195463">"Demo modunda sıfırlamak için şifreyi gir"</string>
+    <string name="ime_security_warning" msgid="6547562217880551450">"Bu giriş yöntemi, şifreler ve kredi kartı numaraları gibi kişisel veriler de dahil olmak üzere yazdığın tüm metni toplayabilir. Bu yöntem, <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> uygulamasının bir özelliğidir. Bu giriş yöntemini kullanmak istiyor musun?"</string>
+    <string name="direct_boot_unaware_dialog_message" msgid="7845398276735021548">"Not: Yeniden başlatma sonrasında, telefonunun kilidi açılıncaya kadar bu uygulama başlatılamaz"</string>
+    <string name="cancel" msgid="1089011503403416730">"Vazgeç"</string>
+    <string name="alarms_and_reminders_footer_title" msgid="6302587438389079695">"Bu uygulamanın alarm kurmasına ve zamana bağlı işlemler programlamasına izin ver. Bu izin, uygulamanın arka planda çalışmasına olanak sağlayarak daha fazla pil harcanmasına neden olabilir.\n\nBu izin verilmezse bu uygulama tarafından programlanmış mevcut alarmlar ve zamana bağlı etkinlikler çalışmaz."</string>
+    <string name="zen_mode_do_not_disturb_name" msgid="6798711401734798283">"Rahatsız Etme"</string>
+    <string name="zen_mode_settings_title" msgid="7374070457626419755">"Rahatsız Etme"</string>
+    <string name="zen_mode_settings_turn_on_dialog_title" msgid="2760567063190790696">"Rahatsız Etmeyin\'i aç"</string>
+    <string name="zen_alarm_warning_indef" msgid="4146527909616457163">"<xliff:g id="WHEN">%1$s</xliff:g> olarak ayarlanmış bir sonraki alarmından önce bu işlevi kapatmazsan alarmı duymayacaksın"</string>
+    <string name="zen_alarm_warning" msgid="7844303238486849503">"<xliff:g id="WHEN">%1$s</xliff:g> olarak ayarlanmış bir sonraki alarmını duymayacaksın"</string>
+    <string name="zen_mode_forever" msgid="3339224497605461291">"Sen kapatana kadar"</string>
+    <string name="media_output_status_require_premium" msgid="8411255800047014822">"Geçiş yapmak için hesabı yükselt"</string>
+    <string name="media_output_status_try_after_ad" msgid="8312579066856015441">"Reklamdan sonra tekrar dene"</string>
+    <string name="media_output_status_device_in_low_power_mode" msgid="8184631698321758451">"Burada oynatmak için cihazı uyandır"</string>
+    <string name="profile_connect_timeout_subtext" msgid="4043408193005851761">"Bağlanırken sorun oluştu. Cihazı kapatıp tekrar aç"</string>
+    <string name="shared_data_summary" msgid="5516326713822885652">"Paylaşılan verileri görüntüle ve değiştir"</string>
+    <string name="shared_data_query_failure_text" msgid="3489828881998773687">"Paylaşılan veri alınırken hata oluştu. Tekrar dene."</string>
+    <string name="shared_data_no_accessors_dialog_text" msgid="8903738462570715315">"Bu paylaşılan veri için alınmış kiralama bulunmuyor. Bunu silmek ister misin?"</string>
+    <string name="delete_blob_confirmation_text" msgid="7807446938920827280">"Bu paylaşılan verileri silmek istediğinden emin misin?"</string>
+    <string name="user_add_profile_item_summary" msgid="5418602404308968028">"Hesabındaki uygulamalara ve içeriğe erişimi kısıtlayabilirsin"</string>
+    <string name="user_add_user_message_long" msgid="1527434966294733380">"Ek kullanıcılar oluşturarak bu cihazı başkalarıyla paylaşabilirsin. Her kullanıcının uygulamalarla, duvar kağıdıyla ve başka ayarlarla özelleştirebileceği kendi alanı olur. Kullanıcılar ayrıca Wi-Fi ağı gibi herkesi etkileyen cihaz ayarlarını değiştirebilirler.\n\nYeni bir kullanıcı eklediğinde, ilgili kişinin kendi alanını ayarlaması gerekir.\n\nHer kullanıcı diğer tüm kullanıcılar için uygulamaları güncelleyebilir. Erişilebilirlik ayarları ve hizmetleri yeni kullanıcıya aktarılamayabilir."</string>
+    <string name="user_add_user_message_short" msgid="3295959985795716166">"Yeni bir kullanıcı eklediğinde, bu kişinin kendi alanını ayarlaması gerekir.\n\nHerhangi bir kullanıcı, diğer tüm kullanıcılar için uygulamaları güncelleyebilir."</string>
+    <string name="user_setup_dialog_message" msgid="269931619868102841">"İlgili kişinin cihazı almak ve kendi alanını ayarlamak için müsait olduğundan emin ol"</string>
+    <string name="user_need_lock_message" msgid="4311424336209509301">"Kısıtlanmış bir profil oluşturabilmen için uygulamalarını ve kişisel verilerini korumak üzere bir ekran kilidi oluşturman gerekir."</string>
+    <string name="edit_user_info_message" msgid="6677556031419002895">"Seçtiğin ad ve resim bu cihazı kullanan herkese görünür."</string>
+    <string name="guest_exit_dialog_message_non_ephemeral" msgid="223385323235719442">"Oturumdaki etkinliği kaydedebilir ya da tüm uygulama ve verileri silebilirsin"</string>
+    <string name="guest_notification_non_ephemeral" msgid="6843799963012259330">"Etkinliklerini çıkarken kaydedebilir veya silebilirsin"</string>
+    <string name="guest_notification_non_ephemeral_non_first_login" msgid="8009307983766934876">"Oturum etkinliklerini silmek için sıfırlayabilir ya da çıkarken kaydedebilir veya silebilirsin"</string>
+    <string name="failed_attempts_now_wiping_profile" msgid="7626589520888963129">"Çok fazla sayıda hatalı denemede yapıldı. İş profilin ve verileri silinecek."</string>
+    <string name="cached_apps_freezer_reboot_dialog_text" msgid="695330563489230096">"Bu değişikliğin geçerli olması için telefonunun yeniden başlatılması gerekir. Şimdi yeniden başlat veya iptal et."</string>
+    <string name="allow_turn_screen_on_description" msgid="43834403291575164">"Bir uygulamanın ekranı açmasına izin ver. İzin verildiğinde, uygulama senin belirgin niyetin olmadan istediği zaman ekranı açabilir."</string>
+    <string name="bt_le_audio_broadcast_dialog_sub_title" msgid="268234802198852753">"<xliff:g id="SWITCHAPP">%1$s</xliff:g> uygulamasında anons yapar veya çıkışı değiştirirsen mevcut anonsun duraklatılır"</string>
+    <string name="bt_le_audio_broadcast_dialog_switch_app" msgid="5749813313369517812">"<xliff:g id="SWITCHAPP">%1$s</xliff:g> uygulamasında anons yap"</string>
+    <string name="loxy_power_slide_to_power_off">kapatmak için kaydır</string>
+    <string name="loxy_power_cancel">Vazgeç</string>
+    <string name="battery_low_description" msgid="7848989602036547056">"<xliff:g id="PERCENTAGE">%s</xliff:g> pilin kaldı. Pil Tasarrufu, koyu temayı açıp arka plan etkinliğini kısıtlar ve bildirimleri geciktirir."</string>
+    <string name="invalid_charger_text" msgid="2339310107232691577">"Telefonunla birlikte gelen şarj cihazını kullan"</string>
+    <string name="battery_saver_dismiss_action" msgid="7199342621040014738">"Şimdi değil"</string>
+    <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Vazgeç"</string>
+    <string name="usb_debugging_secondary_user_message" msgid="1888835696965417845">"Şu anda bu cihazda oturum açan kullanıcı, USB hata ayıklamayı açamaz. Bu özelliği kullanabilmek için yönetici olan kullanıcıya geç."</string>
+    <string name="usb_authorization_message" msgid="1107567912094941105">"Aşağıdaki cihaz, <xliff:g id="NAME">%1$s</xliff:g> cihazına bağlandı:"</string>
+    <string name="usb_authorization_message_multi" msgid="4867596373922923637">"Aşağıdaki cihazlar <xliff:g id="NAME">%1$s</xliff:g> cihazına bağlandı:"</string>
+    <string name="usb_authorization_message_untrusted" msgid="4407977362840907960">"Aşağıdaki cihaz, <xliff:g id="NAME">%1$s</xliff:g> cihazına bağlandı. Bu cihaz yalnızca sen oturum açtıktan sonra güvenilir olarak kabul edilir."</string>
+    <string name="usb_authorization_message_multi_untrusted" msgid="85055448435495205">"Aşağıdaki cihazlar <xliff:g id="NAME">%1$s</xliff:g> cihazına bağlandı. Bu cihazlar yalnızca sen oturum açtıktan sonra güvenilir olarak kabul edilir."</string>
+    <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Sistem dilini <xliff:g id="LANGUAGE">%1$s</xliff:g> olarak değiştirmek istiyor musun?"</string>
+    <string name="share_wifi_button_text" msgid="1285273973812029240">"Wi-Fi\'yi paylaş"</string>
+    <string name="wifi_debugging_secondary_user_message" msgid="9085779370142222881">"Bu cihazda şu anda oturum açmış olan kullanıcı, kablosuz hata ayıklama özelliğini açamaz. Bu özelliği kullanmak için yönetici kullanıcıya geç."</string>
+    <string name="usb_contaminant_message" msgid="7730476585174719805">"Telefonunu sıvılardan veya tozlardan korumak için USB bağlantı noktası devre dışı bırakıldı ve aksesuarları algılamayacak.\n\nUSB bağlantı noktasını tekrar sorunsuz kullanabileceğin zaman bilgilendirileceksin."</string>
+    <string name="screenshot_select_folder" msgid="4770537414396025502">"Klasörü seç"</string>
+    <string name="screenshot_failed_to_save_unknown_text" msgid="1506621600548684129">"Tekrar ekran görüntüsü almayı dene"</string>
+    <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"Uygulama veya kuruluşun, ekran görüntüsü alınmasına izin vermiyor."</string>
+    <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"BT yöneticin ekran görüntüsü almayı engelledi"</string>
+    <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"İş profili mesajını kapat"</string>
+    <string name="screenrecord_permission_dialog_title" msgid="7415261783188749730">"Ekranın kaydedilsin mi?"</string>
+    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Ekranın tamamını kaydederken ekranında gösterilen her şey kaydedilir. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Bir uygulamayı kaydettiğinde o uygulamada gösterilen veya oynatılan her şey kaydedilir. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="screenrecord_app_selector_title" msgid="3854492366333954736">"Kaydedilecek uygulamayı seç"</string>
+    <string name="screenrecord_device_audio_description" msgid="4922694220572186193">"Müzik, aramalar, zil sesleri gibi telefonundan sesler"</string>
+    <string name="screenrecord_save_text" msgid="3008973099800840163">"Görüntülemek için dokun"</string>
+    <string name="screenrecord_stop_dialog_message" msgid="6262768207331626817">"Şu anda ekranının tamamını kaydediyorsun"</string>
+    <string name="screenrecord_stop_dialog_message_specific_app" msgid="5995770227684523244">"Şu anda <xliff:g id="APP_NAME">%1$s</xliff:g> içeriğini kaydediyorsun"</string>
+    <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Tek uygulama (Seçmek için bir uygulama aç)"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Kaydedilecek uygulamayı seç"</string>
+    <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"Bu kayıt silinirse video dosyası telefonundan kalıcı olarak silinir."</string>
+    <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Ayarlamak için selfie üzerinde sıkıştırma/açma, sürükleme ve dokunma işlemi yap"</string>
+    <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Ekran görüntüsü alma işlevi BT yöneticin tarafından engellendi"</string>
+    <string name="screen_capture_region_box_top_left_handle_description" msgid="3619310281612042126">"Sol üst tutma yeri: Yeniden boyutlandırmak için ok tuşlarını kullan"</string>
+    <string name="screen_capture_region_box_top_right_handle_description" msgid="7732373569053287436">"Sağ üst tutma yeri: Yeniden boyutlandırmak için ok tuşlarını kullan"</string>
+    <string name="screen_capture_region_box_bottom_right_handle_description" msgid="5444943380877006881">"Sağ alt tutma yeri: Yeniden boyutlandırmak için ok tuşlarını kullan"</string>
+    <string name="screen_capture_region_box_bottom_left_handle_description" msgid="6095764656409143184">"Sol alt tutma yeri: Yeniden boyutlandırmak için ok tuşlarını kullan"</string>
+    <string name="screen_share_no_select_app_thumbnail" msgid="1886183147809224215">"Paylaşılacak uygulama penceresini seç"</string>
+    <string name="screen_share_no_select_tab_thumbnail" msgid="677801966729809584">"Paylaşılacak sekmeyi seç"</string>
+    <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"Paylaşılacak ekranı seç"</string>
+    <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"<xliff:g id="APP_NAME">%1$s</xliff:g>, bir uygulamayı paylaştığında o uygulamada gösterilen veya oynatılan her şeyi görebilir. Bu nedenle hassas bilgiler konusunda dikkatli ol."</string>
+    <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"<xliff:g id="APP_NAME">%1$s</xliff:g>, bir sekmeyi paylaştığında sekmedeki her şeyi görebilir. Bu nedenle hassas bilgiler konusunda dikkatli ol."</string>
+    <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"<xliff:g id="APP_NAME">%1$s</xliff:g>, tüm ekranını paylaştığında ekranındaki her şeyi görebilir. Bu nedenle hassas bilgiler konusunda dikkatli ol."</string>
+    <string name="screen_share_a11y_announcement" msgid="8938007210094494367">"Neyi paylaşacağını seç. Sekmeyi, uygulamayı veya ekranın tamamını seç. Ardından Paylaş\'a bas."</string>
+    <string name="screen_share_a11y_sharing_app" msgid="3445421300603336524">"Şu anda paylaşılan uygulama: <xliff:g id="APP_NAME">%1$s</xliff:g>. Paylaşımı sonlandırmak için gizlilik göstergesini kullan."</string>
+    <string name="screen_share_a11y_sharing_tab" msgid="2963542572740628746">"Şu anda paylaşılan sekme: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. Paylaşımı sonlandırmak için gizlilik göstergesini kullan."</string>
+    <string name="screen_share_a11y_sharing_display" msgid="5919924998949424031">"Şu anda paylaşılan ekran: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. Paylaşımı sonlandırmak için gizlilik göstergesini kullan."</string>
+    <string name="screen_share_a11y_close_button" msgid="8017115316741874857">"Kapat düğmesi. Paylaşımdan önce gösterilen iletişim kutusunu kapatmak için Enter tuşuna bas."</string>
+    <string name="screen_share_a11y_tab_button_unselected" msgid="5363622532939787310">"Sekme paylaşımı düğmesi. Seçili değil. Sekmeyi paylaşmak için Enter tuşuna bas."</string>
+    <string name="screen_share_a11y_tab_button_selected" msgid="3969246191128243157">"Sekme paylaşılıyor. Kullanılabilir sekmeleri görmek için dokun."</string>
+    <string name="screen_share_a11y_app_button_unselected" msgid="4539549394242556282">"Uygulama paylaşma düğmesi. Seçili değil. Uygulamayı paylaşmak için Enter tuşuna bas."</string>
+    <string name="screen_share_a11y_app_button_selected" msgid="4891977117777987696">"Uygulama paylaşılıyor. Kullanılabilir uygulamaları görmek için dokun."</string>
+    <string name="screen_share_a11y_fullscreen_button_unselected" msgid="2492516552817892989">"Tam ekran düğmesi. Seçili değil. Tam ekranı paylaşmak için Enter tuşuna bas."</string>
+    <string name="screen_share_a11y_fullscreen_button_selected" msgid="4428416497634907009">"Tam ekran paylaşılıyor. Kullanılabilir ekranları görmek için dokun."</string>
+    <string name="screen_share_a11y_share_button_off" msgid="2004866083045967602">"Paylaş düğmesi. Kapalı. Paylaşmak için uygulama, sekme veya ekran seç."</string>
+    <string name="screen_share_a11y_share_button_on" msgid="1311279200212158833">"Paylaşım açık. <xliff:g id="ITEM">%1$s</xliff:g> seçildi. Paylaşmaya başlamak için Enter tuşuna bas."</string>
+    <string name="screen_share_a11y_item_unselected" msgid="7479321583507874795">"<xliff:g id="ITEM_NAME">%1$s</xliff:g>. Seçili değil. Seçmek için Enter tuşuna bas."</string>
+    <string name="screen_share_a11y_item_selected" msgid="2538971376128528640">"<xliff:g id="ITEM_NAME">%1$s</xliff:g> seçildi. Paylaşmaya başlamak için Paylaş düğmesine git."</string>
+    <string name="share_screen_privacy_indicator_accessibility_label" msgid="8748931450480306816">"Ekran paylaşımı açık. Paylaşımı sonlandırmak için gizlilik göstergesini kullan."</string>
+    <string name="share_to_app_stop_dialog_message_entire_screen_with_host_app" msgid="522823522115375414">"Şu anda ekranının tamamını <xliff:g id="HOST_APP_NAME">%1$s</xliff:g> ile paylaşıyorsun"</string>
+    <string name="share_to_app_stop_dialog_message_entire_screen" msgid="5090115386271179270">"Şu anda ekranının tamamını bir uygulamayla paylaşıyorsun"</string>
+    <string name="share_to_app_stop_dialog_message_single_app_specific" msgid="5923772039347985172">"Şu anda <xliff:g id="APP_BEING_SHARED_NAME">%1$s</xliff:g> içeriğini paylaşıyorsun"</string>
+    <string name="share_to_app_stop_dialog_message_single_app_generic" msgid="6681016774654578261">"Şu anda bir uygulamayı paylaşıyorsun"</string>
+    <string name="share_to_app_stop_dialog_message_generic" msgid="7622174291691249392">"Şu anda bir uygulamayla paylaşıyorsun"</string>
+    <string name="share_to_app_stop_dialog_message_with_host_app" msgid="7445852089654702142">"Şu anda <xliff:g id="HOST_APP_NAME">%1$s</xliff:g> ile paylaşıyorsun"</string>
+    <string name="cast_to_other_device_stop_dialog_message_entire_screen_with_device" msgid="1474703115926205251">"Şu anda ekranının tamamını <xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazında yayınlıyorsun"</string>
+    <string name="cast_to_other_device_stop_dialog_message_entire_screen" msgid="8419219169553867625">"Şu anda ekranının tamamını yakındaki bir cihazda yayınlıyorsun"</string>
+    <string name="cast_to_other_device_stop_dialog_message_specific_app_with_device" msgid="2715934698604085519">"Şu anda <xliff:g id="APP_BEING_SHARED_NAME">%1$s</xliff:g> içeriğini <xliff:g id="DEVICE_NAME">%2$s</xliff:g> cihazında yayınlıyorsun"</string>
+    <string name="cast_to_other_device_stop_dialog_message_specific_app" msgid="8616103075630934513">"Şu anda <xliff:g id="APP_BEING_SHARED_NAME">%1$s</xliff:g> içeriğini yakındaki bir cihazda yayınlıyorsun"</string>
+    <string name="cast_to_other_device_stop_dialog_message_generic_with_device" msgid="9213582497852420203">"Şu anda <xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazında yayınlıyorsun"</string>
+    <string name="cast_to_other_device_stop_dialog_message_generic" msgid="4100272100480415076">"Şu anda yakındaki bir cihazda yayınlıyorsun"</string>
+    <string name="issuerecord_save_text" msgid="1205985304551521495">"Görüntülemek için dokun"</string>
+    <string name="immersive_cling_description" msgid="2717426731830851921">"Çıkmak için ekranın üst kısmından aşağı doğru kaydır"</string>
+    <string name="accessibility_confirm_biometric_auth_to_unlock" msgid="1600162805010332470">"Onaylayıp cihaz kilidini aç"</string>
+    <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Kimlik doğrulama işlemini iptal etmek için dokun"</string>
+    <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Tekrar dene"</string>
+    <string name="biometric_dialog_face_icon_description_authenticating" msgid="3401633342366146535">"Yüzün aranıyor"</string>
+    <string name="biometric_dialog_tap_confirm" msgid="9166350738859143358">"Tamamlamak için Onayla\'ya dokun"</string>
+    <string name="biometric_dialog_tap_confirm_with_face_alt_2" msgid="8586608186457385108">"Yüzün tanındı. Devam etmek için bas."</string>
+    <string name="biometric_dialog_tap_confirm_with_face_alt_3" msgid="2192670471930606539">"Yüzün tanındı. Kilit açma simgesine bas."</string>
+    <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Kimlik Kontrolü\'nü yönet"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Kimlik Kontrolü açık ve yalnızca parmak izin veya yüzünle kimliğini doğrulayabilir. %1$s"</string>
+    <string name="biometric_dialog_enter_pin" msgid="8625265944863623975">"PIN\'ini gir"</string>
+    <string name="biometric_dialog_enter_password" msgid="200503318983048202">"Şifreni gir"</string>
+    <string name="biometric_dialog_enter_pattern" msgid="3065746760277739487">"Desenini gir"</string>
+    <string name="biometric_dialog_credential_too_many_attempts" msgid="3083141271737748716">"Çok fazla yanlış giriş yapıldı.\n<xliff:g id="NUMBER">%d</xliff:g> saniye içinde tekrar dene."</string>
+    <string name="biometric_dialog_credential_attempts_before_wipe" msgid="6751859711975516999">"Tekrar dene. Deneme sayısı: <xliff:g id="ATTEMPTS_0">%1$d</xliff:g>/<xliff:g id="MAX_ATTEMPTS">%2$d</xliff:g>."</string>
+    <string name="biometric_dialog_last_attempt_before_wipe_dialog_title" msgid="2874250099278693477">"Verilerin silinecek"</string>
+    <string name="biometric_dialog_last_pattern_attempt_before_wipe_device" msgid="6562299244825817598">"Bir sonraki denemende yanlış desen girersen bu cihazın verileri silinir."</string>
+    <string name="biometric_dialog_last_pin_attempt_before_wipe_device" msgid="9151756675698215723">"Bir sonraki denemende yanlış PIN girersen bu cihazın verileri silinir."</string>
+    <string name="biometric_dialog_last_password_attempt_before_wipe_device" msgid="2363778585575998317">"Bir sonraki denemende yanlış şifre girersen bu cihazın verileri silinir."</string>
+    <string name="biometric_dialog_last_pattern_attempt_before_wipe_user" msgid="8400180746043407270">"Bir sonraki denemende yanlış desen girersen bu kullanıcı silinir."</string>
+    <string name="biometric_dialog_last_pin_attempt_before_wipe_user" msgid="4159878829962411168">"Bir sonraki denemende yanlış PIN girersen bu kullanıcı silinir."</string>
+    <string name="biometric_dialog_last_password_attempt_before_wipe_user" msgid="4695682515465063885">"Bir sonraki denemende yanlış şifre girersen bu kullanıcı silinir."</string>
+    <string name="biometric_dialog_last_pattern_attempt_before_wipe_profile" msgid="6045224069529284686">"Bir sonraki denemende yanlış desen girersen iş profilin ve verileri silinir."</string>
+    <string name="biometric_dialog_last_pin_attempt_before_wipe_profile" msgid="545567685899091757">"Bir sonraki denemende yanlış PIN girersen iş profilin ve verileri silinir."</string>
+    <string name="biometric_dialog_last_password_attempt_before_wipe_profile" msgid="8538032972389729253">"Bir sonraki denemende yanlış şifre girersen iş profilin ve verileri silinir."</string>
+    <string name="fingerprint_re_enroll_notification_title" msgid="4539432429683916604">"Parmak İzi Kilidi\'ni tekrar kur"</string>
+    <string name="fingerprint_re_enroll_dialog_title" msgid="3526033128113925780">"Parmak İzi Kilidi\'ni kur"</string>
+    <string name="fingerprint_re_enroll_dialog_content" msgid="4866561176695984879">"Parmak İzi Kilidi\'ni tekrar kurmak için mevcut parmak izi görüntülerin ve modellerin silinir.\n\nBunlar silindikten sonra, parmak izini kullanarak telefonunun kilidini açmak veya kimliğini doğrulamak için Parmak İzi Kilidi\'ni tekrar kurman gerekir."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"Parmak İzi Kilidi\'ni tekrar kurmak için mevcut parmak izi görüntülerin ve modellerin silinir.\n\nBunlar silindikten sonra, parmak izini kullanarak telefonunun kilidini açmak veya kimliğini doğrulamak için Parmak İzi Kilidi\'ni tekrar kurman gerekir."</string>
+    <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"Parmak izi kilidi kurulamadı. Tekrar denemek için Ayarlar\'a git."</string>
+    <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"Parmak izi sensörüne dokun"</string>
+    <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"Devam etmek için kilit açma simgesine bas"</string>
+    <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"Yüz tanınmadı. Bunun yerine parmak izi kullan."</string>
+    <string name="keyguard_suggest_fingerprint" msgid="8742015961962702960">"Bunun yerine parmak izi kullan"</string>
+    <string name="accessibility_bluetooth_device_settings_gear" msgid="3314916468105272540">"Cihaz ayrıntılarını yapılandırmak için tıkla"</string>
+    <string name="accessibility_bluetooth_device_settings_gear_with_name" msgid="114373701123165491">"<xliff:g id="DEVICE_NAME">%s</xliff:g>. Cihaz ayrıntılarını yapılandır"</string>
+    <string name="accessibility_bluetooth_device_settings_see_all" msgid="5260390270128256620">"Tüm cihazları gör"</string>
+    <string name="accessibility_desc_customize_lock_screen" msgid="4550916007565771199">"Kilit ekranı, kilit ekranını özelleştirmek için iki kez dokunup basılı tut."</string>
+    <string name="accessibility_quick_settings_dnd" msgid="2415967452264206047">"Rahatsız Etme."</string>
+    <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Ayarladığın veri limitine ulaşıldı. Artık mobil veri kullanmıyorsun.\n\nDevam ettirirsen veri kullanımı için senden ödeme alınabilir."</string>
+    <string name="quick_settings_dnd_label" msgid="7728690179108024338">"Rahatsız Etme"</string>
+    <string name="quick_settings_bluetooth_tile_subtitle" msgid="212752719010829550">"Cihaz bağlamak veya cihazın bağlantısını kesmek için dokun"</string>
+    <string name="quick_settings_bluetooth_audio_sharing_dialog_title" msgid="4406818346036286793">"Sesi paylaş"</string>
+    <string name="quick_settings_wifi_label" msgid="2879507532983487244">"Wi-Fi"</string>
+    <string name="quick_settings_wifi_detail_empty_text" msgid="483130889414601732">"Kullanılabilir Wi-Fi ağı yok"</string>
+    <string name="quick_settings_cast_detail_title" msgid="8212426967651562547">"Ekranı cihaza yayınla"</string>
+    <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Wi-Fi veya ethernet bağlantısı yok"</string>
+    <string name="quick_settings_scanning_for_wifi" msgid="5875402701266073463">"Wi-Fi ağı aranıyor..."</string>
+    <string name="qs_record_issue_label" msgid="8166290137285529059">"Sorunu Kaydet"</string>
+    <string name="qs_record_issue_start" msgid="2979831312582567056">"Başla"</string>
+    <string name="qs_record_issue_stop" msgid="3531747965741982657">"Durdur"</string>
+    <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"Cihaz deneyimin ne şekilde etkilendi?"</string>
+    <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"Sorun türünü seç"</string>
+    <string name="accessibility_hearing_device_pair_new_device" msgid="8440082580186130090">"Yeni cihaz eşlemek için tıkla"</string>
+    <string name="sensor_privacy_start_use_mic_dialog_content" msgid="1624701280680913717">"Bu işlem, mikrofonunu kullanmasına izin verilen tüm uygulama ve hizmetlere erişimin engellemesini kaldırır."</string>
+    <string name="sensor_privacy_start_use_camera_dialog_content" msgid="4704948062372435963">"Bu işlem, kameranı kullanmasına izin verilen tüm uygulama ve hizmetlerin erişim engelini kaldırır."</string>
+    <string name="sensor_privacy_start_use_mic_camera_dialog_content" msgid="3577642558418404919">"Bu işlem, kamera veya mikrofonunu kullanmasına izin verilen tüm uygulama ve hizmetlerin erişim engelini kaldırır."</string>
+    <string name="sensor_privacy_start_use_mic_blocked_dialog_content" msgid="2138318880682877747">"Engeli kaldırıp mikrofon erişimine izin vermek için telefonundaki gizlilik anahtarını mikrofon açık konumuna getir. Telefonundaki gizlilik anahtarını bulmak için cihaz kılavuzuna bak."</string>
+    <string name="sensor_privacy_start_use_camera_blocked_dialog_content" msgid="7216015168047965948">"Engeli kaldırıp kamera erişimine izin vermek için telefonundaki gizlilik anahtarını kamera açık konumuna getir. Telefonundaki gizlilik anahtarını bulmak için cihaz kılavuzuna bak."</string>
+    <string name="sensor_privacy_start_use_mic_camera_blocked_dialog_content" msgid="3960837827570483762">"Engellerini kaldırıp erişime izin vermek için telefonundaki gizlilik anahtarını engellemenin kaldırıldığı konuma getir. Telefonundaki gizlilik anahtarını bulmak için cihaz kılavuzuna bak."</string>
+    <string name="sensor_privacy_mic_blocked_no_exception_dialog_content" msgid="5864898470772965394">"Mikrofon erişimi tüm uygulama ve hizmetler için devre dışı bırakıldı. Mikrofon erişimini Ayarlar &gt; Gizlilik &gt; Mikrofon\'da etkinleştirebilirsin."</string>
+    <string name="sensor_privacy_mic_blocked_with_exception_dialog_content" msgid="810289713700437896">"Mikrofon erişimi tüm uygulama ve hizmetler için devre dışı bırakıldı. Bunu Ayarlar &gt; Gizlilik &gt; Mikrofon\'da değiştirebilirsin."</string>
+    <string name="sensor_privacy_htt_blocked_dialog_content" msgid="3333321592997666441">"Mikrofon düğmesini kullanmak için Ayarlar\'da mikrofon erişimini etkinleştir."</string>
+    <string name="media_suggestion_failure_text" msgid="8453022394887613774">"Bağlanılamıyor. Yine dene."</string>
+    <string name="zen_priority_introduction" msgid="3159291973383796646">"Alarmlar, hatırlatıcılar, etkinlikler ve senin seçtiğin kişilerden gelen çağrılar dışında hiçbir ses ve titreşimle rahatsız edilmeyeceksin. O sırada çaldığın müzik, seyrettiğin video ya da oynadığın oyunların sesini duymaya devam edeceksin."</string>
+    <string name="zen_alarms_introduction" msgid="3987266042682300470">"Alarmlar dışında hiçbir ses ve titreşimle rahatsız edilmeyeceksin. O sırada çaldığın müzik, seyrettiğin video ya da oynadığın oyunların sesini duymaya devam edeceksin."</string>
+    <string name="zen_silence_introduction_voice" msgid="853573681302712348">"Bu seçenek TÜM sesleri ve titreşimleri engeller. Buna alarmlar, müzik, videolar ve oyunlar dahildir. Telefon aramaları yapmaya devam edebilirsin."</string>
+    <string name="notification_tap_again" msgid="4477318164947497249">"Açmak için tekrar dokun"</string>
+    <string name="tap_again" msgid="1315420114387908655">"Tekrar dokun"</string>
+    <string name="keyguard_unlock" msgid="8031975796351361601">"Açmak için yukarı kaydır"</string>
+    <string name="keyguard_unlock_press" msgid="9140109453735019209">"Açmak için Kilit açma simgesine bas"</string>
+    <string name="keyguard_face_successful_unlock_press_alt_2" msgid="8310787946357120406">"Yüzün tanındı. Açmak için bas."</string>
+    <string name="keyguard_face_successful_unlock_press_alt_3" msgid="7219030481255573962">"Yüzün tanındı. Kilit açma simgesine bas."</string>
+    <string name="keyguard_face_successful_unlock_alt1" msgid="5853906076353839628">"Yüzün tanındı"</string>
+    <string name="keyguard_retry" msgid="886802522584053523">"Tekrar denemek için yukarı kaydır"</string>
+    <string name="require_unlock_for_nfc" msgid="1305686454823018831">"NFC\'yi kullanmak için kilidi aç"</string>
+    <string name="do_disclosure_generic" msgid="4896482821974707167">"Bu cihaz, kuruluşuna ait"</string>
+    <string name="phone_hint" msgid="6682125338461375925">"Telefon için, simgeden hızlıca kaydır"</string>
+    <string name="voice_hint" msgid="7476017460191291417">"Sesli yardım için, simgeden hızlıca kaydır"</string>
+    <string name="camera_hint" msgid="4519495795000658637">"Kamera için, simgeden hızlıca kaydır"</string>
+    <string name="communal_tutorial_indicator_text" msgid="4503010353591430123">"Ortak eğitimi başlatmak için sola kaydır"</string>
+    <string name="cta_label_to_edit_widget" msgid="6496885074209203756">"Widget ekle, kaldır ve düzenle"</string>
+    <string name="popup_on_dismiss_cta_tile_text" msgid="8292501780996070019">"Widget\'ları özelleştirmek için uzun bas"</string>
+    <string name="unlock_reason_to_customize_widgets" msgid="5011909432460546033">"Widget\'ları özelleştirmek için kilidi aç"</string>
+    <string name="title_for_empty_state_cta" msgid="3515697043504449320">"Telefonunun kilidini açmadan favori uygulama widget\'larına hızlıca eriş."</string>
+    <string name="button_text_to_open_settings" msgid="1987729256950941628">"Ayarları aç"</string>
+    <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"widget seç"</string>
+    <string name="communal_widget_picker_description" msgid="6927728582371632782">"Kilit ekranındaki widget\'lar, telefonun kilitliyken bile herkes tarafından görüntülenebilir."</string>
+    <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"widget\'ın seçimini kaldır"</string>
+    <string name="communal_widgets_disclaimer_text" msgid="7363411191173297965">"Widget kullanarak bir uygulamayı açmak için kimliğini doğrulaman gerekir. Ayrıca, telefonun kilitliyken bile widget\'ların herkes tarafından görüntülenebileceğini unutma. Bazı widget\'lar kilit ekranın için tasarlanmamış olabileceğinden buraya eklenmeleri güvenli olmayabilir."</string>
+    <string name="hub_onboarding_bottom_sheet_title" msgid="162092881395529947">"Hub Modu\'nu keşfet"</string>
+    <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Telefonun şarj olurken en sevdiğin widget\'lara ve ekran koruyuculara eriş."</string>
+    <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Telefonun şarj olurken en sevdiğin ekran koruyucuları göster"</string>
+    <string name="dream_switcher_select_dream_title" msgid="2784437029616150736">"Ekran koruyucu seç"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="3073471555365511227">"Ekran koruyucu seç"</string>
+    <string name="guest_wipe_session_title" msgid="7147965814683990944">"Misafir kullanıcı, tekrar hoşgeldin"</string>
+    <string name="guest_wipe_session_message" msgid="3393823610257065457">"Oturumuna devam etmek istiyor musun?"</string>
+    <string name="guest_notification_session_active" msgid="5567273684713471450">"Misafir modundasın"</string>
+    <string name="user_limit_reached_message" msgid="1070703858915935796">"{count,plural, =1{Yalnızca bir kullanıcı oluşturulabilir.}other{En çok # kullanıcı ekleyebilirsin.}}"</string>
+    <string name="media_projection_dialog_warning" msgid="1303664408388363598">"<xliff:g id="APP_SEEKING_PERMISSION">%s</xliff:g>, ekranında görünen veya kayıt ya da yayın sırasında telefonundan oynatılan tüm bilgilere erişecektir. Bu bilgiler arasında şifreler, ödeme detayları, fotoğraflar, mesajlar ve çaldığın sesler gibi bilgiler yer alır."</string>
+    <string name="media_projection_sys_service_dialog_warning" msgid="2443872865267330320">"Bu işlevi sağlayan hizmet, ekranında görünen veya kayıt ya da yayın sırasında telefonundan oynatılan tüm bilgilere erişecektir. Bu bilgiler arasında şifreler, ödeme detayları, fotoğraflar, mesajlar ve çaldığın sesler gibi bilgiler yer alır."</string>
+    <string name="screen_share_generic_app_selector_title" msgid="8331515850599218288">"Uygulamayı paylaş veya kaydet"</string>
+    <string name="media_projection_entry_app_permission_dialog_title" msgid="4613857256721708062">"Ekranın <xliff:g id="APP_SEEKING_PERMISSION">%s</xliff:g> uygulamasıyla paylaşılsın mı?"</string>
+    <string name="media_projection_entry_app_permission_dialog_warning_entire_screen" msgid="5504288438067851086">"<xliff:g id="APP_SEEKING_PERMISSION">%s</xliff:g>, tüm ekranını paylaştığında ekranındaki her şeyi görebilir. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="media_projection_entry_app_permission_dialog_warning_single_app" msgid="7094417930857938876">"<xliff:g id="APP_SEEKING_PERMISSION">%s</xliff:g>, bir uygulamayı paylaştığında o uygulamada gösterilen veya oynatılan her şeyi görebilir. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="media_projection_entry_share_app_selector_title" msgid="1419515119767501822">"Paylaşılacak uygulamayı seç"</string>
+    <string name="media_projection_entry_cast_permission_dialog_title" msgid="752756942658159416">"Ekranın yayınlansın mı?"</string>
+    <string name="media_projection_entry_cast_permission_dialog_warning_entire_screen" msgid="4040447861037324017">"Tüm ekranını yayınladığında ekranındaki her şey görünür. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="media_projection_entry_cast_permission_dialog_warning_single_app" msgid="7487834861348460736">"Bir uygulamayı yayınladığında o uygulamada gösterilen veya oynatılan her şey görünür. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="media_projection_entry_cast_app_selector_title" msgid="6323062146661922387">"Yayınlanacak uygulamayı seç"</string>
+    <string name="media_projection_entry_generic_permission_dialog_warning_entire_screen" msgid="5407906851409410209">"Paylaşma, kaydetme veya yayınlama özelliğini kullandığında Android, ekranında gösterilen veya telefonunda oynatılan her şeye erişebilir. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="media_projection_entry_generic_permission_dialog_warning_single_app" msgid="3454859977888159495">"Bir uygulamayı paylaştığında, kaydettiğinde veya yayınladığında Android, söz konusu uygulamada gösterilen veya oynatılan her şeye erişebilir. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli ol."</string>
+    <string name="media_projection_task_switcher_text" msgid="590885489897412359">"Uygulama değiştirdiğinde paylaşım duraklatılır"</string>
+    <string name="media_projection_task_switcher_action_switch" msgid="8682258717291921123">"Bunun yerine bu uygulamayı paylaş"</string>
+    <string name="screen_capturing_disabled_by_policy_dialog_title" msgid="2113331792064527203">"BT yöneticin tarafından engellendi"</string>
+    <string name="adaptive_notification_edu_hun_text" msgid="7743367744129536610">"Aynı anda çok sayıda bildirim aldığında 2 dakika boyunca otomatik olarak telefonunun sesi kısılır ve uyarıları azaltılır."</string>
+    <string name="unlock_to_see_notif_text" msgid="7439033907167561227">"Eski bildirimler için kilidi aç"</string>
+    <string name="quick_settings_disclosure_parental_controls_legacy" msgid="4116797775361496057">"Bu cihaz ebeveynin tarafından yönetiliyor"</string>
+    <string name="quick_settings_disclosure_management_monitoring" msgid="8231336875820702180">"Bu cihaz, kuruluşuna ait olup ağ trafiği kuruluşun tarafından izlenebilir"</string>
+    <string name="quick_settings_disclosure_management_named_vpn" msgid="4137564460025113168">"Bu cihaz, kuruluşuna ait olup internete <xliff:g id="VPN_APP">%1$s</xliff:g> üzerinden bağlı"</string>
+    <string name="quick_settings_disclosure_management" msgid="5515296598440684962">"Bu cihaz, kuruluşuna ait"</string>
+    <string name="quick_settings_disclosure_management_vpns" msgid="929181757984262902">"Bu cihaz, kuruluşuna ait olup internete VPN\'ler üzerinden bağlı"</string>
+    <string name="quick_settings_disclosure_managed_profile_monitoring" msgid="1423899084754272514">"Kuruluşun, iş profilindeki ağ trafiğini izleyebilir"</string>
+    <string name="quick_settings_disclosure_named_managed_profile_monitoring" msgid="8321469176706219860">"<xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g>, iş profilindeki ağ trafiğini izleyebilir"</string>
+    <string name="quick_settings_disclosure_managed_profile_network_activity" msgid="2636594621387832827">"BT yöneticin, iş profilinin ağ etkinliğini görebilir"</string>
+    <string name="quick_settings_disclosure_managed_profile_named_vpn" msgid="153393105176944100">"İş uygulamaların internete <xliff:g id="VPN_APP">%1$s</xliff:g> üzerinden bağlı"</string>
+    <string name="quick_settings_disclosure_personal_profile_named_vpn" msgid="451254750289172191">"Kişisel uygulamaların internete <xliff:g id="VPN_APP">%1$s</xliff:g> üzerinden bağlı"</string>
+    <string name="monitoring_description_named_management" msgid="505833016545056036">"Bu cihaz <xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g> adlı kuruluşa ait.\n\nBT yöneticin telefonunun ayarlarını, kurumsal erişimi, uygulamaları, telefonunla ilişkilendirilen verileri ve telefonunun konum bilgilerini izleyip yönetebilir.\n\nDaha fazla bilgi için BT yöneticine başvur."</string>
+    <string name="monitoring_financed_description_named_management" msgid="6108439201399938668">"<xliff:g id="ORGANIZATION_NAME_0">%1$s</xliff:g>; bu cihazla ilişkilendirilmiş verilere erişebilir, uygulamaları yönetebilir ve bu cihazın ayarlarını değiştirebilir.\n\nSoruların varsa <xliff:g id="ORGANIZATION_NAME_1">%2$s</xliff:g> ile iletişime geç."</string>
+    <string name="monitoring_description_management" msgid="4308879039175729014">"Bu cihaz kuruluşuna ait.\n\nBT yöneticin cihazın ayarlarını, kurumsal erişimi, uygulamaları, telefonunla ilişkilendirilen verileri ve telefonunun konum bilgilerini izleyip yönetebilir.\n\nDaha fazla bilgi için BT yöneticine başvur."</string>
+    <string name="monitoring_description_management_ca_certificate" msgid="7785013130658110130">"Kuruluşun bu cihaza bir sertifika yetkilisi yükledi. Güvenli ağ trafiğin izlenebilir veya değiştirilebilir."</string>
+    <string name="monitoring_description_managed_profile_ca_certificate" msgid="7904323416598435647">"Kuruluşun iş profiline bir sertifika yetkilisi yükledi. Güvenli ağ trafiğin izlenebilir veya değiştirilebilir."</string>
+    <string name="monitoring_description_ca_certificate" msgid="448923057059097497">"Bu cihazda bir sertifika yetkilisi yüklü. Güvenli ağ trafiğin izlenebilir veya değiştirilebilir."</string>
+    <string name="monitoring_description_management_network_logging" msgid="216983105036994771">"Yöneticin,telefonundaki trafiği izleyen ağ günlük kaydını açtı."</string>
+    <string name="monitoring_description_managed_profile_network_logging" msgid="6932303843097006037">"Yöneticin, iş profilindeki trafiği izleyen ancak kişisel profilindeki trafiği izlemeyen ağ günlük kaydını açtı."</string>
+    <string name="monitoring_description_named_vpn" msgid="8220190039787149671">"Bu cihaz internete <xliff:g id="VPN_APP">%1$s</xliff:g> üzerinden bağlı. VPN sağlayıcın; e-postalar ve tarama verileri de dahil olmak üzere ağ etkinliğini görebilir."</string>
+    <string name="monitoring_description_managed_device_named_vpn" msgid="7693648349547785255">"Bu cihaz internete <xliff:g id="VPN_APP">%1$s</xliff:g> üzerinden bağlı. E-postalar ve tarama verileri dahil olmak üzere ağ etkinliğin, BT yöneticine görünür."</string>
+    <string name="monitoring_description_two_named_vpns" msgid="6726394451199620634">"Bu cihaz internete <xliff:g id="VPN_APP_0">%1$s</xliff:g> ve <xliff:g id="VPN_APP_1">%2$s</xliff:g> üzerinden bağlı. E-postalar ve tarama verileri dahil olmak üzere ağ etkinliğin, BT yöneticine görünür."</string>
+    <string name="monitoring_description_managed_profile_named_vpn" msgid="7254359257263069766">"İş uygulamaların internete <xliff:g id="VPN_APP">%1$s</xliff:g> üzerinden bağlı. E-postalar ve tarama verileri dahil olmak üzere iş uygulamalarındaki ağ etkinliğin, BT yöneticine ve VPN sağlayıcına görünür."</string>
+    <string name="monitoring_description_personal_profile_named_vpn" msgid="5083909710727365452">"Kişisel uygulamaların internete <xliff:g id="VPN_APP">%1$s</xliff:g> üzerinden bağlı. E-postalar ve tarama verileri dahil olmak üzere ağ etkinliğin, VPN sağlayıcına görünür."</string>
+    <string name="monitoring_description_parental_controls_legacy" msgid="3331029441820725897">"Bu cihaz ebeveynin tarafından yönetiliyor. Kullandığın uygulamalar, konumun ve ekran başında kalma süren gibi bilgiler ebeveynin tarafından görülüp yönetilebilir."</string>
+    <string name="monitoring_description_pin_protection" msgid="1983580207046670355">"Telefonundaki günlük sınırlar ve dinlenme zamanı gibi bazı kontroller yalnızca PIN ile değiştirilebilir."</string>
+    <string name="monitoring_description_parental_controls" msgid="4255592993669461543">"Bazı kontrolleri yalnızca ebeveynin değiştirebilir"</string>
+    <string name="keyguard_indication_after_watch_disconnected" msgid="8133476870585660478">"Kol saatin tarafından kilitlendi"</string>
+    <string name="csd_button_keep_listening" product="default" msgid="4093794049149286784">"Dinlemeye devam et"</string>
+    <string name="screen_pinning_description" msgid="8699395373875667743">"Bu işlem, sen sabitlemeyi kaldırana kadar ekranı görünür durumda tutar. Sabitlemeyi kaldırmak için Geri\'ye ve Genel Bakış\'a dokunup basılı tut."</string>
+    <string name="screen_pinning_description_recents_invisible" msgid="4564466648700390037">"Bu işlem, sen sabitlemeyi kaldırana kadar ekranı görünür durumda tutar. Sabitlemeyi kaldırmak için Geri\'ye ve Ana sayfaya dokunup basılı tut."</string>
+    <string name="screen_pinning_description_gestural" msgid="7246323931831232068">"Bu, sabitleme kaldırılana kadar öğenin görünmesini sağlar. Sabitlemeyi kaldırmak için yukarı kaydırıp basılı tut."</string>
+    <string name="screen_pinning_description_accessible" msgid="7386449191953535332">"Bu işlem, sen sabitlemeyi kaldırana kadar ekranı görünür durumda tutar. Sabitlemeyi kaldırmak için Genel bakış\'a dokunup basılı tut."</string>
+    <string name="screen_pinning_description_recents_invisible_accessible" msgid="2857071808674481986">"Bu işlem, sen sabitlemeyi kaldırana kadar ekranı görünür durumda tutar. Sabitlemeyi kaldırmak için Ana sayfaya dokunup basılı tut."</string>
+    <string name="screen_pinning_toast" msgid="8177286912533744328">"Bu uygulamanın sabitlemesini kaldırmak için Geri ve Genel Bakış düğmelerine dokunup basılı tut"</string>
+    <string name="screen_pinning_toast_recents_invisible" msgid="6850978077443052594">"Bu uygulamanın sabitlemesini kaldırmak için Geri ve Ana sayfa düğmelerine dokunup basılı tut"</string>
+    <string name="screen_pinning_toast_gesture_nav" msgid="170699893395336705">"Bu uygulamanın sabitlemesini kaldırmak için yukarı kaydırıp tut"</string>
+    <string name="screen_pinning_negative" msgid="6882816864569211666">"Şimdi değil"</string>
+    <string name="stream_alarm_unavailable" msgid="4059817189292197839">"Rahatsız Etme açık olduğu için kullanılamıyor"</string>
+    <string name="stream_media_unavailable" msgid="6823020894438959853">"Rahatsız Etme açık olduğu için kullanılamıyor"</string>
+    <string name="volume_stream_content_description_unmute" msgid="7729576371406792977">"%1$s. Sesi açmak için dokun."</string>
+    <string name="volume_stream_content_description_vibrate" msgid="4858111994183089761">"%1$s. Titreşime ayarlamak için dokun. Erişilebilirlik hizmetlerinin sesi kapatılabilir."</string>
+    <string name="volume_stream_content_description_mute" msgid="4079046784917920984">"%1$s. Sesi kapatmak için dokun. Erişilebilirlik hizmetlerinin sesi kapatılabilir."</string>
+    <string name="volume_stream_content_description_vibrate_a11y" msgid="2742330052979397471">"%1$s. Titreşime ayarlamak için dokun."</string>
+    <string name="volume_stream_content_description_mute_a11y" msgid="5743548478357238156">"%1$s. Sesi kapatmak için dokun."</string>
+    <string name="volume_ringer_change" msgid="3574969197796055532">"Telefon zili modunu değiştirmek için dokun"</string>
+    <string name="volume_ringer_drawer_closed_content_description" msgid="4737792429808781745">"<xliff:g id="VOLUME_RINGER_STATUS">%1$s</xliff:g>, telefon zili modunu değiştirmek için dokun"</string>
+    <string name="wallet_empty_state_label" msgid="7776761245237530394">"Telefonunla daha hızlı ve güvenli satın alma işlemleri gerçekleştirmek için gerekli ayarları yap"</string>
+    <string name="wallet_secondary_label_no_card" msgid="8488069304491125713">"Açmak için dokun"</string>
+    <string name="wallet_error_generic" msgid="257704570182963611">"Kartların alınırken bir sorun oluştu. Daha sonra tekrar dene"</string>
+    <string name="tuner_warning" msgid="1861736288458481650">"Sistem Kullanıcı Arayüzü Ayarlayıcı, Android kullanıcı arayüzünde değişiklikler yapman ve arayüzü özelleştirmen için ekstra yollar sağlar. Bu deneysel özellikler değişebilir, bozulabilir veya gelecekteki sürümlerde yer almayabilir. Dikkatli bir şekilde devam et."</string>
+    <string name="tuner_persistent_warning" msgid="230466285569307806">"Bu deneysel özellikler değişebilir, bozulabilir veya gelecekteki sürümlerde yer almayabilir. Dikkatli bir şekilde devam et."</string>
+    <string name="enable_bluetooth_message" msgid="6740938333772779717">"Klavyeni tabletine bağlamak için önce Bluetooth\'u açman gerekir."</string>
+    <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Uzun sohbetlerin artık özetlenebilir, böylece önemli noktaları hızlı bir şekilde görebilirsin"</string>
+    <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Telefonun ve uygulamaların artık uzun sohbetleri özetleyerek önemli noktaları hızlı bir şekilde görmeni sağlayabilir"</string>
+    <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Bildirim düzenleyici, düşük öncelikli bildirimleri gruplandırıp sessize alır. Ayarlar\'dan daha fazla kategori ekle."</string>
+    <string name="notification_bridged_title" msgid="4213554380230273828">"Bu bildirim, <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> cihazından gönderildi"</string>
+    <string name="notification_channel_summary_bridged" msgid="6837698421232117637">"Senkronize edilen bildirim önceliği ve ayarları, <xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazında ayarlanabilir"</string>
+    <string name="notification_inline_dismiss" msgid="88423586921134258">"Vazgeç"</string>
+    <string name="live_notifications_desc" msgid="2639662830862800119">"Bu ayar kapalıyken bu uygulamadan gelen devam eden bildirimler kilit ekranında ve durum çubuğunda gösterilmez"</string>
+    <string name="feedback_promoted" msgid="2125562787759780807">"Bu bildirim, gölgende otomatik olarak &lt;b&gt;daha yüksek sıralandı&lt;/b&gt;."</string>
+    <string name="feedback_demoted" msgid="951884763467110604">"Bu bildirim, gölgende otomatik olarak &lt;b&gt;daha düşük sıralandı&lt;/b&gt;."</string>
+    <string name="feedback_prompt" msgid="3656728972307896379">"Görüşlerini geliştiriciye bildir. Bu doğru muydu?"</string>
+    <string name="snooze_undo_content_description" msgid="2711656788917580801">"Bildirimi ertelemeyi geri al"</string>
+    <string name="keyboard_shortcut_search_list_hint" msgid="5982623262974326746">"Kısayol araması yap"</string>
+    <string name="system_multitasking_splitscreen_focus_lhs" msgid="3164261844398662518">"Bölünmüş ekran kullanırken soldaki veya üstteki uygulamaya geçiş yap"</string>
+    <string name="input_access_emoji" msgid="8105642858900406351">"Emojilere eriş"</string>
+    <string name="input_access_voice_typing" msgid="7291201476395326141">"Sesle yazma özelliğine eriş"</string>
+    <string name="volume_and_do_not_disturb" msgid="502044092739382832">"Rahatsız Etme"</string>
+    <string name="accessibility_long_click_tile_details" msgid="3408103115710601894">"Diğer ayrıntıları aç"</string>
+    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Yeniden düzenlenecek ve boyutlandırılacak kutuları seç"</string>
+    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Kutuları kaldırmak için dokun"</string>
+    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Kutuları yeniden boyutlandırıp sırasını değiştir"</string>
+    <string name="tap_to_position_tile" msgid="6282815817773342757">"Kutuyu yerleştirmek için dokun"</string>
+    <string name="qs_edit_tiles" msgid="2105215324060865035">"Kutuları düzenle"</string>
+    <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Kutuyu yerleştir"</string>
+    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"yerleşim modunu aç/kapat"</string>
+    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"seçimi değiştir"</string>
+    <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g> kutusunu son konuma ekle"</string>
+    <string name="accessibility_quick_settings_edit" msgid="6544873823850165">"Hızlı Ayarlar\'ın sırasını düzenle."</string>
+    <string name="accessibility_key_gesture_dialog_screen_reader_tts" msgid="6466269887128043486">"<xliff:g id="ID_4">%4$s</xliff:g> özelliğini etkinleştirmek için <xliff:g id="ID_1">%1$s</xliff:g> + <xliff:g id="ID_2">%2$s</xliff:g> + <xliff:g id="ID_3">%3$s</xliff:g> tuşlarına tekrar bas"</string>
+    <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"Bir erişilebilirlik özelliği olan <xliff:g id="ID_4">^4</xliff:g> için klavye kısayolu, <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"simge"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> şeklindedir. Bu sayede, içerikleri büyütmek için ekranı hızlıca yakınlaştırabilirsin. Büyütme özelliği açıldıktan sonra yakınlaştırmayı ayarlamak için <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"simge"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> ve \"+\" veya \"-\" tuşlarına bas."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"<xliff:g id="ID_4">^4</xliff:g> için klavye kısayolu, <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"simgesi"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> şeklindedir. <xliff:g id="ID_5">^4</xliff:g>, öğelerin sesli olarak okunmasını sağlayan bir ekran okuyucudur. Ekranı görmekte zorluk yaşayan kullanıcılar için faydalı olabilir. Bu, telefonunun çalışma şeklini değiştirebilir."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_heading" msgid="5958960812509429136">"Klavye kısayolunu etkinleştirerek TalkBack\'in telefonunu tamamen kontrol etmesine izin vermiş olursun."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"Erişebilirlik ihtiyaçlarına yardımcı olan uygulamalara tam kontrol verilmesi uygundur ancak diğer pek çok uygulama için uygun değildir."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"İşlemleri görüntüle ve gerçekleştir"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"Bir uygulama veya donanım sensörüyle etkileşimlerini takip edebilir ve senin adına uygulamalarla etkileşimde bulunabilir."</string>
+    <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"simgesi"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> klavye kısayolu <xliff:g id="ID_4">^4</xliff:g> özelliğini kullanmak içindir. Bu sayede yazı tipini ve boşluğu özelleştirebilir, metni doğrudan telefonundan sesli olarak dinleyebilirsin."</string>
+    <string name="accessibility_key_gesture_voice_access_dialog_content" msgid="8539054865187379687">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"simgesi"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> tuşlarına basıldığında bir erişilebilirlik özelliği olan <xliff:g id="ID_4">^4</xliff:g> etkinleştirilir. Bu şekilde telefonunu ellerini kullanmadan kontrol edebilirsin."</string>
+    <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_content" msgid="7058726404278534674">"Erişilebilirlik özelliklerini kullanmaya başlamak için erişilebilirlik tuşuna basabilirsin."</string>
+    <string name="accessibility_shortcutchooser_toprow_editor_dialog_title" msgid="1898531469029411168">"Erişilebilirlik tuşu ayarla"</string>
+    <string name="accessibility_shortcutchooser_editor_dialog_title" msgid="7881631878787325869">"<xliff:g id="ID_1">%1$s</xliff:g> ayarlarını yap"</string>
+    <string name="accessibility_shortcutchooser_picker_dialog_title" msgid="6067291073174568750">"Özellik seç"</string>
+    <string name="accessibility_nav_bar_more_options_title" msgid="2549386798738178479">"Özellik seç"</string>
+    <string name="accessibility_nav_bar_more_options_subtitle" msgid="4336832036115080533">"Bu özellik, erişilebilirlik düğmesini bir sonraki seçişinde açılır"</string>
+    <string name="thermal_shutdown_dialog_help_text" msgid="6413474593462902901">"Bakımla ilgili adımlara bak"</string>
+    <string name="high_temp_dialog_help_text" msgid="7380171287943345858">"Bakımla ilgili adımlara bak"</string>
+    <string name="high_temp_alarm_title" msgid="8654754369605452169">"Telefonunun fişini çek"</string>
+    <string name="high_temp_alarm_notify_message" msgid="3917622943609118956">"Telefonun, şarj yuvasının yakınındayken ısınıyor. Şarj cihazına veya USB aksesuarına bağlıysa cihazı çıkar. Ayrıca, kablo sıcak olabileceği için dikkatli ol."</string>
+    <string name="high_temp_alarm_help_care_steps" msgid="5017002218341329566">"Bakımla ilgili adımlara bak"</string>
+    <string name="instant_apps_message_with_help" msgid="1816952263531203932">"Uygulama yüklenmeden açıldı. Daha fazla bilgi için dokun."</string>
+    <string name="wifi_is_off" msgid="5389597396308001471">"Wi-Fi kapalı"</string>
+    <string name="dnd_is_off" msgid="3185706903793094463">"Rahatsız Etme kapalı"</string>
+    <string name="dnd_is_on" msgid="7009368176361546279">"Rahatsız Etme modu açık"</string>
+    <string name="qs_dnd_prompt_auto_rule" msgid="3535469468310002616">"Rahatsız Etme ayarı bir otomatik kural (<xliff:g id="ID_1">%s</xliff:g>) tarafından açıldı."</string>
+    <string name="qs_dnd_prompt_app" msgid="4027984447935396820">"Rahatsız Etme ayarı bir uygulama (<xliff:g id="ID_1">%s</xliff:g>) tarafından açıldı."</string>
+    <string name="qs_dnd_prompt_auto_rule_app" msgid="1841469944118486580">"Rahatsız Etme ayarı bir otomatik kural veya uygulama tarafından açıldı."</string>
+    <string name="running_foreground_services_msg" msgid="3009459259222695385">"Pil ve veri kullanımı ile ilgili ayrıntılar için dokun"</string>
+    <string name="auto_data_switch_dialog_negative_button" msgid="2370876875999891444">"Şimdi değil"</string>
+    <string name="touch_filtered_warning" msgid="8119511393338714836">"Bir uygulama bir izin isteğinin anlaşılmasını engellediğinden, Ayarlar, yanıtını doğrulayamıyor."</string>
+    <string name="auto_saver_title" msgid="6873691178754086596">"Pil Tasarrufunu programlamak için dokun"</string>
+    <string name="auto_saver_text" msgid="3214960308353838764">"Pilin bitecek gibiyse bu özelliği aç"</string>
+    <string name="no_auto_saver_action" msgid="7467924389609773835">"Şimdi değil"</string>
+    <string name="magnification_mode_switch_description" msgid="2698364322069934733">"Büyütme moduna geç"</string>
+    <string name="magnification_mode_switch_state_window" msgid="8597100249594076965">"Ekranın bir parçasını büyüt"</string>
+    <string name="magnification_drag_corner_to_resize" msgid="1249766311052418130">"Yeniden boyutlandırmak için köşeyi sürükle"</string>
+    <string name="accessibility_floating_button_migration_tooltip" msgid="5217151214439341902">"Erişilebilirlik özelliklerini açmak için dokun. Bu düğmeyi Ayarlar\'dan özelleştir veya değiştir.\n\n"<annotation id="link">"Ayarları göster"</annotation></string>
+    <string name="accessibility_floating_button_docking_tooltip" msgid="6814897496767461517">"Düğmeyi geçici olarak gizlemek için kenara taşı"</string>
+    <string name="accessibility_floating_button_hidden_notification_text" msgid="1457021647040915658">"Erişilebilirlik düğmesini göstermek için dokun"</string>
+    <string name="controls_providers_title" msgid="6879775889857085056">"Denetim eklemek için uygulama seç"</string>
+    <string name="accessibility_control_change_favorite" msgid="2943178027582253261">"favorilere ekle"</string>
+    <string name="accessibility_control_change_unfavorite" msgid="6997408061750740327">"favorilerden kaldır"</string>
+    <string name="controls_favorite_subtitle" msgid="5818709315630850796">"Hızlı şekilde erişmek için cihaz denetimlerini seç"</string>
+    <string name="controls_favorite_rearrange" msgid="5616952398043063519">"Denetimleri yeniden düzenlemek için basılı tutup sürükle"</string>
+    <string name="controls_favorite_load_error" msgid="5126216176144877419">"Kontroller yüklenemedi. Uygulama ayarlarının değişmediğinden emin olmak için <xliff:g id="APP">%s</xliff:g> uygulamasını kontrol et."</string>
+    <string name="controls_settings_show_controls_dialog_message" msgid="7666211700524587969">"Kilit ekranına harici cihazların için denetimler ekleyebilirsin.\n\nCihaz uygulaman, bazı cihazları telefonunun veya tabletinin kilidini açmadan denetlemene izin verebilir.\n\nAyarlar\'da istediğin zaman değişiklik yapabilirsin."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" msgid="397178734990952575">"Bazı cihazları telefonunun veya tabletinin kilidini açmadan kontrol edebilirsin.Hangi cihazların bu şekilde kontrol edilebileceğini cihaz uygulaman belirler."</string>
+    <string name="controls_settings_dialog_neutral_button" msgid="4514446354793124140">"Şimdi değil"</string>
+    <string name="controls_pin_verify" msgid="3452778292918877662">"<xliff:g id="DEVICE">%s</xliff:g> cihazını doğrula"</string>
+    <string name="controls_pin_instructions" msgid="6363309783822475238">"PIN gir"</string>
+    <string name="controls_pin_instructions_retry" msgid="1566667581012131046">"Başka bir PIN dene"</string>
+    <string name="controls_confirmation_message" msgid="7744104992609594859">"<xliff:g id="DEVICE">%s</xliff:g> için değişikliği onayla"</string>
+    <string name="controls_structure_tooltip" msgid="4355922222944447867">"Diğer öğeleri görmek için hızlıca kaydır"</string>
+    <string name="retry_face" msgid="416380073082560186">"Yüzle kimlik doğrulamayı yeniden dene"</string>
+    <string name="media_move_closer_to_start_cast" msgid="2673104707465013176">"<xliff:g id="DEVICENAME">%1$s</xliff:g> cihazında oynatmak için yaklaş"</string>
+    <string name="media_move_closer_to_end_cast" msgid="7302555909119374738">"Burada oynatmak için <xliff:g id="DEVICENAME">%1$s</xliff:g> cihazına yaklaş"</string>
+    <string name="media_transfer_failed" msgid="7955354964610603723">"Bir hata oluştu. Tekrar dene."</string>
+    <string name="media_transfer_receiver_content_description_unknown_app" msgid="7381771464846263667">"Medyan yayınlanıyor"</string>
+    <string name="controls_error_timeout" msgid="794197289772728958">"Devre dışı, uygulamaya bak"</string>
+    <string name="controls_error_removed_message" msgid="2885911717034750542">"<xliff:g id="DEVICE">%1$s</xliff:g> cihazına erişilemedi. Kontrolün kullanılabilir olduğundan ve uygulama ayarlarının değişmediğinden emin olmak için <xliff:g id="APPLICATION">%2$s</xliff:g> uygulamasını kontrol et."</string>
+    <string name="controls_error_failed" msgid="960228639198558525">"Hata, yeniden dene"</string>
+    <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Geçiş yapılamıyor. Tekrar denemek için dokun."</string>
+    <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"Daha fazla cihaz görmek amacıyla <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> için izin vermen gerekebilir"</string>
+    <string name="copy_to_clipboard_a11y_action" msgid="4312789069718446749">"panoya kopyala."</string>
+    <string name="select_conversation_text" msgid="3376048251434956013">"Ana ekranına eklemek için bir görüşmeye dokun"</string>
+    <string name="no_conversations_text" msgid="5354115541282395015">"Son görüşmelerin burada gösterilir"</string>
+    <string name="people_tile_description" msgid="8154966188085545556">"Yeni mesajları, cevapsız aramaları ve durum güncellemelerini gör"</string>
+    <string name="paused_by_dnd" msgid="7856941866433556428">"Rahatsız Etme özelliği tarafından duraklatıldı"</string>
+    <string name="battery_state_unknown_notification_title" msgid="8464703640483773454">"Pil ölçerin okunurken sorun oluştu"</string>
+    <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Daha fazla bilgi için dokun"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Parmak izi sensörüne dokun. Sensör, telefonun yan tarafındaki daha kısa olan düğmedir."</string>
+    <string name="accessibility_authenticate_hint" msgid="798914151813205721">"kimlik doğrulaması yap"</string>
+    <string name="accessibility_enter_hint" msgid="2617864063504824834">"cihaz gir"</string>
+    <string name="keyguard_try_fingerprint" msgid="2825130772993061165">"Açmak için parmak izi kullan"</string>
+    <string name="accessibility_fingerprint_bouncer" msgid="7189102492498735519">"Kimlik doğrulaması gerekiyor. Kimlik doğrulaması için parmak izi sensörüne dokun."</string>
+    <string name="turn_on_wifi" msgid="1308379840799281023">"Wi-Fi"</string>
+    <string name="tap_a_network_to_connect" msgid="1565073330852369558">"Bağlanmak için bir ağa dokun"</string>
+    <string name="unlock_to_view_networks" msgid="5072880496312015676">"Ağları görmek için kilidi aç"</string>
+    <string name="wifi_wont_autoconnect_for_now" msgid="5782282612749867762">"Şu anda Wi-Fi ağına otomatik olarak bağlanılamıyor"</string>
+    <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"Ağ değiştirmek için ethernet bağlantısını kes"</string>
+    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"Uygulamalar ve hizmetler, cihaz deneyimini iyileştirmek için Wi-Fi kapalı bile olsa Wi-Fi ağlarını herhangi bir zamanda tarayabilir. Bunu Wi-Fi taraması ayarlarından değiştirebilirsin. "<annotation id="link">"Değiştir"</annotation></string>
+    <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g>, Hızlı Ayarlar\'a bir kutu eklemek istiyor. Devam etmek için kutu boyutu seç."</string>
+    <string name="qs_tile_request_dialog_title" msgid="5654666862347548966">"Hızlı Ayarlar\'a kutu ekle"</string>
+    <string name="qs_user_switch_dialog_title" msgid="3045189293587781366">"Kullanıcı seç"</string>
+    <string name="fgs_manager_dialog_message" msgid="2670045017200730076">"Bu uygulamalar, kullanmadığın zamanlarda bile etkin ve çalışır durumdadır. Bu durum daha iyi çalışmalarını sağlar ancak pil ömrünü de olumsuz etkileyebilir."</string>
+    <string name="clipboard_text_hidden" msgid="7926899867471812305">"Görüntülemek için dokun"</string>
+    <string name="clipboard_edit" msgid="4500155216174011640">"düzenle"</string>
+    <string name="dream_overlay_status_bar_wifi_off" msgid="4497069245055003582">"Wi-Fi kullanılamıyor"</string>
+    <string name="log_access_confirmation_body" msgid="6883031912003112634">"Cihaz günlükleri, telefonunda olanları kaydeder. Uygulamalar, sorunları bulup düzeltmek için bu günlükleri kullanabilir.\n\nBazı günlükler hassas bilgiler içerebileceği için yalnızca güvendiğin uygulamaların tüm cihaz günlüklerine erişmesine izin ver. \n\nBu uygulamanın tüm cihaz günlüklerine erişmesine izin vermesen de kendi günlüklerine erişmeye devam edebilir. Ayrıca, cihaz üreticin de telefonundaki bazı günlüklere veya bilgilere erişmeye devam edebilir."</string>
+    <string name="log_access_confirmation_learn_more_at" msgid="5635666259505215905">"Daha fazla bilgiyi <xliff:g id="URL">%s</xliff:g> sayfasında bulabilirsin"</string>
+    <string name="wallet_quick_affordance_unavailable_install_the_app" msgid="7298552910007208368">"Cüzdan uygulamasını kısayol olarak eklemek için uygulamanın yüklü olduğundan emin ol"</string>
+    <string name="wallet_quick_affordance_unavailable_configure_the_app" msgid="4387433357429873258">"Cüzdan uygulamasını kısayol olarak eklemek için en az bir kart eklendiğinden emin ol"</string>
+    <string name="home_quick_affordance_unavailable_install_the_app" msgid="6187820778998446168">"Home uygulamasını kısayol olarak eklemek için uygulamanın yüklü olduğundan emin ol"</string>
+    <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Not alma kısayolunu kullanmak için varsayılan bir notlar uygulaması seç"</string>
+    <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Uygulama seç"</string>
+    <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Kısayola dokunup basılı tut"</string>
+    <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Vazgeç"</string>
+    <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Ekranı şimdi değiştir"</string>
+    <string name="rear_display_folded_bottom_sheet_title" msgid="3930008746560711990">"Telefonu aç"</string>
+    <string name="rear_display_folded_bottom_sheet_description" msgid="6842767125783222695">"Daha yüksek çözünürlük için arka kamerayı kullan"</string>
+    <string name="rear_display_unfolded_bottom_sheet_description" msgid="7229961336309960201">"Daha yüksek çözünürlük için telefonu çevir"</string>
+    <string name="rear_display_unfolded_front_screen_on_slide_to_cancel" msgid="1455192420423012859">"İç taraftaki ekranı kullanmak için kaydır"</string>
+    <string name="stylus_battery_low_subtitle" msgid="3583843128908823273">"Ekran kalemini bir şarj cihazına bağla"</string>
+    <string name="call_from_work_profile_text" msgid="2856337395968118274">"Kuruluşun yalnızca iş uygulamalarından telefon etmene izin veriyor"</string>
+    <string name="call_from_work_profile_close" msgid="5830072964434474143">"Vazgeç"</string>
+    <string name="keyguard_unlock_to_customize_ls" msgid="2068542308086253819">"Kilit ekranını özelleştirmek için kilidi aç"</string>
+    <string name="wifi_unavailable_dream_overlay_content_description" msgid="2024166212194640100">"Wi-Fi kullanılamıyor"</string>
+    <string name="priority_mode_dream_overlay_content_description" msgid="3361628029609329182">"Rahatsız etme"</string>
+    <string name="set_default_notes_app_toast_content" msgid="2812374329662610753">"Ayarlar\'ı kullanarak varsayılan notlar ayarla"</string>
+    <string name="dismissible_keyguard_swipe" msgid="8377597870094949432">"Devam etmek için yukarı kaydır"</string>
+    <string name="connected_display_dialog_dual_display_stop_warning" msgid="4174707498892447947">"İç ekranın yansıtılacak. Ön ekranın kapatılacak."</string>
+    <string name="connected_display_dialog_title" msgid="307028192512988669">"Harici ekrana bağlan"</string>
+    <string name="shortcut_helper_customize_mode_title" msgid="8327297960035006036">"Kısayolları özelleştir"</string>
+    <string name="shortcut_customize_mode_add_shortcut_description" msgid="7636040209946696120">"Bu kısayolu oluşturmak için Eylem tuşuna ve bir veya daha fazla başka tuşa aynı anda bas"</string>
+    <string name="shortcut_customize_mode_remove_shortcut_description" msgid="6851287900585057128">"Bu işlem, özel kısayolunu kalıcı olarak siler."</string>
+    <string name="shortcut_customize_mode_reset_shortcut_description" msgid="2081849715634358684">"Bu işlem, tüm özel kısayollarını kalıcı olarak siler."</string>
+    <string name="shortcut_helper_customize_dialog_cancel_button_label" msgid="5595546460431741178">"Vazgeç"</string>
+    <string name="shortcut_helper_add_shortcut_dialog_placeholder" msgid="9154297849458741995">"Tuşa bas"</string>
+    <string name="shortcut_customizer_key_combination_in_use_error_message" msgid="3325858369539848162">"Tuş kombinasyonu zaten kullanılıyor. Başka bir tuş kombinasyonu dene."</string>
+    <string name="shortcut_helper_app_custom_shortcut_limit_exceeded_instruction" msgid="6146855266321804624">"Yeni kısayol eklemek için bir kısayolu sil"</string>
+    <string name="launch_keyboard_tutorial_notification_title" msgid="8849933155160522519">"Klavyeni kullanarak gezin"</string>
+    <string name="launch_keyboard_tutorial_notification_content" msgid="2131074100205028210">"Klavye kısayollarını öğren"</string>
+    <string name="launch_touchpad_tutorial_notification_title" msgid="2243780062772196901">"Dokunmatik alanını kullanarak gezin"</string>
+    <string name="launch_touchpad_tutorial_notification_content" msgid="7931085031240753226">"Dokunmatik alan hareketlerini öğren"</string>
+    <string name="launch_keyboard_touchpad_tutorial_notification_title" msgid="1940023776496198762">"Klavyeni ve dokunmatik alanını kullanarak gezin"</string>
+    <string name="launch_keyboard_touchpad_tutorial_notification_content" msgid="8557098239919786046">"Dokunmatik alan hareketlerini, klavye kısayollarını ve daha fazlasını öğren"</string>
+    <string name="touchpad_tutorial_switch_apps_gesture_button" msgid="7768255095423767779">"Uygulamalar arasında geçiş yap"</string>
+    <string name="gesture_error_title" msgid="6041718460759544782">"Tekrar dene"</string>
+    <string name="touchpad_back_gesture_guidance" msgid="5352221087725906542">"Dokunmatik alanda üç parmağınla sola veya sağa kaydır"</string>
+    <string name="touchpad_back_gesture_success_body" msgid="2324724953720741719">"Geri dönme hareketini tamamladın."</string>
+    <string name="touchpad_back_gesture_error_body" msgid="7112668207481458792">"Dokunmatik alanı kullanarak geri dönmek için üç parmağınla sola veya sağa kaydır"</string>
+    <string name="touchpad_home_gesture_action_title" msgid="8885107349719257882">"Ana sayfaya git"</string>
+    <string name="touchpad_home_gesture_guidance" msgid="4178219118381915899">"Dokunmatik alanda üç parmağınla yukarı kaydır"</string>
+    <string name="touchpad_home_gesture_updated_guidance" msgid="606317296917583468">"Öncelikle son uygulamalarını görüntülemek için üç parmağınla yukarı kaydır"</string>
+    <string name="touchpad_home_gesture_success_body" msgid="2590690589194027059">"Ana ekrana git hareketini tamamladın"</string>
+    <string name="touchpad_home_gesture_error_body" msgid="3810674109999513073">"Ana ekranına gitmek için dokunmatik alanda üç parmağınla yukarı kaydır"</string>
+    <string name="touchpad_home_gesture_partial_success_body" msgid="8133100850302405630">"Ardından, ana ekranına gitmek için üç parmağınla tekrar yukarı kaydır"</string>
+    <string name="touchpad_recent_apps_gesture_guidance" msgid="6304446013842271822">"Dokunmatik alanda üç parmağınla yukarı doğru kaydırıp basılı tut"</string>
+    <string name="touchpad_recent_apps_updated_gesture_guidance" msgid="828804493094219998">"Dokunmatik alanda üç parmağınla yukarı kaydır"</string>
+    <string name="touchpad_recent_apps_gesture_success_body" msgid="6217687180479342625">"Son uygulamaları görüntüleme hareketini tamamladın"</string>
+    <string name="touchpad_recent_gesture_error_body" msgid="8695535720378462022">"Son kullanılan uygulamaları görüntülemek için dokunmatik alanda üç parmağınla yukarı kaydırıp basılı tut"</string>
+    <string name="touchpad_recent_updated_gesture_error_body" msgid="3310047209458414383">"Son uygulamalar ekranına gitmek için dokunmatik alanda üç parmağınla yukarı kaydır"</string>
+    <string name="touchpad_switch_apps_gesture_action_title" msgid="6835222344612924512">"Uygulamalar arasında geçiş yap"</string>
+    <string name="touchpad_switch_apps_gesture_guidance" msgid="2554844933805502538">"Dokunmatik alanda dört parmağınla sağa kaydır"</string>
+    <string name="touchpad_switch_apps_gesture_success_body" msgid="8151089866035126312">"Uygulamalar arası geçiş hareketini tamamladın."</string>
+    <string name="touchpad_switch_gesture_error_body" msgid="5895231916964677918">"Uygulamalar arasında geçiş yapmak için dokunmatik alanda dört parmağınla sağa kaydır"</string>
+    <string name="tutorial_action_key_guidance" msgid="5040613427202799294">"Klavyende eylem tuşuna bas"</string>
+    <string name="tutorial_action_key_success_body" msgid="1688986269491357832">"Tüm uygulamaları görüntüleme hareketini tamamladın"</string>
+    <string name="touchpad_action_key_error_body" msgid="8685502040091860903">"Tüm uygulamalarını görüntülemek için klavyendeki eylem tuşuna bas"</string>
+    <string name="tutorial_animation_content_description" msgid="2698816574982370184">"Eğitim animasyonu, oynatmayı duraklatmak ve sürdürmek için tıkla."</string>
+    <string name="home_controls_dream_description" msgid="4644150952104035789">"Ekran koruyucu olarak ev kontrollerine hızla eriş"</string>
+    <string name="back_edu_toast_content" msgid="4530314597378982956">"Geri dönmek için dokunmatik alanda üç parmağınla sola veya sağa kaydır"</string>
+    <string name="home_edu_toast_content" msgid="3381071147871955415">"Ana sayfaya gitmek için dokunmatik alanda üç parmağınla yukarı kaydır"</string>
+    <string name="overview_edu_toast_content" msgid="5797030644017804518">"Son uygulamaları görüntülemek için dokunmatik alanda üç parmağınla yukarı kaydırıp basılı tut"</string>
+    <string name="all_apps_edu_toast_content" msgid="8807496014667211562">"Tüm uygulamalarını görüntülemek için klavyendeki eylem tuşuna bas"</string>
+    <string name="public_notification_single_line_title" msgid="3161485511931439629">"Görüntülemek için kilidi aç"</string>
+    <string name="redacted_otp_notification_single_line_text" msgid="5179964116354454118">"Kodu görüntülemek için kilidi aç"</string>
+    <string name="empty_notification_single_line_title" msgid="4464430045266180257">"Görüntülemek için genişlet"</string>
+    <string name="back_edu_notification_title" msgid="5624780717751357278">"Geri dönmek için dokunmatik alanını kullan"</string>
+    <string name="back_edu_notification_content" msgid="2497557451540954068">"Üç parmağınla sola veya sağa kaydır. Daha fazla hareket öğrenmek için dokun."</string>
+    <string name="home_edu_notification_title" msgid="6097902076909654045">"Ana sayfaya gitmek için dokunmatik alanını kullan"</string>
+    <string name="home_edu_notification_content" msgid="6631697734535766588">"Üç parmağınla yukarı kaydır. Daha fazla hareket öğrenmek için dokun."</string>
+    <string name="overview_edu_notification_title" msgid="1265824157319562406">"Son uygulamaları görüntülemek için dokunmatik alanını kullan"</string>
+    <string name="overview_edu_notification_content" msgid="3578204677648432500">"Üç parmağınla yukarı kaydırıp basılı tut. Daha fazla hareket öğrenmek için dokun."</string>
+    <string name="all_apps_edu_notification_title" msgid="372262997265569063">"Tüm uygulamaları görüntülemek için klavyeni kullan"</string>
+    <string name="all_apps_edu_notification_content" msgid="3255070575694025585">"İstediğin zaman eylem tuşuna bas. Daha fazla hareket öğrenmek için dokun."</string>
+    <string name="accessibility_deprecate_extra_dim_dialog_description" msgid="4453123359258743230">"Artık parlaklık seviyesini daha da düşürerek ekranı ekstra loş hale getirebilirsin.\n\nBu özellik artık parlaklık kaydırma çubuğuna eklendiği için ekstra loş kısayolları kaldırılıyor."</string>
+    <string name="qs_edit_mode_category_providedByApps" msgid="4736433865199049415">"Yüklediğin uygulamalardan"</string>
+    <string name="ambientcue_first_time_edu_text" msgid="7541905631076606020">"Ekranda yaptıklarınla ilgili proaktif olarak bilgi ve işlem önermek için yapay zekadan yararlanırız"</string>
+    <string name="ambientcue_long_press_edu_text" msgid="8424250358721947938">"Önerilerin nasıl oluşturulduğunu görmek için dokunup basılı tut"</string>
+    <string name="demote_explain_text" msgid="3942301497888762295">"<xliff:g id="APPLICATION">%1$s</xliff:g> artık canlı güncellemeleri göstermeyecek. İstediğin zaman bunu Ayarlar\'dan değiştirebilirsin."</string>
+    <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"Bildirimleri açmak için sol üstten kaydır"</string>
+    <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"Hızlı Ayarlar\'ı açmak için sağ üstten kaydır"</string>
+    <string name="location_button_text_near_your_precise_location" msgid="3792598666253599055">"Tam konumunun yakınında"</string>
+    <string name="sensor_activity_header" msgid="2145727448786698035">"Bu izinleri etkin olarak veya yakın zamanda kullanan uygulamaları gör."</string>
+    <string name="keyguard_enter_your_pin" msgid="5429932527814874032">"PIN kodunu gir"</string>
+    <string name="keyguard_enter_pin" msgid="8114529922480276834">"PIN gir"</string>
+    <string name="keyguard_enter_your_pattern" msgid="351503370332324745">"Desenini gir"</string>
+    <string name="keyguard_enter_pattern" msgid="7616595160901084119">"Desen çiz"</string>
+    <string name="keyguard_enter_your_password" msgid="7225626204122735501">"Şifreni gir"</string>
+    <string name="keyguard_enter_password" msgid="6483623792371009758">"Şifre gir"</string>
+    <string name="keyguard_plugged_in_incompatible_charger" msgid="6384203333154532125">"<xliff:g id="PERCENTAGE">%s</xliff:g> • Şarj aksesuarını kontrol et"</string>
+    <string name="keyguard_accessibility_pin_delete_long_click" msgid="1530074796041838525">"tümünü silmek için uzun bas"</string>
+    <string name="kg_wrong_pattern_try_again" msgid="3603524940234151881">"Yanlış desen. Tekrar dene."</string>
+    <string name="kg_wrong_password_try_again" msgid="6602878676125765920">"Yanlış şifre. Tekrar dene."</string>
+    <string name="kg_wrong_pin_try_again" msgid="3129729383303430190">"Yanlış PIN. Tekrar dene."</string>
+    <string name="kg_wrong_input_try_fp_suggestion" msgid="3143861542242024833">"Ya da parmak iziyle kilidi aç"</string>
+    <string name="kg_bio_try_again_or_pin" msgid="4752168242723808390">"Tekrar dene veya PIN gir"</string>
+    <string name="kg_bio_try_again_or_password" msgid="1473132729225398039">"Tekrar dene veya şifre gir"</string>
+    <string name="kg_bio_try_again_or_pattern" msgid="4867893307468801501">"Tekrar dene veya desen çiz"</string>
+    <string name="kg_bio_too_many_attempts_pin" msgid="5850845723433047605">"Çok fazla deneme yaptığından PIN girmen gerekiyor"</string>
+    <string name="kg_bio_too_many_attempts_password" msgid="5551690347827728042">"Çok fazla deneme yaptığından şifre girmen gerekiyor"</string>
+    <string name="kg_bio_too_many_attempts_pattern" msgid="736884689355181602">"Çok fazla deneme yaptığından desen çizmen gerekiyor"</string>
+    <string name="kg_unlock_with_pin_or_fp" msgid="5635161174698729890">"PIN veya parmak iziyle kilidi aç"</string>
+    <string name="kg_unlock_with_password_or_fp" msgid="2251295907826814237">"Şifre veya parmak iziyle kilidi aç"</string>
+    <string name="kg_unlock_with_pattern_or_fp" msgid="2391870539909135046">"Desen veya parmak iziyle kilidi aç"</string>
+    <string name="kg_prompt_subtitle_for_secure_lock_device_biometric_auth_fingerprint" msgid="6596633555720510932">"Parmak İzi Kilidi kullan"</string>
+    <string name="kg_prompt_subtitle_for_secure_lock_device_biometric_auth_face" msgid="4550701327607935441">"Yüz Tanıma Kilidi kullan"</string>
+    <string name="kg_prompt_subtitle_for_secure_lock_device_biometric_auth_coex" msgid="2093026058274456330">"Parmak izi veya Yüz Tanıma Kilidi kullan"</string>
+    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"Bu PIN daha önce denendi. Başka bir tane dene."</string>
+    <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"Bu desen daha önce denendi. Başka bir tane dene."</string>
+    <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Bu şifre daha önce denendi. Başka bir tane dene."</string>
+    <string name="kg_primary_auth_locked_out_pin_shortlink" msgid="1294871994741389848">"Yanlış PIN\'le çok fazla deneme yapıldı.\nDaha fazla bilgi edin: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
+    <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Yanlış desenle çok fazla deneme yapıldı.\nDaha fazla bilgi edin: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
+    <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Yanlış şifreyle çok fazla deneme yapıldı.\nDaha fazla bilgi edin: <xliff:g id="SHORTLINK">{shortlink}</xliff:g>"</string>
+    <string name="kg_too_many_failed_attempts_countdown" msgid="2038195171919795529">"{count,plural, =1{# saniye içinde tekrar dene.}other{# saniye içinde tekrar dene.}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{# saniye sonra tekrar dene}other{# saniye sonra tekrar dene}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_minutes" msgid="6688071439818994316">"{count,plural, =1{1 dakika sonra tekrar dene}other{# dakika sonra tekrar dene}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_hours" msgid="4895375498917738857">"{count,plural, =1{1 saat sonra tekrar dene}other{# saat sonra tekrar dene}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_days" msgid="5427787465019979593">"{count,plural, =1{# gün sonra tekrar dene}other{# gün sonra tekrar dene}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_years" msgid="7115333753941425268">"{count,plural, =1{# yıl sonra tekrar dene}other{# yıl sonra tekrar dene}}"</string>
+    <string name="kg_sim_pin_instructions" msgid="1942424305184242951">"SIM PIN kodunu gir."</string>
+    <string name="kg_sim_pin_instructions_multi" msgid="3639863309953109649">"\"<xliff:g id="CARRIER">%1$s</xliff:g>\" için SIM PIN kodunu gir."</string>
+    <string name="kg_sim_lock_esim_instructions" msgid="5577169988158738030">"<xliff:g id="PREVIOUS_MSG">%1$s</xliff:g> Cihazı mobil hizmet olmadan kullanmak için eSIM\'i devre dışı bırak."</string>
+    <string name="kg_puk_enter_puk_hint" msgid="3005288372875367017">"SIM kart artık devre dışı bırakıldı. Devam etmek için PUK kodunu gir. Ayrıntılı bilgi için operatörle bağlantı kur."</string>
+    <string name="kg_puk_enter_puk_hint_multi" msgid="4876780689904862943">"\"<xliff:g id="CARRIER">%1$s</xliff:g>1 SIM artık devre dışı. Devam etmek için PUK kodunu gir. Ayrıntılar için operatör ile iletişim kur."</string>
+    <string name="kg_puk_enter_pin_hint" msgid="6028432138916150399">"İstenen PIN kodunu gir"</string>
+    <string name="kg_enter_confirm_pin_hint" msgid="4261064020391799132">"İstenen PIN kodunu onayla"</string>
+    <string name="kg_invalid_sim_pin_hint" msgid="2762202646949552978">"4 ila 8 haneli bir PIN yaz."</string>
+    <string name="kg_too_many_failed_pin_attempts_dialog_message" msgid="544687656831558971">"PIN kodunu <xliff:g id="NUMBER_0">%1$d</xliff:g> kez yanlış girdin. \n\n<xliff:g id="NUMBER_1">%2$d</xliff:g> saniye sonra tekrar dene."</string>
+    <string name="kg_too_many_failed_password_attempts_dialog_message" msgid="190984061975729494">"Şifreni <xliff:g id="NUMBER_0">%1$d</xliff:g> kez yanlış yazdın. \n\n<xliff:g id="NUMBER_1">%2$d</xliff:g> saniye içinde tekrar dene."</string>
+    <string name="kg_too_many_failed_pattern_attempts_dialog_message" msgid="4252405904570284368">"Kilit açma desenini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez yanlış çizdin. \n\n<xliff:g id="NUMBER_1">%2$d</xliff:g> saniye içinde tekrar dene."</string>
+    <string name="kg_password_wrong_pin_code_pukked" msgid="8047350661459040581">"Yanlış SIM PIN kodu. Telefonunun kilidini açmak için artık operatörünle bağlantı kurman gerekiyor."</string>
+    <string name="kg_password_wrong_pin_code" msgid="5629415765976820357">"{count,plural, =1{Yanlış SIM PIN kodu. Telefonunun kilidini açması için operatörünle bağlantı kurmak zorunda kalmadan önce # deneme hakkın kaldı.}other{Yanlış SIM PIN kodu. # deneme hakkın kaldı. }}"</string>
+    <string name="kg_password_wrong_puk_code_dead" msgid="3698285357028468617">"SIM kullanılamaz. Operatörünle bağlantı kur."</string>
+    <string name="kg_password_wrong_puk_code" msgid="6820515467645087827">"{count,plural, =1{Yanlış SIM PUK kodu. SIM kalıcı olarak kullanılmaz hale gelmeden önce # deneme hakkın kaldı.}other{Yanlış SIM PUK kodu. SIM kalıcı olarak kullanılmaz hale gelmeden önce # deneme hakkın kaldı.}}"</string>
+    <string name="kg_prompt_reason_timeout_pattern" msgid="5514969660010197363">"Ek güvenlik için bunun yerine desen kullan"</string>
+    <string name="kg_prompt_reason_timeout_pin" msgid="4227962059353859376">"Ek güvenlik için bunun yerine PIN kullan"</string>
+    <string name="kg_prompt_reason_timeout_password" msgid="8810879144143933690">"Ek güvenlik için bunun yerine şifre kullan"</string>
+    <string name="kg_face_sensor_privacy_enabled" msgid="939511161763558512">"Yüz Tanıma Kilidi için Ayarlar\'da kamera erişimini aç"</string>
+    <string name="kg_password_default_pin_message" msgid="1434544655827987873">"{count,plural, =1{SIM PIN\'ini gir. Telefonunun kilidini açmak için operatörünle bağlantı kurmak zorunda kalmadan önce # deneme hakkın kaldı.}other{SIM PIN kodunu gir. # deneme hakkın kaldı.}}"</string>
+    <string name="kg_password_default_puk_message" msgid="1025139786449741950">"{count,plural, =1{SIM artık devre dışı. Devam etmek için PUK kodunu gir. SIM kalıcı olarak kullanım dışı kalmadan önce # deneme hakkın kaldı. Ayrıntılı bilgi için operatörünle iletişim kur.}other{SIM artık devre dışı. Devam etmek için PUK kodunu gir. SIM kalıcı olarak kullanım dışı kalmadan önce # deneme hakkın kaldı. Ayrıntılı bilgi için operatörünle iletişim kur.}}"</string>
+    <string name="keyguard_unlock_to_continue" msgid="7509503484250597743">"Devam etmek için telefonunun kilidini aç"</string>
+    <string name="kg_prompt_unattended_update_pin" msgid="5979434876768801873">"Güncellemeyi daha sonra yüklemek için PIN gir."</string>
+    <string name="kg_prompt_unattended_update_password" msgid="8805664437604967210">"Güncellemeyi daha sonra yüklemek için şifre gir."</string>
+    <string name="kg_prompt_unattended_update_pattern" msgid="8580479377489546091">"Güncellemeyi daha sonra yüklemek için desen çiz."</string>
+    <string name="kg_prompt_after_update_pin" msgid="7051709651908643013">"Cihaz güncellendi. Devam etmek için PIN gir."</string>
+    <string name="kg_prompt_after_update_password" msgid="153703052501352094">"Cihaz güncellendi. Devam etmek için şifre gir."</string>
+    <string name="kg_prompt_after_update_pattern" msgid="1484084551298241992">"Cihaz güncellendi. Devam etmek için desen çiz."</string>
+    <string name="dock_alignment_slow_charging" product="default" msgid="6997633396534416792">"Daha hızlı şarj olması için telefonun yerini ayarla"</string>
+    <string name="dock_alignment_slow_charging" product="desktop" msgid="3407039002024253081">"Daha hızlı şarj olması için cihazın yerini ayarla"</string>
+    <string name="dock_alignment_not_charging" product="default" msgid="3980752926226749808">"Telefonu kablosuz olarak şarj etmek için yerini ayarla"</string>
+    <string name="dock_alignment_not_charging" product="desktop" msgid="1650693501464120367">"Cihazı kablosuz olarak şarj etmek için yerini ayarla"</string>
+    <string name="inattentive_sleep_warning_message" product="tv" msgid="6844464574089665063">"Android TV cihazı kısa süre içinde kapanacak. Açık tutmak için bir düğmeye bas."</string>
+    <string name="inattentive_sleep_warning_message" product="default" msgid="5693904520452332224">"Cihaz kısa süre içinde kapanacak. Açık tutmak için düğmeye bas."</string>
+    <string name="kg_failed_attempts_almost_at_wipe" product="tablet" msgid="302165994845009232">"Tabletin kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan bu tablet sıfırlanacak ve tüm verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_wipe" product="default" msgid="2594813176164266847">"Telefonun kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan bu telefon sıfırlanacak ve tüm verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_wipe" product="desktop" msgid="6414651766868767274">"Cihazın kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan bu cihaz sıfırlanacak ve tüm verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_wiping" product="tablet" msgid="8710104080409538587">"Tabletin kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. Bu tablet sıfırlanacak ve tüm verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_wiping" product="default" msgid="6381835450014881813">"Telefonun kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. Bu telefon sıfırlanacak ve tüm verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_wiping" product="desktop" msgid="2277485562881116948">"Cihazın kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. Bu cihaz sıfırlanacak ve tüm verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_erase_user" product="tablet" msgid="7325071812832605911">"Tabletin kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan bu kullanıcı kaldırılacak ve tüm kullanıcı verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_erase_user" product="default" msgid="8110939900089863103">"Telefonun kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan bu kullanıcı kaldırılacak ve tüm kullanıcı verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_erase_user" product="desktop" msgid="6685285863549889535">"Cihazın kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan bu kullanıcı kaldırılacak ve tüm kullanıcı verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_erasing_user" product="tablet" msgid="8509811676952707883">"Tabletin kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. Bu kullanıcı kaldırılacak ve tüm kullanıcı verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_erasing_user" product="default" msgid="3051962486994265014">"Telefonun kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. Bu kullanıcı kaldırılacak ve tüm kullanıcı verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_erasing_user" product="desktop" msgid="3003054879895735837">"Cihazın kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. Bu kullanıcı kaldırılacak ve tüm kullanıcı verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_erase_profile" product="tablet" msgid="1049523640263353830">"Tabletin kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan iş profili kaldırılacak ve tüm profil verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_erase_profile" product="default" msgid="3280816298678433681">"Telefonun kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan iş profili kaldırılacak ve tüm profil verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_erase_profile" product="desktop" msgid="6020310710703619275">"Cihazın kilidini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı bir şekilde açmayı denedin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan iş profili kaldırılacak ve tüm profil verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_erasing_profile" product="tablet" msgid="4417100487251371559">"Tabletin kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. İş profili kaldırılacak ve tüm profil verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_erasing_profile" product="default" msgid="4682221342671290678">"Telefonun kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. İş profili kaldırılacak ve tüm profil verileri silinecektir."</string>
+    <string name="kg_failed_attempts_now_erasing_profile" product="desktop" msgid="2786666082798973358">"Cihazın kilidini <xliff:g id="NUMBER">%d</xliff:g> kez hatalı bir şekilde açmayı denedin. İş profili kaldırılacak ve tüm profil verileri silinecektir."</string>
+    <string name="kg_failed_attempts_almost_at_login" product="tablet" msgid="1860049973474855672">"Kilit açma desenini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez hatalı çizdin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan tabletinin kilidini bir e-posta hesabı kullanarak açman istenir.\n<xliff:g id="NUMBER_2">%3$d</xliff:g>\n saniye içinde tekrar dene."</string>
+    <string name="kg_failed_attempts_almost_at_login" product="default" msgid="44112553371516141">"Kilit açma desenini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez yanlış çizdin. <xliff:g id="NUMBER_1">%2$d</xliff:g> başarısız deneme daha yaparsan telefonunu bir e-posta hesabı kullanarak açman istenir.\n\n <xliff:g id="NUMBER_2">%3$d</xliff:g> saniye içinde tekrar dene."</string>
+    <string name="kg_failed_attempts_almost_at_login" product="desktop" msgid="1821951547429595155">"Kilit açma desenini <xliff:g id="NUMBER_0">%1$d</xliff:g> kez yanlış çizdin. <xliff:g id="NUMBER_1">%2$d</xliff:g> deneme daha başarısız olursa telefonunun kilidini bir e-posta hesabı kullanarak açman istenecek.\n\n <xliff:g id="NUMBER_2">%3$d</xliff:g> saniye içinde tekrar dene."</string>
+    <string name="thermal_shutdown_message" product="default" msgid="6685194547904051408">"Telefonun şu anda normal bir şekilde çalışıyor.\nDaha fazla bilgi için dokun"</string>
+    <string name="thermal_shutdown_message" product="device" msgid="3039675532521590478">"Telefonun şu anda normal bir şekilde çalışıyor.\nDaha fazla bilgi için dokun"</string>
+    <string name="thermal_shutdown_message" product="tablet" msgid="5285898074484811386">"Tabletin şu anda normal bir şekilde çalışıyor.\nDaha fazla bilgi için dokun"</string>
+    <string name="thermal_shutdown_message" product="desktop" msgid="3039675532521590478">"Telefonun şu anda normal bir şekilde çalışıyor.\nDaha fazla bilgi için dokun"</string>
+    <string name="thermal_shutdown_dialog_message" product="default" msgid="6145923570358574186">"Telefonun çok ısındığından soğuması için kapatıldı ve şu anda normal bir şekilde çalışıyor.\n\nTelefonun şu koşullarda çok ısınabilir:\n	• Yoğun kaynak gerektiren uygulamalar (oyun, video veya gezinme uygulamaları gibi) kullanma\n	• Büyük dosyalar indirme veya yükleme\n	• Telefonunu sıcak yerlerde kullanma"</string>
+    <string name="thermal_shutdown_dialog_message" product="device" msgid="3647879000909527365">"Telefonun çok ısındığından soğuması için kapatıldı ve şu anda normal bir şekilde çalışıyor.\n\nAygıtın şu koşullarda çok ısınabilir:\n	• Yoğun kaynak gerektiren uygulamalar (oyun, video veya gezinme uygulamaları gibi) kullanma\n	• Büyük dosyalar indirme veya yükleme\n	• Telefonunu sıcak yerlerde kullanma"</string>
+    <string name="thermal_shutdown_dialog_message" product="tablet" msgid="8274487811928782165">"Tabletin çok ısındığından soğuması için kapatıldı ve şu anda normal bir şekilde çalışıyor.\n\nTabletin şu koşullarda çok ısınabilir:\n	• Yoğun kaynak gerektiren uygulamalar (oyun, video veya gezinme uygulamaları gibi) kullanma\n	• Büyük dosyalar indirme veya yükleme\n	• Tabletini sıcak yerlerde kullanma"</string>
+    <string name="thermal_shutdown_dialog_message" product="desktop" msgid="3647879000909527365">"Telefonun çok ısındığından soğuması için kapatıldı ve şu anda normal bir şekilde çalışıyor.\n\nAygıtın şu koşullarda çok ısınabilir:\n	• Yoğun kaynak gerektiren uygulamalar (oyun, video veya gezinme uygulamaları gibi) kullanma\n	• Büyük dosyalar indirme veya yükleme\n	• Telefonunu sıcak yerlerde kullanma"</string>
+    <string name="high_temp_notif_message" product="default" msgid="3928947950087257452">"Telefon soğurken bazı özellikler sınırlı olarak kullanılabilir.\nDaha fazla bilgi için dokun"</string>
+    <string name="high_temp_notif_message" product="device" msgid="6105125771372547292">"Telefon soğurken bazı özellikler sınırlı olarak kullanılabilir.\nDaha fazla bilgi için dokun"</string>
+    <string name="high_temp_notif_message" product="tablet" msgid="7799279192797476850">"Tablet soğurken bazı özellikler sınırlı olarak kullanılabilir.\nDaha fazla bilgi için dokun"</string>
+    <string name="high_temp_notif_message" product="desktop" msgid="6105125771372547292">"Telefon soğurken bazı özellikler sınırlı olarak kullanılabilir.\nDaha fazla bilgi için dokun"</string>
+    <string name="high_temp_dialog_message" product="default" msgid="4272882413847595625">"Telefonun otomatik olarak soğumaya çalışacak. Bu sırada telefonunu kullanmaya devam edebilirsin ancak uygulamalar daha yavaş çalışabilir.\n\nTelefonun soğuduktan sonra normal şekilde çalışacaktır."</string>
+    <string name="high_temp_dialog_message" product="device" msgid="263861943935989046">"Telefonun otomatik olarak soğumaya çalışacak. Telefonun bu sırada kullanılabilir ancak daha yavaş çalışabilir.\n\nCihazın soğuduktan sonra normal şekilde çalışacaktır."</string>
+    <string name="high_temp_dialog_message" product="tablet" msgid="5613713326841935537">"Tabletin otomatik olarak soğumaya çalışacak. Tabletin bu sırada kullanılabilir ancak daha yavaş çalışabilir.\n\nTabletin soğuduktan sonra normal şekilde çalışacaktır."</string>
+    <string name="high_temp_dialog_message" product="desktop" msgid="263861943935989046">"Telefonun otomatik olarak soğumaya çalışacak. Telefonun bu sırada kullanılabilir ancak daha yavaş çalışabilir.\n\nCihazın soğuduktan sonra normal şekilde çalışacaktır."</string>
+    <string name="global_action_lock_message" product="default" msgid="7092460751050168771">"Diğer seçenekler için telefonunun kilidini aç"</string>
+    <string name="global_action_lock_message" product="tablet" msgid="1024230056230539493">"Diğer seçenekler için tabletinin kilidini aç"</string>
+    <string name="global_action_lock_message" product="device" msgid="3165224897120346096">"Diğer seçenekler için telefonunun kilidini aç"</string>
+    <string name="global_action_lock_message" product="desktop" msgid="3165224897120346096">"Diğer seçenekler için telefonunun kilidini aç"</string>
+    <string name="finder_active" product="default" msgid="2734050945122991747">"Bu telefonu kapalıyken bile Cihazımı Bul işleviyle bulabilirsin."</string>
+    <string name="finder_active" product="tablet" msgid="8045583079989970505">"Bu tableti kapalıyken bile Cihazımı Bul işleviyle bulabilirsin."</string>
+    <string name="finder_active" product="desktop" msgid="924749965418452906">"Cihazımı Bul\'u kullanarak bu cihazı kapalıyken bile bulabilirsin"</string>
+    <string name="find_hub_active" product="default" msgid="8884083861904230143">"Cihaz Takip Merkezi\'ni kullanarak, bu telefonu kapalıyken bile bulabilirsin"</string>
+    <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"Cihaz Takip Merkezi\'ni kullanarak, bu tableti kapalıyken bile bulabilirsin"</string>
+    <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"Cihaz Takip Merkezi\'ni kullanarak bu cihazı kapalıyken bile bulabilirsin"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Telefonun şarj olurken saat, fotoğraf veya hava durumunu görüntüle"</string>
+    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Tabletin şarj olurken saat, fotoğraf veya hava durumunu görüntüle"</string>
+    <string name="dream_setup_description" product="device" msgid="3098487756905462324">"Telefonun şarj olurken saat, fotoğraf veya hava durumunu görüntüle"</string>
+    <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"Telefonun şarj olurken saat, fotoğraf veya hava durumunu görüntüle"</string>
+    <string name="accessibility_retry_face_auth" product="default" msgid="92100916134164459">"Yüz Tanıma Kilidi\'ni yeniden dene"</string>
+    <string name="accessibility_retry_face_auth" product="desktop" msgid="5630058255754932537">"Yüzle kilit açmayı tekrar dene"</string>
+    <string name="face_re_enroll_notification_title" product="default" msgid="1533872824718008968">"Yüz Tanıma Kilidi\'ni tekrar ayarla"</string>
+    <string name="face_re_enroll_notification_title" product="desktop" msgid="5218710819864377084">"Yüzle kilit açma özelliğini tekrar ayarla"</string>
+    <string name="biometric_dialog_tap_confirm_with_face" product="default" msgid="2261934158598458578">"Kilidi yüzünle açtın"</string>
+    <string name="biometric_dialog_tap_confirm_with_face" product="desktop" msgid="2066067154465078068">"Kilidi yüzünle açtın"</string>
+    <string name="biometric_dialog_tap_confirm_with_face_alt_1" product="default" msgid="1268255053915789297">"Kilidi yüzünle açtın. Devam etmek için bas."</string>
+    <string name="biometric_dialog_tap_confirm_with_face_alt_1" product="desktop" msgid="1514178179652703156">"Kilidi yüzünle açtın. Devam etmek için bas."</string>
+    <string name="biometric_dialog_tap_confirm_with_face_sfps" product="default" msgid="2492608775606333432">"Kilidi yüzünle açtın. Devam etmek için dokun."</string>
+    <string name="biometric_dialog_tap_confirm_with_face_sfps" product="desktop" msgid="7918648092655463233">"Kilidi yüzünle açtın. Devam etmek için dokun."</string>
+    <string name="face_re_enroll_dialog_title" product="default" msgid="2719988247243428771">"Yüz Tanıma Kilidi\'ni ayarla"</string>
+    <string name="face_re_enroll_dialog_title" product="desktop" msgid="4217639465392210803">"Yüzle kilit açmayı ayarla"</string>
+    <string name="face_re_enroll_dialog_content" product="default" msgid="7290782487464426692">"Yüz Tanıma Kilidi\'ni tekrar ayarlamak için mevcut yüz modelin silinir.\n\nYüzünü kullanarak telefonunun kilidini açmak için bu özelliği yeniden ayarlaman gerekir."</string>
+    <string name="face_re_enroll_dialog_content" product="desktop" msgid="7718739738665960268">"Yüzle kilit açma özelliğini tekrar ayarlamak için mevcut yüz modelin silinir.\n\nYüzünü kullanarak telefonunun kilidini açmak için bu özelliği yeniden ayarlaman gerekir."</string>
+    <string name="face_reenroll_failure_dialog_content" product="default" msgid="6318784230085101323">"Yüz tanıma kilidi ayarlanamadı. Tekrar denemek için Ayarlar\'a git."</string>
+    <string name="face_reenroll_failure_dialog_content" product="desktop" msgid="1206573626798969692">"Yüzle kilit açma özelliği ayarlanamadı. Ayarlar\'dan tekrar dene."</string>
+    <string name="accesssibility_keyguard_retry" product="default" msgid="5017097587017783548">"Yüz Tanıma Kilidi\'ni tekrar denemek için yukarı kaydır"</string>
+    <string name="accesssibility_keyguard_retry" product="desktop" msgid="5084769005671288179">"Yüzle kilit açmayı tekrar denemek için yukarı kaydır"</string>
+    <string name="keyguard_face_successful_unlock_swipe" product="default" msgid="1358318947548832086">"Kilidi yüzünle açtın. Açmak için yukarı kaydır."</string>
+    <string name="keyguard_face_successful_unlock_swipe" product="desktop" msgid="4016445068612817741">"Kilidi yüzünle açtın. Açmak için yukarı kaydır."</string>
+    <string name="keyguard_face_successful_unlock_confirm_button" product="default" msgid="4883782574761031564">"Kilidi yüzünle açtın. Devam etmek için Onayla\'ya bas."</string>
+    <string name="keyguard_face_successful_unlock_confirm_button" product="desktop" msgid="7268520979450633978">"Kilidi yüzünle açtın. Devam etmek için Onayla\'ya bas."</string>
+    <string name="keyguard_face_successful_unlock_press" product="default" msgid="7293890116185253825">"Kilidi yüzünle açtın. Kilit açma simgesine bas."</string>
+    <string name="keyguard_face_successful_unlock_press" product="desktop" msgid="6158498006084899116">"Kilidi yüzünle açtın. Kilit açma simgesine bas."</string>
+    <string name="keyguard_face_successful_unlock_press_alt_1" product="default" msgid="6269966346565076951">"Kilidi yüzünle açtın. Açmak için bas."</string>
+    <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Kilidi yüzünle açtın. Açmak için bas."</string>
+    <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Kilidi yüzünle açtın"</string>
+    <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Kilidi yüzünle açtın"</string>
+    <string name="accessibility_menu_intro" msgid="3164193281544042394">"Erişilebilirlik Menüsü, telefonunu kontrol etmen için geniş bir ekran menüsü sağlar. Telefonunu kilitleyebilir, ses düzeyini ve parlaklığı kontrol edebilir, ekran görüntüsü alabilir ve daha fazlasını yapabilirsin."</string>
+    <string name="accessibility_menu_description" msgid="4458354794093858297">"Erişilebilirlik Menüsü, telefonunu kontrol etmen için geniş bir ekran menüsü sağlar. Telefonunu kilitleyebilir, ses düzeyini ve parlaklığı kontrol edebilir, ekran görüntüsü alabilir ve daha fazlasını yapabilirsin."</string>
+    <string name="accessibility_menu_summary" msgid="4051992323622465342">"Geniş menüyle ses düzeyini, parlaklığı ve diğer ayarları kontrol et"</string>
+</resources>

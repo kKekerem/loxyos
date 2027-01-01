@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -32,6 +33,10 @@ public class ParcaSayfaUstu extends ViewGroup {
     /** From there to the one line every word of a page starts from: the title, a number, a heading, the rows. */
     private static final float YAZI = 22f;
     private static final float ARA = ParcaPano.ARA;
+    /** The large number of {@link #buyukSayi}, for a page on which it moves on. */
+    public static final int SAYI = android.R.id.text1;
+    /** The words that tell how something is now: under a button of {@link #dugmeler}, at the end of {@link #basliyla}. */
+    public static final int DEGER = android.R.id.text2;
 
     private final float d;
     private final boolean mKoyu;
@@ -428,6 +433,7 @@ public class ParcaSayfaUstu extends ViewGroup {
             s.addView(t, tp);
             if (b.durum != null) {
                 TextView a = yazi(ParcaYazi.Stil.DIPNOT, b.durum, ramp.labelSecondary);
+                a.setId(DEGER);
                 a.setSingleLine(true);
                 a.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 a.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -436,6 +442,36 @@ public class ParcaSayfaUstu extends ViewGroup {
                 s.addView(a, ap);
             }
             ic.addView(s, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        return ic;
+    }
+
+    /** The days of a week as seven round buttons; [secili] is one bit per day, Monday first, and so is what [l] gets. */
+    public View gunler(int secili, int[] renk, IntConsumer l) {
+        java.util.Locale dil = getResources().getConfiguration().getLocales().get(0);
+        LinearLayout ic = new LinearLayout(getContext());
+        ic.setClipChildren(false);
+        final ParcaCip[] g = new ParcaCip[7];
+        for (int i = 0; i < 7; i++) {
+            java.time.DayOfWeek gun = java.time.DayOfWeek.of(i + 1);
+            FrameLayout yer = new FrameLayout(getContext());
+            yer.setClipChildren(false);
+            g[i] = new ParcaCip(getContext()).metin(gun.getDisplayName(java.time.format.TextStyle.NARROW, dil)).dolu(true)
+                    .boy(44f).daire(true).koyu(mKoyu).vurgu(LoxyColors.pick(renk, mKoyu)).secilebilir(true)
+                    .secili((secili >> i & 1) != 0, false);
+            g[i].setContentDescription(gun.getDisplayName(java.time.format.TextStyle.FULL, dil));
+            if (l != null) {
+                g[i].dinleyici(new ParcaCip.Dinleyici() {
+                    @Override
+                    public void secimDegisti(ParcaCip c, boolean s) {
+                        int hepsi = 0;
+                        for (int j = 0; j < 7; j++) if (g[j].secili()) hepsi |= 1 << j;
+                        l.accept(hepsi);
+                    }
+                });
+            }
+            yer.addView(g[i], new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            ic.addView(yer, new LinearLayout.LayoutParams(0, -2, 1f));
         }
         return ic;
     }
@@ -510,6 +546,29 @@ public class ParcaSayfaUstu extends ViewGroup {
         yp.leftMargin = Math.round(26 * d);
         ic.addView(y, yp);
         return ic;
+    }
+
+    /** What this page does: its symbol cut from ice in the page's colour, and beside it one or two sentences. */
+    public View buz(int sembol, int[] renk, String metin) {
+        LoxyColors.Ramp ramp = LoxyColors.ramp(mKoyu);
+        LinearLayout ic = new LinearLayout(getContext());
+        ic.setGravity(Gravity.CENTER_VERTICAL);
+        ic.setClipChildren(false);
+        // the picture keeps room for its own light: the ice itself starts where the words of the page start
+        ic.setPadding(Math.round((YAZI - 12f) * d), 0, Math.round(YAZI * d), 0);
+        int boy = Math.round(100 * d);
+        ic.addView(new ParcaBuzSembol(getContext()).sembol(sembol).renk(renk).koyu(mKoyu), new LinearLayout.LayoutParams(boy, boy));
+        TextView t = yazi(ParcaYazi.Stil.CAGRI, metin, ramp.labelSecondary);
+        t.setLineSpacing(3 * d, 1f);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.leftMargin = Math.round(10 * d);
+        ic.addView(t, tp);
+        return ic;
+    }
+
+    /** The same in the middle of the page, larger, with a name: a page that is about one state. */
+    public View buzOrtada(int sembol, int[] renk, String ad, String metin) {
+        return ortada(new ParcaBuzSembol(getContext()).sembol(sembol).renk(renk).koyu(mKoyu), 148f, 148f, ad, metin);
     }
 
     /** A page about one thing: its picture ([v], [en] x [boy] dp) in the middle of the page, its name and how it is under it. */
@@ -684,9 +743,31 @@ public class ParcaSayfaUstu extends ViewGroup {
 
     /** One thing to do, across the page, in the colour of the page. */
     public View eylem(String ad, int[] renk, Runnable r) {
-        ParcaDugme b = new ParcaDugme(getContext()).tur(ParcaDugme.Tur.BIRINCIL).boy(ParcaDugme.Boy.COK_BUYUK).yazi(ad)
-                .tamGenislik(true).renk(LoxyColors.pick(renk, mKoyu)).koyu(mKoyu);
+        return eylem(ParcaDugme.Tur.BIRINCIL, ad, renk, null, true, r);
+    }
+
+    /** The same for what is done less often ([tur] IKINCIL) or cannot be taken back (YIKICI); [alt]: what it does, under it. */
+    public View eylem(ParcaDugme.Tur tur, String ad, int[] renk, String alt, boolean etkin, Runnable r) {
+        ParcaDugme b = new ParcaDugme(getContext()).tur(tur).boy(ParcaDugme.Boy.COK_BUYUK).yazi(ad)
+                .tamGenislik(true).koyu(mKoyu);
+        if (tur == ParcaDugme.Tur.BIRINCIL) b.renk(LoxyColors.pick(renk, mKoyu));
+        b.setEnabled(etkin);
         if (r != null) b.setOnClickListener(v -> r.run());
+        if (alt != null) {
+            b.setContentDescription(ad + ". " + alt);
+            LinearLayout y = new LinearLayout(getContext());
+            y.setOrientation(LinearLayout.VERTICAL);
+            y.setClipChildren(false);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+            bp.leftMargin = bp.rightMargin = Math.round(-8 * d);
+            y.addView(b, bp);
+            TextView a = yazi(ParcaYazi.Stil.DIPNOT, alt, LoxyColors.ramp(mKoyu).labelSecondary);
+            a.setGravity(Gravity.CENTER_HORIZONTAL);
+            a.setPadding(Math.round(YAZI * d), Math.round(4 * d), Math.round(YAZI * d), 0);
+            a.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            y.addView(a, new LinearLayout.LayoutParams(-1, -2));
+            return y;
+        }
         // the part keeps 8 dp around its body for the press: the body itself is as wide as the cards
         android.widget.FrameLayout ic = new android.widget.FrameLayout(getContext());
         ic.setClipChildren(false);
@@ -741,6 +822,7 @@ public class ParcaSayfaUstu extends ViewGroup {
         ust.addView(yazi(ParcaYazi.Stil.BASLIK3, ad, ramp.labelPrimary), new LinearLayout.LayoutParams(0, -2, 1f));
         if (deger != null) {
             TextView t = yazi(ParcaYazi.Stil.GOVDE, deger, ramp.labelSecondary);
+            t.setId(DEGER);
             t.setFontFeatureSettings("tnum");
             ust.addView(t);
         }
@@ -751,7 +833,7 @@ public class ParcaSayfaUstu extends ViewGroup {
         return ic;
     }
 
-    /** The number the page is about, as large as the page allows, and what it means under it. */
+    /** The number the page is about, as large as the page allows, and what it means under it ({@link #SAYI}: the number itself). */
     public View buyukSayi(String on, String sayi, String birim, String alt) {
         LoxyColors.Ramp ramp = LoxyColors.ramp(mKoyu);
         LinearLayout ic = new LinearLayout(getContext());
@@ -763,6 +845,7 @@ public class ParcaSayfaUstu extends ViewGroup {
         TextView s = buyukYazi(sayi, 88f, 500, ramp.labelPrimary);
         s.setLetterSpacing(-0.035f);
         s.setFontFeatureSettings("tnum");
+        s.setId(SAYI);
         ust.addView(s);
         if (birim != null) {
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
@@ -770,6 +853,7 @@ public class ParcaSayfaUstu extends ViewGroup {
             ust.addView(buyukYazi(birim, 28f, 400, ramp.labelSecondary), bp);
         }
         ic.addView(ust);
+        if (alt == null) return ic;
         TextView a = yazi(ParcaYazi.Stil.GOVDE, alt, ramp.labelSecondary);
         a.setLineSpacing(3 * d, 1f);
         ic.addView(a);

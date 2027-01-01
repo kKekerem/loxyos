@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k master_balance
+s |
+r master_mono|Mono ses|Tek kulaklıkla dinlerken hiçbir ses eksik kalmaz

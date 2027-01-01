@@ -23,6 +23,7 @@ android_filesystem_defaults {
         "privapp-permissions-loxy.xml",
         "default-permissions-loxy.xml",
         "init.loxy.rc",
+        "loxy_cam.conf",
         "LoxyWallpapers",
         "privapp-permissions-com.loxy.wallpapers.xml",
         "LoxyWidgets",
@@ -181,6 +182,22 @@ prebuilt_media {
 prebuilt_etc {
     name: "init.loxy.rc",
     src: "config/init.loxy.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
+
+// The one file all glass is made from (item 421), as it comes: /system/etc/loxy/cam.conf. The same file is in LoxyCommon.
+prebuilt_etc {
+    name: "loxy_cam.conf",
+    src: "lib/LoxyCommon/res-java/loxy/cam.conf",
+    filename: "cam.conf",
+    sub_dir: "loxy",
+}
+
+// Installed by device/redmi/begonia/loxy_begonia.mk only.
+prebuilt_etc {
+    name: "loxy_begonia_kernel.rc",
+    src: "config/loxy_begonia_kernel.rc",
     sub_dir: "init",
     system_ext_specific: true,
 }

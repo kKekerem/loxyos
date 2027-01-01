@@ -406,6 +406,7 @@ android_library {
     srcs: [],
     resource_dirs: [
         "quickstep/res",
+        "res-loxy", // Loxy: Android's Turkish words the way the phone speaks (tools/liste/sen.py)
     ],
     libs: [
         "framework-statsd.stubs.module_lib",

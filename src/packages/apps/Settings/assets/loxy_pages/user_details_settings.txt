@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h eylem Bu kullanıcıya geç|switch_user
+s |
+r user_grant_admin|Yönetici olsun|
+r enable_calling|Arama ve mesaj|
+r app_and_content_access|Hangi uygulamalar|
+h yikici Kullanıcıyı sil|remove_user|Uygulamaları ve dosyaları da gider

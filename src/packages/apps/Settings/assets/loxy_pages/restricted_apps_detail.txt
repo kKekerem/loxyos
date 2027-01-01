@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz YAPRAK|Bu uygulamalar arka planda pil harcayamaz; bildirimleri geç gelebilir.
+s restrict_app_list|

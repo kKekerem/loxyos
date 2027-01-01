@@ -282,8 +282,7 @@ public class LoxySegment extends View {
             float wr = mWell.height() / 2f;
             int ground = mDark ? 0xFF242427 : 0xFFE9E9EB;
             mPill.setColor(ground);
-            c.drawRoundRect(mWell, wr, wr, mPill);
-            LoxyEdge.draw(c, getContext(), mWell, wr, ground, 1f);
+            LoxyTint.body(c, getContext(), mPill, mWell, wr, 1f);
         }
 
         // the glass piece: stretched along its speed, swollen while it travels
@@ -319,7 +318,7 @@ public class LoxySegment extends View {
         if (isFocused() && !isInTouchMode()) {
             mPill.setStyle(Paint.Style.STROKE);
             mPill.setStrokeWidth(2f * mD);
-            mPill.setColor(themeColor(android.R.attr.colorAccent, 0xFF0A84FF));
+            mPill.setColor(themeColor(android.R.attr.colorAccent, 0xFF0091FF));
             mR.set(mWell);
             mR.inset(-3f * mD, -3f * mD);
             c.drawRoundRect(mR, mR.height() / 2f, mR.height() / 2f, mPill);

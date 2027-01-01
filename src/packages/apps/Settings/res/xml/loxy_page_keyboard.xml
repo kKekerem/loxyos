@@ -6,12 +6,13 @@
     android:key="loxy_page_keyboard"
     android:title="@string/lxs_page_loxy_page_keyboard">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_keyboard_entries"
+        android:entryValues="@array/loxy_tabs_keyboard_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_kb_layout"
-        android:title="@string/lxs_cat_kb_layout">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_kb_layout">
         <Preference
             android:key="lx_kb_languages"
             android:title="@string/lxs_lx_kb_languages_t"
@@ -35,11 +36,10 @@
             android:summary="@string/lxs_lx_kb_key_editor_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxyKeyboardEditorFragment" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_kb"
-        android:title="@string/lxs_cat_kb">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_kb">
         <ListPreference
             android:key="loxy_kb_theme"
             android:title="@string/lxs_loxy_kb_theme_t"
@@ -66,11 +66,10 @@
             android:key="loxy_kb_text_color"
             android:title="@string/lxs_loxy_kb_text_color_t"
             android:summary="@string/lxs_loxy_kb_text_color_s" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_kb_fx"
-        android:title="@string/lxs_cat_kb_fx">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_kb_fx">
         <ListPreference
             android:key="loxy_kb_anim"
             android:title="@string/lxs_loxy_kb_anim_t"
@@ -88,5 +87,5 @@
             android:title="@string/lxs_loxy_kb_emoji_anim_t"
             android:summary="@string/lxs_loxy_kb_emoji_anim_s"
             android:defaultValue="true" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

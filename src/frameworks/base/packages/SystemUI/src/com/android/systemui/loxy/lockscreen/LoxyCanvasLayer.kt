@@ -242,7 +242,14 @@ class LoxyCanvasView(context: Context, private val parts: LockParts, private val
         LoxyLockNotices.add(notices)
         LoxyWake.add(sleep)
         updateAod()
-        turn.snapTo(if (aod) 1f else 0f)
+        if (LoxyAodDirect.arriving()) {
+            // item 404.7: from an app or the home screen, where there was no lock screen: it takes the AOD's shape while
+            // it comes
+            turn.snapTo(0f)
+            turn.animateTo(1f)
+        } else {
+            turn.snapTo(if (aod) 1f else 0f)
+        }
         reload()
         readFacts()
         updateChargeLoop()

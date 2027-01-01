@@ -6,12 +6,13 @@
     android:key="loxy_page_appearance"
     android:title="@string/lxs_page_loxy_page_appearance">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_appearance_entries"
+        android:entryValues="@array/loxy_tabs_appearance_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_theme"
-        android:title="@string/lxs_cat_theme">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_theme">
         <ListPreference
             android:key="loxy_theme_mode"
             android:title="@string/lxs_loxy_theme_mode_t"
@@ -19,11 +20,6 @@
             android:entryValues="@array/loxy_theme_mode_values"
             android:defaultValue="solar"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_accent"
-        android:title="@string/lxs_cat_accent">
         <ListPreference
             android:key="loxy_v_accent"
             android:title="@string/lxs_loxy_v_accent_t"
@@ -34,11 +30,17 @@
         <com.android.settings.loxy.LoxyColorRolePreference
             android:key="loxy_v_accent_hex"
             android:title="@string/lxs_accent_hex_t" />
-    </PreferenceCategory>
+        <ListPreference
+            android:key="loxy_settings_icon_tint"
+            android:title="@string/lxs_loxy_settings_icon_tint_t"
+            android:entries="@array/loxy_settings_icon_tint_entries"
+            android:entryValues="@array/loxy_settings_icon_tint_values"
+            android:defaultValue="category"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_components"
-        android:title="@string/lxs_cat_components">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_components">
         <ListPreference
             android:key="loxy_switch_style"
             android:title="@string/lxs_loxy_switch_style_t"
@@ -81,17 +83,5 @@
             android:entryValues="@array/loxy_menu_style_values"
             android:defaultValue="loxy"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_settings_app"
-        android:title="@string/lxs_cat_settings_app">
-        <ListPreference
-            android:key="loxy_settings_icon_tint"
-            android:title="@string/lxs_loxy_settings_icon_tint_t"
-            android:entries="@array/loxy_settings_icon_tint_entries"
-            android:entryValues="@array/loxy_settings_icon_tint_values"
-            android:defaultValue="category"
-            app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

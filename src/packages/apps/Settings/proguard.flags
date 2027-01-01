@@ -90,4 +90,6 @@
 }
 
 -keep class com.loxy.common.** { *; }
+# The plans of the pages (assets/loxy_pages) name a symbol by its constant
+-keepclassmembers class com.loxy.parca.ParcaSembol { public static final int *; }
 -keep class com.google.android.material.slider.** { *; }

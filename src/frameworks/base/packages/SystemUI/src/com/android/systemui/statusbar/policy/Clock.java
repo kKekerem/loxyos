@@ -269,7 +269,17 @@ public class Clock extends TextView implements
 
     @Override
     protected void onDraw(android.graphics.Canvas canvas) {
+        if (mLoxyAwaits) return;
         if (!mLoxyRoll.draw(canvas)) super.onDraw(canvas);
+    }
+
+    /** Loxy 404.6: the lock screen's clock is on its way here; this one draws nothing until it has arrived. */
+    private boolean mLoxyAwaits;
+
+    public void setLoxyAwaits(boolean on) {
+        if (on == mLoxyAwaits) return;
+        mLoxyAwaits = on;
+        invalidate();
     }
 
     final void updateClock() {

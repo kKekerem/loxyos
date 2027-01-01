@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h yikici Hesabı kaldır|remove_account|Bu telefondaki kişileri, postaları ve takvimi de gider

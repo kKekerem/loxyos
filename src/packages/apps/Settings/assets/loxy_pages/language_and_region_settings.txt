@@ -1,0 +1,14 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s languages_category|Dillerin
+r add_a_language|Dil ekle|
+s more_language_settings_category|
+r apps_language_in_more_language_settings|Uygulama dilleri|Bir uygulama başka dilde olabilir
+r speech_preference|Konuşma|
+r terms_of_address_in_more_language_settings|Sana nasıl seslensin|
+s regional_preferences_category|Bölge
+r region_preference|Bölge|
+r temperature_preference|Sıcaklık|
+r key_measurement_system|Ölçüler|
+r first_day_of_week_preference|Haftanın ilk günü|
+r numbering_system_preference|Sayılar|

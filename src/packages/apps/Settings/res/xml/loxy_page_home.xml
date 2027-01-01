@@ -6,12 +6,14 @@
     android:key="loxy_page_home"
     android:title="@string/lxs_page_loxy_page_home">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
+    <!-- Item 375: the size, look and shape of the icons are on the page "Simgeler" -->
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_home_entries"
+        android:entryValues="@array/loxy_tabs_home_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_grid"
-        android:title="@string/lxs_cat_grid">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_grid">
         <ListPreference
             android:key="loxy_home_grid"
             android:title="@string/lxs_loxy_home_grid_t"
@@ -19,28 +21,25 @@
             android:entryValues="@array/loxy_home_grid_values"
             android:defaultValue=""
             app:useSimpleSummaryProvider="true" />
+        <!-- Item 391 -->
         <ListPreference
-            android:key="loxy_icon_big"
-            android:title="@string/lxs_loxy_icon_big_t"
-            android:entries="@array/loxy_icon_big_entries"
-            android:entryValues="@array/loxy_icon_big_values"
-            android:defaultValue="0"
+            android:key="loxy_widget_shape"
+            android:title="@string/lxs_loxy_widget_shape_t"
+            android:entries="@array/loxy_widget_shape_entries"
+            android:entryValues="@array/loxy_widget_shape_values"
+            android:defaultValue="loxy"
             app:useSimpleSummaryProvider="true" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_size"
-            android:title="@string/lxs_loxy_icon_size_t"
-            app:min="70"
-            android:max="130"
-            app:seekBarIncrement="2"
-            app:showSeekBarValue="true"
-            android:defaultValue="112" />
         <ListPreference
-            android:key="loxy_icon_labels"
-            android:title="@string/lxs_loxy_icon_labels_t"
-            android:entries="@array/loxy_icon_labels_entries"
-            android:entryValues="@array/loxy_icon_labels_values"
-            android:defaultValue="show"
+            android:key="loxy_dock_style"
+            android:title="@string/lxs_loxy_dock_style_t"
+            android:entries="@array/loxy_dock_style_entries"
+            android:entryValues="@array/loxy_dock_style_values"
+            android:defaultValue="none"
             app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_home_rows">
         <Preference
             android:key="lx_home_icons_sub"
             android:title="@string/lxs_lx_home_icons_sub_t"
@@ -59,28 +58,26 @@
             android:title="@string/lxs_loxy_home_lock_t"
             android:summary="@string/lxs_loxy_home_lock_s"
             android:defaultValue="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_dock"
-        android:title="@string/lxs_cat_dock">
+        <Preference
+            android:key="lx_home_launcher_more"
+            android:title="@string/lxs_lx_home_launcher_more_t"
+            android:summary="@string/lxs_lx_home_launcher_more_s"
+            android:persistent="false">
+            <intent android:action="android.intent.action.APPLICATION_PREFERENCES"
+                android:targetPackage="com.android.launcher3"
+                android:targetClass="com.android.launcher3.settings.SettingsActivity" />
+        </Preference>
         <ListPreference
-            android:key="loxy_dock_style"
-            android:title="@string/lxs_loxy_dock_style_t"
-            android:entries="@array/loxy_dock_style_entries"
-            android:entryValues="@array/loxy_dock_style_values"
-            android:defaultValue="none"
+            android:key="loxy_home_version"
+            android:title="@string/lxs_loxy_home_version_t"
+            android:entries="@array/loxy_home_version_entries"
+            android:entryValues="@array/loxy_home_version_values"
+            android:defaultValue="loxy"
             app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:key="loxy_drawer_button"
-            android:title="@string/lxs_loxy_drawer_button_t"
-            android:summary="@string/lxs_loxy_drawer_button_s"
-            android:defaultValue="false" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_drawer"
-        android:title="@string/lxs_cat_drawer">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_drawer">
         <ListPreference
             android:key="loxy_drawer_layout"
             android:title="@string/lxs_loxy_drawer_layout_t"
@@ -88,17 +85,21 @@
             android:entryValues="@array/loxy_drawer_layout_values"
             android:defaultValue="vertical"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_drawer_button"
+            android:title="@string/lxs_loxy_drawer_button_t"
+            android:summary="@string/lxs_loxy_drawer_button_s"
+            android:defaultValue="false" />
         <Preference
             android:key="lx_hidden_apps"
             android:title="@string/lxs_lx_hidden_apps_t"
             android:summary="@string/lxs_lx_hidden_apps_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxyHiddenAppsFragment" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_anim"
-        android:title="@string/lxs_cat_anim">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_anim">
         <ListPreference
             android:key="loxy_motion_open"
             android:title="@string/lxs_loxy_motion_open_t"
@@ -113,14 +114,6 @@
             android:entryValues="@array/loxy_motion_variant_values"
             android:defaultValue="0"
             app:useSimpleSummaryProvider="true" />
-        <Preference
-            android:key="lx_motion_tune_sub"
-            android:title="@string/lxs_lx_motion_tune_sub_t"
-            android:summary="@string/lxs_lx_motion_tune_sub_s"
-            android:persistent="false"
-            android:fragment="com.android.settings.loxy.LoxyPageFragment">
-            <extra android:name="loxy_page" android:value="loxy_page_motion_tune" />
-        </Preference>
         <ListPreference
             android:key="loxy_back_anim"
             android:title="@string/lxs_loxy_back_anim_t"
@@ -135,31 +128,13 @@
             android:entryValues="@array/loxy_recents_style_values"
             android:defaultValue="duz"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_version"
-        android:title="@string/lxs_cat_version">
-        <ListPreference
-            android:key="loxy_home_version"
-            android:title="@string/lxs_loxy_home_version_t"
-            android:entries="@array/loxy_home_version_entries"
-            android:entryValues="@array/loxy_home_version_values"
-            android:defaultValue="loxy"
-            app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_launcher_more"
-        android:title="@string/lxs_cat_launcher_more">
         <Preference
-            android:key="lx_home_launcher_more"
-            android:title="@string/lxs_lx_home_launcher_more_t"
-            android:summary="@string/lxs_lx_home_launcher_more_s"
-            android:persistent="false">
-            <intent android:action="android.intent.action.APPLICATION_PREFERENCES"
-                android:targetPackage="com.android.launcher3"
-                android:targetClass="com.android.launcher3.settings.SettingsActivity" />
+            android:key="lx_motion_tune_sub"
+            android:title="@string/lxs_lx_motion_tune_sub_t"
+            android:summary="@string/lxs_lx_motion_tune_sub_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_motion_tune" />
         </Preference>
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

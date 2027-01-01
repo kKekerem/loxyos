@@ -2577,6 +2577,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
 
         setItemViewLayoutParams(child, position);
+        if (mRowDresser != null) mRowDresser.accept(child);
 
         if (AccessibilityManager.getInstance(mContext).isEnabled()) {
             if (mAccessibilityDelegate == null) {
@@ -2590,6 +2591,14 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         Trace.traceEnd(Trace.TRACE_TAG_VIEW);
 
         return child;
+    }
+
+    /** Loxy (417.4): what every row of this list goes through before it is measured (the lists of the system's alerts). */
+    private java.util.function.Consumer<View> mRowDresser;
+
+    /** @hide */
+    public void setRowDresser(java.util.function.Consumer<View> dresser) {
+        mRowDresser = dresser;
     }
 
     private void setItemViewLayoutParams(View child, int position) {

@@ -6,16 +6,39 @@
     android:key="loxy_page_motion"
     android:title="@string/lxs_page_loxy_page_motion">
 
-    <PreferenceCategory
-        android:key="lxcat_test"
-        android:title="@string/lxs_cat_test">
-        <Preference
-            android:key="loxy_action_screen_off"
-            android:title="@string/lxs_loxy_action_screen_off_t"
-            android:summary="@string/lxs_loxy_action_screen_off_s_2"
-            android:persistent="false" />
-    </PreferenceCategory>
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_motion_entries"
+        android:entryValues="@array/loxy_tabs_motion_values" />
 
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_gesture">
+        <ListPreference
+            android:key="loxy_shade_anim"
+            android:title="@string/lxs_loxy_shade_anim_t"
+            android:entries="@array/loxy_shade_anim_entries"
+            android:entryValues="@array/loxy_shade_anim_values"
+            android:defaultValue="perde"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_buttons">
+        <ListPreference
+            android:key="loxy_button_anim"
+            android:title="@string/lxs_loxy_button_anim_t"
+            android:entries="@array/loxy_button_anim_entries"
+            android:entryValues="@array/loxy_button_anim_values"
+            android:defaultValue="edge_glow"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            android:key="lx_button_pos"
+            android:title="@string/lxs_lx_button_pos_t"
+            android:summary="@string/lxs_lx_button_pos_s"
+            android:fragment="com.android.settings.loxy.LoxyButtonPositionFragment" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <!-- In no tab: the movements that belong to a screen are set with that screen -->
     <PreferenceCategory
         android:key="lxcat_screens"
         android:title="@string/lxs_cat_screens_2">
@@ -35,34 +58,5 @@
             android:fragment="com.android.settings.loxy.LoxyPageFragment">
             <extra android:name="loxy_page" android:value="loxy_page_home" />
         </Preference>
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_gesture"
-        android:title="@string/lxs_cat_gesture">
-        <ListPreference
-            android:key="loxy_shade_anim"
-            android:title="@string/lxs_loxy_shade_anim_t"
-            android:entries="@array/loxy_shade_anim_entries"
-            android:entryValues="@array/loxy_shade_anim_values"
-            android:defaultValue="perde"
-            app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_buttons"
-        android:title="@string/lxs_cat_buttons">
-        <ListPreference
-            android:key="loxy_button_anim"
-            android:title="@string/lxs_loxy_button_anim_t"
-            android:entries="@array/loxy_button_anim_entries"
-            android:entryValues="@array/loxy_button_anim_values"
-            android:defaultValue="edge_glow"
-            app:useSimpleSummaryProvider="true" />
-        <Preference
-            android:key="lx_button_pos"
-            android:title="@string/lxs_lx_button_pos_t"
-            android:summary="@string/lxs_lx_button_pos_s"
-            android:fragment="com.android.settings.loxy.LoxyButtonPositionFragment" />
     </PreferenceCategory>
 </PreferenceScreen>

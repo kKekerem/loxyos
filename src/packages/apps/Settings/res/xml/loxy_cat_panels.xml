@@ -6,12 +6,8 @@
     android:key="loxy_cat_panels"
     android:title="@string/lxs_page_loxy_cat_panels">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
-
-    <PreferenceCategory
-        android:key="lxcat_panels"
-        android:title="@string/lxs_cat_panels">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_panels">
         <Preference
             android:key="lx_p_sb"
             android:title="@string/lxs_lx_p_sb_t"
@@ -28,5 +24,21 @@
             android:fragment="com.android.settings.loxy.LoxyPageFragment">
             <extra android:name="loxy_page" android:value="loxy_page_island" />
         </Preference>
-    </PreferenceCategory>
+        <Preference
+            android:key="lx_p_volpow"
+            android:title="@string/lxs_lx_p_volpow_t"
+            android:summary="@string/lxs_lx_p_volpow_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_volume_power" />
+        </Preference>
+        <Preference
+            android:key="lx_p_ground"
+            android:title="@string/lxs_page_loxy_page_ground"
+            android:summary="@string/lxs_lx_p_ground_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_ground" />
+        </Preference>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

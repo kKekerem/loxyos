@@ -446,11 +446,15 @@ public class InvariantDeviceProfile {
         inlineNavButtonsEndSpacing = closestProfile.inlineNavButtonsEndSpacing;
 
         iconSize = displayOption.iconSizes;
-        // Loxy: icon size (loxy_icon_size, 70..130 %). Scaling the dp sizes here also scales the
-        // icon bitmap size, so the icon cache is rebuilt at the right resolution.
-        float loxyIconScale = loxySettings.getIconScale();
+        // Loxy: icon size (loxy_icon_size). Scaling the dp sizes here also scales the icon bitmap size, so the icon
+        // cache is rebuilt at the right resolution. The grid says how large they can get (item 390): the page, below
+        // the status bar and above the dock with its bar, is about 78 % of the screen's height.
+        float loxyWidthDp = Math.min(metrics.widthPixels, metrics.heightPixels) / metrics.density;
+        float loxyHeightDp = Math.max(metrics.widthPixels, metrics.heightPixels) / metrics.density;
+        float loxyIconScale = loxySettings.getListIconScale(displayOption.allAppsIconSizes[INDEX_DEFAULT],
+                loxyWidthDp / Math.max(1, closestProfile.numAllAppsColumns));
         float loxyHomeScale = loxySettings.getHomeIconScale(iconSize[INDEX_DEFAULT],
-                Math.min(metrics.widthPixels, metrics.heightPixels) / metrics.density / numColumns);
+                loxyWidthDp / Math.max(1, numColumns), loxyHeightDp * 0.78f / Math.max(1, numRows));
         if (loxyHomeScale != 1f) {
             iconSize = scaled(iconSize, loxyHomeScale);
         }

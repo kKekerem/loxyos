@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h buz KOYU_GORUNUM|Mod açılınca ekran da sakinleşir.
+s display_options|
+r effect_greyscale|Siyah beyaz|
+r effect_wallpaper|Duvar kağıdı koyulaşsın|
+r effect_dark_theme|Koyu görünüme geç|
+r effect_aod|AOD kapansın|
+s |
+r notification_visibility|Gelmeyen bildirimler|

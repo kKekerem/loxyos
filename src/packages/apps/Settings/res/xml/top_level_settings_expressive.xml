@@ -181,6 +181,20 @@
             android:summary="@string/system_dashboard_summary"
             settings:highlightableMenuKey="@string/menu_key_system"/>
 
+        <!-- Loxy OS (406): the page itself belongs to Loxy's services, which download and install. -->
+        <com.android.settings.widget.HomepagePreference
+            android:icon="@drawable/ic_system_update"
+            android:key="top_level_update"
+            android:order="-15"
+            android:title="@string/loxy_update_title"
+            settings:highlightableMenuKey="@string/menu_key_loxy_update"
+            settings:keywords="@string/keywords_system_update_settings"
+            settings:controller="com.android.settings.loxy.home.LoxyUpdateRowController">
+            <intent android:action="android.settings.SYSTEM_UPDATE_SETTINGS"
+                android:targetPackage="com.loxy.services"
+                android:targetClass="com.loxy.services.guncelleme.GuncellemeEkrani"/>
+        </com.android.settings.widget.HomepagePreference>
+
         <com.android.settings.widget.HomepagePreference
             android:fragment="com.android.settings.loxy.LoxyAboutFragment"
             android:icon="@drawable/ic_homepage_about"

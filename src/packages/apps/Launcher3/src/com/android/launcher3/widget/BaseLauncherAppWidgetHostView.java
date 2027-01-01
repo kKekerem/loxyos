@@ -66,6 +66,8 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     private boolean mIsCornerRadiusEnforced;
     /** Loxy: the widget's chosen shape inside {@link #mEnforcedRectangle}, null = rounded. */
     @androidx.annotation.Nullable private android.graphics.Path mLoxyShape;
+    /** Loxy (item 391): how round that shape is, for the window that grows out of the widget. */
+    private float mLoxyCorner;
     /** Loxy (item 251): the default shape, the continuous (G2) corner of the enforced radius; reused. */
     private final android.graphics.Path mLoxyDefaultShape = new android.graphics.Path();
     private final android.graphics.RectF mLoxyRectF = new android.graphics.RectF();
@@ -73,6 +75,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     @androidx.annotation.Nullable private View mLoxyClearedView;
     @androidx.annotation.Nullable private android.graphics.drawable.Drawable mLoxyClearedBg;
     private boolean mLoxyGlass;
+    private boolean mLoxyHueAsked;
     private boolean mLoxyEdge;
     /** Loxy (item 287): the content shown in the icons' one colour, that colour, and the colour it was made for. */
     @androidx.annotation.Nullable private View mLoxyInked;
@@ -83,12 +86,8 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     private int mLoxyFills;
     private int mLoxyMeasured;
     private int mLoxyInside;
-    /** Loxy (item 366): the light from above on a widget in the shades of one colour; null when there is none. */
-    @androidx.annotation.Nullable private android.graphics.Paint mLoxyLight;
-    private int mLoxyLightPlate;
     /** Loxy (item 356.9): an endless animation in the widget plays a little and rests. */
     private final com.android.launcher3.loxy.LoxyWidgetRest mLoxyRest = new com.android.launcher3.loxy.LoxyWidgetRest(this);
-    private final android.graphics.RectF mLoxyLit = new android.graphics.RectF();
 
     public BaseLauncherAppWidgetHostView(Context context) {
         super(context);
@@ -127,17 +126,23 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     /** Loxy (item 287): the look of the icons changed, the widget goes along with it. */
     private final com.android.launcher3.graphics.ThemeManager.ThemeChangeListener mLoxyLook =
             () -> post(this::requestLayout);
+    /** Loxy (item 391): the shape of all widgets was changed in Loxy UI. */
+    private final com.android.launcher3.loxy.LoxyLauncherSettings.Listener mLoxyShapes = key -> {
+        if (com.loxy.common.LoxyKeys.WIDGET_SHAPE.equals(key)) requestLayout();
+    };
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         com.android.launcher3.graphics.ThemeManager.INSTANCE.get(getContext()).addChangeListener(mLoxyLook);
+        com.android.launcher3.loxy.LoxyLauncherSettings.get(getContext()).addListener(mLoxyShapes);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         com.android.launcher3.graphics.ThemeManager.INSTANCE.get(getContext()).removeChangeListener(mLoxyLook);
+        com.android.launcher3.loxy.LoxyLauncherSettings.get(getContext()).removeListener(mLoxyShapes);
     }
 
     @Override
@@ -218,6 +223,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         if (glass != mLoxyGlass) {
             mLoxyGlass = glass;
             com.android.launcher3.loxy.LoxySystemGlass.setPlace(this, glass ? "widget" : null);
+            if (glass) loxyAppHue();
         }
         final int tint = glass && look != null ? look[1] : 0;
         if (tint != mLoxyTint) {
@@ -228,6 +234,26 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         if (mLoxyEdge != body && com.android.launcher3.loxy.LoxySystemGlass.setEdge(this, body)) {
             mLoxyEdge = body;
         }
+    }
+
+    /** Loxy (404.2): the glass hears which colour the widget's app has; its icon is looked at once, off this thread. */
+    private void loxyAppHue() {
+        final android.appwidget.AppWidgetProviderInfo info = getAppWidgetInfo();
+        if (info == null || mLoxyHueAsked) return;
+        mLoxyHueAsked = true;
+        final android.content.Context app = getContext().getApplicationContext();
+        com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute(() -> {
+            int hue = 0;
+            try {
+                hue = com.loxy.common.LoxyIconHue.of(
+                        app.getPackageManager().getApplicationIcon(info.provider.getPackageName()));
+            } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException e) {
+                // an app that is just going: its widget takes what lies behind it
+            }
+            final int found = hue;
+            com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute(
+                    () -> com.android.launcher3.loxy.LoxySystemGlass.setAppHue(this, found));
+        });
     }
 
     /** The background we took off, back (also when the widget re-inflated: harmless on a view that is gone). */
@@ -269,10 +295,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             return false;
         }
         final View content = getChildCount() > 0 ? getChildAt(0) : null;
-        if (r == null || content == null) {
-            loxyLight(0, false);
-            return false;
-        }
+        if (r == null || content == null) return false;
         int ground = 0;
         if (background != null && !picture) {
             final android.graphics.drawable.Drawable own = background.getBackground() != null
@@ -282,8 +305,6 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
                     background.getHeight());
         }
         final float strength = r.style.params.strength;
-        // the icons' light, on a ground only: over a photo or over the wallpaper it would be a veil
-        loxyLight(r.bg, ground != 0);
         final int key = java.util.Objects.hash(r.bg, strength, ground);
         if (content == mLoxyInked && key == mLoxyInk) return true;
         if (mLoxyInked != null && mLoxyInked != content) mLoxyInked.setLayerType(LAYER_TYPE_NONE, null);
@@ -307,33 +328,6 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         mLoxyInk = key;
         com.android.launcher3.loxy.LoxyWidgetInk.setTint(content, look[1] | 0xFF000000, look[0], mLoxyInside);
         return true;
-    }
-
-    /** Turns the light from above on in the shades of [plate], or off. */
-    private void loxyLight(int plate, boolean on) {
-        if (!on) {
-            if (mLoxyLight != null) invalidate();
-            mLoxyLight = null;
-            return;
-        }
-        if (mLoxyLight != null && mLoxyLightPlate == plate) return;
-        mLoxyLight = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
-        mLoxyLightPlate = plate;
-        mLoxyLit.setEmpty();
-        invalidate();
-    }
-
-    @Override
-    protected void dispatchDraw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
-        super.dispatchDraw(canvas);
-        if (mLoxyLight == null || mEnforcedRectangle.isEmpty()) return;
-        if (mLoxyLit.top != mEnforcedRectangle.top || mLoxyLit.bottom != mEnforcedRectangle.bottom) {
-            mLoxyLight.setShader(com.loxy.common.LoxyIconTones.veil(mLoxyLightPlate, mEnforcedRectangle.top,
-                    mEnforcedRectangle.bottom));
-        }
-        mLoxyLit.set(mEnforcedRectangle);
-        // the widget's own outline cuts it
-        canvas.drawRect(mLoxyLit, mLoxyLight);
     }
 
     /** The view that holds the widget's ground: the one we took it from as long as that view is still shown here. */
@@ -385,12 +379,16 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
                 mEnforcedRectangle);
         mLoxyShape = com.android.launcher3.loxy.LoxyWidgetShape.outline(getContext(),
                 getAppWidgetId(), mEnforcedRectangle);
+        mLoxyCorner = mLoxyShape != null
+                ? Math.min(mEnforcedRectangle.width(), mEnforcedRectangle.height()) / 2f
+                : com.android.launcher3.loxy.LoxyWidgetShape.corner(getContext(), getAppWidgetId(),
+                        mEnforcedRectangle, mEnforcedCornerRadius);
         if (mLoxyShape == null) {
             // Loxy (item 251, Anayasa Madde 19): the default corner is the continuous G2 corner, never a circular
             // arc (a path outline clips since API 33, as the chosen shapes above).
             mLoxyDefaultShape.rewind();
             mLoxyRectF.set(mEnforcedRectangle);
-            com.loxy.common.LoxySquircle.addRect(mLoxyDefaultShape, mLoxyRectF, mEnforcedCornerRadius,
+            com.loxy.common.LoxySquircle.addRect(mLoxyDefaultShape, mLoxyRectF, mLoxyCorner,
                     com.loxy.common.LoxySquircle.N_CARD);
             mLoxyShape = mLoxyDefaultShape;
         }
@@ -402,7 +400,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
 
     /** Returns the corner radius currently enforced, in pixels. */
     public float getEnforcedCornerRadius() {
-        return mEnforcedCornerRadius;
+        return mIsCornerRadiusEnforced ? mLoxyCorner : mEnforcedCornerRadius;
     }
 
     /** Returns true if the corner radius are enforced for this App Widget. */

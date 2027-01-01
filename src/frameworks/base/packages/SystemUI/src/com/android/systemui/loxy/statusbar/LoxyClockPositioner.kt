@@ -16,6 +16,7 @@
 
 package com.android.systemui.loxy.statusbar
 
+import android.view.Display
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -23,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.android.systemui.loxy.LoxyPrefs
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.policy.Clock
 import com.loxy.common.LoxyKeys
 
 /**
@@ -80,6 +82,7 @@ class LoxyClockPositioner private constructor(private val root: ViewGroup) :
             root.addOnLayoutChangeListener(rootLayoutListener)
             listening = true
         }
+        if (root.display?.displayId == Display.DEFAULT_DISPLAY) seat = clock as? Clock
         applyPosition()
     }
 
@@ -89,6 +92,7 @@ class LoxyClockPositioner private constructor(private val root: ViewGroup) :
             root.removeOnLayoutChangeListener(rootLayoutListener)
             listening = false
         }
+        if (seat === clock) seat = null
     }
 
     override fun onLoxySettingChanged(key: String) {
@@ -213,6 +217,10 @@ class LoxyClockPositioner private constructor(private val root: ViewGroup) :
         const val POSITION_LEFT = "left"
         const val POSITION_CENTER = "center"
         const val POSITION_RIGHT = "right"
+
+        /** Item 404.6: the clock of the phone's own status bar, while there is one. */
+        var seat: Clock? = null
+            private set
 
         /** Installs the positioner on a freshly inflated PhoneStatusBarView. Idempotent. */
         @JvmStatic

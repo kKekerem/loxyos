@@ -184,7 +184,11 @@ public abstract class SettingsPreferenceFragment extends InstrumentedPreferenceF
 
     @Override
     public void addPreferencesFromResource(@XmlRes int preferencesResId) {
+        final java.util.Set<Preference> before =
+                com.android.settings.loxy.home.LoxyPagePlan.before(getPreferenceScreen());
         super.addPreferencesFromResource(preferencesResId);
+        // Loxy (417.3): the rows in the order and with the names of the drawn page
+        com.android.settings.loxy.home.LoxyPagePlan.arrange(getPreferenceScreen(), preferencesResId, before);
         com.android.settings.loxy.home.LoxyPageRows.own(getPreferenceScreen());
         checkAvailablePrefs(getPreferenceScreen());
     }
@@ -251,6 +255,14 @@ public abstract class SettingsPreferenceFragment extends InstrumentedPreferenceF
     public void onActivityCreated(Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
         setHasOptionsMenu(true);
+        // Loxy (417.3): the main switch of the page stands beside its title
+        com.android.settings.loxy.home.LoxyTitleSwitch.attach(this);
+    }
+
+    @Override
+    public void onDestroyView() {
+        com.android.settings.loxy.home.LoxyTitleSwitch.detach(this);
+        super.onDestroyView();
     }
 
     @Override
@@ -385,7 +397,7 @@ public abstract class SettingsPreferenceFragment extends InstrumentedPreferenceF
         if (mEmptyView == null) return;
         if (getPreferenceScreen() != null) {
             final View listContainer = getActivity().findViewById(android.R.id.list_container);
-            boolean show = (getPreferenceScreen().getPreferenceCount()
+            boolean show = (com.android.settings.loxy.home.LoxyPagePlan.rows(getPreferenceScreen())
                     - (mHeader != null ? 1 : 0)) <= 0
                     || (listContainer != null && listContainer.getVisibility() != View.VISIBLE);
             mEmptyView.setVisibility(show ? View.VISIBLE : View.GONE);

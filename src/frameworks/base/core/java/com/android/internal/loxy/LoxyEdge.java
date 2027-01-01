@@ -11,22 +11,20 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemProperties;
 import android.view.View;
 
 /**
- * Items 349.3 / 352 (user, 23 Dec 2026: "her parçanın kenarına ince bir jilet çizgi ve ışık"): the line every solid part
- * has on its edge, as the glass has. It is razor thin, a slightly shifted tone of the part itself (deeper on a light
- * part, lighter on a dark one), with the light of the top left falling on it; no rim, bevel, glow or shadow. Width,
- * light and tone are the ones of Loxy UI's glass page: one setting for glass and for solid parts.
+ * Items 349.3, 352 and 419: the line every solid part has on its edge, as the glass has. One hairline, as wide as whole
+ * pixels are, at the very outside; light falls on it from above, so it is bright along the top and half transparent where
+ * no light comes ({@link LoxyLine}). No rim, bevel, glow or shadow, nothing that runs inwards. Width, light and tone stand
+ * in the glass file ({@link LoxyCam#solid}): one place for glass and for solid parts.
  *
  * <p>Two ways in:
  * <ul>
@@ -41,49 +39,16 @@ import android.view.View;
  */
 public final class LoxyEdge {
 
-    private static final float LIGHT = 0.45f;
-    /** Lighter than this the line is a deeper tone of the part, darker than this a lighter one. */
-    private static final float LIGHT_GROUND = 0.78f;
-    /**
-     * How many times {@code shift} the line of a light part is deeper: a white card lies on a page hardly darker than
-     * itself, where the glass's own shift would be the page's colour and the line could not be seen.
-     */
-    private static final float LIGHT_DEPTH = 2.2f;
-
-    private static final String LINE = ""
-            + "uniform float4 uBox;\n"
-            + "uniform float uRadius;\n"
-            + "uniform float2 uLight;\n"
-            + "uniform float uGain;\n"
-            + "uniform float uBack;\n"
-            + "uniform float uShift;\n"
-            + "uniform float4 uGround;\n"
-            + "half4 main(float2 xy) {\n"
-            + "  float2 hb = uBox.zw * 0.5;\n"
-            + "  float2 p = xy - uBox.xy - hb;\n"
-            + "  float r = min(uRadius, min(hb.x, hb.y));\n"
-            + "  float2 q = abs(p) - (hb - r);\n"
-            + "  float2 n = q.x > 0.0 && q.y > 0.0 ? normalize(q)\n"
-            + "      : q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0);\n"
-            + "  n *= float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);\n"
-            + "  float d = -dot(n, uLight);\n"
-            + "  float h = clamp(uGain * pow(max(0.0, d), 1.6) + uBack * pow(max(0.0, -d), 1.6), 0.0, 1.0);\n"
-            + "  float3 c = uGround.rgb;\n"
-            + "  float3 o = dot(c, float3(0.2126, 0.7152, 0.0722)) > 0.78 ? c * (1.0 - 2.2 * uShift * (1.0 - h))\n"
-            + "      : c + (1.0 - c) * min(uShift + h, 1.0);\n"
-            + "  return half4(half3(o * uGround.a), half(uGround.a));\n"
-            + "}\n";
-
     /** What one thread draws with. */
     private static final class Pen {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF box = new RectF();
         final RectF shape = new RectF();
-        final Path path = new Path();
         final Outline outline = new Outline();
-        final LoxyMaterial.Surface blend = new LoxyMaterial.Surface();
-        RuntimeShader line;
-        boolean noShader;
+        final Matrix place = new Matrix();
+        /** The line's light on a dark part and on a light one, and the line they were made for. */
+        final Shader[] light = new Shader[2];
+        LoxyCam.Line of;
 
         Pen() {
             paint.setStyle(Paint.Style.STROKE);
@@ -99,71 +64,44 @@ public final class LoxyEdge {
     /**
      * The line inside the edge of a rounded box.
      *
-     * @param ground the part's colour (its alpha counts too)
+     * @param ground the part's colour as the eye sees it
      * @param alpha how much of the part is there (0..1)
      */
     public static void draw(Canvas c, Context context, RectF box, float radius, @ColorInt int ground, float alpha) {
-        final LoxyMaterial.Params p = LoxyMaterial.params(context);
-        final float w = p.edgeWidthDp * context.getResources().getDisplayMetrics().density;
-        final float a = alpha * Color.alpha(ground) / 255f;
-        if (w <= 0f || a <= 0.004f || box.width() < 2f || box.height() < 2f) return;
-        // never thinner than a pixel; on a coarse screen the line gets fainter instead
-        final float px = Math.max(1f, w);
+        // a see-through part has its whole edge; only one that is hardly there has hardly a line
+        draw(c, context, box, radius, LoxyMaterial.cam(context).dark(ground), alpha * Math.min(1f, Color.alpha(ground) / 64f));
+    }
+
+    private static void draw(Canvas c, Context context, RectF box, float radius, boolean dark, float alpha) {
+        final LoxyCam.Line line = LoxyMaterial.cam(context).solid();
+        if (line.width <= 0f || alpha <= 0.004f || box.width() < 2f || box.height() < 2f) return;
+        final float px = line.px(context.getResources().getDisplayMetrics().density);
+        final float r = Math.max(0f, Math.min(radius, Math.min(box.width(), box.height()) / 2f));
         final Pen pen = PEN.get();
-        shade(pen, c, p, box, radius, ground, a * Math.min(1f, w / px));
+        if (pen.of != line) {
+            pen.of = line;
+            pen.light[0] = pen.light[1] = null;
+        }
+        final int i = dark ? 0 : 1;
+        if (pen.light[i] == null) pen.light[i] = LoxyLine.light(line, dark);
+        pen.place.setScale(1f, Math.max(px, r));
+        pen.place.postTranslate(0f, box.top);
+        pen.light[i].setLocalMatrix(pen.place);
+        pen.paint.setShader(pen.light[i]);
+        pen.paint.setAlpha(Math.round(255f * Math.min(1f, alpha)));
         pen.paint.setStrokeWidth(px);
         pen.box.set(box);
         pen.box.inset(px / 2f, px / 2f);
-        final float r = Math.max(0f, Math.min(radius, Math.min(box.width(), box.height()) / 2f) - px / 2f);
-        c.drawRoundRect(pen.box, r, r, pen.paint);
-        pen.paint.setShader(null);
+        c.drawRoundRect(pen.box, Math.max(0f, r - px / 2f), Math.max(0f, r - px / 2f), pen.paint);
     }
 
-    private static void shade(Pen pen, Canvas c, LoxyMaterial.Params p, RectF box, float radius, int ground,
-            float alpha) {
-        final float gain = LIGHT * p.edgeGain;
-        final float back = LIGHT * p.edgeBack;
-        if (c.isHardwareAccelerated() && !pen.noShader) {
-            try {
-                if (pen.line == null) pen.line = new RuntimeShader(LINE);
-                final RuntimeShader s = pen.line;
-                final double turn = Math.toRadians(p.lightDeg);
-                s.setFloatUniform("uBox", box.left, box.top, box.width(), box.height());
-                s.setFloatUniform("uRadius", radius);
-                s.setFloatUniform("uLight", (float) Math.cos(turn), (float) Math.sin(turn));
-                s.setFloatUniform("uGain", gain);
-                s.setFloatUniform("uBack", back);
-                s.setFloatUniform("uShift", p.edgeShift);
-                s.setFloatUniform("uGround", Color.red(ground) / 255f, Color.green(ground) / 255f,
-                        Color.blue(ground) / 255f, alpha);
-                pen.paint.setShader(s);
-                return;
-            } catch (RuntimeException e) {
-                pen.noShader = true;
-            }
-        }
-        // a picture made in software: the same light along the diagonal of the box
-        final float side = 0.574f;
-        final float d = Math.min(box.width(), box.height());
-        pen.paint.setShader(new LinearGradient(box.left, box.top, box.left + d, box.top + d,
-                new int[] {tone(ground, gain, p.edgeShift, alpha), tone(ground, gain * side, p.edgeShift, alpha),
-                        tone(ground, 0f, p.edgeShift, alpha), tone(ground, back * side, p.edgeShift, alpha)},
-                new float[] {0f, 0.3f, 0.75f, 1f}, Shader.TileMode.CLAMP));
-    }
-
-    static int tone(int ground, float light, float shift, float alpha) {
-        final float l = (0.2126f * Color.red(ground) + 0.7152f * Color.green(ground) + 0.0722f * Color.blue(ground))
-                / 255f;
-        return Color.argb(Math.round(255f * Math.max(0f, Math.min(1f, alpha))),
-                channel(Color.red(ground), l, light, shift), channel(Color.green(ground), l, light, shift),
-                channel(Color.blue(ground), l, light, shift));
-    }
-
-    private static int channel(int value, float ground, float light, float shift) {
-        final float c = value / 255f;
-        final float o = ground > LIGHT_GROUND ? c * (1f - LIGHT_DEPTH * shift * (1f - light))
-                : c + (1f - c) * Math.min(shift + light, 1f);
-        return Math.round(255f * Math.max(0f, Math.min(1f, o)));
+    /**
+     * The line of something that is drawn as a thick stroke and has its own colour laid over the middle: where the line
+     * shows, {@code ground} with the line on it, from {@code top} over {@code height} down.
+     */
+    static Shader light(Context context, float top, float height, @ColorInt int ground) {
+        final LoxyCam cam = LoxyMaterial.cam(context);
+        return LoxyLine.light(cam.solid(), cam.dark(ground), ground, top, height);
     }
 
     // ------------------------------------------------------------------ on every filled background of a system app
@@ -221,8 +159,7 @@ public final class LoxyEdge {
         final android.util.DisplayMetrics m = v.getResources().getDisplayMetrics();
         if (o.mRect.width() >= m.widthPixels && o.mRect.height() >= m.heightPixels * 0.7f) return;
         pen.shape.set(o.mRect);
-        pen.path.rewind();
-        pen.path.addRoundRect(pen.shape, o.mRadius, o.mRadius, Path.Direction.CW);
-        pen.blend.drawEdge(canvas, v.getContext(), pen.path, pen.shape, o.mRadius, 255);
+        // what colour a stock background has is not asked of it: its theme says whether it is a light part or a dark one
+        draw(canvas, v.getContext(), pen.shape, o.mRadius, v.getResources().getConfiguration().isNightModeActive(), 1f);
     }
 }

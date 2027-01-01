@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz KILIT|Parmak izi ya da yüz için önce bir PIN, desen ya da şifre seç.
+s |
+r unlock_set_pin|PIN|Güvenli
+r unlock_set_pattern|Desen|Orta güvenli
+r unlock_set_password|Şifre|En güvenli

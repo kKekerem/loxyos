@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="loxy_widget_mix_pick">Karıştırmak için başka bir widget\'a dokun</string>
+    <string name="loxy_widget_mix_cancel">Vazgeç</string>
+    <string name="set_default_home_app" msgid="5808906607627586381">"<xliff:g id="LAUNCHER_NAME">%1$s</xliff:g> başlatıcısını Ayarlar\'da varsayılan ana ekran uygulaması olarak ayarla"</string>
+    <string name="app_pair_needs_unfold" msgid="4588897528143807002">"Bu uygulama çiftini kullanmak için katlanmış durumda olan cihazı aç"</string>
+    <string name="long_press_widget_to_add" msgid="3587712543577675817">"Widget\'ı taşımak için dokunup basılı tut."</string>
+    <string name="long_accessible_way_to_add" msgid="2733588281439571974">"Widget\'ı taşımak veya özel işlemleri kullanmak için iki kez dokunup basılı tut."</string>
+    <string name="add_item_request_drag_hint" msgid="8730547755622776606">"Ana ekranda taşımak için widget\'a dokunup basılı tut"</string>
+    <string name="others_widget_recommendation_category_label" msgid="5555987036267226245">"Senin için önerilenler"</string>
+    <string name="reconfigurable_widget_education_tip" msgid="6336962690888067057">"Widget ayarlarını değiştirmek için dokun"</string>
+    <string name="long_press_shortcut_to_add" msgid="5405328730817637737">"Kısayolu taşımak için dokunup basılı tut."</string>
+    <string name="long_accessible_way_to_add_shortcut" msgid="2199537273817090740">"Kısayolu taşımak veya özel işlemleri kullanmak için iki kez dokunup basılı tut."</string>
+    <string name="home_screen_files_restore_from_trash_error_message" msgid="994941644161090497">"Geri alınamıyor. Geri yüklemek için Files uygulamasına git."</string>
+    <string name="gadget_complete_setup_text" msgid="309040266978007925">"Kurulumu tamamlamak için dokun"</string>
+    <string name="folder_tap_to_close" msgid="4625795376335528256">"Klasörü kapatmak için dokun"</string>
+    <string name="folder_tap_to_rename" msgid="4017685068016979677">"Yeni adın kaydedilmesi için dokun"</string>
+    <string name="edit_home_screen" msgid="8947858375782098427">"Ana ekranı düzenle"</string>
+    <string name="msg_disabled_by_admin" msgid="6898038085516271325">"Yöneticin tarafından devre dışı bırakıldı"</string>
+    <string name="enable_composition_tracing_title" msgid="8989606591739368424">"Birleştirme izlemeyi etkinleştir"</string>
+    <string name="enable_composition_tracing_desc" msgid="7187566039216492405">"Genel bakışta perfetto izi alırken birleştirme izlemeyi etkinleştir"</string>
+    <string name="landscape_mode_desc" msgid="3085236452297838664">"Ana ekranı yatay moda ayarla"</string>
+    <string name="msg_missing_notification_access" msgid="281113995110910548">"Bildirim Noktaları\'nı göstermek için <xliff:g id="NAME">%1$s</xliff:g> uygulamasının bildirimlerini aç"</string>
+    <string name="abandoned_promise_explanation" msgid="3990027586878167529">"Bu simgenin uygulaması yüklü değil. Uygulamayı kaldırabilir veya arayıp manuel olarak yükleyebilirsin."</string>
+    <string name="dialog_update_message" msgid="4176784553982226114">"Bu simgenin uygulaması güncellenmemiş. Simgeyi kaldırabilir ya da uygulamayı manuel olarak güncelleyerek bu kısayolu yeniden etkinleştirebilirsin."</string>
+    <string name="add_to_folder_with_position" msgid="4457486890869662">"<xliff:g id="NAME">%1$s</xliff:g> klasörüne ekle <xliff:g id="STRING">%4$s</xliff:g> adlı tabloda <xliff:g id="NUMBER_0">%2$s</xliff:g>. satır, <xliff:g id="NUMBER_1">%3$s</xliff:g>. sütun"</string>
+    <string name="add_to_folder_with_app_with_position" msgid="6670979489897093325">"<xliff:g id="NAME">%1$s</xliff:g> bulunan klasöre ekle. <xliff:g id="STRING">%4$s</xliff:g> adlı tabloda <xliff:g id="NUMBER_0">%2$s</xliff:g>. satır, <xliff:g id="NUMBER_1">%3$s</xliff:g>. sütun"</string>
+    <string name="create_folder_with_position" msgid="3093164349445159115">"<xliff:g id="NAME">%1$s</xliff:g> ile klasör oluştur. <xliff:g id="STRING">%4$s</xliff:g> adlı tabloda <xliff:g id="NUMBER_0">%2$s</xliff:g>. satır, <xliff:g id="NUMBER_1">%3$s</xliff:g>. sütun"</string>
+    <string name="work_apps_paused_info_body" msgid="1687828929959237477">"İş uygulamalarından bildirim almazsın"</string>
+    <string name="work_apps_paused_body" msgid="261634750995824906">"İş uygulamaları sana bildirim gönderemez, pilini kullanamaz veya konum bilgine erişemez"</string>
+    <string name="work_apps_paused_telephony_unavailable_body" msgid="8358872357502756790">"İş uygulamalarından telefon araması, kısa mesaj veya bildirim almazsın"</string>
+    <string name="private_space_secondary_label" msgid="9203933341714508907">"Kurmak veya açmak için dokun"</string>
+    <string name="ps_add_button_content_description" msgid="3254274107740952556">"Uygulamaları özel alana yükle"</string>
+    <string name="ps_app_content_description" msgid="1129133475892816226">"Özel alana dosya ve başka öğeler ekle"</string>
+    <string name="home_screen_files_rename_dialog_neutral_button" msgid="961781261154618336">"Vazgeç"</string>
+    <string name="home_screen_files_rename_dialog_file_title" msgid="3540941610992603887">"Dosyayı yeniden adlandır"</string>
+    <string name="home_screen_files_rename_dialog_folder_title" msgid="2453152990256864379">"Klasörü yeniden adlandır"</string>
+    <string name="organizer_create_screen_description" msgid="3224132391919219061">"Telefonundaki uygulama ve widget\'ları eklemek için bir kategori seç"</string>
+    <string name="all_apps_prediction_tip" msgid="2672336544844936186">"Tahmin edilen uygulamaların"</string>
+    <string name="hotseat_tip_no_empty_slots" msgid="1325212677738179185">"Önerilen uygulamaları almak için alt satırdaki uygulamaları dışarı sürükle"</string>
+    <string name="gesture_tutorial_rotation_prompt_title" msgid="7537946781362766964">"Telefonunu döndür"</string>
+    <string name="gesture_tutorial_rotation_prompt" msgid="1664493449851960691">"Hareketle gezinme eğitimini tamamlamak için telefonunu döndür"</string>
+    <string name="back_gesture_feedback_swipe_too_far_from_edge" msgid="4175100312909721217">"En sağ veya en sol kenardan kaydırdığından emin ol"</string>
+    <string name="back_gesture_feedback_cancelled" msgid="762621530959111290">"Ekranın sağ veya sol kenarından ortasına doğru sürükleyip bıraktığından emin ol."</string>
+    <string name="back_gesture_feedback_complete_with_overview_follow_up" msgid="9176400654037014471">"Geri dönmek için sağdan kaydırmayı öğrendin. Sırada uygulamalar arasında geçiş yapma var."</string>
+    <string name="back_gesture_feedback_complete_with_follow_up" msgid="8653374779579748392">"Geri dön hareketini tamamladın. Sırada, uygulamalar arasında geçiş yapmayı öğrenmek var."</string>
+    <string name="back_gesture_feedback_complete_without_follow_up" msgid="197189945858268342">"Geri dön hareketini tamamladın"</string>
+    <string name="back_gesture_feedback_swipe_in_nav_bar" msgid="9157480023651452969">"Ekranın alt kısmına çok yakın bir şekilde kaydırmadığından emin ol"</string>
+    <string name="back_gesture_tutorial_confirm_subtitle" msgid="5181305411668713250">"Geri hareketinin hassasiyetini değiştirmek için Ayarlar\'a git"</string>
+    <string name="back_gesture_intro_subtitle" msgid="7912576483031802797">"Son ekrana geri gitmek için sol veya sağ kenardan ekranın ortasına doğru kaydır."</string>
+    <string name="back_gesture_tutorial_subtitle" msgid="6639993416000920142">"Sol veya sağ kenardan ekranın ortasına doğru kaydır"</string>
+    <string name="home_gesture_feedback_swipe_too_far_from_edge" msgid="4816365433160895458">"Ekranın alt kenarından yukarı kaydırdığından emin ol"</string>
+    <string name="home_gesture_feedback_overview_detected" msgid="5177627157303895077">"Bırakmadan önce parmağını duraklatmadığından emin ol"</string>
+    <string name="home_gesture_feedback_wrong_swipe_direction" msgid="8328465201424027148">"Düz bir şekilde yukarı kaydırdığından emin ol"</string>
+    <string name="home_gesture_feedback_complete_with_follow_up" msgid="8766981412895888417">"Ana ekrana git hareketini tamamladın. Şimdi ana ekrana nasıl gideceğini öğreneceksin."</string>
+    <string name="home_gesture_feedback_complete_without_follow_up" msgid="2978063221383413443">"Ana ekrana gitme hareketini tamamladın"</string>
+    <string name="home_gesture_intro_subtitle" msgid="2632238748497975326">"Ekranın alt kısmından yukarıya doğru kaydır. Bu hareket seni her zaman Ana ekrana götürür."</string>
+    <string name="home_gesture_tutorial_subtitle" msgid="7245995490408668778">"Parmağını ekranın alt kısmından yukarıya doğru kaydır"</string>
+    <string name="overview_gesture_feedback_swipe_too_far_from_edge" msgid="6402349235265407385">"Ekranın alt kenarından yukarı kaydırdığından emin ol"</string>
+    <string name="overview_gesture_feedback_home_detected" msgid="663432226180397138">"Bırakmadan önce pencereyi daha uzun süre tutmayı dene"</string>
+    <string name="overview_gesture_feedback_wrong_swipe_direction" msgid="1191055451018584958">"Düz bir şekilde yukarı kaydırıp ardından parmağını duraklattığından emin ol"</string>
+    <string name="overview_gesture_feedback_complete_with_follow_up" msgid="3544611727467765026">"Hareketleri nasıl kullanacağını öğrendin. Hareketleri kapatmak için Ayarlar\'a git."</string>
+    <string name="overview_gesture_feedback_complete_without_follow_up" msgid="2903050864432331629">"Uygulamalar arasında geçiş yapma hareketini tamamladın"</string>
+    <string name="overview_gesture_intro_subtitle" msgid="4968091015637850859">"Uygulamalar arasında geçiş yapmak için ekranının altından yukarı kaydırıp basılı tut ve sonra bırak."</string>
+    <string name="overview_gesture_tutorial_subtitle" msgid="5253549754058973071">"Ekranının alt tarafından yukarı doğru kaydır, tut ve sonra bırak"</string>
+    <string name="gesture_tutorial_try_again" msgid="65962545858556697">"Tekrar dene"</string>
+    <string name="allset_hint" msgid="459504134589971527">"Ana ekrana gitmek için yukarı kaydır"</string>
+    <string name="allset_button_hint" msgid="2395219947744706291">"Ana ekranına gitmek için ana sayfa düğmesine dokun"</string>
+    <string name="allset_description_fallback" msgid="2488751930355201578">"Telefonun kullanıma hazır"</string>
+    <string name="allset_title_expressive" msgid="474399969304146994">"<xliff:g id="DEVICE">%1$s</xliff:g> cihazın \nhazır."</string>
+    <string name="allset_title_expressive_fallback" msgid="2829102990606405239">"Telefonun \nhazır."</string>
+    <string name="allset_title_expressive_fixed" msgid="3564219469262883526">"Artık hazırsın."</string>
+    <string name="allset_subtitle_expressive" msgid="419688197551192358">"Yeni <xliff:g id="DEVICE">%1$s</xliff:g> cihazının tadını çıkar."</string>
+    <string name="allset_subtitle_expressive_gesture_navigation" msgid="8931442349501593934">"Yukarı kaydırarak <xliff:g id="DEVICE">%1$s</xliff:g> cihazını kullanmaya başla"</string>
+    <string name="allset_subtitle_expressive_button_navigation" msgid="5219509605046028014">"<xliff:g id="DEVICE">%1$s</xliff:g> cihazını kullanmaya başlamak için dokun"</string>
+    <string name="allset_navigation_settings_expressive" msgid="3745595273748356"><annotation id="link">"Nasıl gezineceğini seç"</annotation></string>
+    <string name="allset_hint_expressive" msgid="756856423510976261">"Yukarı kaydır"</string>
+    <string name="allset_button_hint_expressive" msgid="667643693410494225">"Ana sayfa düğmesine dokun"</string>
+    <string name="toast_split_select_app" msgid="8464310533320556058">"Bölünmüş ekran için başka bir uygulamaya dokun"</string>
+    <string name="toast_contextual_split_select_app" msgid="433510957123687090">"Bölünmüş ekran kullanmak için başka bir uygulama seç"</string>
+    <string name="toast_split_select_app_cancel" msgid="1939025102486630426">"Vazgeç"</string>
+    <string name="toast_split_select_cont_desc" msgid="2119685056059607602">"Bölünmüş ekran seçiminden çık"</string>
+    <string name="toast_split_app_unsupported" msgid="2360229567007828914">"Bölünmüş ekran kullanmak için başka bir uygulama seç"</string>
+    <string name="blocked_by_policy" msgid="2071401072261365546">"Uygulaman veya kuruluşun bu işleme izin vermiyor"</string>
+    <string name="split_widgets_not_supported" msgid="1355743038053053866">"Widget\'lar şu anda desteklenmiyor. Başka bir uygulama seç"</string>
+    <string name="taskbar_edu_pinning_animation_description" msgid="8148601093590683880">"Görev çubuğunun, ekranın alt kısmında sürekli görünür olması için açma/kapatma düğmesini kullanarak görev çubuğunu nasıl sabitleyeceğini gösteren animasyon"</string>
+    <string name="taskbar_edu_bubbles_animation_description" msgid="421866726938396813">"Sürükleme hareketini kullanarak görev çubuğundan nasıl balon oluşturacağını gösteren animasyon"</string>
+    <string name="taskbar_edu_split_screen_animation_description" msgid="371796444988899166">"Görev çubuğundaki bir uygulamayı, açık bir uygulamanın üzerine sürükleyip bırakarak nasıl bölünmüş ekran oluşturacağını gösteren animasyon"</string>
+    <string name="taskbar_edu_suggested_app_animation_description" msgid="3443453246478079085">"Telefonunda önerilen uygulamalara nasıl erişeceğini gösteren animasyon"</string>
+    <string name="taskbar_edu_splitscreen" msgid="5605512479258053350">"Aynı anda iki uygulama kullanmak için birini yana sürükle"</string>
+    <string name="taskbar_edu_bubbles" msgid="5179266214319135127">"Alt köşelere sürükleyerek kaymasını sağla"</string>
+    <string name="taskbar_edu_stashing" msgid="911857479758694381">"Görev çubuğunu göstermek için yavaşça yukarı doğru kaydır"</string>
+    <string name="taskbar_edu_suggestions" msgid="8215044496435527982">"Rutinine göre uygulama önerileri al"</string>
+    <string name="taskbar_edu_pinning" msgid="6708550858580071558">"Görev çubuğunu sabitlemek için ayırıcıya uzun bas"</string>
+    <string name="taskbar_edu_features" msgid="3320337287472848162">"Görev çubuğuyla daha fazla şey yap"</string>
+    <string name="taskbar_edu_pinning_title" msgid="210102174154211712">"Görev çubuğunu sabitle"</string>
+    <string name="taskbar_edu_pinning_standalone" msgid="2636919474366410467">"Ayırıcıya dokunup basılı tuttuğunda görev çubuğu ekranın alt kısmına sabitlenir"</string>
+    <string name="taskbar_edu_bubbles_standalone" msgid="4182824636656528043">"Uygulamayı köşeye sürükleyerek kaymasını sağla"</string>
+    <string name="taskbar_search_edu_title" msgid="5569194922234364530">"Ekranında bulunan içerikleri aramak için eylem tuşuna dokunup basılı tut"</string>
+    <string name="taskbar_edu_search_disclosure" msgid="8734536088447779686">"Bu ürün, ekranının seçilen bölümünü kullanarak arama yapar. Google\'ın <xliff:g id="BEGIN_PRIVACY_LINK">&lt;a href="%1$s"&gt;</xliff:g>Gizlilik Politikası<xliff:g id="END_PRIVACY_LINK">&lt;/a&gt;</xliff:g> ve <xliff:g id="BEGIN_TOS_LINK">&lt;a href="%2$s"&gt;</xliff:g>Hizmet Şartları<xliff:g id="END_TOS_LINK">&lt;/a&gt;</xliff:g> geçerlidir."</string>
+    <string name="quick_switch_task_with_position_in_parent" msgid="9082434281522648105">"<xliff:g id="TASK_DESCRIPTION">%1$s</xliff:g>, <xliff:g id="INDEX_IN_PARENT">%2$d</xliff:g>/<xliff:g id="TOTAL_TASKS">%3$d</xliff:g> öğe, seçmek için tuş bağlamalarını serbest bırak"</string>
+    <string name="ambientcue_first_time_edu_text" msgid="4645551981871066999">"Ekranda yaptıklarınla ilgili proaktif olarak bilgi ve işlem önermek için yapay zekadan yararlanırız"</string>
+    <string name="ambientcue_long_press_edu_text" msgid="2399090372677751105">"Önerilerin nasıl oluşturulduğunu görmek için dokunup basılı tut"</string>
+</resources>

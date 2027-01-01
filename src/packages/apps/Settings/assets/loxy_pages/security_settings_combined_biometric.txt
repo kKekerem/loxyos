@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz PARMAK_IZI|Yüzün görünmüyorsa parmak izin sorulur.
+s biometric_ways_to_unlock|
+r biometric_face_settings|Yüz|
+r biometric_fingerprint_settings|Parmak izi|
+r biometric_active_unlock_settings|Saatle açma|
+s biometric_ways_to_use|Nerede kullanılsın
+r biometric_settings_biometric_keyguard|Telefonu açarken|
+r biometric_settings_biometric_app|Uygulamalarda|

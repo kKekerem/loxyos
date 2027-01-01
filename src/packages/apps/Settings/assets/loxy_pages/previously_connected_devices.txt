@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s saved_device_list|

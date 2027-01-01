@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s battery_usage_time_category|Son doldurduğundan beri
+r battery_usage_screen_time|Ekrandayken|
+r battery_usage_background_time|Arka planda|
+s background_usage_allowability_category|
+r background_usage_allowability_switch|Arka planda çalışsın|

@@ -10,9 +10,14 @@ import android.content.res.TypedArray;
 import android.graphics.Insets;
 import android.graphics.Outline;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Looper;
 import android.os.SystemProperties;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -25,6 +30,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -147,9 +153,10 @@ public final class LoxyAlert {
         }
 
         final boolean plain = plain(decor);
-        final int top = plain ? side : -1;
+        final ListView list = plain ? null : list(decor, root);
+        final boolean close = plain || list != null;
         // the title's block, the message and the buttons all begin SIDE from the card's edge
-        if (titled && head != null) lead(head, root, side, top, plain ? 0 : -1);
+        if (titled && head != null) lead(head, root, side, side, close ? 0 : Math.round(10 * d));
         if (said) {
             lead(message, root, side, plain ? (titled ? Math.round(6 * d) : side) : -1, plain ? 0 : -1);
         }
@@ -171,17 +178,34 @@ public final class LoxyAlert {
                 if (v != null) v.setMinimumHeight(0);
             }
         }
-        lead(row, root, side, plain ? Math.round(18 * d) : Math.round(12 * d), side);
+        final boolean bare = row.visibleCount() == 0;
+        if (list != null) {
+            final int in = Math.round(ROW_SIDE * d);
+            lead(list, root, in, Math.round((titled ? 6 : ROW_SIDE) * d), bare ? in : Math.round(4 * d));
+            rows(list);
+        }
+        lead(row, root, side, Math.round((plain ? 18 : 12) * d), side);
         if (errors != null) lead(errors, root, side, Math.round(18 * d), side);
-        if (plain) {
+        if (close || titled) {
             root.setPadding(root.getPaddingLeft(), 0, root.getPaddingRight(), 0);
             for (String gap : new String[] {"titleDividerNoCustom", "textSpacerNoTitle", "textSpacerNoButtons"}) {
                 final View v = part(decor, gap);
                 if (v != null) v.setVisibility(View.GONE);
             }
+        }
+        if (close) {
             final View content = part(decor, "contentPanel");
             if (content != null) content.setMinimumHeight(0);
-            if (row.visibleCount() == 0 && errors == null) {
+            // no lines between the words and the buttons when there is more to scroll to: it fades out instead
+            final View scroll = list != null ? list : part(decor, "scrollView");
+            if (scroll != null) {
+                scroll.setScrollIndicators(0);
+                scroll.setVerticalFadingEdgeEnabled(true);
+                scroll.setFadingEdgeLength(Math.round(24 * d));
+            }
+        }
+        if (plain) {
+            if (bare && errors == null) {
                 final View last = said ? message : head;
                 if (last != null) last.setPaddingRelative(side, last.getPaddingTop(), side, side);
             }
@@ -192,22 +216,92 @@ public final class LoxyAlert {
     /** From the card's edge to its text and buttons (Stüdyo's uyarı v2), dp. */
     private static final float SIDE = 20f;
 
-    /** The card's width, dp: an alert is a question, not a page. */
+    /** The card's width, dp: an alert is a question, not a page. One with things to choose from is a little wider. */
     private static final float WIDTH = 300f;
+    private static final float WIDTH_LIST = 320f;
+
+    /** A row of choices begins as far in as the title: this much is the list's, the rest the row's own. */
+    private static final float ROW_SIDE = 8f;
+    /** As tall as a row of Stüdyo's on glass. */
+    private static final float ROW = 60f;
 
     /**
-     * The width in pixels, without its background's insets, of an alert that only asks something (a title, a message,
-     * buttons); 0 for one with a list or a view of its own, which keeps the width it was made for.
+     * The width in pixels, without its background's insets, of an alert that only asks something (a title, a message or
+     * a list, buttons); 0 for one with a view of its own, which keeps the width it was made for.
      */
     public static int width(View decor) {
         try {
-            if (decor == null || off() || !LoxyMaterial.ours(decor.getContext()) || !isAlert(decor) || !plain(decor)) {
-                return 0;
-            }
-            return Math.round(WIDTH * decor.getResources().getDisplayMetrics().density);
+            if (decor == null || off() || !LoxyMaterial.ours(decor.getContext()) || !isAlert(decor)) return 0;
+            final float dp = plain(decor) ? WIDTH
+                    : list(decor, part(decor, "parentPanel")) != null ? WIDTH_LIST : 0f;
+            return Math.round(dp * decor.getResources().getDisplayMetrics().density);
         } catch (RuntimeException e) {
             return 0;
         }
+    }
+
+    /** The alert's own list of things to choose from, under its own title (or none). */
+    private static ListView list(View decor, View root) {
+        final View v = part(decor, "select_dialog_listview");
+        if (!(v instanceof ListView) || !shown(v, root)) return null;
+        final View head = part(decor, "title_template");
+        final View top = part(decor, "topPanel");
+        final View custom = part(decor, "customPanel");
+        final boolean own = top != null && top.getVisibility() != View.GONE
+                && (head == null || head.getVisibility() == View.GONE);
+        return own || custom != null && custom.getVisibility() != View.GONE ? null : (ListView) v;
+    }
+
+    /**
+     * 417.4: the list of an alert as Stüdyo's rows: 17 sp, airy, no lines between them, and under the finger a round
+     * ground that stays inside the card. The marks are the system's own already ({@link LoxyMark}).
+     */
+    private static void rows(ListView list) {
+        list.setDivider(null);
+        list.setDividerHeight(0);
+        list.setClipToPadding(false);
+        final float d = list.getResources().getDisplayMetrics().density;
+        final int ink = themeColor(list.getContext(), android.R.attr.textColorPrimary, 0xFF808080);
+        final GradientDrawable down = new GradientDrawable();
+        down.setColor((ink & 0x00FFFFFF) | 0x1A000000);
+        down.setCornerRadius(22f * d);
+        final StateListDrawable under = new StateListDrawable();
+        under.addState(new int[] {android.R.attr.state_pressed}, down);
+        under.addState(new int[0], new ColorDrawable(0));
+        list.setSelector(under);
+        for (int i = 0; i < list.getChildCount(); i++) row(list.getChildAt(i));
+        // also the rows that are only measured to know how tall the list is
+        list.setRowDresser(LoxyAlert::row);
+    }
+
+    private static void row(View v) {
+        final float d = v.getResources().getDisplayMetrics().density;
+        final int in = Math.round((SIDE - ROW_SIDE) * d);
+        final int room = Math.round(8 * d);
+        final int tall = Math.round(ROW * d);
+        final View one = v instanceof TextView ? v : v.findViewById(android.R.id.text1);
+        if (one instanceof TextView) {
+            final TextView t = (TextView) one;
+            final float size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW,
+                    t.getResources().getDisplayMetrics());
+            // dressed already: a row comes back with other words, not with other clothes
+            if (v.getMinimumHeight() == tall && Math.abs(t.getTextSize() - size) < 0.5f) return;
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+            t.setTypeface(Typeface.DEFAULT);
+            t.setTextColor(themeColor(t.getContext(), android.R.attr.textColorPrimary, t.getCurrentTextColor()));
+            t.setSingleLine(false);
+            t.setMaxLines(3);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setCompoundDrawablePadding(Math.round(LoxySizes.GAP * d));
+            if (v == t) {
+                t.setMinHeight(tall);
+                t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            }
+        }
+        final View two = v instanceof TextView ? null : v.findViewById(android.R.id.text2);
+        if (two instanceof TextView) ((TextView) two).setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.SECOND);
+        v.setMinimumHeight(tall);
+        v.setPaddingRelative(in, room, in, room);
     }
 
     /** Only a title, a message and buttons (or the crash windows' buttons): nothing the app built itself. */
@@ -243,6 +337,7 @@ public final class LoxyAlert {
     }
 
     private static boolean lines(View v, java.util.ArrayList<TextView> out) {
+        if (v.getVisibility() == View.GONE) return true; // a part this window has no use for
         if (v instanceof CheckBox) {
             out.add((CheckBox) v);
             return true;
@@ -268,11 +363,15 @@ public final class LoxyAlert {
         return true;
     }
 
-    /** What an alert says under its title: 15 sp in the second ink. */
+    /**
+     * What an alert says under its title: 15 sp in the second ink, a step stronger than on a page because what lies
+     * behind the glass takes some of the contrast away (the same two values as LoxyColors.labelOnGlass).
+     */
     private static void say(TextView t) {
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.BODY);
         t.setTypeface(Typeface.DEFAULT);
-        t.setTextColor(themeColor(t.getContext(), android.R.attr.textColorSecondary, t.getCurrentTextColor()));
+        final int first = themeColor(t.getContext(), android.R.attr.textColorPrimary, t.getCurrentTextColor());
+        t.setTextColor(android.graphics.Color.luminance(first) > 0.5f ? 0xB8EBEBF5 : 0xCC3C3C43);
         t.setLineHeight(TypedValue.COMPLEX_UNIT_SP, LoxySizes.BODY * 1.34f);
         start(t);
     }
@@ -411,6 +510,20 @@ public final class LoxyAlert {
         adopt(neg, LoxyButton.KIND_GLASS);
         neg.setTypeface(Typeface.DEFAULT); // the way out is said quietly, as on the approved card
         adopt(pos, LoxyButton.KIND_PRIMARY);
+        // what a button destroys it says in red, as on the approved card; also when its words are only set later
+        red(pos);
+        pos.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                red(pos);
+            }
+        });
         // child order = the side-by-side order (cancel at the start, the action at the end, like AOSP and Apple)
         row.addView(neu);
         row.addView(neg);
@@ -421,6 +534,24 @@ public final class LoxyAlert {
         holder.removeViewAt(index);
         holder.addView(row, index, lp);
         return true;
+    }
+
+    /**
+     * 417.4: the button that deletes, forgets, resets or formats is red, in every window of the system. Known by its
+     * words (the array {@code loxy_red_buttons}, in the phone's language), because Android itself never says so.
+     */
+    private static void red(Button b) {
+        final String words = b.getText().toString().trim();
+        final int id = b.getResources().getIdentifier("loxy_red_buttons", "array", "android");
+        boolean red = false;
+        if (id != 0) {
+            for (String s : b.getResources().getStringArray(id)) {
+                if (s.equalsIgnoreCase(words)) red = true;
+            }
+        }
+        final int body = red ? RED : themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0091FF) | 0xFF000000;
+        LoxyButton.body(b, body);
+        b.setTextColor(red ? 0xFFFFFFFF : LoxyTint.on(body));
     }
 
     /** The system button's look ({@link LoxyButton}) on a dialog's own Button. */
@@ -450,11 +581,11 @@ public final class LoxyAlert {
                 if (w > 0 && h > 0) o.setRoundRect(0, 0, w, h, h / 2f);
             }
         });
-        int accent = themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0A84FF);
+        int accent = themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0091FF);
         switch (kind) {
             case LoxyButton.KIND_PRIMARY:
                 LoxyButton.body(b, accent | 0xFF000000);
-                b.setTextColor(on(accent));
+                b.setTextColor(LoxyTint.on(accent));
                 break;
             case LoxyButton.KIND_DESTRUCTIVE:
                 LoxyButton.body(b, RED);
@@ -466,11 +597,6 @@ public final class LoxyAlert {
                 break;
         }
         b.setAlpha(b.isEnabled() ? 1f : 0.4f);
-    }
-
-    /** The ink that reads on {@code body}: white, dark on a light accent (as the palette's onColor). */
-    private static int on(int body) {
-        return android.graphics.Color.luminance(body | 0xFF000000) > 0.3f ? 0xFF101012 : 0xFFFFFFFF;
     }
 
     private static int themeColor(Context c, int attr, int fallback) {

@@ -2204,7 +2204,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         // Loxy: per-app accent (APP_STYLES) is drawn by the background view.
         if (mBackgroundNormal != null && entryAdapter != null) {
             android.service.notification.StatusBarNotification loxySbn = entryAdapter.getSbn();
-            mBackgroundNormal.setLoxyPackage(loxySbn != null ? loxySbn.getPackageName() : null);
+            mBackgroundNormal.setLoxyPackage(loxySbn != null ? loxySbn.getPackageName() : null,
+                    loxySbn != null ? loxySbn.getNormalizedUserId() : 0,
+                    loxySbn != null ? loxySbn.getNotification().color : 0);
         }
         if (isBundle()) {
             // Initial dimensions for the roundable state are set upon construction, which means

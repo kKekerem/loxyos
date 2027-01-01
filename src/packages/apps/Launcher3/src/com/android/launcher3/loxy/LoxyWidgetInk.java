@@ -138,7 +138,7 @@ public final class LoxyWidgetInk {
     /** The ink of the icon look [mode] and the tint of the glass under it; null when widgets keep their own colours. */
     @Nullable
     public static int[] of(@NonNull Context context, @Nullable String mode) {
-        if (LoxyGlassShader.MODE_CLEAR_LIGHT.equals(mode) || LoxyGlassShader.MODE_CLEAR_DARK.equals(mode)) {
+        if (LoxyGlassShader.isClear(mode)) {
             return new int[] {LoxyIconStyle.read(context.getContentResolver()).resolve(context).clearInk, 0};
         }
         if (!LoxyGlassShader.MODE_TINTED.equals(mode)) return null;

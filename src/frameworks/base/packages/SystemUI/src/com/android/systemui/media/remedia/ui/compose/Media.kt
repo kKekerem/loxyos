@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -425,6 +426,7 @@ private fun Card(
                 place = LOXY_MEDIA_GLASS_PLACE,
                 radius = 32.dp,
                 modifier = Modifier.matchParentSize().sysuiResTag(MediaRes.BACKGROUND),
+                appHue = viewModel.colorScheme?.background?.toArgb() ?: 0,
             )
             // Loxy 372: a card that only peeks in from the side is its artwork, not an empty pane
             val peek by

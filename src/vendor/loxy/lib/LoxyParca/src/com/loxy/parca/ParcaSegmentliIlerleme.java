@@ -188,7 +188,7 @@ public class ParcaSegmentliIlerleme extends View {
                 if (rtl) mR.set(x + seg - gen, y, x + seg, y + kal);
                 else mR.set(x, y, x + gen, y + kal);
                 mBoya.setColor(renk);
-                LoxySquircle.draw(c, mR, kal / 2f, mBoya);
+                ParcaKenar.dolu(c, mR, kal / 2f, mBoya, d);
             }
         }
         if (mEtiket) {

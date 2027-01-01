@@ -1132,11 +1132,4 @@ public class ParcaOynatici extends View implements CamliParca {
     public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider() {
         return mBicim == Bicim.KART ? mOkuyucu : super.getAccessibilityNodeProvider();
     }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
-    }
 }

@@ -18,6 +18,7 @@ PRODUCT_PACKAGES += \
     privapp-permissions-loxy.xml \
     default-permissions-loxy.xml \
     init.loxy.rc \
+    loxy_cam.conf \
     LoxyWallpapers \
     privapp-permissions-com.loxy.wallpapers.xml \
     LoxyWidgets \

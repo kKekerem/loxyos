@@ -182,8 +182,7 @@ public class ParcaBolunmusDugme extends View implements CamliParca {
         int dolgu = mBirincil ? vurgu : (ramp.fill | 0xFF000000 & ramp.fill);
         int yazi = mBirincil ? LoxyColors.onColor(vurgu) : ramp.labelPrimary;
         if (cam) {
-            ParcaCamKatmani katman = ParcaCam.katman(this);
-            if (katman != null) katman.setTon(mBirincil ? (vurgu & 0x00FFFFFF) | 0xB8000000 : 0);
+            SistemCam.ton(this, mBirincil ? vurgu | 0xFF000000 : 0);
             if (!mBirincil) yazi = koyu ? 0xFFFFFFFF : 0xE6000000;
         }
         if (!isEnabled()) c.saveLayerAlpha(null, 110);
@@ -260,7 +259,7 @@ public class ParcaBolunmusDugme extends View implements CamliParca {
         RectF genis = new RectF(r);
         if (solYuvarlak) genis.right += rr * 2f;
         else genis.left -= rr * 2f;
-        LoxySquircle.draw(c, genis, rr, mBoya);
+        ParcaKenar.dolu(c, genis, rr, mBoya, d);
         c.restore();
     }
 
@@ -392,12 +391,5 @@ public class ParcaBolunmusDugme extends View implements CamliParca {
         mAnaBasili.stop();
         mOkBasili.stop();
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

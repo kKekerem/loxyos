@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz KISILER|Eklediğin yeni kişiler nereye kaydedilsin?
+s |
+r device_only_account_preference|Yalnız bu telefon|Telefon kaybolursa gider

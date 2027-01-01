@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h buz GUNES_DOGUS|HDR fotoğraf ve videolarda ışık alan yerler ekranın geri kalanından daha parlak görünür.

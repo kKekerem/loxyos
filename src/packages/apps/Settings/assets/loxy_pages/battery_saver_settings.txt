@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz YAPRAK|Koyu görünüm açılır; arka plan işleri, bazı efektler ve bazı bağlantılar durur.
+s |
+r battery_saver_schedule|Kendiliğinden aç|
+r battery_saver_sticky|Şarj olunca kapat|

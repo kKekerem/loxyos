@@ -5,19 +5,9 @@
 package com.android.inputmethod.keyboard.loxy;
 
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
-import android.graphics.Outline;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.util.Log;
 import android.util.TypedValue;
@@ -118,7 +108,7 @@ public final class LoxyKbStyler {
     public static int navigationBarColor(final Context context, final int fallback) {
         if (LoxyKeyGlass.on(context)) return android.graphics.Color.TRANSPARENT;
         final KeyboardLook p = LoxyKbSettings.look();
-        return p == null ? fallback : (p.groundEnd | 0xFF000000);
+        return p == null ? fallback : (p.ground | 0xFF000000);
     }
 
     /** Dark navigation buttons over a light keyboard. */
@@ -140,13 +130,7 @@ public final class LoxyKbStyler {
     public static void applyKeyboardBackground(final View view) {
         final KeyboardLook p = lookOf(view.getContext());
         if (p == null) return;
-        if (p.glass) {
-            view.setBackground(null);
-        } else if (p.groundEnd != p.ground) {
-            view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {p.ground, p.groundEnd}));
-        } else {
-            view.setBackground(new ColorDrawable(p.ground));
-        }
+        view.setBackground(p.glass ? null : new ColorDrawable(p.ground));
     }
 
     /** The suggestions stand on the keyboard's ground: no background of their own. */
@@ -229,52 +213,6 @@ public final class LoxyKbStyler {
         public boolean getPadding(Rect padding) {
             padding.set(mPad);
             return mPad.left != 0 || mPad.top != 0 || mPad.right != 0 || mPad.bottom != 0;
-        }
-    }
-
-    /** A colour that comes up from the lower end of the glass, inside the glass's shape (the view's outline). */
-    static final class Veil extends Drawable {
-        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path mPath = new Path();
-        private final Outline mOutline = new Outline();
-        private final Rect mRect = new Rect();
-        private final View mView;
-        private final int mColor;
-
-        Veil(final View view, final int color) {
-            mView = view;
-            mColor = color;
-        }
-
-        @Override
-        public void draw(final Canvas canvas) {
-            if (mView.getOutlineProvider() == null) return;
-            mView.getOutlineProvider().getOutline(mView, mOutline);
-            if (!mOutline.getRect(mRect) || mRect.isEmpty()) return;
-            final Rect b = getBounds();
-            mPaint.setShader(new LinearGradient(0f, mRect.top, 0f, mRect.bottom, mColor & 0xFFFFFF, mColor, Shader.TileMode.CLAMP));
-            mPath.rewind();
-            final float r = Math.max(0f, mOutline.getRadius());
-            mPath.addRoundRect(new RectF(mRect), r, r, Path.Direction.CW); // parca: klavyenin zemini
-            canvas.save();
-            canvas.translate(b.left, b.top);
-            canvas.drawPath(mPath, mPaint);
-            canvas.restore();
-        }
-
-        @Override
-        public void setAlpha(final int alpha) {
-            mPaint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(final ColorFilter filter) {
-            mPaint.setColorFilter(filter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
         }
     }
 }

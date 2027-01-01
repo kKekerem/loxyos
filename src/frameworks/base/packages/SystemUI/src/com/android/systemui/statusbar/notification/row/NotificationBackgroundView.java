@@ -101,6 +101,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     // Loxy: material (NOTIF_CARD), per-app accent stripe and glass rim.
     @Nullable private String mLoxyPackage;
     private int mLoxyAccentColor;
+    private int mLoxyAppHue;
     /** 382: the card is to be the system's glass, and whether that glass is there now (otherwise a solid body is). */
     private boolean mLoxyGlass;
     private boolean mLoxyGlassShown;
@@ -444,7 +445,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
         mLoxyHasTint = true;
         mTintColor = tintColor;
-        loxyUpdateGlass(); // a card in a colour of its own is not glass
+        loxyUpdateGlass();
         setStatefulColors();
         invalidate();
     }
@@ -637,9 +638,23 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     /** Loxy: the package whose APP_STYLES accent colour (if any) is drawn on this card. */
-    public void setLoxyPackage(@Nullable String packageName) {
+    public void setLoxyPackage(@Nullable String packageName, int userId, int notificationColor) {
         mLoxyPackage = packageName;
+        mLoxyAppHue = 0;
         loxyRefresh();
+        com.android.systemui.loxy.notification.LoxyAppHue.of(getContext(), packageName, userId, notificationColor,
+                hue -> {
+                    if (java.util.Objects.equals(packageName, mLoxyPackage)) {
+                        mLoxyAppHue = hue;
+                        loxyHue();
+                    }
+                });
+    }
+
+    /** Loxy (404.2): the colour inside the glass: the app's own ground, the one the user gave the app, or its icon's. */
+    private void loxyHue() {
+        setLoxyGlassTint(loxyColourful(mTintColor) ? mTintColor | 0xFF000000 : 0);
+        setLoxyGlassAppHue(mLoxyAccentColor != 0 ? mLoxyAccentColor : mLoxyAppHue, mLoxyAccentColor != 0);
     }
 
     /** Loxy: re-reads material, accent and glass settings and redraws. */
@@ -655,7 +670,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     /** Loxy (15 Dec, 215e): the card is the system material of the place "bildirim" (Sıvı cam settings). */
     private static final String LOXY_PLACE = "bildirim";
 
-    /** Loxy: the app gave the card a colour of its own; it keeps it instead of becoming glass. */
+    /** Loxy: the app gave the card a colour of its own; the glass carries it inside. */
     private static boolean loxyColourful(int color) {
         float[] hsl = new float[3];
         com.android.internal.graphics.ColorUtils.colorToHSL(color, hsl);
@@ -691,8 +706,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
      */
     private void loxyUpdateGlass() {
         final boolean want = !lockscreenBlurForNotifications() && LoxyMaterials.deviceSupportsBlur()
-                && com.android.internal.loxy.LoxyMaterial.Surface.isGlass(getContext(), LOXY_PLACE)
-                && !loxyColourful(mTintColor);
+                && com.android.internal.loxy.LoxyMaterial.Surface.isGlass(getContext(), LOXY_PLACE);
+        loxyHue();
         if (want == mLoxyGlass) {
             return;
         }
@@ -848,8 +863,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     /** Loxy: per-app accent stripe and the thin edge of a solid card, drawn inside the clip. */
     private void loxyDrawDecorations(Canvas canvas) {
-        final boolean accent = mLoxyAccentColor != 0;
-        if (!accent && mLoxyGlassShown) {
+        // glass has the colour inside
+        final boolean accent = mLoxyAccentColor != 0 && !mLoxyGlassShown;
+        if (mLoxyGlassShown) {
             return;
         }
         final Rect b = loxyBounds();

@@ -20,16 +20,14 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import com.android.internal.graphics.ColorUtils
-import com.loxy.common.LoxyKeys
+import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxyMaterial
 import com.loxy.common.LoxySquircle
 import kotlin.math.max
@@ -78,55 +76,6 @@ object LoxyMaterials {
 
     /** ~92 % opaque fill used when glass cannot blur. */
     private const val ACRYLIC_FALLBACK_ALPHA = 235
-
-    /** [color] with its alpha replaced by the surface fill alpha (scaled by its own alpha). */
-    @JvmStatic
-    fun applyFill(surface: String, color: Int): Int {
-        if (LoxyPrefs.material(surface) == null) return color
-        val a = fillAlpha(surface)
-        return ColorUtils.setAlphaComponent(color, a)
-    }
-
-    /**
-     * Card colour of a glass [surface] (notification cards). AOSP hands a neutral card colour,
-     * true black with the Loxy dark theme, and the fill alpha alone made it black glass (user,
-     * 11 Nov: "there is no such thing as black glass"). A neutral card on GLASS / TRANSLUCENT
-     * becomes a clear veil over the blurred backdrop: a faint white on the dark theme, frosted
-     * white on the light one, both following the fill (glass tint) setting. Where the device
-     * cannot blur, an opaque acrylic grey, never black. Colourful (colorized) cards keep their
-     * colour with the surface fill.
-     */
-    @JvmStatic
-    fun glassCardColor(context: Context, surface: String, color: Int): Int {
-        val spec = LoxyPrefs.material(surface) ?: return color
-        if (spec.material != LoxyMaterial.GLASS && spec.material != LoxyMaterial.TRANSLUCENT) {
-            return applyFill(surface, color)
-        }
-        val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(color, hsl)
-        if (hsl[1] > 0.15f && hsl[2] > 0.08f && hsl[2] < 0.92f) return applyFill(surface, color)
-        val night =
-            (context.resources.configuration.uiMode and
-                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val blurs = spec.material == LoxyMaterial.GLASS && spec.needsBlur() && deviceSupportsBlur()
-        if (!blurs && spec.material == LoxyMaterial.GLASS) {
-            return if (night) 0xF0242427.toInt() else 0xF0F2F2F7.toInt()
-        }
-        val a = spec.fillAlpha / 255f
-        return if (night) {
-            ColorUtils.setAlphaComponent(Color.WHITE, (a * 0.32f * 255).toInt().coerceIn(16, 90))
-        } else {
-            ColorUtils.setAlphaComponent(Color.WHITE, (a * 1.3f * 255).toInt().coerceIn(90, 220))
-        }
-    }
-
-    /** True when an edge highlight (liquid glass) should be drawn for [surface]. */
-    @JvmStatic
-    fun wantsSpecularEdge(surface: String): Boolean {
-        val spec = LoxyPrefs.material(surface) ?: return false
-        return spec.material == LoxyMaterial.GLASS && spec.liquid
-    }
 
     /**
      * The ground of the shade and of everything that takes it over from there (bouncer, unlock): the colour chosen for
@@ -187,10 +136,6 @@ object LoxyMaterials {
         return on
     }
 
-    /** The system edge strip for drawables that have no view (Loxy's own surfaces); null before the app exists. */
-    @JvmStatic
-    internal fun appContext(): Context? = android.app.ActivityThread.currentApplication()
-
     /**
      * Scrim behind the shade panels: none over a ground that lets the screen show, so that its transparency is what the
      * user set and nothing darkens it besides (user, 13 Nov: "blurlar siyahımsı oluyor daha parlak olsun").
@@ -227,43 +172,25 @@ object LoxyMaterials {
             else -> min(aospDim, max(0.25f, fillAlpha(surface) / 255f * 0.8f))
         }
     }
-
-    /**
-     * Neutral dark glass tint used by Loxy's own surfaces (power menu buttons, island...). In
-     * "Ekstra koyu" the glass is black (black, white and the accent only, no grey).
-     */
-    @JvmStatic
-    fun glassTint(surface: String): Int {
-        val extraDark = LoxyPrefs.getBool(com.loxy.common.LoxyKeys.EXTRA_DARK_ACTIVE, false)
-        val base = if (extraDark) Color.BLACK else Color.rgb(28, 28, 32)
-        return ColorUtils.setAlphaComponent(base, fillAlpha(surface))
-    }
 }
 
 /**
- * Superellipse (G2) filled shape with an optional 1px specular edge, used for Loxy's own surfaces.
+ * Superellipse (G2) filled shape with the edge line every object has ([LoxyEdge]), used for Loxy's own surfaces.
  * Corners follow [LoxySquircle] (constitution Madde 19).
  */
 class LoxySquircleDrawable(
     fillColor: Int,
     private var radiusPx: Float,
     private val exponent: Float = LoxySquircle.N_CARD,
-    private var specular: Boolean = false,
 ) : Drawable() {
     private val fill =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
             color = fillColor
         }
-    private val edge =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1f
-        }
     private val path = Path()
     private val rect = RectF()
     private var alphaValue = 255
-    private val systemEdge = com.android.internal.loxy.LoxyMaterial.Surface()
 
     fun setFillColor(color: Int) {
         fill.color = color
@@ -273,11 +200,6 @@ class LoxySquircleDrawable(
     fun setRadius(radius: Float) {
         radiusPx = radius
         rebuild(bounds)
-        invalidateSelf()
-    }
-
-    fun setSpecularEnabled(enabled: Boolean) {
-        specular = enabled
         invalidateSelf()
     }
 
@@ -301,16 +223,6 @@ class LoxySquircleDrawable(
         if (b.isEmpty) return
         rect.set(b)
         LoxySquircle.addRect(path, rect, radiusPx, exponent)
-        edge.shader =
-            LinearGradient(
-                0f,
-                b.top.toFloat(),
-                0f,
-                b.bottom.toFloat(),
-                intArrayOf(0x66FFFFFF, 0x14FFFFFF, 0x26FFFFFF),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP,
-            )
     }
 
     override fun draw(canvas: Canvas) {
@@ -319,15 +231,8 @@ class LoxySquircleDrawable(
         fill.alpha = baseAlpha * alphaValue / 255
         canvas.drawPath(path, fill)
         fill.alpha = baseAlpha
-        // 15 Dec (main directive): every object carries the razor-thin flat strip lit from the top left,
-        // glass on or off; it is the system's strip (Settings > Loxy UI > Malzemeler > Kenar şeridi)
-        val ctx = LoxyMaterials.appContext()
-        if (ctx != null) {
-            systemEdge.drawEdge(canvas, ctx, path, rect, radiusPx, alphaValue)
-        } else if (specular) {
-            edge.alpha = alphaValue
-            canvas.drawPath(path, edge)
-        }
+        // 15 Dec (main directive): every object carries the razor-thin line, glass on or off
+        LoxyEdge.along(canvas, path, rect, fill.color or (0xFF shl 24), alphaValue / 255f, density(), 1f)
     }
 
     override fun setAlpha(alpha: Int) {
@@ -353,58 +258,21 @@ class LoxySquircleDrawable(
     }
 }
 
+/** Pixels of a dp, for drawables that know no context. */
+private fun density() = android.content.res.Resources.getSystem().displayMetrics.density
+
 /**
- * A 1px "liquid glass" rim drawn as a foreground: brighter at the top, fading towards the middle.
- * The corners use the given circular radii so it lines up with AOSP backgrounds it decorates.
+ * The edge line every object has ([LoxyEdge]), as a foreground of something that is drawn by AOSP. The corners use the
+ * given circular radii so it lines up with the background it decorates.
  */
-class LoxySpecularEdgeDrawable(private var radiusPx: Float) : Drawable() {
-    private val systemEdge = com.android.internal.loxy.LoxyMaterial.Surface()
-    private val edgePath = Path()
-    private val edgeRect = RectF()
-    private val paint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1f
-        }
+class LoxyEdgeDrawable(private val radiusPx: Float) : Drawable() {
     private val rect = RectF()
     private var alphaValue = 255
 
-    fun setRadius(radius: Float) {
-        radiusPx = radius
-        invalidateSelf()
-    }
-
-    override fun onBoundsChange(bounds: Rect) {
-        super.onBoundsChange(bounds)
-        paint.shader =
-            LinearGradient(
-                0f,
-                bounds.top.toFloat(),
-                0f,
-                bounds.bottom.toFloat(),
-                intArrayOf(0x8CFFFFFF.toInt(), 0x1AFFFFFF, 0x33FFFFFF),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-    }
-
     override fun draw(canvas: Canvas) {
-        val b = bounds
-        if (b.isEmpty) return
-        val ctx = LoxyMaterials.appContext()
-        if (ctx != null) {
-            // the system strip along the panel's own outline (shown by colour, not width)
-            edgeRect.set(b)
-            val er = min(radiusPx, min(edgeRect.width(), edgeRect.height()) / 2f)
-            edgePath.reset()
-            edgePath.addRoundRect(edgeRect, er, er, Path.Direction.CW) // parca: sistemin kenar çizgisinin yolu
-            systemEdge.drawEdge(canvas, ctx, edgePath, edgeRect, er, alphaValue)
-            return
-        }
-        rect.set(b.left + 0.5f, b.top + 0.5f, b.right - 0.5f, b.bottom - 0.5f)
-        val r = min(radiusPx, min(rect.width(), rect.height()) / 2f)
-        paint.alpha = alphaValue
-        canvas.drawRoundRect(rect, r, r, paint) // parca: uygulama bağlamı yokken aynı çizgi
+        rect.set(bounds)
+        val night = android.content.res.Resources.getSystem().configuration.isNightModeActive
+        LoxyEdge.draw(canvas, rect, radiusPx, if (night) Color.BLACK else Color.WHITE, alphaValue / 255f, density())
     }
 
     override fun setAlpha(alpha: Int) {
@@ -414,9 +282,7 @@ class LoxySpecularEdgeDrawable(private var radiusPx: Float) : Drawable() {
 
     override fun getAlpha(): Int = alphaValue
 
-    override fun setColorFilter(colorFilter: ColorFilter?) {
-        paint.colorFilter = colorFilter
-    }
+    override fun setColorFilter(colorFilter: ColorFilter?) {}
 
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT

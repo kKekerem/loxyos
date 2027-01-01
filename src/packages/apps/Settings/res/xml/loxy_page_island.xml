@@ -6,22 +6,13 @@
     android:key="loxy_page_island"
     android:title="@string/lxs_page_loxy_page_island">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_island_entries"
+        android:entryValues="@array/loxy_tabs_island_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_test"
-        android:title="@string/lxs_cat_test_2">
-        <Preference
-            android:key="loxy_action_test_preview"
-            android:title="@string/lxs_loxy_action_test_preview_t"
-            android:summary="@string/lxs_loxy_action_test_preview_s"
-            android:persistent="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_island"
-        android:title="@string/lxs_cat_island">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_island">
         <ListPreference
             android:key="loxy_island_mode"
             android:title="@string/lxs_loxy_island_mode_t"
@@ -29,11 +20,20 @@
             android:entryValues="@array/loxy_island_mode_values"
             android:defaultValue="auto"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+        <SwitchPreferenceCompat
+            android:key="loxy_island_split"
+            android:title="@string/lxs_loxy_island_split_t"
+            android:summary="@string/lxs_loxy_island_split_s"
+            android:defaultValue="true" />
+        <Preference
+            android:key="loxy_action_test_preview"
+            android:title="@string/lxs_loxy_action_test_preview_t"
+            android:summary="@string/lxs_loxy_action_test_preview_s"
+            android:persistent="false" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_island_show"
-        android:title="@string/lxs_cat_island_show">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_island_show">
         <SwitchPreferenceCompat
             android:key="loxy_island_show_call"
             android:title="@string/lxs_loxy_island_show_call_t"
@@ -104,32 +104,21 @@
             android:title="@string/lxs_loxy_island_show_level_t"
             android:summary="@string/lxs_loxy_island_show_level_s"
             android:defaultValue="true" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_island_controls"
-        android:title="@string/lxs_cat_island_controls">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_island_controls">
         <Preference
             android:key="lx_island_controls"
             android:title="@string/lxs_lx_island_controls_t"
             android:summary="@string/lxs_lx_island_controls_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxyIslandControlsFragment" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_apps"
-        android:title="@string/lxs_cat_apps">
         <Preference
             android:key="lx_island_apps"
             android:title="@string/lxs_lx_island_apps_t"
             android:summary="@string/lxs_lx_island_apps_s"
             android:persistent="false"
             android:fragment="com.android.settings.loxy.LoxyIslandAppsFragment" />
-        <SwitchPreferenceCompat
-            android:key="loxy_island_split"
-            android:title="@string/lxs_loxy_island_split_t"
-            android:summary="@string/lxs_loxy_island_split_s"
-            android:defaultValue="true" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

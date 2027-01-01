@@ -30,6 +30,7 @@ abstract class ScreenScene(private val anchor: Float) : PickScene() {
     abstract fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit)
 
     override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
+        if (k.bare) return window(c, r, value, value, 1f, t, k, cellZoom)
         box.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
         k.framed(c, box, k.dp(21f)) { window(c, box, value, value, 1f, t, k, cellZoom) }
     }
@@ -59,16 +60,27 @@ abstract class PhoneScene : PickScene() {
     open val cellTop = 0f
     override val stageHeight = 316f
 
+    /** The card is the phone's screen itself, in its own proportions. */
+    override val cardWidth get() = if (cellZoom <= 0f) 64f else super.cardWidth
+    override val cardHeight get() = if (cellZoom <= 0f) 138f else super.cardHeight
+
     abstract fun paint(c: Canvas, s: RectF, from: String, to: String, p: Float, t: Float, k: PickKit)
 
     /** Names the picture of [value] at [t] when nothing in it moves then: it is drawn once and only placed. */
     open fun rest(value: String, t: Float): String? = null
 
     override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) {
+        if (cellZoom <= 0f && k.bare) {
+            // as wide as the card; what is left over of the height hangs out below
+            val u = r.width() / k.screenWidth
+            screen.set(r.left, r.top, r.right, r.top + k.screenHeight * u)
+            return k.at(u) { paint(c, screen, value, value, 1f, t, k) }
+        }
         if (cellZoom <= 0f) return phone(c, r.centerX(), r.top + k.dp(3f), r.height() - k.dp(3f), value, value, 1f, t, k)
-        box.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
+        if (k.bare) box.set(r) else box.set(r.left + k.dp(9f), r.top + k.dp(1f), r.right - k.dp(9f), r.bottom)
         val u = box.width() / k.screenWidth * cellZoom
         screen.set(box.left, box.top - cellTop * u, box.left + k.screenWidth * u, box.top + (k.screenHeight - cellTop) * u)
+        if (k.bare) return k.at(u) { paint(c, screen, value, value, 1f, t, k) }
         k.framed(c, box, k.dp(21f)) { k.at(u) { paint(c, screen, value, value, 1f, t, k) } }
     }
 
@@ -115,9 +127,14 @@ internal object Home {
 
     /** Side of an app icon on [s], as the size setting has it; [large] 0..1 on the way to the large ones. */
     fun iconSize(s: RectF, k: PickKit, large: Float = if (large(k)) 1f else 0f): Float {
-        val small = s.width() * ICON * k.number("loxy_icon_size", 112).coerceIn(70, 130) / 112f
-        return small + (max(small, min(small * 1.16f, s.width() / COLUMNS * 0.84f)) - small) * large
+        val wanted = k.number(LoxyKeys.ICON_SIZE, LoxyKeys.ICON_USUAL).coerceIn(LoxyKeys.ICON_LEAST, LoxyKeys.ICON_MOST)
+        val room = s.width() / COLUMNS * ROOM
+        val small = min(s.width() * ICON * wanted / LoxyKeys.ICON_USUAL, room)
+        return small + (max(small, min(small * 1.16f, room)) - small) * large
     }
+
+    /** However large the icons are set, two of them never touch: the launcher's own limit (LoxyLauncherSettings). */
+    const val ROOM = 0.92f
 
     fun icon(c: Canvas, cx: Float, cy: Float, size: Float, i: Int, k: PickKit, alpha: Float = 1f) {
         if (k.icons.isEmpty() || alpha <= 0f) return

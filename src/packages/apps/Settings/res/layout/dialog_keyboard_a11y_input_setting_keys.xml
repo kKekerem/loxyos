@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2024 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<!-- 417.4 (Loxy): title and buttons are the alert's own; the slider is the system's. -->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/input_keys_dialog_scroll_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:id="@+id/modifier_key_fragment_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/input_setting_keys_dialog_subtitle"
+            style="@style/LoxyWindow.Words"
+            android:paddingBottom="6dp"/>
+
+        <RadioGroup
+            android:id="@+id/input_setting_keys_value_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <RadioButton
+                android:id="@+id/input_setting_keys_value_200"
+                style="@style/LoxyWindow.Radio"
+                android:text="@string/input_setting_keys_dialog_option_200"/>
+
+            <RadioButton
+                android:id="@+id/input_setting_keys_value_400"
+                style="@style/LoxyWindow.Radio"
+                android:text="@string/input_setting_keys_dialog_option_400"/>
+
+            <RadioButton
+                android:id="@+id/input_setting_keys_value_600"
+                style="@style/LoxyWindow.Radio"
+                android:text="@string/input_setting_keys_dialog_option_600"/>
+
+            <LinearLayout
+                android:id="@+id/input_setting_keys_custom_value_option"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <RadioButton
+                    android:id="@+id/input_setting_keys_value_custom"
+                    style="@style/LoxyWindow.Radio"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/input_setting_keys_custom_title"/>
+
+                <TextView
+                    android:id="@+id/input_setting_keys_value_custom_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/loxy_window_side"
+                    android:text="@string/input_setting_keys_custom_value"
+                    android:textAppearance="@style/TextAppearance.LoxyWindow.Value"
+                    android:visibility="gone"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/input_setting_keys_custom_seekbar_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <!-- 0.1 to 5 seconds, a tenth at a time -->
+                <SeekBar
+                    android:id="@+id/input_setting_keys_value_custom_slider"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="@dimen/loxy_window_field_side"
+                    android:layout_marginEnd="@dimen/loxy_window_field_side"
+                    android:max="49"
+                    android:progress="4"/>
+            </LinearLayout>
+        </RadioGroup>
+    </LinearLayout>
+</ScrollView>

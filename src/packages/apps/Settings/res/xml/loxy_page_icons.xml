@@ -6,26 +6,14 @@
     android:key="loxy_page_icons"
     android:title="@string/lxs_page_loxy_page_icons">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
+    <!-- Items 375, 404.5: one page for everything about the icons, in tabs -->
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_icons_entries"
+        android:entryValues="@array/loxy_tabs_icons_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_studio"
-        android:title="@string/lxs_cat_studio">
-        <Preference
-            android:key="lx_icon_studio"
-            android:title="@string/lxs_lx_icon_studio_t"
-            android:summary="@string/lxs_lx_icon_studio_s"
-            android:persistent="false">
-            <intent android:action="android.intent.action.MAIN"
-                android:targetPackage="com.loxy.iconstudio"
-                android:targetClass="com.loxy.iconstudio.IconStudioActivity" />
-        </Preference>
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_mode"
-        android:title="@string/lxs_cat_mode">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_mode">
         <ListPreference
             android:key="loxy_icon_mode"
             android:title="@string/lxs_loxy_icon_mode_t"
@@ -33,7 +21,14 @@
             android:entryValues="@array/loxy_icon_mode_values"
             android:defaultValue="duo"
             app:useSimpleSummaryProvider="true" />
-    </PreferenceCategory>
+        <ListPreference
+            android:key="loxy_icon_light"
+            android:title="@string/lxs_loxy_icon_light_t"
+            android:entries="@array/loxy_icon_light_entries"
+            android:entryValues="@array/loxy_icon_light_values"
+            android:defaultValue="auto"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <PreferenceCategory
         android:key="lxcat_roles"
@@ -68,9 +63,54 @@
             android:summary="@string/lxs_loxy_icon_color_detail_s" />
     </PreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_shape"
-        android:title="@string/lxs_cat_shape">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_studio">
+        <Preference
+            android:key="lx_icon_studio"
+            android:title="@string/lxs_lx_icon_studio_t"
+            android:summary="@string/lxs_lx_icon_studio_s"
+            android:persistent="false">
+            <intent android:action="android.intent.action.MAIN"
+                android:targetPackage="com.loxy.iconstudio"
+                android:targetClass="com.loxy.iconstudio.IconStudioActivity" />
+        </Preference>
+        <Preference
+            android:key="lx_icon_pack"
+            android:title="@string/lxs_lx_icon_pack_t"
+            android:summary="@string/lxs_lx_icon_pack_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyIconPackFragment" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_size">
+        <ListPreference
+            android:key="loxy_icon_big"
+            android:title="@string/lxs_loxy_icon_big_t"
+            android:entries="@array/loxy_icon_big_entries"
+            android:entryValues="@array/loxy_icon_big_values"
+            android:defaultValue="0"
+            app:useSimpleSummaryProvider="true" />
+        <!-- Item 390: LoxyKeys.ICON_LEAST .. ICON_MOST; two icons never touch, however large they are set -->
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_icon_size"
+            android:title="@string/lxs_loxy_icon_size_t"
+            app:min="70"
+            android:max="200"
+            app:seekBarIncrement="2"
+            app:showSeekBarValue="true"
+            android:defaultValue="112" />
+        <ListPreference
+            android:key="loxy_icon_labels"
+            android:title="@string/lxs_loxy_icon_labels_t"
+            android:entries="@array/loxy_icon_labels_entries"
+            android:entryValues="@array/loxy_icon_labels_values"
+            android:defaultValue="show"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_shape">
         <ListPreference
             android:key="loxy_v_shape"
             android:title="@string/lxs_loxy_v_shape_t"
@@ -83,102 +123,21 @@
             android:title="@string/lxs_loxy_icon_anim_t"
             android:summary="@string/lxs_loxy_icon_anim_s"
             android:defaultValue="true" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_glass"
-        android:title="@string/lxs_cat_glass_2">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_glass">
         <SwitchPreferenceCompat
             android:key="loxy_icon_glass"
             android:title="@string/lxs_loxy_icon_glass_t"
             android:summary="@string/lxs_loxy_icon_glass_s"
             android:defaultValue="false" />
-        <ListPreference
-            android:key="loxy_icon_specular"
-            android:title="@string/lxs_loxy_icon_specular_t"
-            android:entries="@array/loxy_icon_specular_entries"
-            android:entryValues="@array/loxy_icon_specular_values"
-            android:defaultValue="auto"
-            app:useSimpleSummaryProvider="true" />
+        <!-- Items 419, 421: an icon's edge is the line every part has, and its glass stands in the glass file -->
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_hl_top"
-            android:title="@string/lxs_loxy_icon_hl_top_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="60" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_hl_bottom"
-            android:title="@string/lxs_loxy_icon_hl_bottom_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="35" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_edge_def"
-            android:title="@string/lxs_loxy_icon_edge_def_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="50" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_refraction"
-            android:title="@string/lxs_loxy_icon_refraction_t"
-            app:min="-100"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="30" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_refr_height"
-            android:title="@string/lxs_loxy_icon_refr_height_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="40" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_dispersion"
-            android:title="@string/lxs_loxy_icon_dispersion_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="15" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_translucency"
+            android:key="loxy_cam.parca.simge.saydamlik"
             android:title="@string/lxs_loxy_icon_translucency_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="40" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_frost"
-            android:title="@string/lxs_loxy_icon_frost_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="30" />
-        <ListPreference
-            android:key="loxy_icon_shadow"
-            android:title="@string/lxs_loxy_icon_shadow_t"
-            android:entries="@array/loxy_icon_shadow_entries"
-            android:entryValues="@array/loxy_icon_shadow_values"
-            android:defaultValue="neutral"
-            app:useSimpleSummaryProvider="true" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_shadow_amt"
-            android:title="@string/lxs_loxy_icon_shadow_amt_t"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="35" />
+            android:summary="@string/lxs_loxy_icon_translucency_s"
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
             android:key="loxy_icon_depth"
             android:title="@string/lxs_loxy_icon_depth_t"
@@ -187,14 +146,6 @@
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
             android:defaultValue="40" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_icon_light_angle"
-            android:title="@string/lxs_loxy_icon_light_angle_t"
-            app:min="0"
-            android:max="359"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="90" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
             android:key="loxy_icon_tilt"
             android:title="@string/lxs_loxy_icon_tilt_t"
@@ -208,16 +159,5 @@
             android:title="@string/lxs_loxy_action_icon_glass_reset_t"
             android:summary="@string/lxs_loxy_action_icon_glass_reset_s"
             android:persistent="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="lxcat_pack"
-        android:title="@string/lxs_cat_pack">
-        <Preference
-            android:key="lx_icon_pack"
-            android:title="@string/lxs_lx_icon_pack_t"
-            android:summary="@string/lxs_lx_icon_pack_s"
-            android:persistent="false"
-            android:fragment="com.android.settings.loxy.LoxyIconPackFragment" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

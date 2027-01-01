@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h sayi konum
+s recent_location_access|Son kullananlar
+r recent_location_access_see_all_button,recent_location_access_see_all_button_expressive|Hepsini gör|
+s location_advanced_settings|
+r app_level_permissions|Uygulama izinleri|
+r location_services|Konum hizmetleri|
+f Yakındaki cihazlara bağlanabilen bir uygulama, o cihazın sana göre nerede durduğunu bulabilir.

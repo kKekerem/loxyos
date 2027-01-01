@@ -49,10 +49,6 @@ public class LoxySavedThemesFragment extends SettingsPreferenceFragment {
         Context ctx = getPrefContext();
         PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(ctx);
         setPreferenceScreen(screen);
-        LoxyPreviewPreference preview = new LoxyPreviewPreference(ctx, null);
-        preview.setKey("loxy_preview");
-        preview.setPage("loxy_cat_look");
-        screen.addPreference(preview);
 
         Preference save = new Preference(ctx);
         save.setKey("loxy_theme_save");

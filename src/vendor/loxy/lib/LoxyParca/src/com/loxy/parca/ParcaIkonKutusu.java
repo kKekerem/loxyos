@@ -6,25 +6,21 @@ package com.loxy.parca;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import com.loxy.common.LoxyColors;
-import com.loxy.common.LoxySquircle;
+import com.loxy.common.LoxyTint;
 
 /**
  * A system icon (user, 9 Dec: "çift renkli ikon"): a symbol in two tones, on a tile or bare. The same symbol and
  * colour pair look right in every style, so the style is ONE setting of the system (Ayarlar › Loxy UI › Simge
  * stili) and every row, tile and shortcut follows it:
  * <ul>
- * <li>{@link Stil#RENKLI}: vivid tile (soft top-to-bottom light), white symbol, its inner areas white 45%.</li>
- * <li>{@link Stil#ACIK}: pale tile of the colour, symbol in the colour, inner areas the colour at 35%.</li>
+ * <li>{@link Stil#RENKLI}: vivid tile lit from inside like ice, white symbol, its inner areas white 50%.</li>
+ * <li>{@link Stil#ACIK}: a deep tile of the colour, symbol in the colour, inner areas the colour at 35%.</li>
  * <li>{@link Stil#KOYU}: dark (or light) neutral tile, symbol in the colour with its inner areas at 40%.</li>
  * <li>{@link Stil#TONLU}: neutral tile, every symbol in one tint (the accent), two tones of it.</li>
  * <li>{@link Stil#YALIN}: no tile, the symbol in the colour, hierarchical.</li>
@@ -90,11 +86,8 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
     private Stil mStil;
     private Boolean mKoyu;
     private final Paint mZemin = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path mKutu = new Path();
-    private final RectF mR = new RectF();
     private int mAlpha = 255;
     private float mOlcek = 1f;
-    private int mKutuKey;
     private int mSonAna, mSonIkinci, mSonAlpha = -1;
 
     /** [sembol] a {@link ParcaSembol} id, [renk] a system colour pair ({@link LoxyColors#BLUE}...). */
@@ -108,7 +101,6 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
     public ParcaIkonKutusu setStil(Stil s) {
         if (s == mStil) return this;
         mStil = s;
-        mKutuKey = 0;
         invalidateSelf();
         return this;
     }
@@ -120,7 +112,6 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
     public ParcaIkonKutusu setKoyu(Boolean k) {
         if (k == null ? mKoyu == null : k.equals(mKoyu)) return this;
         mKoyu = k;
-        mKutuKey = 0;
         invalidateSelf();
         return this;
     }
@@ -145,34 +136,28 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
         return mKoyu != null && mKoyu;
     }
 
-    /** The tile colours (top, bottom) and the symbol colours (main, second) for the current style. */
+    /**
+     * The tile's colour and the symbol's (main, second) for the current style. The tile is a body like every other (items
+     * 414, 415): pure colour lit from inside, or a neutral one, never a colour thinned with white.
+     */
     private int[] renkler() {
         boolean k = koyu();
         int c = LoxyColors.pick(mRenk, k);
         switch (stil()) {
-            case ACIK: {
-                int zemin = k ? LoxyColors.mix(LoxyColors.CELL_DARK, c, 0.26f) : LoxyColors.mix(0xFFFFFFFF, c, 0.16f);
-                int ust = k ? LoxyColors.mix(zemin, 0xFFFFFFFF, 0.04f) : LoxyColors.mix(zemin, 0xFFFFFFFF, 0.35f);
-                return new int[] {ust, zemin, c, (c & 0x00FFFFFF) | 0x5C000000};
-            }
-            case KOYU: {
-                int ust = k ? 0xFF3A3A3C : 0xFFFFFFFF;
-                int alt = k ? LoxyColors.CELL_DARK : 0xFFEDEDF2;
-                return new int[] {ust, alt, c, (c & 0x00FFFFFF) | 0x66000000};
-            }
+            case ACIK:
+                return new int[] {LoxyTint.deep(c, k), c, (c & 0x00FFFFFF) | 0x5C000000};
+            case KOYU:
+                return new int[] {k ? LoxyColors.RAISED_DARK : 0xFFF4F4F8, c, (c & 0x00FFFFFF) | 0x66000000};
             case TONLU: {
                 int t = LoxyColors.pick(sTon, k);
-                int ust = k ? LoxyColors.RAISED_DARK : 0xFFFFFFFF;
-                int alt = k ? 0xFF161618 : 0xFFEFEFF4;
-                return new int[] {ust, alt, t, (t & 0x00FFFFFF) | 0x66000000};
+                return new int[] {k ? LoxyColors.RAISED_DARK : 0xFFF4F4F8, t, (t & 0x00FFFFFF) | 0x66000000};
             }
             case YALIN:
-                return new int[] {0, 0, c, (c & 0x00FFFFFF) | 0x59000000};
+                return new int[] {0, c, (c & 0x00FFFFFF) | 0x59000000};
             case RENKLI:
             default: {
-                int ust = LoxyColors.mix(c, 0xFFFFFFFF, 0.16f);
-                int alt = LoxyColors.mix(c, 0xFF000000, 0.06f);
-                return new int[] {ust, alt, 0xFFFFFFFF, 0x73FFFFFF};
+                int on = LoxyColors.onColor(c);
+                return new int[] {c, on, (on & 0x00FFFFFF) | 0x80000000};
             }
         }
     }
@@ -194,30 +179,22 @@ public final class ParcaIkonKutusu extends Drawable implements Drawable.Callback
         if (mOlcek != 1f) c.scale(mOlcek, mOlcek);
         boolean kutulu = stil() != Stil.YALIN;
         if (kutulu) {
-            int key = (int) s * 31 + stil().ordinal() * 7 + (koyu() ? 1 : 0);
-            if (key != mKutuKey) {
-                mKutuKey = key;
-                mR.set(-s / 2f, -s / 2f, s / 2f, s / 2f);
-                mKutu.reset();
-                // 10 Dec 07:56 (note 82, "Logolar da kare olmayacak, ARAYÜZDE HİÇBİR ŞEY KARE OLMAYACAK"): a circle
-                mKutu.addOval(mR, android.graphics.Path.Direction.CW);
-                mZemin.setShader(new LinearGradient(0, -s / 2f, 0, s / 2f, r[0], r[1], Shader.TileMode.CLAMP));
-            }
+            // 10 Dec 07:56 (note 82, "Logolar da kare olmayacak, ARAYÜZDE HİÇBİR ŞEY KARE OLMAYACAK"): a circle
+            mZemin.setColor(r[0]);
             mZemin.setAlpha(mAlpha);
-            c.drawPath(mKutu, mZemin);
-            ParcaKenar.cizgi(c, mR, s / 2f, LoxyColors.mix(r[0], r[1], 0.5f), koyu(), s / 30f);
+            ParcaKenar.daireGovde(c, 0f, 0f, s / 2f, mZemin, koyu(), s / 30f);
         }
         float g = kutulu ? s * 0.60f : s;
         mSembol.setBounds(Math.round(-g / 2f), Math.round(-g / 2f), Math.round(g / 2f), Math.round(g / 2f));
         // setters invalidate; only call them on a change, or the icon would redraw forever through the callback
-        if (r[2] != mSonAna || r[3] != mSonIkinci || mAlpha != mSonAlpha) {
+        if (r[1] != mSonAna || r[2] != mSonIkinci || mAlpha != mSonAlpha) {
             mSembol.setCallback(null);
-            mSembol.setTint(r[2]);
-            mSembol.setIkinciRenk(r[3]);
+            mSembol.setTint(r[1]);
+            mSembol.setIkinciRenk(r[2]);
             mSembol.setAlpha(mAlpha);
             mSembol.setCallback(this);
-            mSonAna = r[2];
-            mSonIkinci = r[3];
+            mSonAna = r[1];
+            mSonIkinci = r[2];
             mSonAlpha = mAlpha;
         }
         mSembol.draw(c);

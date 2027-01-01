@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h buz KISI_DAIRE|İstasyona konan telefon bir süre sonra ana kullanıcıya döner.

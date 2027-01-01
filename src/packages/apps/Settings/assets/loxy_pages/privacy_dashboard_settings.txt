@@ -1,0 +1,12 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h dugmeler KAMERA:Kamera:privacy_camera_toggle:GREEN;MIKROFON:Mikrofon:privacy_mic_toggle:ORANGE;KONUM:Konum:!konum
+s |
+r privacy_manage_perms|İzinler|Hangi uygulama neyi görüyor
+r privacy_accessibility_usage|Erişilebilirliği kullananlar|
+r privacy_app_data_sharing_updates|Konumunu paylaşma biçimini değiştirenler|
+s |
+r show_clip_access_notification|Pano okununca haber ver|
+r show_password,show_secrets_touch,show_secrets_physical|Yazarken şifreyi göster|
+r privacy_lock_screen_notifications,privacy_lock_screen_notifications_page|Kilit ekranında|
+r content_capture,content_capture_custom_settings|Uygulamalar içerik önerebilsin|

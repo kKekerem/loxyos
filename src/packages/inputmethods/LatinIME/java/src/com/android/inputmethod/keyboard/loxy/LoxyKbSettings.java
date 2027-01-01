@@ -11,7 +11,6 @@ import android.util.Log;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyIconColors;
 import com.loxy.common.LoxyKeys;
-import com.loxy.common.LoxyMaterial;
 import com.loxy.drawing.typing.KeyboardLook;
 import com.loxy.drawing.typing.TypingPainter;
 
@@ -43,7 +42,7 @@ public final class LoxyKbSettings {
     private static volatile int sTier = 0;
     /** Keyboard height factor (loxy_kb_height / 100). */
     private static volatile float sHeight = 1f;
-    /** Background: "theme", "solid" (sBgColor) or "gradient" (sBgColor into the accent). */
+    /** Background: "theme" or "solid" (sBgColor). */
     private static volatile String sBg = KeyboardLook.BG_THEME;
     /** Custom colours, 0 = the theme's. */
     private static volatile int sBgColor;

@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz FARE|Fareyi durdurduğun yerde telefon kendisi tıklar.
+s |
+r accessibility_control_autoclick_cursor_area_size|Tıklama alanı|
+r accessibility_control_autoclick_ignore_minor_cursor_movement|Küçük titremeleri sayma|
+r accessibility_control_autoclick_revert_to_left_click|Her seferinde sol tıklamaya dönsün|
+r autoclick_shortcut_preference|Hızlı açma|

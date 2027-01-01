@@ -35,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Loxy UI > Güvenlik: how the phone unlocks (how unlocking looks: loxy_page_unlock).
+ * Loxy UI > Güvenlik: how the phone unlocks (how unlocking looks: loxy_page_aod, tab "Hareket").
  * <ul>
  *   <li>Screen lock (PIN / pattern / password): the AOSP chooser.</li>
  *   <li>Fingerprint: only with fingerprint hardware; the AOSP enrollment and settings.</li>

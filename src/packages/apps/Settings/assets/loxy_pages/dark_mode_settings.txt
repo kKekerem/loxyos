@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h buz KOYU_GORUNUM|Siyah zemin pili daha az yorar, gece gözünü almaz.
+s dark_theme_group|
+r standard_dark_theme|Standart|Koyu görünümü bilen uygulamalarda
+r expanded_dark_theme|Her yerde|Bilmeyen uygulamalar da koyulaştırılır; renkleri bozulabilir
+s display_category|Zamanla
+r dark_ui_auto_mode|Ne zaman|
+r dark_theme_start_time|Başlangıç|
+r dark_theme_end_time|Bitiş|

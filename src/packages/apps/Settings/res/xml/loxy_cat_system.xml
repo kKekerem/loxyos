@@ -6,12 +6,8 @@
     android:key="loxy_cat_system"
     android:title="@string/lxs_page_loxy_cat_system">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
-
-    <PreferenceCategory
-        android:key="lxcat_system"
-        android:title="@string/lxs_cat_system">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_system">
         <Preference
             android:key="lx_p_mw"
             android:title="@string/lxs_lx_p_mw_t"
@@ -42,15 +38,7 @@
             android:fragment="com.android.settings.loxy.LoxyPageFragment">
             <extra android:name="loxy_page" android:value="loxy_page_performance" />
         </Preference>
-        <Preference
-            android:key="lx_p_volpow"
-            android:title="@string/lxs_lx_p_volpow_t"
-            android:summary="@string/lxs_lx_p_volpow_s"
-            android:persistent="false"
-            android:fragment="com.android.settings.loxy.LoxyPageFragment">
-            <extra android:name="loxy_page" android:value="loxy_page_volume_power" />
-        </Preference>
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <PreferenceCategory
         android:key="lxcat_reset"

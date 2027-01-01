@@ -54,12 +54,12 @@ public class LoxyControlTileView extends View {
     public static final int SIZE_LARGE = 3;
 
     /** Colours of active controls (one per kind, like the reference panel). */
-    public static final int COLOR_BLUE = 0xFF0A84FF;
+    public static final int COLOR_BLUE = 0xFF0091FF;
     public static final int COLOR_GREEN = 0xFF30D158;
-    public static final int COLOR_INDIGO = 0xFF5E5CE6;
-    public static final int COLOR_ORANGE = 0xFFFF9F0A;
-    public static final int COLOR_YELLOW = 0xFFFFD60A;
-    public static final int COLOR_RED = 0xFFFF453A;
+    public static final int COLOR_INDIGO = 0xFF6D7CFF;
+    public static final int COLOR_ORANGE = 0xFFFF9230;
+    public static final int COLOR_YELLOW = 0xFFFFD600;
+    public static final int COLOR_RED = 0xFFFF4245;
     public static final int COLOR_WHITE = 0xFFFFFFFF;
 
     private final float mDensity;

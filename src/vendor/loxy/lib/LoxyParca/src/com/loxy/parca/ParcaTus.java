@@ -33,7 +33,7 @@ public class ParcaTus extends View {
         RAKAM,
         /** Clear, brackets, a function: one step lighter. */
         ISLEV,
-        /** An operation: the accent on a tint of itself; full accent while it waits for its number. */
+        /** An operation: filled with the accent; turned over (a white or an ink body) while it waits for its number. */
         ISLEM,
         /** The one key that finishes: filled with the accent. */
         SONUC
@@ -147,10 +147,8 @@ public class ParcaTus extends View {
         switch (mRol) {
             case SONUC:
                 return vurgu;
-            case ISLEM: {
-                int t = LoxyColors.mix(koyu ? ramp.background : 0xFFFFFFFF, vurgu, koyu ? 0.24f : 0.15f);
-                return LoxyColors.mix(t, vurgu, sinirla(mEtkin.value()));
-            }
+            case ISLEM:
+                return LoxyColors.mix(vurgu, bekleyen(koyu), sinirla(mEtkin.value()));
             case ISLEV:
                 return koyu ? LoxyColors.mix(ramp.raised, 0xFFFFFFFF, 0.13f)
                         : LoxyColors.mix(ramp.groupedBackground, 0xFF000000, 0.075f);
@@ -159,14 +157,17 @@ public class ParcaTus extends View {
         }
     }
 
+    /** The body of an operation that waits for its number: the opposite of the page, so it is seen among the coloured ones. */
+    private static int bekleyen(boolean koyu) {
+        return koyu ? 0xFFFFFFFF : 0xFF1C1C1E;
+    }
+
     private int yaziRengi(boolean koyu, int vurgu) {
         switch (mRol) {
             case SONUC:
                 return LoxyColors.onColor(vurgu);
-            case ISLEM: {
-                int s = koyu ? LoxyColors.mix(vurgu, 0xFFFFFFFF, 0.18f) : vurgu;
-                return LoxyColors.mix(s, LoxyColors.onColor(vurgu), sinirla(mEtkin.value()));
-            }
+            case ISLEM:
+                return LoxyColors.mix(LoxyColors.onColor(vurgu), koyu ? vurgu : 0xFFFFFFFF, sinirla(mEtkin.value()));
             default:
                 return LoxyColors.ramp(koyu).labelPrimary;
         }
@@ -189,7 +190,7 @@ public class ParcaTus extends View {
         mCizim.set(cx - w, cy - h, cx + w, cy + h);
         final float r = Math.min(w, h);
         // A dark key gets lighter under the finger, every other one a little deeper: both are seen at once.
-        boolean karanlik = koyu && mRol != Rol.SONUC;
+        boolean karanlik = koyu && mRol != Rol.SONUC && mRol != Rol.ISLEM;
         mPaint.setColor(LoxyColors.mix(govdeRengi(koyu, vurgu), karanlik ? 0xFFFFFFFF : 0xFF000000,
                 (karanlik ? 0.17f : 0.12f) * Math.min(1f, b)));
         ParcaKenar.govde(c, mCizim, r, mPaint, koyu, mDensity);

@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz ANAHTAR|Girişlerini bir yer kaydeder ve doldurur. İstersen birkaç yer daha önerebilir.
+s default_service_category|Kaydeden
+r default_credman_autofill_main||
+s credman_category|Öneri verenler
+s dashboard_tile_placeholder|Hesaplar
+s |
+r auto_sync_account_data|Kendiliğinden eşitlensin|

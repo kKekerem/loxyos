@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r configure_account|Yedekleme hesabı|
+r data_management|Hesabı yönet|
+r auto_restore|Yeniden kurunca verileri de gelsin|

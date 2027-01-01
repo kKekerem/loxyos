@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s accounts_and_backup_accounts_category|
+r manage_accounts_screen|Hesaplarım|

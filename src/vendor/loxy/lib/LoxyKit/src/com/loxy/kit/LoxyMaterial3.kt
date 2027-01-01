@@ -66,11 +66,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyEdge
-import com.loxy.common.LoxySquircle
 import com.loxy.kit.LoxyKitCheck
 import com.loxy.kit.LoxyKitRadio
 import com.loxy.kit.LoxyKitSwitch
 import com.loxy.kit.rememberInk
+import com.loxy.kit.solidBody
 import com.loxy.parca.ParcaBekleme
 import com.loxy.parca.ParcaKaydirici
 import com.loxy.parca.ParcaYazi
@@ -370,7 +370,7 @@ private fun Body(
     val pressed by interaction.collectIsPressedAsState()
     val swell by animateFloatAsState(if (pressed) SWELL else 0f, spring(PRESS_DAMPING, PRESS_STIFFNESS), label = "press")
     val context = LocalContext.current
-    remember(context) { LoxyEdge.follow(context) }
+    remember(context) { LoxyEdge.watch(context) }
     // what the line is cut from: the ground as it is seen
     val seen = LoxyColors.mix(LoxyColors.ramp(ink.luminance() > 0.5f).cell, ground.copy(alpha = 1f).toArgb(), ground.alpha)
     val box = remember { RectF() }
@@ -393,8 +393,7 @@ private fun Body(
                         val radius = (asked ?: 0f).coerceIn(short * 0.4f, short / 2)
                         box.set(0f, 0f, size.width, size.height)
                         paint.color = ground.toArgb()
-                        LoxySquircle.draw(drawContext.canvas.nativeCanvas, box, radius, paint)
-                        LoxyEdge.draw(drawContext.canvas.nativeCanvas, box, radius, seen, 1f, density)
+                        solidBody(drawContext.canvas.nativeCanvas, box, radius, paint, seen, density)
                     }
                     .then(touch)
                     .defaultMinSize(least, least)

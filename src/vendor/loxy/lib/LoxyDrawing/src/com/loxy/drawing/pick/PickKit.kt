@@ -10,19 +10,21 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyCanvasLayout
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyEdge
-import com.loxy.common.LoxyGlassShape
-import com.loxy.common.LoxyMaterial
+import com.loxy.common.LoxyGlassHue
+import com.loxy.common.LoxyIconHue
+import com.loxy.common.LoxyIconPlate
 import com.loxy.common.LoxySquircle
 import com.loxy.drawing.Springs
 import com.loxy.parca.ParcaSembol
@@ -32,7 +34,10 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /** One of the phone's own apps, as the home screen shows it. */
-class PickIcon(val label: String, val bitmap: Bitmap, val color: Int)
+class PickIcon(val label: String, val bitmap: Bitmap, val color: Int) {
+    /** The colour the app is known by, 0 = its icon has none. */
+    val hue: Int by lazy { LoxyIconHue.of(BitmapDrawable(null as android.content.res.Resources?, bitmap)) }
+}
 
 /** What the scenes of a choice page draw with: the phone's own wallpaper, icons, colours and live values. */
 class PickKit(val context: Context) {
@@ -65,6 +70,7 @@ class PickKit(val context: Context) {
     var icons: List<PickIcon> = emptyList()
         set(v) {
             field = v
+            rims.clear()
             forget()
         }
 
@@ -81,6 +87,9 @@ class PickKit(val context: Context) {
     val cutout = RectF()
     var cameraOnEdge = false
     val hasCamera get() = !cutout.isEmpty
+
+    /** The card that is being drawn is the picture itself: no body of its own inside it. */
+    var bare = false
 
     /** Lower end of the window a scene is seen through, for one that shows the other end of the screen. */
     var windowBottom = 0f
@@ -156,8 +165,47 @@ class PickKit(val context: Context) {
 
     /** Before the first scene of a frame, and after the last one ([hold]): what is drawn once stays drawn. */
     fun frame() {
+        val coat = cam.state("parca.simge", "cizgi.")
+        if (coat != coats) {
+            // the picture of an app icon has the coat and the line in it
+            coats = coat
+            sheets.forget()
+            plates.clear()
+        }
         glass.frame()
         sheets.frame()
+    }
+
+    private var coats = ""
+
+    /** Item 421: a glass file of its own for these pictures (the workshop's); null = the phone's. */
+    var own: LoxyCam? = null
+
+    /** What [glassed] shows. */
+    @PublishedApi internal var shown: LoxyCam? = null
+
+    /** The glass everything here is drawn with. */
+    val cam: LoxyCam get() = shown ?: own ?: LoxyCam.now()
+
+    private var triedOf: LoxyCam? = null
+    private val tried = HashMap<String, LoxyCam>()
+
+    /** [draw] with one value of the glass file (or its row in Settings) being [value]. */
+    inline fun glassed(name: String, value: String, draw: () -> Unit) {
+        val before = shown
+        shown = other(name, value)
+        draw()
+        shown = before
+    }
+
+    @PublishedApi internal fun other(name: String, value: String): LoxyCam {
+        val now = cam
+        if (now.word(name) == value) return now
+        if (triedOf !== now) {
+            triedOf = now
+            tried.clear()
+        }
+        return tried.getOrPut("$name=$value") { now.with(name, value) }
     }
 
     fun hold(c: Canvas) = glass.hold(c)
@@ -172,19 +220,22 @@ class PickKit(val context: Context) {
         unit = old
     }
 
+    /** What a row of Settings stands at; what belongs to the glass is in its file, not among the settings. */
+    fun value(key: String): String? = if (LoxyCam.isKey(key)) cam.row(key) else values(key)
+
     fun flag(key: String, def: Boolean): Boolean =
-        when (values(key)) {
+        when (value(key)) {
             null, "" -> def
-            "0", "false" -> false
+            "0", "false", "hayir" -> false
             else -> true
         }
 
-    fun number(key: String, def: Int): Int = values(key)?.toFloatOrNull()?.toInt() ?: def
+    fun number(key: String, def: Int): Int = value(key)?.toFloatOrNull()?.toInt() ?: def
 
     /** A colour setting, 0 = none chosen. */
-    fun color(key: String): Int = values(key)?.takeIf { it.isNotEmpty() }?.let(colors) ?: 0
+    fun color(key: String): Int = value(key)?.takeIf { it.isNotEmpty() }?.let(colors) ?: 0
 
-    fun choice(key: String, def: String): String = values(key)?.ifEmpty { null } ?: def
+    fun choice(key: String, def: String): String = value(key)?.ifEmpty { null } ?: def
 
     /** A rounded body: near-circular corners (never a square one). */
     fun body(c: Canvas, r: RectF, radius: Float, color: Int, n: Float = LoxySquircle.N_CARD) {
@@ -341,41 +392,59 @@ class PickKit(val context: Context) {
     }
 
     private val big = RectF()
-    private val plates = HashMap<Int, IntArray>()
+    private val plates = HashMap<Int, Int>()
 
-    /** Sets [out] to go on with the plate of icon [i] over all of [r]: its upper colour above, its lower one below. */
-    fun plate(i: Int, r: RectF, out: Paint) {
+    /** The colour of the plate of icon [i]: what the icon has along its edge. */
+    fun plate(i: Int): Int {
         val n = if (icons.isEmpty()) 0 else i % icons.size
-        val two = plates.getOrPut(n) { edges(n) }
-        out.color = Color.BLACK
-        out.shader = LinearGradient(0f, r.top, 0f, r.bottom, two[0], two[1], Shader.TileMode.CLAMP)
-    }
-
-    /** The colours an icon has at its upper and its lower edge. */
-    private fun edges(i: Int): IntArray {
-        val base = if (theme == LoxyDesign.THEME_LIGHT) Color.WHITE else PLATE_DARK
-        val own = LoxyDesign.tint(base, if (icons.isEmpty()) accent else icons[i].color, 0.5f)
-        val b = Bitmap.createBitmap(PLATE, PLATE, Bitmap.Config.ARGB_8888)
-        // an icon that only the graphics chip can draw has the app's own colour instead
-        runCatching { paintIcon(Canvas(b), RectF(0f, 0f, PLATE.toFloat(), PLATE.toFloat()), i, null, null) }
-        fun row(y: Int): Int {
-            val seen = (PLATE * 2 / 5..PLATE * 3 / 5).map { b.getPixel(it, y) }.filter { Color.alpha(it) > 200 }
-            if (seen.isEmpty()) return own
-            return Color.rgb(seen.sumOf { Color.red(it) } / seen.size, seen.sumOf { Color.green(it) } / seen.size, seen.sumOf { Color.blue(it) } / seen.size)
+        return plates.getOrPut(n) {
+            val base = if (theme == LoxyDesign.THEME_LIGHT) Color.WHITE else PLATE_DARK
+            val own = LoxyDesign.tint(base, if (icons.isEmpty()) accent else icons[n].color, 0.5f)
+            val b = Bitmap.createBitmap(PLATE, PLATE, Bitmap.Config.ARGB_8888)
+            // an icon that only the graphics chip can draw has the app's own colour instead
+            runCatching { paintIcon(Canvas(b), RectF(0f, 0f, PLATE.toFloat(), PLATE.toFloat()), n, null, null) }
+            if (Color.alpha(b.getPixel(PLATE / 2, PLATE / 12)) > 200) LoxyIconPlate.rim(b, null) else own
         }
-        return intArrayOf(row(PLATE / 12), row(PLATE - 1 - PLATE / 12))
     }
 
     private fun paintIcon(c: Canvas, r: RectF, i: Int, key: String?, value: String?) {
         val own = iconPainter
         if (own != null) return own(c, r, i, key, value)
-        val n = c.save()
-        c.clipPath(iconOutline(r))
-        fill.shader = null
-        fill.color = Color.BLACK
-        c.drawBitmap(icons[i].bitmap, null, r, fill)
-        c.restoreToCount(n)
+        if (value != null && value.startsWith(ClearIcons.GLYPH)) {
+            // without the phone's icon painter there is no sign to take out: the icon without its colours, a little smaller
+            big.set(r)
+            big.inset(r.width() * 0.16f, r.height() * 0.16f)
+            fill.shader = null
+            fill.color = Color.BLACK
+            fill.colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
+            c.drawBitmap(icons[i].bitmap, null, big, fill)
+            fill.colorFilter = null
+            return
+        }
+        artwork(c, r, i, iconOutline(r))
     }
+
+    /** App [i] as the launcher makes it: its own artwork, untouched, cut out by [shape] (on [r]), and the line on its edge. */
+    fun artwork(c: Canvas, r: RectF, i: Int, shape: Path) {
+        val b = icons[i].bitmap
+        fill.color = Color.BLACK
+        // a path filled with the picture has a smoother edge than a picture that is cut
+        val s = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        s.filterMode = BitmapShader.FILTER_MODE_LINEAR
+        matrix.setScale(r.width() / b.width, r.height() / b.height)
+        matrix.postTranslate(r.left, r.top)
+        s.setLocalMatrix(matrix)
+        fill.shader = s
+        c.drawPath(shape, fill)
+        fill.shader = null
+        LoxyEdge.along(c, shape, r, rims.getOrPut(i) { rim(b) }, 1f, unit, 1f)
+    }
+
+    private val rims = HashMap<Int, Int>()
+
+    /** The colour an app's picture has along its edge. */
+    private fun rim(b: Bitmap): Int =
+        if (b.config == Bitmap.Config.HARDWARE) LoxyIconPlate.rim(b.copy(Bitmap.Config.ARGB_8888, false), null) else LoxyIconPlate.rim(b, null)
 
     /** A setting, the theme or the colours changed: what was drawn once is drawn anew. */
     fun forget() {
@@ -387,7 +456,7 @@ class PickKit(val context: Context) {
 
     /** [PickGlass.still]: a group with glass in it that does not change; false when this canvas cannot. */
     fun still(c: Canvas, s: RectF, id: String, alpha: Float, under: (Canvas, RectF) -> Unit, draw: (Canvas, RectF) -> Unit) =
-        glass.still(c, s, id, alpha, under, draw)
+        glass.still(c, s, "$id ${cam.state()}", alpha, under, draw)
 
     /** What [wall] draws on [r], as something to paint with. */
     fun wallShader(r: RectF, zoom: Float = 1f): Shader? {
@@ -408,29 +477,36 @@ class PickKit(val context: Context) {
     fun layer(c: Canvas, s: RectF, effect: android.graphics.RenderEffect, draw: (Canvas) -> Unit) = glass.layer(c, s, effect, draw)
 
     /**
-     * A body of the system's glass ([LoxyGlassShape.CLEAR], LIGHT or HEAVY) over what [behind] drew. [tint]: a colour
-     * inside it ([PickGlass.inside]). [toScene]: how [c] was moved since [behind], null = not at all. [dark]: for a thing
-     * that is dark or light by its own setting.
+     * A body of the system's glass ([LoxyCam.CLEAR], LIGHT or HEAVY) over what [behind] drew. [place]: the part of the
+     * system it is, null = none. [tint]: a colour inside it ([PickGlass.inside]). [toScene]: how [c] was moved since
+     * [behind], null = not at all. [dark]: for a thing that is dark or light by its own setting.
      */
     fun glass(
         c: Canvas, r: RectF, radius: Float, kind: Int, alpha: Float = 1f, tint: Int = 0,
         n: Float = LoxySquircle.N_CARD, toScene: Matrix? = null, dark: Boolean = theme != LoxyDesign.THEME_LIGHT,
+        hue: Int = LoxyGlassHue.NEUTRAL, place: String? = null,
     ) {
         if (alpha <= 0.01f) return
-        if (glass.draw(c, r, radius, kind, unit, dark, tint, alpha, n, toScene)) return
-        body(c, r, radius, LoxyDesign.withAlpha(if (tint != 0) tint or (0xFF shl 24) else ink, (if (tint != 0) 0.72f else 0.13f) * alpha), n)
+        if (glass.draw(c, r, radius, cam.glass(place, kind), unit, dark, tint, alpha, n, toScene, hue)) return
+        body(c, r, radius, LoxyDesign.withAlpha(if (tint != 0) tint or (0xFF shl 24) else ink, (if (tint != 0) 1f else 0.13f) * alpha), n)
     }
 
-    /** The kind of glass the user gave [place] (a name of LoxyMaterial's: "dock", "bildirim"), 0 = none. */
-    fun kind(place: String): Int = number(LoxyMaterial.CAM_PREFIX + "yer_" + place, LoxyMaterial.camDefaultKind(place)).coerceIn(0, LoxyGlassShape.HEAVY)
+    /** The kind of glass the user gave [place] (a part of the glass file: "dock", "bildirim"), 0 = none. */
+    fun kind(place: String): Int = cam.kind(place)
 
-    /** The body of a thing that stands at [place]: the glass chosen for it, or a plain body when it has none. */
+    /**
+     * The body of a thing that stands at [place]: the glass chosen for it, or a plain body when it has none. [app]: the
+     * colour of the app it belongs to, for cards in the colour of their app.
+     */
     fun placed(
         c: Canvas, r: RectF, radius: Float, place: String, alpha: Float = 1f, tint: Int = 0,
-        n: Float = LoxySquircle.N_CARD, toScene: Matrix? = null,
+        n: Float = LoxySquircle.N_CARD, toScene: Matrix? = null, app: Int = 0,
     ) {
         val kind = kind(place)
-        if (kind != 0) return glass(c, r, radius, kind, alpha, tint, n, toScene)
+        if (kind != 0) {
+            val hue = if (tint != 0) LoxyGlassHue.NEUTRAL else cam.hue().of(place, app, accent)
+            return glass(c, r, radius, kind, alpha, tint, n, toScene, hue = hue, place = place)
+        }
         if (alpha <= 0.01f) return
         val plain = if (tint != 0) tint or (0xFF shl 24) else LoxyColors.ramp(theme != LoxyDesign.THEME_LIGHT).cell
         body(c, r, radius, LoxyDesign.withAlpha(plain, alpha), n)

@@ -19,11 +19,16 @@ import androidx.preference.Preference;
 
 import com.android.settings.R;
 import com.android.settings.SettingsPreferenceFragment;
+import com.loxy.common.LoxyCam;
+import com.loxy.common.LoxyDesign;
+import com.loxy.common.LoxyGlassHue;
 import com.loxy.common.LoxyGround;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -32,14 +37,13 @@ import java.util.Map;
  * {@link LoxySecureDataStore}; "loxy_action_*" preferences run actions.
  *
  * <p>Structure (LOXY_TASARIM_DILI.md §8b): loxy_ui_main lists 6 categories
- * (loxy_cat_*), each category lists its pages (loxy_page_*). Every page has a
- * page-specific preview on top and a "Test" action; with loxy_apply_mode =
- * button, changes wait for the page's "Uygula" action.
+ * (loxy_cat_*), each category lists its pages (loxy_page_*). A page has one picture
+ * at the top, which shows the choice that is being made ({@link LoxyTabs}, item 409).
  */
 public class LoxyPageFragment extends SettingsPreferenceFragment
         implements LoxySecureDataStore.Listener {
     public static final String ARG_PAGE = "loxy_page";
-    /** The key of a visual choice: the page shows only it and its own settings (LoxyPicks, item 307). */
+    /** The key of a colour: the page shows only it (LoxyPicks, item 341). */
     public static final String ARG_PICK = "loxy_pick";
 
     private static final int REQ_BOOTANIM = 4101;
@@ -47,7 +51,6 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     private static final String ACTION_IMPORT = "com.loxy.services.action.IMPORT_BOOTANIM";
     private static final String ACTION_RESET = "com.loxy.services.action.RESET_BOOTANIM";
 
-    private static final String KEY_PREVIEW = "loxy_preview";
     private static final String KEY_APPLY_CAT = "lxcat_apply";
     private static final String KEY_APPLY = "loxy_action_apply";
 
@@ -65,10 +68,11 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         PAGES.put("loxy_page_materials", R.xml.loxy_page_materials);
         PAGES.put("loxy_page_glass_places", R.xml.loxy_page_glass_places); // item 337
         PAGES.put("loxy_page_glass_detail", R.xml.loxy_page_glass_detail);
+        PAGES.put("loxy_page_card_hue", R.xml.loxy_page_card_hue); // item 404.3
+        PAGES.put("loxy_page_glass_look", R.xml.loxy_page_glass_look); // item 415
         PAGES.put("loxy_page_ground", R.xml.loxy_page_ground);
         PAGES.put("loxy_page_display", R.xml.loxy_page_display);
         PAGES.put("loxy_page_aod", R.xml.loxy_page_aod);
-        PAGES.put("loxy_page_unlock", R.xml.loxy_page_unlock);
         PAGES.put("loxy_page_home", R.xml.loxy_page_home);
         PAGES.put("loxy_page_icons", R.xml.loxy_page_icons);
         PAGES.put("loxy_page_notifications", R.xml.loxy_page_notifications);
@@ -89,36 +93,20 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         PAGES.put("loxy_page_cove", R.xml.loxy_page_cove); // item 222
     }
 
-    /** Places of the system glass (com.android.internal.loxy.LoxyMaterial.PLACES). */
-    private static final String[] CAM_PLACES = {
-            "kilit_dugme",
-            "medya_kontrol",
-            "tutamak",
-            "dock",
-            "klasor",
-            "simge",
-            "sekme_cubugu",
-            "arama",
-            "dugme",
-            "ses_paneli",
-            "denetim_merkezi",
-            "widget",
-            "bildirim",
-            "menu",
-            "popover",
-            "alt_sayfa",
-            "uyari",
-            "klavye",
-    };
+    /** The lines of the glass file (item 421) that say which kind the parts of the page "Cam nerede" are. */
+    private static List<String> places() {
+        List<String> out = new ArrayList<>();
+        for (String part : LoxyCam.parts("tur")) {
+            // the coat of the icons is switched on by itself; the clock's glass is chosen with the clock
+            if (!"simge_kaplama".equals(part) && !"kilit_saat".equals(part)) out.add("parca." + part + ".tur");
+        }
+        return out;
+    }
 
-    /** §1.3 glass detail keys ("Cam ayrıntılarını sıfırla" clears them). */
-    private static final String[] ICON_GLASS_KEYS = {
-        LoxyKeys.ICON_GLASS, LoxyKeys.ICON_SPECULAR, LoxyKeys.ICON_HL_TOP,
-        LoxyKeys.ICON_HL_BOTTOM, LoxyKeys.ICON_EDGE_DEF, LoxyKeys.ICON_REFRACTION,
-        LoxyKeys.ICON_REFR_HEIGHT, LoxyKeys.ICON_DISPERSION, LoxyKeys.ICON_TRANSLUCENCY,
-        LoxyKeys.ICON_FROST, LoxyKeys.ICON_SHADOW, LoxyKeys.ICON_SHADOW_AMT,
-        LoxyKeys.ICON_DEPTH, LoxyKeys.ICON_LIGHT_ANGLE, LoxyKeys.ICON_TILT,
-    };
+    private static final String ICON_THROUGH = "parca.simge.saydamlik";
+
+    /** What the tab about the icons' glass holds besides ("Cam ayrıntılarını sıfırla" clears them). */
+    private static final String[] ICON_GLASS_KEYS = {LoxyKeys.ICON_GLASS, LoxyKeys.ICON_DEPTH, LoxyKeys.ICON_TILT};
 
     /** §2.2 tuning keys ("İnce ayarı sıfırla" clears them). */
     private static final String[] MOTION_TUNE_KEYS = {
@@ -130,6 +118,10 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     };
 
     private LoxySecureDataStore mStore;
+    /** The page was opened just now, it did not start over by itself: "Geri al" goes back to what it finds. */
+    private boolean mFresh;
+    /** The page's picture, tabs and choices (items 375 and 409); null on the page of a colour. */
+    private LoxyTabs mTabs;
 
     protected String defaultPage() {
         return "loxy_ui_main";
@@ -164,23 +156,15 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         getPreferenceManager().setPreferenceComparisonCallback(
                 new androidx.preference.PreferenceManager.SimplePreferenceComparisonCallback());
         super.onCreatePreferences(savedInstanceState, rootKey);
+        mFresh = savedInstanceState == null;
         onScreenInflated();
+        mFresh = false;
     }
 
-    /** The setting whose choice page this is; null on a page of rows. */
+    /** The colour whose page this is; null on a page of rows. */
     String pick() {
         Bundle args = getArguments();
         return args != null ? args.getString(ARG_PICK) : null;
-    }
-
-    /** A visual choice opens its own page instead of a list of names (item 307). */
-    @Override
-    public void onDisplayPreferenceDialog(Preference preference) {
-        if (LoxyPicks.opens(preference)) {
-            openPick(preference);
-            return;
-        }
-        super.onDisplayPreferenceDialog(preference);
     }
 
     private void openPick(Preference preference) {
@@ -198,17 +182,17 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     @Override
     public void onResume() {
         super.onResume();
-        // A choice page above this one may have changed values: the rows re-read their stores.
+        // A page above this one may have changed values: the rows re-read their stores.
         if (getPreferenceScreen() != null) {
             LoxyLockClockPick.forget();
             rereadLists(getPreferenceScreen());
-            refreshPick();
+            refreshColor();
+            if (mTabs != null) mTabs.refresh();
         }
     }
 
-    private void refreshPick() {
+    private void refreshColor() {
         Preference picker = findPreference("loxy_pick");
-        if (picker instanceof LoxyPickOptions) ((LoxyPickOptions) picker).refresh();
         if (picker instanceof LoxyColorPickPreference) ((LoxyColorPickPreference) picker).refresh();
     }
 
@@ -217,7 +201,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             Preference p = group.getPreference(i);
             if (p instanceof androidx.preference.PreferenceGroup) {
                 rereadLists((androidx.preference.PreferenceGroup) p);
-            } else if (p instanceof androidx.preference.ListPreference && LoxyPicks.has(p.getKey())) {
+            } else if (p instanceof androidx.preference.ListPreference) {
                 androidx.preference.ListPreference list = (androidx.preference.ListPreference) p;
                 String now = mStore.getString(p.getKey(), list.getValue());
                 if (now != null && !now.equals(list.getValue())) list.setValue(now);
@@ -230,10 +214,11 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     /** Another clock design brings its own numbers with it; rows that say nothing for it go away. */
     private void rereadLockClock() {
         android.content.ContentResolver cr = getContext().getContentResolver();
-        for (String key : com.loxy.drawing.pick.PickScenes.INSTANCE.related(pick())) {
+        for (String key : com.loxy.drawing.pick.PickScenes.INSTANCE.related(
+                com.loxy.drawing.pick.PickScenes.LOCK_CLOCK)) {
             Preference p = findPreference(key);
             if (p == null) continue;
-            p.setVisible(LoxyLockClockPick.matters(cr, key));
+            show(key, LoxyLockClockPick.matters(cr, key));
             if (p instanceof com.android.settingslib.widget.SliderPreference) {
                 com.android.settingslib.widget.SliderPreference s = (com.android.settingslib.widget.SliderPreference) p;
                 int now = LoxyLockClockPick.getInt(cr, key, s.getValue());
@@ -242,24 +227,35 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         }
     }
 
-    /** Wires the page preview and the "Uygula" row after (re)inflating the XML. */
+    /** Wires the page's choices and the "Uygula" row after (re)inflating the XML. */
     private void onScreenInflated() {
         if (pick() != null) {
             if (!LoxyPicks.apply(getPreferenceScreen(), pick())) finish();
         } else {
-            LoxyPicks.hideParts(getPreferenceScreen());
-        }
-        Preference preview = findPreference(KEY_PREVIEW);
-        if (preview instanceof LoxyPreviewPreference) {
-            ((LoxyPreviewPreference) preview).setPage(currentPage());
-            ((LoxyPreviewPreference) preview).setStaged(mStore.stagedValues());
+            // before the choices take their first look at the values: "Geri al" goes back to those
+            LoxyUnlockPage.update(this);
+            if (mTabs == null) mTabs = new LoxyTabs(getContext(), currentPage());
+            Preference tabs = findPreference("loxy_tabs");
+            String wanted = mFresh ? wanted() : null;
+            mTabs.fill(getPreferenceScreen(), tabs instanceof LoxyTabsPreference ? (LoxyTabsPreference) tabs : null, mFresh, wanted);
+            if (wanted != null && findPreference(wanted + LoxyPicks.PLACE) != null) scrollToPreference(wanted + LoxyPicks.PLACE);
         }
         LoxyGlassPage.attach(this);
         followFingers(getPreferenceScreen());
         updateApplyRow();
         updateRelevance();
-        LoxyLockPage.update(this, currentPage());
-        LoxyUnlockPage.update(this);
+    }
+
+    /** The key of the setting the page was opened for, from the search of Settings. */
+    private String wanted() {
+        Bundle args = getArguments();
+        String key = args != null
+                ? args.getString(com.android.settings.SettingsActivity.EXTRA_FRAGMENT_ARG_KEY) : null;
+        if (key == null && getActivity() != null && getActivity().getIntent() != null) {
+            key = getActivity().getIntent().getStringExtra(
+                    com.android.settings.SettingsActivity.EXTRA_FRAGMENT_ARG_KEY);
+        }
+        return key;
     }
 
     /** Item 337.7: what a slider does shows in the page's picture while the finger is still on it. */
@@ -275,12 +271,12 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
     }
 
     private void showLive(String key, int value) {
+        if (LoxyCam.isKey(key)) {
+            if (mTabs != null) mTabs.live(key, LoxyCam.fromSlider(key, value));
+            return;
+        }
         float scale = LoxySecureDataStore.floatScale(key);
-        Object now = scale > 0f ? (Object) (value / scale) : (Object) value;
-        Preference preview = findPreference(KEY_PREVIEW);
-        if (preview instanceof LoxyPreviewPreference) ((LoxyPreviewPreference) preview).live(key, now);
-        Preference picker = findPreference("loxy_pick");
-        if (picker instanceof LoxyPickOptions) ((LoxyPickOptions) picker).live(key, now);
+        if (mTabs != null) mTabs.live(key, scale > 0f ? (Object) (value / scale) : (Object) value);
     }
 
     @Override
@@ -288,29 +284,32 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         super.onViewCreated(view, savedInstanceState);
         // rows that come and go with a choice do it on springs, not in one frame
         if (getListView() != null) getListView().setItemAnimator(new LoxyRowSprings());
-        // item 340.3: a choice's picture stays while its options scroll below it
-        Preference options = findPreference("loxy_pick");
-        android.view.View stage = options instanceof LoxyPickOptions ? ((LoxyPickOptions) options).stage()
-                : options instanceof LoxyColorPickPreference ? ((LoxyColorPickPreference) options).stage() : null;
-        if (stage != null) setPinnedHeaderView(stage);
+        // item 340.3: the picture stays while the rows scroll below it
+        Preference color = findPreference("loxy_pick");
+        android.view.View stage = color instanceof LoxyColorPickPreference ? ((LoxyColorPickPreference) color).stage()
+                : mTabs != null ? mTabs.getView() : null;
+        if (mTabs != null) mTabs.setList(getListView());
+        if (stage != null) {
+            // the fragment can get a new view while it keeps its page
+            if (stage.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) stage.getParent()).removeView(stage);
+            }
+            setPinnedHeaderView(stage);
+        }
     }
 
     @Override
     public void onLoxyValueChanged(String key) {
-        Preference preview = findPreference(KEY_PREVIEW);
-        if (preview instanceof LoxyPreviewPreference) {
-            ((LoxyPreviewPreference) preview).refresh();
-        }
-        refreshPick();
+        refreshColor();
+        if (mTabs != null) mTabs.changed(key);
         updateApplyRow();
         updateRelevance();
         applyComponentVariant(key);
-        if (LoxyLockPage.affects(key)) LoxyLockPage.update(this, currentPage());
     }
 
     /**
-     * Options that only change something in some states are greyed out in the others, so no
-     * control on a page is a dead switch (user decision 27 Oct).
+     * Rows that only change something in some states go away in the others, so no control on a
+     * page is a dead switch (user decision 27 Oct).
      */
     private void updateRelevance() {
         if (mStore == null) return;
@@ -318,9 +317,12 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         String mode = mStore.getString(LoxyKeys.ICON_MODE, "duo");
         boolean roles = "pixel".equals(mode) || "tinted".equals(mode) || "duo".equals(mode)
                 || "trio".equals(mode);
-        if (LoxyLockClockPick.owns(pick())) rereadLockClock();
+        // Item 404.5: only see-through and one-colour icons have a light and a dark side to choose
+        show(LoxyKeys.ICON_LIGHT, "clear".equals(mode) || "tinted".equals(mode));
+        rereadLockClock();
         // Item 366: the shades of one colour need that colour only, how deep it is and how much of the icon's own stays
         boolean tones = "tones".equals(mode);
+        show("lxcat_roles", roles || tones);
         show(LoxyKeys.ICON_COLOR_BG, roles || tones);
         show(LoxyKeys.ICON_SHADE, tones);
         show(LoxyKeys.ICON_STRENGTH, tones);
@@ -332,16 +334,38 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         // Standing sliders have their own column: only lying ones are above or below the tiles.
         show(LoxyKeys.QS_SLIDER_POSITION, "horizontal".equals(mStore.getString("loxy_qs_slider_style", "vertical")));
         // How much shows through the ground of the panel and of the app drawer: glass and no glass keep their own.
+        LoxyCam cam = LoxyCam.now();
         for (String surface : new String[] {LoxyMaterial.SHADE, LoxyMaterial.DRAWER}) {
-            String key = LoxyGround.PREFIX + surface;
-            boolean solid = "0".equals(mStore.getString(key, "3"));
-            show(key + LoxyGround.THROUGH, !solid);
-            show(key + LoxyGround.THROUGH_SOLID, solid);
+            boolean solid = LoxyGround.read(cam, surface).kind == LoxyCam.NONE;
+            show(LoxyGround.key(surface, LoxyGround.THROUGH), !solid);
+            show(LoxyGround.key(surface, LoxyGround.THROUGH_SOLID), solid);
         }
-        // The dock material only shows when the dock has a background.
-        enable(LoxyKeys.MATERIAL_PREFIX + com.loxy.common.LoxyMaterial.DOCK,
-                !"none".equals(mStore.getString(LoxyKeys.DOCK_STYLE, "none")));
+        // Item 404.3: glass without a colour has nothing to tune, and only one source has a colour of its own.
+        String hue = cam.word("renk.kaynak");
+        show(LoxyCam.KEY + "renk.guc", !LoxyGlassHue.NONE.equals(hue));
+        show(LoxyCam.KEY + "renk.secilen", LoxyGlassHue.FROM_OWN.equals(hue));
+        show("lxcat_renk_yer", !LoxyGlassHue.NONE.equals(hue));
+        // Item 421: what the file has for each theme is one row, the one whose work can be seen now
+        boolean dark = LoxyDesign.theme(getContext()) != LoxyDesign.THEME_LIGHT;
+        show(LoxyCam.KEY + "malzeme.canlilik", !dark);
+        show(LoxyCam.KEY + "malzeme.canlilik_koyu", dark);
+        show(LoxyCam.KEY + "cizgi.isiksiz", dark);
+        show(LoxyCam.KEY + "cizgi.isiksiz_acik", !dark);
+        show(LoxyCam.KEY + ICON_THROUGH, "clear".equals(mode));
+        boolean edge = mStore.getBoolean(LoxyKeys.EDGE_LIGHT, false);
+        show(LoxyKeys.EDGE_LIGHT_STYLE, edge);
+        show(LoxyKeys.EDGE_LIGHT_WIDTH, edge);
+        show(LoxyKeys.EDGE_LIGHT_DURATION, edge);
+        show(LoxyKeys.CHARGE_ENERGY_HEIGHT, "energy".equals(mStore.getString(LoxyKeys.CHARGE_ANIM, "energy")));
+        // the battery that is written out is the percentage
+        show(LoxyKeys.SB_BATTERY_PERCENT, !"text".equals(mStore.getString(LoxyKeys.SB_BATTERY_STYLE, "pill")));
+        // Item 404.7: from the screen straight into the AOD there is nothing in between to choose
+        boolean aod = Settings.Secure.getInt(getContext().getContentResolver(), Settings.Secure.DOZE_ALWAYS_ON, 0) == 1;
+        show(LoxyKeys.SCREEN_OFF_ANIM, !(aod && mStore.getBoolean(LoxyKeys.AOD_DIRECT, true)));
+        // The dock's glass only shows when the dock has a background.
+        enable(LoxyCam.KEY + "parca.dock.tur", !"none".equals(mStore.getString(LoxyKeys.DOCK_STYLE, "none")));
         filterResolutions();
+        if (mTabs != null) mTabs.settle();
     }
 
     /**
@@ -370,7 +394,7 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
         }
         list.setEntries(keptNames.toArray(new CharSequence[0]));
         list.setEntryValues(keptValues.toArray(new CharSequence[0]));
-        p.setVisible(keptValues.size() > 1);
+        show(LoxyKeys.RESOLUTION, keptValues.size() > 1);
     }
 
     private static int resolutionWidth(String value) {
@@ -384,8 +408,9 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
 
     /** Not on the page of the setting itself: that row is hidden there for good. */
     private void show(String key, boolean visible) {
-        Preference p = findPreference(key);
-        if (p != null && !key.equals(pick())) p.setVisible(visible);
+        if (key.equals(pick()) || getPreferenceScreen() == null) return;
+        if (mTabs != null && mTabs.show(key, visible)) return;
+        LoxyPicks.show(getPreferenceScreen(), key, visible);
     }
 
     private void enable(String key, boolean enabled) {
@@ -498,13 +523,9 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
             case "loxy_action_show_qs":
                 LoxyRealTests.expandQuickSettings(getContext());
                 return;
-            case "loxy_action_test_preview": {
-                Preference preview = findPreference(KEY_PREVIEW);
-                if (preview instanceof LoxyPreviewPreference) {
-                    ((LoxyPreviewPreference) preview).playTest();
-                }
+            case "loxy_action_test_preview":
+                if (mTabs != null) mTabs.playTest();
                 return;
-            }
             // ---- Apply mode = button
             case KEY_APPLY:
                 if (mStore.commitStaged() > 0) {
@@ -544,67 +565,34 @@ public class LoxyPageFragment extends SettingsPreferenceFragment
                         })
                         .show();
                 return;
-            case "loxy_action_materials_all_glass":
-                // every place back to its own kind (an unset key = the place's default kind), the panel
-                // backgrounds glass
-                for (String p : CAM_PLACES) Settings.Secure.putString(cr, "loxy_cam_yer_" + p, null);
-                Settings.Secure.putInt(cr, LoxyGround.PREFIX + LoxyMaterial.SHADE, LoxyGround.HEAVY);
-                Settings.Secure.putInt(cr, LoxyGround.PREFIX + LoxyMaterial.DRAWER, LoxyGround.HEAVY);
+            case "loxy_action_materials_all_glass": {
+                // every part and both grounds are the kind they were made as
+                List<String> all = places();
+                all.add("zemin.panel.tur");
+                all.add("zemin.cekmece.tur");
+                LoxyCam.reset(cr, all.toArray(new String[0]));
                 break;
-            case "loxy_action_materials_all_opaque":
-                for (String p : CAM_PLACES) Settings.Secure.putInt(cr, "loxy_cam_yer_" + p, 0);
-                for (String surface : new String[] {LoxyMaterial.SHADE, LoxyMaterial.DRAWER}) {
-                    Settings.Secure.putInt(cr, LoxyGround.PREFIX + surface, LoxyGround.NONE);
-                    Settings.Secure.putString(cr, LoxyGround.PREFIX + surface + LoxyGround.THROUGH_SOLID, null);
+            }
+            case "loxy_action_materials_all_opaque": {
+                Map<String, String> none = new HashMap<>();
+                for (String name : places()) none.put(name, LoxyCam.kindName(LoxyCam.NONE));
+                for (String ground : new String[] {"zemin.panel.", "zemin.cekmece."}) {
+                    none.put(ground + LoxyGround.KIND, LoxyCam.kindName(LoxyCam.NONE));
+                    none.put(ground + LoxyGround.THROUGH_SOLID, null);
                 }
+                LoxyCam.put(cr, none);
                 break;
+            }
             // ---- Section resets: unset keys = the documented defaults (renderers' own)
             case "loxy_action_icon_glass_reset":
                 mStore.discardStaged(ICON_GLASS_KEYS);
                 for (String k : ICON_GLASS_KEYS) Settings.Secure.putString(cr, k, null);
+                LoxyCam.reset(cr, ICON_THROUGH);
                 break;
-            case "loxy_action_cam_reset": {
-                // the system glass back to its defaults (LoxyMaterial: an unset key = the default)
-                String[] cam = {
-                        "loxy_cam_bulaniklik_seffaf",
-                        "loxy_cam_ton_seffaf",
-                        "loxy_cam_bulaniklik_hafif",
-                        "loxy_cam_ton_hafif",
-                        "loxy_cam_bulaniklik_yogun",
-                        "loxy_cam_ton_yogun",
-                        "loxy_cam_yer_kilit_dugme",
-                        "loxy_cam_yer_medya_kontrol",
-                        "loxy_cam_yer_tutamak",
-                        "loxy_cam_yer_dock",
-                        "loxy_cam_yer_klasor",
-                        "loxy_cam_yer_simge",
-                        "loxy_cam_yer_sekme_cubugu",
-                        "loxy_cam_yer_arama",
-                        "loxy_cam_yer_dugme",
-                        "loxy_cam_yer_ses_paneli",
-                        "loxy_cam_yer_denetim_merkezi",
-                        "loxy_cam_yer_widget",
-                        "loxy_cam_yer_bildirim",
-                        "loxy_cam_yer_menu",
-                        "loxy_cam_yer_popover",
-                        "loxy_cam_yer_alt_sayfa",
-                        "loxy_cam_yer_uyari",
-                        "loxy_cam_yer_klavye",
-                        "loxy_cam_serit_ton",
-                        "loxy_cam_serit",
-                        "loxy_cam_serit_karsi",
-                        "loxy_cam_serit_eni",
-                        "loxy_cam_isik",
-                        "loxy_cam_kalinlik",
-                        "loxy_cam_kirilma",
-                        "loxy_cam_ayrisma",
-                        "loxy_cam_doygunluk",
-                        "loxy_cam_buyutme",
-                        "loxy_cam_aydinlik"};
-                mStore.discardStaged(cam);
-                for (String k : cam) Settings.Secure.putString(cr, k, null);
+            case "loxy_action_cam_reset":
+                // the user's glass file is taken away: all glass is as the phone was made
+                LoxyCam.reset(cr);
                 break;
-            }
             case "loxy_action_motion_tune_reset":
                 mStore.discardStaged(MOTION_TUNE_KEYS);
                 for (String k : MOTION_TUNE_KEYS) Settings.Secure.putString(cr, k, null);

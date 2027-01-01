@@ -18,6 +18,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.loxy.common.LoxyCam;
 import com.loxy.common.LoxyGround;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
@@ -85,24 +86,25 @@ public final class LoxyLauncherSettings {
     public static final String NAV_BUTTONS_LINES = "lines";
 
     /** Icons a little larger than stock by default (user decision 10 Nov; the UI scale is 90 %). */
-    public static final int ICON_SIZE_DEFAULT = 112;
+    public static final int ICON_SIZE_DEFAULT = LoxyKeys.ICON_USUAL;
     /** Item 347: how much larger the icons without names are, and the share of their column they may take. */
     private static final float BIG_ICONS = 1.16f;
     private static final float BIG_SHARE = 0.84f;
-    public static final int ICON_SIZE_MIN = 70;
-    public static final int ICON_SIZE_MAX = 130;
+    /** Item 390: however large they are set, two icons never touch: the share of its cell an icon may take at most. */
+    private static final float ROOM = 0.92f;
+    /** What a name under an icon needs, in dp. */
+    private static final float NAME = 24f;
+    public static final int ICON_SIZE_MIN = LoxyKeys.ICON_LEAST;
+    public static final int ICON_SIZE_MAX = LoxyKeys.ICON_MOST;
 
     /** Material keys of the three launcher surfaces plus the global glass parameters. */
     private static final String[] MATERIAL_KEYS = {
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.DOCK,
-            LoxyGround.PREFIX + LoxyMaterial.DRAWER,
-            LoxyGround.PREFIX + LoxyMaterial.DRAWER + LoxyGround.COLOR,
-            LoxyGround.PREFIX + LoxyMaterial.DRAWER + LoxyGround.THROUGH,
-            LoxyGround.PREFIX + LoxyMaterial.DRAWER + LoxyGround.THROUGH_SOLID,
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.FOLDER,
             LoxyKeys.MATERIAL_PREFIX + LoxyMaterial.NAVBAR,
-            LoxyKeys.GLASS_LIQUID,
             LoxyKeys.QUALITY_TIER,
+            // the glass file (421): what the dock, the folders and the drawer's ground are made of
+            LoxyCam.CHANGED,
     };
 
     /** Every key observed by the launcher. */
@@ -133,6 +135,7 @@ public final class LoxyLauncherSettings {
             LoxyKeys.THEME_MODE,
             LoxyKeys.EXTRA_DARK_ACTIVE,
             LoxyKeys.HOME_LOCK,
+            LoxyKeys.WIDGET_SHAPE,
     };
 
     /** Listener notified on the main thread after a value was refreshed. */
@@ -205,6 +208,7 @@ public final class LoxyLauncherSettings {
     private volatile String mNavPill = NAV_PILL_WIDE;
     private volatile String mNavButtons = NAV_BUTTONS_AOSP;
     private volatile boolean mHomeLock = false;
+    private volatile String mWidgetShape = LoxyWidgetShape.LOXY;
 
     private final ContentObserver mObserver;
 
@@ -218,16 +222,8 @@ public final class LoxyLauncherSettings {
             @Override
             public void onChange(boolean selfChange, @Nullable Uri uri) {
                 String key = uri == null ? null : uri.getLastPathSegment();
-                if (key == null) {
-                    return;
-                }
-                reload(key);
-                for (Listener l : mListeners) {
-                    try {
-                        l.onLoxySettingChanged(key);
-                    } catch (RuntimeException e) {
-                        Log.e(TAG, "Listener failed for " + key, e);
-                    }
+                if (key != null) {
+                    changed(key);
                 }
             }
         };
@@ -236,15 +232,27 @@ public final class LoxyLauncherSettings {
             Set<String> keys = new java.util.LinkedHashSet<>();
             Collections.addAll(keys, OBSERVED_KEYS);
             Collections.addAll(keys, MATERIAL_KEYS);
-            // the system glass (one setting, one place): dock / folder follow their place's kind
-            Collections.addAll(keys, LoxyMaterial.CAM_KEYS);
             Collections.addAll(keys, LoxyIconStyle.KEYS);
+            // the glass file says itself when it was read again
+            keys.remove(LoxyCam.CHANGED);
             for (String key : keys) {
                 mResolver.registerContentObserver(LoxyKeys.uri(key), false, mObserver);
             }
         } catch (RuntimeException e) {
             // Never let a settings problem break the launcher, values stay at their defaults.
             Log.e(TAG, "Unable to observe Loxy settings", e);
+        }
+        LoxyCam.watch(context, () -> changed(LoxyCam.CHANGED));
+    }
+
+    private void changed(String key) {
+        reload(key);
+        for (Listener l : mListeners) {
+            try {
+                l.onLoxySettingChanged(key);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Listener failed for " + key, e);
+            }
         }
     }
 
@@ -291,6 +299,8 @@ public final class LoxyLauncherSettings {
                     break;
                 case LoxyKeys.ICON_PACK:
                     mIconPack = LoxyKeys.getString(mResolver, key, "").trim();
+                    // it was a set of icons the system drew itself; it is gone (item 415.1)
+                    if ("loxy".equals(mIconPack)) mIconPack = "";
                     break;
                 case LoxyKeys.UNLOCK_ANIM:
                     mUnlockAnim = oneOf(LoxyKeys.getString(mResolver, key, UNLOCK_ZOOM),
@@ -330,6 +340,9 @@ public final class LoxyLauncherSettings {
                 case LoxyKeys.HOME_LOCK:
                     mHomeLock = LoxyKeys.getBool(mResolver, key, false);
                     break;
+                case LoxyKeys.WIDGET_SHAPE:
+                    mWidgetShape = LoxyKeys.getString(mResolver, key, LoxyWidgetShape.LOXY).trim();
+                    break;
                 default:
                     if (isMaterialKey(key)) {
                         synchronized (mMaterialCache) {
@@ -344,9 +357,6 @@ public final class LoxyLauncherSettings {
     }
 
     private static boolean isMaterialKey(String key) {
-        if (key.startsWith(LoxyMaterial.CAM_PREFIX)) {
-            return true;
-        }
         for (String k : MATERIAL_KEYS) {
             if (k.equals(key)) {
                 return true;
@@ -378,9 +388,14 @@ public final class LoxyLauncherSettings {
         return LABELS_SINGLE.equals(mIconLabels);
     }
 
-    /** Icon size multiplier, 0.7 .. 1.3, 1 = AOSP. */
+    /** The icon size as set, 1 = AOSP; what of it fits is up to the grid ({@link #getHomeIconScale}). */
     public float getIconScale() {
         return mIconSizePct / 100f;
+    }
+
+    /** The icon size in the app list, whose columns are {@code columnDp} wide. */
+    public float getListIconScale(float iconDp, float columnDp) {
+        return Math.min(getIconScale(), Math.max(1f, columnDp * ROOM / iconDp));
     }
 
     /**
@@ -388,10 +403,13 @@ public final class LoxyLauncherSettings {
      *
      * @param iconDp an icon at 100 %
      * @param columnDp the width a column of the grid has
+     * @param rowDp the height a row of the grid has
      */
-    public float getHomeIconScale(float iconDp, float columnDp) {
+    public float getHomeIconScale(float iconDp, float columnDp, float rowDp) {
         final float s = getIconScale();
-        return mIconBig ? Math.max(s, Math.min(s * BIG_ICONS, columnDp * BIG_SHARE / iconDp)) : s;
+        final float set = mIconBig ? Math.max(s, Math.min(s * BIG_ICONS, columnDp * BIG_SHARE / iconDp)) : s;
+        final float room = Math.min(columnDp * ROOM, hideWorkspaceLabels() ? rowDp * ROOM : rowDp - NAME);
+        return Math.min(set, Math.max(1f, room / iconDp));
     }
 
     /**
@@ -418,6 +436,12 @@ public final class LoxyLauncherSettings {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** Item 391: the shape of every widget that was not given one of its own ({@link LoxyWidgetShape}). */
+    @NonNull
+    public String getWidgetShape() {
+        return mWidgetShape;
     }
 
     @NonNull
@@ -612,7 +636,7 @@ public final class LoxyLauncherSettings {
 
     /** What the app drawer lies on (item 340.7a): the same ground as the shade's, with the drawer's own choices. */
     public int drawerGround() {
-        LoxyGround ground = LoxyGround.read(mResolver, LoxyMaterial.DRAWER);
+        LoxyGround ground = LoxyGround.read(LoxyCam.now(), LoxyMaterial.DRAWER);
         boolean dark = (mContext.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         int color = ground.paint(com.loxy.common.LoxyIconColors.resolve(mContext, ground.color, true),

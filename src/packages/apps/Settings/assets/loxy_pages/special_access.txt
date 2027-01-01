@@ -1,0 +1,26 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz ANAHTAR|Bu izinler olağandan güçlüdür. Bir uygulamaya vermeden önce iki kez düşün.
+s |En güçlüler
+r manage_external_storage|Bütün dosyalar|
+r system_alert_window_app_list|Başka uygulamaların üstünde|
+r notification_access|Bildirimleri okuma|
+r manage_external_sources|Uygulama kurma|
+r device_administrators|Yönetici uygulamalar|
+s |
+r write_settings_apps|Sistem ayarlarını değiştirme|
+r special_app_usage_access|Kullanımı görme|
+r zen_access|Modları değiştirme|
+r use_full_screen_intent|Tam ekran bildirim|
+r alarms_and_reminders|Alarm kurma|
+r turn_screen_on|Ekranı açma|
+s |
+r media_management_apps|Medyayı yönetme|
+r picture_in_picture|Küçük pencere|
+r long_background_tasks|Uzun süren işler|
+r data_saver|Serbest mobil veri|
+r change_wifi_state|Wi-Fi'yi denetleme|
+r premium_sms|Ücretli SMS|
+r change_nfc_tag_apps_state|NFC ile açılma|
+r enabled_vr_listeners|Sanal gerçeklik yardımcıları|
+r interact_across_profiles|İş ve kişisel|

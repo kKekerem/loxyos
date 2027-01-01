@@ -1,0 +1,51 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h dugmeler TERMINAL:USB:enable_adb;WIFI:Kablosuz:toggle_adb_wireless;ANAHTAR:Root:loxy_root_page;BOCEK:Rapor:bugreport
+s debug_misc_category|
+r keep_screen_on|Şarjdayken ekran açık kalsın|
+r running_apps|Çalışan hizmetler|
+r memory|Bellek|
+r select_webview_provider|Web görünümü|
+r quick_settings_tiles|Panel düğmeleri|
+s debug_debugging_category|Hata ayıklama
+r enable_adb|USB ile|
+r toggle_adb_wireless|Kablosuz|
+r clear_adb_keys|USB izinlerini sıfırla|
+r enable_terminal|Yerel terminal|
+r debug_app|Hata ayıklanan uygulama|
+r select_logd_size|Günlük boyutu|
+s debug_networking_category|Ağ
+r bluetooth_development_settings|Bluetooth|
+r wifi_verbose_logging|Wi-Fi günlüğü ayrıntılı|
+r mobile_data_always_on|Mobil veri hep açık kalsın|
+r default_usb_configuration|USB takılınca|
+s debug_input_category|Giriş
+r show_touches|Dokunuşları göster|
+r pointer_location|Parmağın yolunu göster|
+r show_key_presses|Basılan tuşları göster|
+s debug_drawing_category|Çizim
+r debug_layout|Düzen sınırlarını göster|
+r show_screen_updates|Yüzey güncellemelerini göster|
+r window_animation_scale|Pencere hareketi|
+r transition_animation_scale|Geçiş hareketi|
+r animator_duration_scale_pref_key|Uygulama hareketi|
+r density|En küçük genişlik|
+r display_cutout_emulation|Çentik|
+s debug_hw_drawing_category|Grafik
+r debug_hw_overdraw|Aynı yere kaç kez çizildi|
+r track_frame_time|Çizim süresi|
+r graphics_driver_dashboard|Grafik sürücüsü|
+r hwui_force_dark|Koyu görünümü zorla|
+s debug_applications_category|Uygulamalar
+r immediately_destroy_activities|Çıkınca kapat|
+r app_process_limit|Arka planda en çok|
+r show_all_anrs|Yanıt vermeyeni göster|
+r show_first_crash_dialog|Çöken uygulamayı hep göster|
+r inactive_apps|Bekleyen uygulamalar|
+r platform_compat_dashboard|Uyumluluk değişiklikleri|
+s window_management_category|Pencereler
+r force_resizable_activities|Her pencere boyutlansın|
+r override_desktop_mode_features,enable_freeform_support|Serbest pencereler|
+r force_desktop_mode_on_external_displays|Dış ekranda masaüstü|
+s location_category|Konum
+r mock_location_app|Sahte konum uygulaması|

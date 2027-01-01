@@ -4,150 +4,138 @@
  */
 package com.loxy.parca;
 
+import android.annotation.TargetApi;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Matrix;
-import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.RecordingCanvas;
+import android.graphics.RenderEffect;
+import android.graphics.RenderNode;
+import android.graphics.RuntimeShader;
+import android.graphics.Shader;
+import android.os.Build;
+import android.util.Log;
 import android.view.View;
 
-import com.loxy.common.LoxyColors;
-import com.loxy.common.LoxyLiquidGlass;
+import com.loxy.common.LoxyCam;
+import com.loxy.common.LoxyEdge;
+import com.loxy.common.LoxyGlassHue;
+import com.loxy.common.LoxyGlassShape;
 
 import java.lang.ref.WeakReference;
 
 /**
- * THE glass as a lens over a part's own content — part of the one glass, not another glass (user, 8 Dec: "tek cam
- * olacak"). A switch knob or a slider thumb turns into this lens while it is held (the reference: "the knob
- * transforms into Liquid Glass during interaction"): it bends the part's track under it.
- *
- * <p>What the lens bends is made here, in one place: first what is really behind the part (its zemin — the
- * wallpaper, the page — mapped to where the part is), then the part's own content on top. The old knob lenses
- * filled the background with a flat cell colour, which showed as a black disc on any picture ("siyah oluyor").
- * Without a zemin (a switch in a flat settings row) the theme's cell colour is the right background.
+ * THE glass as a piece a part moves over its own drawing: the held knob of a switch or a slider, the travelling piece of
+ * a segmented control (the reference: "the knob transforms into Liquid Glass during interaction"). The same shader as the
+ * framework's own controls have (LoxyMaterial.Lens, {@link LoxyGlassShape#GLASS_HELD}) with the numbers of the glass file
+ * (item 421, {@link LoxyCam}, place "tutamak"); nothing about glass is decided here.
  *
  * <pre>
- *   mMercek.ciz(canvas, knobRect, radius, trackRect, c -> drawTrack(c), held);
+ *   if (!mMercek.gezdir(canvas, knobRect, radius, 0.10f, this::drawTrack, held)) drawTrack(canvas);
  * </pre>
  */
 public final class ParcaMercek {
+    private static final String TAG = "ParcaMercek";
+    /** The place of everything a finger holds. */
+    public static final String YER = "tutamak";
 
-    /** Draws the part's own content under the lens, in the part's coordinates. */
+    /** Draws the part's own content under the glass, in the part's coordinates. */
     public interface Icerik {
         void ciz(Canvas c);
     }
 
     private final WeakReference<View> mGorunum;
-    private final float mDensity;
-    private final ParcaCamMotoru mMotor;
-    private final Matrix mMatris = new Matrix();
-    private final Paint mResimBoya = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final int[] mKonum = new int[2];
-    private final int[] mKokKonum = new int[2];
-    private final float[] mKokF = new float[2];
-    private Bitmap mResim;
-    private Canvas mTuval;
+    private final RenderNode mDugum = new RenderNode("loxy tutamak");
+    private final Path mYol = new Path();
+    private RuntimeShader mGolge;
+    private boolean mYok;
 
     public ParcaMercek(View v) {
         mGorunum = new WeakReference<>(v);
-        mDensity = v.getResources().getDisplayMetrics().density;
-        mMotor = new ParcaCamMotoru(mDensity);
-    }
-
-    private boolean mYaziIcin;
-
-    /** The lens sits over text (a picker band): uses {@link ParcaCam#yaziMercegi}. */
-    public ParcaMercek yaziIcin(boolean y) {
-        mYaziIcin = y;
-        return this;
+        LoxyCam.watch(v.getContext(), null);
     }
 
     /**
-     * The lens at [r] (corner [yaricap]) over the content [icerik] that covers [alan]; [basili] 0..1 bends a little
-     * more and swells the light. False: there is no glass here (a picture whose user has chosen none), and the knob
-     * stays as it is.
+     * What [icerik] draws with the glass lying on it at [r]: outside it as it is, inside it only what the glass lets
+     * through. False, and nothing drawn: no glass here; the caller draws the content itself.
      */
-    public boolean ciz(Canvas c, RectF r, float yaricap, RectF alan, Icerik icerik, float basili) {
-        View v = mGorunum.get();
-        if (v == null) return true;
-        ParcaResim.Cam resim = ParcaResim.ic(v);
-        if (resim != null) return resim.mercek(c, r, yaricap, Math.max(0f, Math.min(1f, basili)), icerik);
-        boolean koyu = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        float pay = 16f * mDensity;
-        float ox = Math.min(r.left, alan.left) - pay;
-        float oy = Math.min(r.top, alan.top) - pay;
-        int bw = Math.max(1, Math.round(Math.max(r.right, alan.right) + pay - ox));
-        int bh = Math.max(1, Math.round(Math.max(r.bottom, alan.bottom) + pay - oy));
-        if (mResim == null || mResim.getWidth() != bw || mResim.getHeight() != bh) {
-            mResim = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-            mTuval = new Canvas(mResim);
+    public boolean gezdir(Canvas c, RectF r, float yaricap, float buyut, Icerik icerik, float t) {
+        final int n = c.save();
+        final boolean oldu = ciz(c, r, yaricap, buyut, icerik, t);
+        if (oldu) {
+            mYol.rewind();
+            mYol.addRoundRect(r, yaricap, yaricap, Path.Direction.CW); // parca: camın kendisi
+            c.clipOutPath(mYol);
+            icerik.ciz(c);
         }
-        arka(v, koyu, ox, oy);
-        mTuval.save();
-        mTuval.translate(-ox, -oy);
-        icerik.ciz(mTuval);
-        mTuval.restore();
-        mMotor.setArkaHer(mResim);
-        mMotor.setCerceve(bw, bh, ox, oy);
-        float yari = Math.min(r.width(), r.height()) / 2f / mDensity;
-        LoxyLiquidGlass.Params p = mYaziIcin ? ParcaCam.yaziMercegi(koyu, yari) : ParcaCam.mercek(koyu, yari);
-        mMotor.ciz(c, r, yaricap, ParcaCamMotoru.SEKIL_KAPSUL, p, Math.max(0f, Math.min(1f, basili)));
+        c.restoreToCount(n);
+        return oldu;
+    }
+
+    /**
+     * The glass on [r] (corner [yaricap]) over what [icerik] draws; [buyut]: how much larger things look through it, [t]:
+     * 0 as if it were not there, 1 the whole glass. The caller draws what is outside it. False: no glass here (a picture
+     * taken in software, a place the user wants without glass), and the knob stays what it is.
+     */
+    public boolean ciz(Canvas c, RectF r, float yaricap, float buyut, Icerik icerik, float t) {
+        final View v = mGorunum.get();
+        if (v == null || r.isEmpty()) return false;
+        final float k = Math.max(0f, Math.min(1f, t));
+        final ParcaResim.Cam resim = ParcaResim.ic(v);
+        if (resim != null) return resim.mercek(c, r, yaricap, k, icerik);
+        final LoxyCam cam = LoxyCam.now();
+        final int tur = cam.kind(YER);
+        if (tur == LoxyCam.NONE || mYok || !c.isHardwareAccelerated() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return false;
+        }
+        final float d = v.getResources().getDisplayMetrics().density;
+        final boolean koyu = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        mYol.rewind();
+        mYol.addRoundRect(r, yaricap, yaricap, Path.Direction.CW); // parca: camın kendisi
+        final int n = c.save();
+        c.clipPath(mYol);
+        final boolean oldu = buk(c, r, yaricap, buyut, icerik, k, cam.glass(YER, tur), d, koyu);
+        c.restoreToCount(n);
+        if (oldu) LoxyEdge.along(c, mYol, r, koyu ? 0xFF000000 : 0xFFFFFFFF, k, d, 1f);
+        return oldu;
+    }
+
+    @TargetApi(Build.VERSION_CODES.TIRAMISU)
+    private boolean buk(Canvas c, RectF r, float yaricap, float buyut, Icerik icerik, float t, LoxyCam.Glass cam, float d,
+            boolean koyu) {
+        // a pixel of air on each side: the picture under the glass ends outside its edge
+        final int x = (int) Math.floor(r.left) - 2;
+        final int y = (int) Math.floor(r.top) - 2;
+        final int w = (int) Math.ceil(r.right) + 2 - x;
+        final int h = (int) Math.ceil(r.bottom) + 2 - y;
+        try {
+            if (mGolge == null) mGolge = new RuntimeShader(LoxyGlassShape.GLASS_HELD);
+            final LoxyCam.Look l = cam.box(Math.min(r.width(), r.height()) / 2f, d, koyu, LoxyCam.GROUND_NONE, 0,
+                    LoxyGlassHue.NEUTRAL);
+            LoxyGlassShape.held(mGolge, l, r.left - x, r.top - y, r.width(), r.height(), yaricap, buyut, t);
+            RenderEffect e = RenderEffect.createRuntimeShaderEffect(mGolge, "backdrop");
+            final float bulanik = l.blur * t;
+            if (bulanik >= 0.5f) {
+                e = RenderEffect.createChainEffect(e,
+                        RenderEffect.createBlurEffect(bulanik, bulanik, Shader.TileMode.DECAL));
+            }
+            mDugum.setPosition(x, y, x + w, y + h);
+            mDugum.setRenderEffect(e);
+        } catch (RuntimeException ex) {
+            Log.w(TAG, "no glass under the finger: " + ex.getMessage());
+            mYok = true;
+            return false;
+        }
+        final RecordingCanvas rc = mDugum.beginRecording(w, h);
+        try {
+            rc.translate(-x, -y);
+            icerik.ciz(rc);
+        } finally {
+            mDugum.endRecording();
+        }
+        c.drawRenderNode(mDugum);
         return true;
-    }
-
-    /**
-     * THE glass itself (the full material, not the knob lens) as a piece moving inside a part — the travelling
-     * selection of a segment or a tab bar (notes 10/12/14/31/36: "çevresini saran cam bizim tam cam olmalı",
-     * "seçiliyken çıkan sıvı cam olsun"). It bends what is really behind the part.
-     */
-    public void cizCam(Canvas c, RectF r, float yaricap, float basili) {
-        View v = mGorunum.get();
-        if (v == null || r.isEmpty()) return;
-        boolean koyu = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        float pay = 24f * mDensity;
-        float ox = r.left - pay;
-        float oy = r.top - pay;
-        int bw = Math.max(1, Math.round(r.width() + 2 * pay));
-        int bh = Math.max(1, Math.round(r.height() + 2 * pay));
-        if (mResim == null || mResim.getWidth() != bw || mResim.getHeight() != bh) {
-            mResim = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-            mTuval = new Canvas(mResim);
-        }
-        arka(v, koyu, ox, oy);
-        mMotor.setArkaHer(mResim);
-        mMotor.setCerceve(bw, bh, ox, oy);
-        LoxyLiquidGlass.Params p = ParcaCam.varsayilan(koyu);
-        ParcaCam.sigdir(p, Math.min(r.width(), r.height()) / 2f / mDensity);
-        p.shadow = 0;
-        mMotor.ciz(c, r, yaricap, ParcaCamMotoru.SEKIL_KAPSUL, p, Math.max(0f, Math.min(1f, basili)));
-    }
-
-    /** What is really behind the part, into the lens's picture whose top-left is ([ox], [oy]) in part coords. */
-    private void arka(View v, boolean koyu, float ox, float oy) {
-        ParcaZemin z = ParcaCam.camli(v) || ParcaZemin.bul(v) != null ? ParcaZemin.bul(v) : null;
-        mTuval.drawColor(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF);
-        if (z == null || !z.hazir()) return;
-        android.graphics.Bitmap b = z.keskin();
-        View kok = z.kok();
-        ParcaZemin.kokKonumu(v, kok, mKokF);
-        int fw;
-        int fh;
-        float fl = mKokF[0];
-        float ft = mKokF[1];
-        if (kok != null) {
-            fw = kok.getWidth();
-            fh = kok.getHeight();
-        } else {
-            fw = v.getResources().getDisplayMetrics().widthPixels;
-            fh = v.getResources().getDisplayMetrics().heightPixels;
-        }
-        if (fw <= 0 || fh <= 0) return;
-        float s = Math.max(fw / (float) b.getWidth(), fh / (float) b.getHeight());
-        mMatris.setScale(s, s);
-        mMatris.postTranslate(fl - (b.getWidth() * s - fw) / 2f - ox, ft - (b.getHeight() * s - fh) / 2f - oy);
-        mTuval.drawBitmap(b, mMatris, mResimBoya);
     }
 }

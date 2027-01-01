@@ -21,6 +21,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
+import com.loxy.common.LoxyTint;
 
 import java.util.Calendar;
 import java.util.HashSet;
@@ -288,8 +289,8 @@ public class ParcaTakvim extends View {
         if (mBit != 0 && bant > 0.01f && mBit >= ilk && mBas <= son) {
             int g0 = mBas < ilk ? 1 : mBas % 100;
             int g1 = mBit > son ? n : mBit % 100;
-            mBoya.setColor((vurgu & 0x00FFFFFF) | (koyu ? 0x40000000 : 0x24000000));
-            mBoya.setAlpha(Math.round(mBoya.getAlpha() * bant));
+            mBoya.setColor(LoxyTint.deep(vurgu, koyu));
+            mBoya.setAlpha(Math.round(255 * bant));
             int g = g0;
             while (g <= g1) {
                 int satir = (ilkSutun(yil, ay) + g - 1) / 7;
@@ -516,8 +517,8 @@ public class ParcaTakvim extends View {
                 mSecilenYerde = true;
             }
             float r = cap / 2f * Math.max(0f, mSecOlcek.value());
-            boolean bugunSecili = anahtar(yil, ay, mSecGun) == bugun;
-            mBoya.setColor(bugunSecili ? vurgu : (vurgu & 0x00FFFFFF) | (koyu ? 0x4D000000 : 0x29000000));
+            // a chosen day is the accent itself, today or not (414)
+            mBoya.setColor(vurgu);
             mR.set(cx - r, cy - r, cx + r, cy + r);
             ParcaKenar.govde(c, mR, r, mBoya, koyu, d);
         }
@@ -539,11 +540,8 @@ public class ParcaTakvim extends View {
             boolean olur = secilebilir(yil, ay, gun);
             int renk;
             int agirlik = 400;
-            if (secili && bugunMu) {
-                renk = 0xFFFFFFFF;
-                agirlik = 600;
-            } else if (secili) {
-                renk = vurgu;
+            if (secili) {
+                renk = LoxyColors.onColor(vurgu);
                 agirlik = 600;
             } else if (bugunMu) {
                 renk = vurgu;
@@ -556,7 +554,7 @@ public class ParcaTakvim extends View {
             mSayi.setColor(renk);
             c.drawText(String.valueOf(gun), mR.centerX(), ParcaYazi.ortaTaban(mSayi, mR.centerY()), mSayi);
             if (mIsaretler.contains(k)) {
-                mBoya.setColor(secili && bugunMu ? 0xFFFFFFFF : ramp.labelTertiary);
+                mBoya.setColor(secili ? LoxyColors.onColor(vurgu) : ramp.labelTertiary);
                 float nr = 2.2f * d;
                 float ny = mR.centerY() + cap / 2f - 5 * d;
                 mR.set(mR.centerX() - nr, ny - nr, mR.centerX() + nr, ny + nr);
@@ -576,11 +574,11 @@ public class ParcaTakvim extends View {
             mR.set(l + 6 * d, t + 6 * d, l + hw - 6 * d, t + hh - 6 * d);
             boolean secili = mAylarYili == mSecYil && i == mSecAy;
             if (secili) {
-                mBoya.setColor((vurgu & 0x00FFFFFF) | 0x29000000);
-                LoxySquircle.draw(c, mR, Math.min(mR.height(), mR.width()) / 2f, mBoya);
+                mBoya.setColor(vurgu);
+                ParcaKenar.govde(c, mR, Math.min(mR.height(), mR.width()) / 2f, mBoya, koyu(), d);
             }
             mSayi.setTypeface(ParcaYazi.yuz(secili ? 600 : 500));
-            mSayi.setColor(secili ? vurgu : ramp.labelPrimary);
+            mSayi.setColor(secili ? LoxyColors.onColor(vurgu) : ramp.labelPrimary);
             c.drawText(KISA_AYLAR[i], mR.centerX(), ParcaYazi.ortaTaban(mSayi, mR.centerY()), mSayi);
         }
     }

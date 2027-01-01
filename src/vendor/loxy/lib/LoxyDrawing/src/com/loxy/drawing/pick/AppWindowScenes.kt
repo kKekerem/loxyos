@@ -141,10 +141,10 @@ class AppWindowPainter {
             // the resting icon has its own outline; the plate behind it is only for the part the window is larger
             val plate = smooth(1.02f, 1.20f, maxOf(w.width(), w.height()) / icon.width())
             if (plate > 0f) {
-                k.plate(app, w, k.fill)
+                k.fill.shader = null
+                k.fill.color = k.plate(app)
                 k.fill.alpha = (255 * plate).toInt()
                 c.drawRoundRect(w, round, round, k.fill) // parca: açılan pencerenin levhası
-                k.fill.shader = null
                 k.fill.alpha = 255
             }
             at.set(w.centerX() - side / 2f, w.centerY() - side / 2f, w.centerX() + side / 2f, w.centerY() + side / 2f)

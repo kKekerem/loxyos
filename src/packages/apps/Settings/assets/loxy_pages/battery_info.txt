@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h yanyana @pil
+s |
+r battery_info_manufacture_date|Üretim tarihi|
+r battery_info_first_use_date|İlk kullanıldığı gün|
+r battery_info_cycle_count|Dolup boşalma sayısı|
+f Pil fabrikada denenir; yeni telefonda bu sayı sıfır olmayabilir.

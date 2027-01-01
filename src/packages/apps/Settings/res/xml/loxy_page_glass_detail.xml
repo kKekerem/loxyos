@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Loxy OS: the glass's edge and lens (item 337) -->
+<!-- Loxy OS: the glass's edge and lens (item 337). Lines of the glass file (item 421): [cizgi], and [malzeme.…] of the
+     material that is chosen; how far a slider goes stands there too. -->
 <PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -9,103 +10,74 @@
     <com.android.settings.loxy.LoxyGlassStagePreference
         android:key="loxy_glass_stage_detail" />
 
-    <PreferenceCategory
-        android:key="lxcat_cam_serit"
-        android:title="Kenar çizgisi">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_cam_serit">
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_serit_eni"
+            android:key="loxy_cam.cizgi.eni"
             android:title="Kalınlık"
-            app:min="25"
-            android:max="150"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="50" />
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_serit_ton"
-            android:title="Renk farkı"
-            android:summary="Çizginin camdan ne kadar ayrıldığı"
-            app:min="0"
-            android:max="25"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="7" />
-        <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_serit"
+            android:key="loxy_cam.cizgi.isik"
             android:title="Işık"
-            app:min="0"
-            android:max="200"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="100" />
+            android:summary="Çizgiye üstten vurur"
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_serit_karsi"
-            android:title="Karşı köşedeki ışık"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="50" />
+            android:key="loxy_cam.cizgi.dagilim"
+            android:title="Işığın toplanması"
+            android:summary="Büyüdükçe ışık tepede toplanır"
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_isik"
-            android:title="Işığın geldiği yön"
-            app:min="0"
-            android:max="360"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="45" />
-    </PreferenceCategory>
+            android:key="loxy_cam.cizgi.isiksiz"
+            android:title="Işığın gelmediği yer"
+            android:summary="Çizgi orada ne kadar görünsün"
+            app:showSeekBarValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.cizgi.isiksiz_acik"
+            android:title="Işığın gelmediği yer"
+            android:summary="Çizgi orada ne kadar görünsün"
+            app:showSeekBarValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_cam_mercek"
-        android:title="Mercek">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_cam_mercek">
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_kirilma"
+            android:key="loxy_cam.malzeme.kirilma"
             android:title="Kırılma"
             android:summary="Kenara yakın yerde arkadakinin ne kadar büküldüğü"
-            app:min="0"
-            android:max="40"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="16" />
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_kalinlik"
+            android:key="loxy_cam.malzeme.kenar_eni"
             android:title="Büken kenarın eni"
-            app:min="4"
-            android:max="32"
-            app:seekBarIncrement="1"
-            app:showSeekBarValue="true"
-            android:defaultValue="16" />
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_ayrisma"
+            android:key="loxy_cam.malzeme.kenar_acisi"
+            android:title="Kenarın açısı"
+            android:summary="Büyüdükçe kıvrılma en kenara toplanır"
+            app:showSeekBarValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.malzeme.ayrisma"
             android:title="Renk ayrışması"
-            app:min="0"
-            android:max="100"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="30" />
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_doygunluk"
+            android:key="loxy_cam.malzeme.buz"
+            android:title="Buz"
+            android:summary="Camın içindeki beyazlık"
+            app:showSeekBarValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.malzeme.canlilik"
             android:title="Arkadaki renklerin canlılığı"
-            app:min="60"
-            android:max="180"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="115" />
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_buyutme"
+            android:key="loxy_cam.malzeme.canlilik_koyu"
+            android:title="Arkadaki renklerin canlılığı"
+            app:showSeekBarValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.malzeme.buyutme"
             android:title="Ortada büyütme"
-            app:min="0"
-            android:max="120"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="0" />
+            app:showSeekBarValue="true" />
         <com.android.settings.loxy.ltd.LoxySliderPreference
-            android:key="loxy_cam_aydinlik"
+            android:key="loxy_cam.malzeme.aydinlik"
             android:title="Aydınlık"
-            app:min="-100"
-            android:max="150"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            android:defaultValue="0" />
-    </PreferenceCategory>
+            app:showSeekBarValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

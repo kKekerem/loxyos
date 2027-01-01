@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r accessibility_button_mode|Yeri|
+r accessibility_floating_menu_size|Boyu|
+r accessibility_floating_menu_fade_enabled|Kullanmayınca saydamlaşsın|

@@ -6,12 +6,8 @@
     android:key="loxy_cat_screens"
     android:title="@string/lxs_page_loxy_cat_screens">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
-
-    <PreferenceCategory
-        android:key="lxcat_screens"
-        android:title="@string/lxs_cat_screens">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_screens">
         <Preference
             android:key="lx_p_home"
             android:title="@string/lxs_lx_p_home_t"
@@ -36,7 +32,7 @@
             android:fragment="com.android.settings.loxy.LoxyWallpaperFragment">
             <extra android:name="loxy_page" android:value="loxy_page_wallpaper" />
         </Preference>
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
     <PreferenceCategory
         android:key="lxcat_moments"

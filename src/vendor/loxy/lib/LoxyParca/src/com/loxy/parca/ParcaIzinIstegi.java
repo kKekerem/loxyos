@@ -260,11 +260,11 @@ public class ParcaIzinIstegi extends LinearLayout {
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
             int renk = LoxyColors.pick(mRenk, mKoyu);
-            mBoya.setColor((renk & 0x00FFFFFF) | ((mKoyu ? 0x3D : 0x24) << 24));
-            c.drawCircle(cx, cy, r, mBoya);
+            mBoya.setColor(renk);
+            ParcaKenar.daireGovde(c, cx, cy, r, mBoya, mKoyu, d);
             if (mSembol != null) {
                 float s = r * 1.05f;
-                mSembol.setTint(renk);
+                mSembol.setTint(LoxyColors.onColor(renk));
                 mSembol.setBounds(Math.round(cx - s / 2f), Math.round(cy - s / 2f), Math.round(cx + s / 2f),
                         Math.round(cy + s / 2f));
                 mSembol.draw(c);
@@ -277,7 +277,7 @@ public class ParcaIzinIstegi extends LinearLayout {
                 mBoya.setColor(mKoyu ? 0xFF000000 : 0xFFFFFFFF);
                 c.drawCircle(bx, by, br + 3 * d, mBoya);
                 mBoya.setColor(LoxyColors.pick(LoxyColors.GREEN, mKoyu));
-                c.drawCircle(bx, by, br, mBoya);
+                ParcaKenar.daireGovde(c, bx, by, br, mBoya, mKoyu, d);
                 float ts = br * 1.1f;
                 mTik.setTint(0xFFFFFFFF);
                 mTik.setBounds(Math.round(bx - ts / 2f), Math.round(by - ts / 2f), Math.round(bx + ts / 2f),

@@ -38,6 +38,9 @@ import com.loxy.common.LoxyDesign;
  * pill and the arch on a wide or tall one. The shape is stored per widget id and replaces the
  * rounded rectangle the launcher clips the widget to; a shape that does not suit the widget's
  * current size (it was resized) falls back to the rounded rectangle.
+ *
+ * Item 391 (24 Dec, "widgetlerin şekli de ayarlansın"): Loxy UI has one shape for all widgets ({@link
+ * LoxyLauncherSettings#getWidgetShape}); the one picked on a widget itself goes before it.
  */
 public final class LoxyWidgetShape {
     private LoxyWidgetShape() {}
@@ -47,6 +50,11 @@ public final class LoxyWidgetShape {
 
     public static final String DEFAULT = "";
     public static final String PILL = "pill";
+    /** Shapes for all widgets only: the system's corner, and a much rounder one. */
+    public static final String LOXY = "loxy";
+    public static final String ROUND = "round";
+    /** The corner of {@link #ROUND}, as a share of the widget's short side. */
+    private static final float ROUND_SHARE = 0.4f;
 
     /** Shapes for a square (aspect 0.8 .. 1.25) widget, in the picker's order. */
     private static final String[] SQUARE_SHAPES = {
@@ -140,12 +148,18 @@ public final class LoxyWidgetShape {
      */
     @Nullable
     public static Path outline(@NonNull Context context, int appWidgetId, @NonNull Rect rect) {
-        if (appWidgetId <= 0 || rect.isEmpty()) return null;
-        String shape = get(context, appWidgetId);
-        if (DEFAULT.equals(shape) || !contains(shapesFor(rect.width(), rect.height()), shape)) {
-            return null;
-        }
+        if (rect.isEmpty()) return null;
+        String own = appWidgetId > 0 ? get(context, appWidgetId) : DEFAULT;
+        String shape = DEFAULT.equals(own) ? LoxyLauncherSettings.get(context).getWidgetShape() : own;
+        if (!contains(shapesFor(rect.width(), rect.height()), shape)) return null;
         return shapePath(shape, new RectF(rect));
+    }
+
+    /** The corner of a widget that has no {@link #outline}: {@code usual}, or the rounder one of Loxy UI. */
+    public static float corner(@NonNull Context context, int appWidgetId, @NonNull Rect rect, float usual) {
+        if (appWidgetId > 0 && !DEFAULT.equals(get(context, appWidgetId))) return usual;
+        if (!ROUND.equals(LoxyLauncherSettings.get(context).getWidgetShape())) return usual;
+        return Math.max(usual, Math.min(rect.width(), rect.height()) * ROUND_SHARE);
     }
 
     /**

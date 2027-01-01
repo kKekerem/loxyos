@@ -1,0 +1,15 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h dugmeler WIFI:Wi-Fi:!wifi;SINYAL:Mobil veri:!mobil:GREEN;UCAK:Uçak modu:airplane_mode_on;ERISIM_NOKTASI:Paylaşım:!paylasim
+s |
+r internet_settings|İnternet|
+r mobile_network_list|SIM kartlar|
+r calls_and_sms|Aramalar ve SMS|
+s |
+r tether_settings|İnternet paylaşımı|
+r restrict_background_parent_entry|Veri tasarrufu|
+s |
+r vpn_settings|VPN|
+r private_dns_settings|Gizli DNS|
+r adaptive_connectivity|Akıllı bağlantı|
+r cellular_security_network_internet|Mobil ağ güvenliği|

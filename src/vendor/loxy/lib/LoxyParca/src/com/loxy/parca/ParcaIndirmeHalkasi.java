@@ -285,7 +285,7 @@ public class ParcaIndirmeHalkasi extends View {
             mSekil.setStyle(Paint.Style.FILL);
             mSekil.setColor(LoxyColors.mix(renk, dolgu, Math.min(1f, ac)));
             mR.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
-            LoxySquircle.draw(c, mR, h / 2f, mSekil);
+            ParcaKenar.govde(c, mR, h / 2f, mSekil, koyu, d);
             float yaziK = Math.max(0f, Math.min(1f, (ac - 0.55f) / 0.45f));
             float tikK = 1f - yaziK;
             if (tikK > 0.01f) tikCiz(c, cx, cy, h * 0.42f, LoxyColors.onColor(renk), mTik.value(), tikK);
@@ -326,7 +326,7 @@ public class ParcaIndirmeHalkasi extends View {
             case INIYOR:
             case HATA: {
                 mIz.setStrokeWidth(kal);
-                mIz.setColor((renk & 0x00FFFFFF) | ((koyu ? 0x48 : 0x33) << 24));
+                mIz.setColor(com.loxy.common.LoxyTint.deep(renk, koyu));
                 c.drawOval(mR, mIz);
                 float k = Math.max(0f, Math.min(1f, mIlerleme.value()));
                 if (k > 0.001f) {

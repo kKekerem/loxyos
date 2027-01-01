@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k pointer_scale_preference
+s pointer_category|
+r pointer_color_customization_preference|Rengi|
+r autoclick_preference|Durunca tıklasın|
+r touchpad_system_gestures_enable|Üç ve dört parmak hareketleri|

@@ -390,6 +390,8 @@ public abstract class DashboardFragment extends SettingsPreferenceFragment
                 removeControllersForHybridMode();
             }
             setPreferenceScreen(screen);
+            com.android.settings.loxy.home.LoxyPagePlan.arrange(screen, getPreferenceScreenResId(),
+                    com.android.settings.loxy.home.LoxyPagePlan.before(null));
             com.android.settings.loxy.home.LoxyPageRows.own(screen);
         } else {
             final int resId = getPreferenceScreenResId();

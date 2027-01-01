@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz PARMAK_IZI|Okuyucu telefonun arkasında, kameraların altında.
+s |Parmakların
+r key_fingerprint_add|Parmak ekle|
+s security_settings_fingerprint_unlock_category|
+r security_settings_require_screen_on_to_auth|Ekran kapalıyken de açsın|

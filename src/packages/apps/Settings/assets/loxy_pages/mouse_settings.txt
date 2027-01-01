@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k pointer_speed,mouse_scrolling_speed
+s |
+r mouse_pointer_acceleration|Hızlı çekince uzağa gitsin|
+r mouse_reverse_vertical_scrolling|Ters kaydır|
+r mouse_scrolling_acceleration|Eşit adımlarla kaydır|
+r mouse_swap_primary_button|Sol ve sağ düğme yer değiştirsin|
+s |
+r accessibility_pointer_and_touchpad|İmlecin görünüşü|
+r action_corners|Köşelere gidince|

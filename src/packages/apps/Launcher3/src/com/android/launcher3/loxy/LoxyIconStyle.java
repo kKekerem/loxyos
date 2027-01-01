@@ -13,8 +13,9 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import com.loxy.common.LoxyColors;
 
+import com.loxy.common.LoxyCam;
+import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyGlassShader;
 import com.loxy.common.LoxyIconColors;
@@ -35,6 +36,7 @@ public final class LoxyIconStyle {
     /** Every key that changes the icon appearance. */
     public static final String[] KEYS = {
             LoxyKeys.ICON_MODE,
+            LoxyKeys.ICON_LIGHT,
             LoxyKeys.ICON_SHADE,
             LoxyKeys.ICON_STRENGTH,
             LoxyKeys.ICON_COLOR_BG,
@@ -42,23 +44,12 @@ public final class LoxyIconStyle {
             LoxyKeys.ICON_COLOR_DETAIL,
             LoxyKeys.ICON_APP_COLORS,
             LoxyKeys.ICON_GLASS,
-            LoxyKeys.ICON_SPECULAR,
-            LoxyKeys.ICON_HL_TOP,
-            LoxyKeys.ICON_HL_BOTTOM,
-            LoxyKeys.ICON_EDGE_DEF,
-            LoxyKeys.ICON_REFRACTION,
-            LoxyKeys.ICON_REFR_HEIGHT,
-            LoxyKeys.ICON_DISPERSION,
-            LoxyKeys.ICON_TRANSLUCENCY,
-            LoxyKeys.ICON_FROST,
-            LoxyKeys.ICON_SHADOW,
-            LoxyKeys.ICON_SHADOW_AMT,
             LoxyKeys.ICON_DEPTH,
-            LoxyKeys.ICON_LIGHT_ANGLE,
             LoxyKeys.ICON_TILT,
-            LoxyKeys.GLASS_LIQUID,
             LoxyKeys.ICON_RECOLOR,
             LoxyKeys.QUALITY_TIER,
+            // the glass file: the line on the edge of every part, the coat, the clear icons
+            LoxyCam.CHANGED,
     };
 
     /** Everything at the defaults of the specification. */
@@ -125,15 +116,12 @@ public final class LoxyIconStyle {
     }
 
     /**
-     * True when the Loxy icon renderer replaces the icons. The default mode only needs it for
-     * the glass coat or the tilt; when the user picked the AOSP themed icons
+     * True when the Loxy icon renderer replaces the icons: always, because every part has the line on
+     * its edge (item 419), also an app's own icon. Only when the user picked the AOSP themed icons
      * ({@code aospThemeOn}) the default mode leaves the icons to that theme.
      */
     public boolean isActive(boolean aospThemeOn) {
-        if (!LoxyGlassShader.MODE_DEFAULT.equals(params.mode)) {
-            return true;
-        }
-        return !aospThemeOn && (params.glass || params.tiltEffective() > 0f);
+        return !aospThemeOn || !LoxyGlassShader.MODE_DEFAULT.equals(params.mode);
     }
 
     /** True when the icons are drawn live (clear modes sample the wallpaper, tilt moves). */
@@ -183,12 +171,11 @@ public final class LoxyIconStyle {
             String colors = String.format(Locale.ROOT, "%08x.%08x.%08x", bg, glyph, detail);
             if (style.isDrawTime()) {
                 return "live:" + p.mode + (LoxyGlassShader.MODE_TONES.equals(p.mode) ? "@" + p.strength : "")
-                        + ":" + colors + ":" + (night ? 1 : 0);
+                        + ":" + colors + ":" + (night ? 1 : 0) + ":2";
             }
-            // v3 (11 Nov): flat modes are drawn without any effect; icons baked before must
-            // be redrawn.
-            // v4 (16 Dec): flat icons carry the system edge strip; icons baked before must be redrawn.
-            return "bake4:" + p.hash() + ":" + colors + ":" + (night ? 1 : 0);
+            // the number grows whenever icons baked before must be redrawn; 6 (1 Jan, item 419): the
+            // app's artwork as it is, one flat plate, one hairline lit from above
+            return "bake6:" + p.hash() + ":" + colors + ":" + (night ? 1 : 0);
         }
 
         /** This look with an app's own plate / glyph colour (0 keeps the style's colour). */
@@ -209,15 +196,17 @@ public final class LoxyIconStyle {
     @NonNull
     public Resolved resolve(@NonNull Context context) {
         boolean night = isNight(context);
-        if ("auto".equals(params.mode)) {
+        String mode = LoxyGlassShader.settled(params.mode, params.light, night);
+        if (!mode.equals(params.mode)) {
             // Loxy 140 (16 Dec): "Otomatik" = the app's own colours in the light theme, the dark look in the dark
-            // theme. The resolved style carries the concrete mode, so every renderer below sees default / dark;
-            // night is in the bake key, both looks are cached apart.
+            // theme; 404.5: "Berrak" = light or dark glass. The resolved style carries the concrete mode, so every
+            // renderer below sees that one; night is in the bake key, both looks are cached apart.
             LoxyGlassShader.Params p = params.copy();
-            p.mode = night ? LoxyGlassShader.MODE_DARK : LoxyGlassShader.MODE_DEFAULT;
+            p.mode = mode;
             return new LoxyIconStyle(p, colorBg, colorGlyph, colorDetail, appColors).resolve(context);
         }
-        String mode = params.mode;
+        // the one-colour icons can be light ones in the dark theme and the other way round
+        boolean darkPlate = LoxyGlassShader.dark(params.light, night);
         int bg;
         int glyph;
         int detail;
@@ -236,10 +225,10 @@ public final class LoxyIconStyle {
                 break;
             case LoxyGlassShader.MODE_TINTED:
                 bg = color(context, colorBg,
-                        sys(context, night ? "neutral1_900" : "neutral1_10",
-                                night ? LoxyColors.CELL_DARK : Color.WHITE));
+                        sys(context, darkPlate ? "neutral1_900" : "neutral1_10",
+                                darkPlate ? LoxyColors.CELL_DARK : Color.WHITE));
                 glyph = color(context, colorGlyph,
-                        sys(context, night ? "accent1_200" : "accent1_600",
+                        sys(context, darkPlate ? "accent1_200" : "accent1_600",
                                 LoxyDesign.ACCENT_DEFAULT));
                 detail = 0;
                 break;
@@ -268,20 +257,19 @@ public final class LoxyIconStyle {
         int clearTint = 0;
         int clearInk = Color.WHITE;
         float clearAmount = 0f;
-        float clarity = 1f - params.translucency;
         if (LoxyGlassShader.MODE_CLEAR_LIGHT.equals(mode)) {
             // Light glass: dyed a little away from the glyph, so that it reads. 336.2: a white glyph was lost on a light
             // wallpaper; there it is dark on a lighter glass.
             boolean light = onLightWallpaper(context);
             clearInk = light ? CLEAR_INK_DARK : Color.WHITE;
             clearTint = light ? Color.WHITE : Color.BLACK;
-            clearAmount = 0.08f + 0.27f * clarity;
+            clearAmount = LoxyGlassShader.clearTone(LoxyCam.now(), false);
         } else if (LoxyGlassShader.MODE_CLEAR_DARK.equals(mode)) {
             // Dark glass: dark tone with a hint of the accent.
             int dark = sys(context, "neutral1_900", LoxyColors.CELL_DARK);
             int accent = sys(context, "accent1_500", LoxyDesign.ACCENT_DEFAULT);
             clearTint = LoxyDesign.tint(dark, accent, 0.18f);
-            clearAmount = 0.32f + 0.48f * clarity;
+            clearAmount = LoxyGlassShader.clearTone(LoxyCam.now(), true);
         }
         return new Resolved(this, night, bg, glyph, detail, clearTint, clearAmount, clearInk);
     }

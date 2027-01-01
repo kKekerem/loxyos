@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k tts_default_rate,tts_default_pitch
+s |
+r tts_engine_preference|Okuyan ses|
+r tts_default_lang|Dil|

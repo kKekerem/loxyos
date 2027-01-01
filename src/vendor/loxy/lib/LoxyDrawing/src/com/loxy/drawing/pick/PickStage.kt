@@ -14,6 +14,10 @@ abstract class PickScene {
     /** dp */
     open val stageHeight = 224f
 
+    /** A small picture of an option beside others (the pages that lead to a choice), dp. */
+    open val cardWidth = 92f
+    open val cardHeight = 116f
+
     /** Seconds until the movement starts over. */
     open val cycle = 6f
 
@@ -50,9 +54,15 @@ class PickStage(val k: PickKit, val scene: PickScene, chosen: String) {
 
     /** Lays the picture out in [width]; it is never higher than [most] px. Returns the height it takes with its margins. */
     fun layout(width: Float, most: Float): Float {
+        val high = k.dp(ABOVE) + min(k.dp(scene.stageHeight), most) + k.dp(BELOW)
+        fill(width, high)
+        return high
+    }
+
+    /** Lays the picture out in [width] by [height] px, margins and all: where the choices of a page take turns in one place. */
+    fun fill(width: Float, height: Float) {
         val m = k.dp(LoxyDesign.PAGE_MARGIN)
-        area.set(m, k.dp(ABOVE), width - m, k.dp(ABOVE) + min(k.dp(scene.stageHeight), most))
-        return area.bottom + k.dp(BELOW)
+        area.set(m, k.dp(ABOVE), width - m, height - k.dp(BELOW))
     }
 
     fun select(to: String) {
@@ -94,10 +104,18 @@ class PickStage(val k: PickKit, val scene: PickScene, chosen: String) {
         k.hold(c)
     }
 
-    private companion object {
+    companion object {
         /** dp */
-        const val ABOVE = 4f
-        const val BELOW = 10f
-        const val CORNER = 34f
+        private const val ABOVE = 4f
+        private const val BELOW = 10f
+        private const val CORNER = 34f
+
+        /** Height in dp (margins and all) of the one place where the choices [keys] of a page or tab take turns. */
+        fun height(keys: Collection<String>): Float =
+            ABOVE + BELOW + (keys.mapNotNull { PickScenes.of(it)?.stageHeight }.maxOrNull() ?: 0f).coerceIn(LOW, HIGH)
+
+        /** A whole phone needs more height than a part of a screen; the options below need their room too. */
+        private const val LOW = 216f
+        private const val HIGH = 288f
     }
 }

@@ -26,6 +26,7 @@ import com.android.systemui.keyguard.WakefulnessLifecycle
 import com.android.systemui.loxy.edgelight.LoxyEdgeLightController
 import com.android.systemui.loxy.fx.LoxyBiometricFx
 import com.android.systemui.loxy.fx.LoxyButtonFx
+import com.android.systemui.loxy.fx.LoxyClockTravel
 import com.android.systemui.loxy.fx.LoxyUnlockFx
 import com.android.systemui.loxy.lockscreen.LoxyLockNotices
 import com.android.systemui.loxy.lockscreen.LoxyWake
@@ -57,6 +58,7 @@ constructor(
     private val biometricFx: LoxyBiometricFx,
     private val buttonFx: LoxyButtonFx,
     private val unlockFx: LoxyUnlockFx,
+    private val clockTravel: LoxyClockTravel,
     private val wallFlow: LoxyWallFlow,
     private val activityStarter: ActivityStarter,
     private val headsUp: HeadsUpManager,
@@ -98,6 +100,11 @@ constructor(
             unlockFx.start()
         } catch (e: RuntimeException) {
             Log.e("LoxyCoreStartable", "Unlock effects unavailable", e)
+        }
+        try {
+            clockTravel.start()
+        } catch (e: RuntimeException) {
+            Log.e("LoxyCoreStartable", "The lock screen's clock does not travel", e)
         }
         try {
             wallFlow.start()

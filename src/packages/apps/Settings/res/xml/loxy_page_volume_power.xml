@@ -6,24 +6,13 @@
     android:key="loxy_page_volume_power"
     android:title="@string/lxs_page_loxy_page_volume_power">
 
-    <PreferenceCategory
-        android:key="lxcat_test"
-        android:title="@string/lxs_cat_test">
-        <Preference
-            android:key="loxy_action_show_volume"
-            android:title="@string/lxs_loxy_action_show_volume_t"
-            android:summary="@string/lxs_loxy_action_show_volume_s"
-            android:persistent="false" />
-        <Preference
-            android:key="loxy_action_show_power"
-            android:title="@string/lxs_loxy_action_show_power_t"
-            android:summary="@string/lxs_loxy_action_show_power_s"
-            android:persistent="false" />
-    </PreferenceCategory>
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_volume_power_entries"
+        android:entryValues="@array/loxy_tabs_volume_power_values" />
 
-    <PreferenceCategory
-        android:key="lxcat_vol"
-        android:title="@string/lxs_cat_vol">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_vol">
         <ListPreference
             android:key="loxy_volume_position"
             android:title="@string/lxs_loxy_volume_position_t"
@@ -42,11 +31,15 @@
             android:title="@string/lxs_loxy_volume_mixer_t"
             android:summary="@string/lxs_loxy_volume_mixer_s"
             android:defaultValue="false" />
-    </PreferenceCategory>
+        <Preference
+            android:key="loxy_action_show_volume"
+            android:title="@string/lxs_loxy_action_show_volume_t"
+            android:summary="@string/lxs_loxy_action_show_volume_s"
+            android:persistent="false" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 
-    <PreferenceCategory
-        android:key="lxcat_power"
-        android:title="@string/lxs_cat_power">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_power">
         <ListPreference
             android:key="loxy_power_style"
             android:title="@string/lxs_loxy_power_style_t"
@@ -59,5 +52,10 @@
             android:title="@string/lxs_loxy_power_advanced_t"
             android:summary="@string/lxs_loxy_power_advanced_s"
             android:defaultValue="false" />
-    </PreferenceCategory>
+        <Preference
+            android:key="loxy_action_show_power"
+            android:title="@string/lxs_loxy_action_show_power_t"
+            android:summary="@string/lxs_loxy_action_show_power_s"
+            android:persistent="false" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

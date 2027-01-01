@@ -10,9 +10,9 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
-import com.loxy.common.LoxyGlassShape
 import com.loxy.common.LoxyGround
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 class GroundScene(private val drawer: Boolean) : ScreenScene(0f) {
     override val stageHeight = 330f
     private val surface = if (drawer) LoxyMaterial.DRAWER else LoxyMaterial.SHADE
-    private val key = LoxyGround.PREFIX + surface
+    private val key = LoxyGround.key(surface, LoxyGround.KIND)
     private val panel = PanelPainter()
     private val list = DrawerScene()
 
@@ -50,21 +50,16 @@ class GroundScene(private val drawer: Boolean) : ScreenScene(0f) {
     }
 
     internal fun ground(c: Canvas, s: RectF, value: String, k: PickKit) {
-        val ground = LoxyGround.read({ if (it == key) value else k.choice(it, "") }, surface)
+        val cam = k.other(key, value)
+        val ground = LoxyGround.read(cam, surface)
         val dark = k.theme != LoxyDesign.THEME_LIGHT
         if (!ground.isOpaque) {
-            val blur = blur(ground.kind, k) * k.unit
+            val blur = if (ground.kind == LoxyCam.NONE) 0f else cam.glass(null, ground.kind).blur * k.unit
             if (blur <= 0f || !k.layer(c, s, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)) { home(it, s, k) }) home(c, s, k)
         }
         val own = if (ground.color.isEmpty()) 0 else k.colors(ground.color)
         val color = ground.paint(own, LoxyColors.ramp(dark).groupedBackground, k.accent, dark)
         fill(c, s, LoxyDesign.withAlpha(color, ground.cover), k)
-    }
-
-    /** The blur of the glass of [kind] in dp, as set on the page of the kinds. */
-    private fun blur(kind: Int, k: PickKit): Float {
-        if (kind == LoxyGround.NONE) return 0f
-        return k.number("loxy_cam_bulaniklik_" + NAMES[kind], (LoxyGlassShape.KIND_BLUR[kind] * 10f).roundToInt()) / 10f
     }
 
     private fun fill(c: Canvas, s: RectF, color: Int, k: PickKit) {
@@ -77,11 +72,6 @@ class GroundScene(private val drawer: Boolean) : ScreenScene(0f) {
     private fun home(c: Canvas, s: RectF, k: PickKit) {
         k.wall(c, s)
         Home.grid(c, s, k)
-    }
-
-    private companion object {
-        /** The kinds in the keys of their settings. */
-        val NAMES = arrayOf("", "seffaf", "hafif", "yogun")
     }
 }
 

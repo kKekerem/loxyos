@@ -33,8 +33,7 @@ import com.loxy.common.LoxySquircle;
  * per item.
  *
  * <p>Under the finger a highlight slides to the touched item on the {@link ParcaYay#SECIM} spring and the whole
- * group swells a little and settles. With {@link #setLiquidGlass} the capsule is our glass
- * ({@link ParcaCamTarifi.Dugme#GRUP}) and the highlight a small clear lens ({@link ParcaCamTarifi.Dugme#GRUP_VURGU}).
+ * group swells a little and settles. With {@link #setLiquidGlass} the capsule is our glass.
  */
 public class ParcaDugmeGrubu extends View implements CamliParca {
 
@@ -170,7 +169,6 @@ public class ParcaDugmeGrubu extends View implements CamliParca {
         boolean cam = ParcaCam.camli(this);
         int ink;
         if (cam) {
-            // THE glass is the capsule (ParcaCamKatmani)
             ink = koyu ? 0xFFFFFFFF : 0xE6000000;
         } else {
             mPaint.setColor(ramp.fill);
@@ -327,12 +325,5 @@ public class ParcaDugmeGrubu extends View implements CamliParca {
         mVurgu.snapTo(0f);
         mSisme.snapTo(0f);
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

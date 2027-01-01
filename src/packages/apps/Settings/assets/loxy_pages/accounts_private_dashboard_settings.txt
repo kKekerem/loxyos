@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c PURPLE
+s default_service_category|Şifreleri dolduran
+r default_autofill_private||
+s dashboard_tile_placeholder|Hesaplar
+s |
+r auto_sync_account_data|Kendiliğinden eşitlensin|

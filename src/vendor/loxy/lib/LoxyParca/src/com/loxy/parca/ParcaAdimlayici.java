@@ -212,11 +212,4 @@ public class ParcaAdimlayici extends View implements CamliParca {
         info.setClassName("android.widget.NumberPicker");
         info.setText(String.valueOf(mDeger));
     }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
-    }
 }

@@ -4,6 +4,7 @@
  */
 package com.loxy.kit
 
+import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
@@ -57,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyEdge
 import com.loxy.common.LoxySquircle
@@ -86,8 +90,18 @@ fun Modifier.edge(ground: Color, first: Boolean = true, last: Boolean = true, ca
         LoxyEdge.row(drawContext.canvas.nativeCanvas, RectF(0f, 0f, size.width, size.height), r, first, last, ground.toArgb(), 1f, density)
     }
 
+/** A rounded body in [fill]'s one flat colour and its line; [seen]: that colour over what is behind it. */
+internal fun solidBody(c: android.graphics.Canvas, box: RectF, radius: Float, fill: Paint, seen: Int, density: Float) {
+    LoxySquircle.draw(c, box, radius, fill)
+    LoxyEdge.row(c, box, radius, true, true, seen, 1f, density)
+}
+
 /** A solid capsule or circle with its edge. */
-fun Modifier.solid(color: Color): Modifier = background(color, CircleShape).edge(color, capsule = true)
+fun Modifier.solid(color: Color): Modifier = drawWithCache {
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toArgb() }
+    val box = RectF(0f, 0f, size.width, size.height)
+    onDrawBehind { solidBody(drawContext.canvas.nativeCanvas, box, size.minDimension / 2, fill, color.toArgb(), density) }
+}
 
 @Composable
 fun Card(ink: Ink, modifier: Modifier = Modifier, first: Boolean = true, last: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
@@ -234,10 +248,17 @@ fun WriteField(
 @Composable
 fun Bar(ink: Ink, part: Float, modifier: Modifier = Modifier) {
     val at by animateFloatAsState(part.coerceIn(0f, 1f), spring(1f, 130f), label = "bar")
+    val fill = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
+    val box = remember { RectF() }
     Canvas(modifier.fillMaxWidth().height(6.dp)) {
+        val c = drawContext.canvas.nativeCanvas
         val r = size.height / 2
-        val round = androidx.compose.ui.geometry.CornerRadius(r, r)
-        drawRoundRect(ink.text.copy(alpha = 0.12f), cornerRadius = round) // parca: çubuğun oluğu
-        drawRoundRect(ink.accent, size = Size((size.width * at).coerceAtLeast(size.height), size.height), cornerRadius = round) // parca: çubuğun dolusu
+        val well = LoxyColors.track(ink.accent.toArgb(), ink.ground.luminance() < 0.5f)
+        fill.color = well
+        box.set(0f, 0f, size.width, size.height)
+        solidBody(c, box, r, fill, well, density)
+        fill.color = ink.accent.toArgb()
+        box.right = (size.width * at).coerceAtLeast(size.height)
+        solidBody(c, box, r, fill, ink.accent.toArgb(), density)
     }
 }

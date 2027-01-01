@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h buz DONME_KILIDI|Telefonu yan çevirince ekran da döner.
+s |
+r face_based_rotate|Yüzüme göre döndür|Yatarken ekran yanlışlıkla dönmez. Ön kamera kullanılır, görüntü saklanmaz.

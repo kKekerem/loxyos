@@ -1,0 +1,16 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h yanyana signal_strength:Çekim;frequency:Frekans;rx_link_speed:Hız
+s |
+r auto_connect|Kendiliğinden bağlan|
+r metered|Ağ kullanımı|
+r privacy|Gizlilik|
+r add_device_to_network|Bu ağa cihaz ekle|Karekodla
+s ip_details_category|Ağ
+r security|Güvenlik|
+r ip_address|IP adresi|
+r gateway|Ağ geçidi|
+r subnet_mask|Alt ağ maskesi|
+r dns|DNS|
+r mac_address|MAC adresi|Görmek için dokun
+r ipv6_addresses|IPv6 adresleri|Görmek için dokun

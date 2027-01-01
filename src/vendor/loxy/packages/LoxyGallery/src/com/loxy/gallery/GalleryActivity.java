@@ -39,13 +39,10 @@ import com.loxy.common.LoxySwitchView;
 import com.loxy.common.LoxyVerticalSliderView;
 import com.loxy.parca.ParcaYazi;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Loxy Galeri (item 153): every material and control of the Loxy UI library on one scrolling page over a vivid
- * backdrop, so prototypes can be judged on the phone before they are wired into the system. Light / dark switch
- * and the transparency slider re-style everything live.
+ * backdrop, so prototypes can be judged on the phone before they are wired into the system. The glass is the phone's
+ * (LoxyCam, item 421): what Settings changes is changed here too.
  */
 public class GalleryActivity extends Activity {
 
@@ -62,11 +59,8 @@ public class GalleryActivity extends Activity {
 
     private float mDensity;
     private boolean mDark;
-    private int mTransparency = LoxyGlass.TRANSPARENCY_DEFAULT;
     private Bitmap mWall;
     private FrameLayout mRoot;
-    private final List<LoxyGlassPanel> mPanels = new ArrayList<>();
-    private final List<Integer> mPanelMaterials = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -141,15 +135,6 @@ public class GalleryActivity extends Activity {
         });
         box.addView(label("Görünüm", false));
         box.addView(appearance, lp(-1, dp(36), 6));
-        box.addView(label("Cam şeffaflığı", false));
-        LoxySliderView t = new LoxySliderView(this);
-        t.setIcons(LoxyGlyphs.of(LoxyGlyphs.SUN_SMALL), LoxyGlyphs.of(LoxyGlyphs.SUN));
-        t.setValue(mTransparency / 100f, false);
-        t.setOnChangeListener((s, value, fromUser) -> {
-            mTransparency = Math.round(value * 100f);
-            restyle();
-        });
-        box.addView(t, lp(-1, dp(44), 6));
         card.addView(box);
         return wrap(card, -2);
     }
@@ -162,7 +147,6 @@ public class GalleryActivity extends Activity {
         box.addView(name);
         box.addView(note);
         card.addView(box);
-        card.setTag(new TextView[] {name, note});
         return wrap(card, dp(96));
     }
 
@@ -244,7 +228,7 @@ public class GalleryActivity extends Activity {
         // connectivity cluster (2x2 glass block with four round toggles)
         View cluster = new View(this);
         LoxyGlass.GlassDrawable cg = new LoxyGlass.GlassDrawable(
-                LoxyGlass.style(LoxyGlass.LIQUID, mDark, mTransparency, false, 0), mDensity);
+                LoxyGlass.style(LoxyGlass.LIQUID, mDark, false), mDensity);
         cg.setRounded(cell * 0.42f, 3.6f, 15);
         cluster.setBackground(cg);
         place(grid, cluster, cell, gap, 0, 0, 2, 2);
@@ -371,7 +355,7 @@ public class GalleryActivity extends Activity {
         t.setTexts(title, state);
         t.setActiveColor(color);
         t.setOn(on, false);
-        t.setMaterial(LoxyGlass.style(LoxyGlass.LIQUID, mDark, mTransparency, false, 0));
+        t.setMaterial(LoxyGlass.style(LoxyGlass.LIQUID, mDark, false));
         t.setListener(tile -> tile.setOn(!tile.isOn(), true));
         return t;
     }
@@ -386,24 +370,8 @@ public class GalleryActivity extends Activity {
 
     private LoxyGlassPanel panel(int material) {
         LoxyGlassPanel p = new LoxyGlassPanel(this);
-        p.setMaterial(LoxyGlass.style(material, mDark, mTransparency, false, 0));
-        mPanels.add(p);
-        mPanelMaterials.add(material);
+        p.setMaterial(LoxyGlass.style(material, mDark, false));
         return p;
-    }
-
-    private void restyle() {
-        for (int i = 0; i < mPanels.size(); i++) {
-            LoxyGlassPanel p = mPanels.get(i);
-            LoxyGlass.Style s = LoxyGlass.style(mPanelMaterials.get(i), mDark, mTransparency, false, 0);
-            p.setMaterial(s);
-            Object tag = p.getTag();
-            if (tag instanceof TextView[]) {
-                TextView[] t = (TextView[]) tag;
-                t[0].setTextColor(s.labelPrimary());
-                t[1].setTextColor(s.labelSecondary());
-            }
-        }
     }
 
     private View wrap(View v, int height) {

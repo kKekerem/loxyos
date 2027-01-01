@@ -360,7 +360,7 @@ public class ParcaGrafik extends View {
                 float on = i == mSecili ? sec : 0f;
                 if (mOne < 0 || i == mOne) on = Math.max(on, i == mSecili ? 1f : 1f - sec);
                 mBoya.setColor(LoxyColors.mix(geride, renk, on));
-                c.drawPath(mYol, mBoya);
+                ParcaKenar.dolu(c, mYol, mR, r, mBoya, d);
                 continue;
             }
             mR.set(cx - r, ust, cx + r, mAlan.bottom);

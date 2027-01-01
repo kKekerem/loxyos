@@ -15,7 +15,7 @@ import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 import com.android.inputmethod.keyboard.Key;
-import com.loxy.common.LoxyMaterial;
+import com.loxy.common.LoxyCam;
 import com.loxy.common.LoxySpringValue;
 
 import java.lang.reflect.Method;
@@ -79,12 +79,8 @@ public final class LoxyKeyGlass {
 
     /** Whether the "klavye" place in Loxy UI is glass (and the system has the flag). */
     static boolean placed(final Context c) {
-        try {
-            return setPlaceMethod() != null
-                    && LoxyMaterial.camKind(c.getContentResolver(), PANEL_PLACE) > 0;
-        } catch (RuntimeException e) {
-            return false;
-        }
+        LoxyCam.watch(c, null);
+        return setPlaceMethod() != null && LoxyCam.now().kind(PANEL_PLACE) != LoxyCam.NONE;
     }
 
     /**
@@ -101,9 +97,8 @@ public final class LoxyKeyGlass {
         final float d = frame.getResources().getDisplayMetrics().density;
         final float inset = INSET_DP * d;
         final float corner = Math.max(inset * 2f, displayCorner(frame, d) - inset);
-        final com.loxy.drawing.typing.KeyboardLook look = LoxyKbSettings.look();
-        frame.setBackground(look.veil == 0 ? null : new LoxyKbStyler.Veil(frame, look.veil));
-        setTint(frame, look.tint);
+        frame.setBackground(null);
+        setTint(frame, LoxyKbSettings.look().tint);
         frame.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(final View v, final Outline o) {

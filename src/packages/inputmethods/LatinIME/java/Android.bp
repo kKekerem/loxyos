@@ -34,6 +34,12 @@ license {
 android_app {
     name: "LatinIME",
 
+    // Loxy: res-loxy has Android's Turkish words the way the phone speaks (tools/liste/sen.py); the last one wins
+    resource_dirs: [
+        "res",
+        "res-loxy",
+    ],
+
     srcs: ["src/**/*.java"],
 
     certificate: "shared",

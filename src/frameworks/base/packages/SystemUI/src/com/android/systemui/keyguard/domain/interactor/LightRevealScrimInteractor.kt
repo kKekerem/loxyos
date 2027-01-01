@@ -25,6 +25,7 @@ import com.android.systemui.keyguard.data.repository.MINMODE_REVEAL_DURATION
 import com.android.systemui.keyguard.data.repository.LightRevealScrimRepository
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.loxy.lockscreen.LoxyAodDirect
 import com.android.systemui.minmode.MinModeManager
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.shared.model.ScreenPowerState
@@ -109,7 +110,14 @@ constructor(
             effect ->
             // Loxy: going dark (AOD, dozing, off) plays the user's screen-off style
             // (loxy_screen_off_anim); waking keeps the screen-on style the repository chose.
-            if (!willBeRevealedInState(step.to)) LoxyReveal.forScreenOff() ?: effect else effect
+            // Straight to the AOD (item 404.7) the screen does not go off, so nothing closes over it: the
+            // ground only loses some light behind the clock.
+            when {
+                willBeRevealedInState(step.to) -> effect
+                step.to == KeyguardState.AOD && !isLastSleepDueToFold && LoxyAodDirect.on() ->
+                    LoxyReveal.plain() ?: effect
+                else -> LoxyReveal.forScreenOff() ?: effect
+            }
         }
 
     /** Limit the max alpha for the scrim to allow for some transparency */
@@ -133,7 +141,8 @@ constructor(
                             // During transitions like GONE->AOD, surfaces like the launcher may be
                             // visible until WM is told to hide them, which occurs at the end of the
                             // animation. Use an opaque scrim until this transition is complete.
-                            if (isInTransition) {
+                            // Loxy (item 404.7): straight to the AOD WM hides them at once.
+                            if (isInTransition && !LoxyAodDirect.on()) {
                                 flowOf(1f)
                             } else {
                                 repository.useDarkWallpaperScrim.map { useDarkScrim ->

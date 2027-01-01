@@ -22,5 +22,8 @@ cc_binary {
         "liblog",
     ],
     init_rc: ["loxy_secured.rc"],
+    // The su of Android's own debug builds lies in /system/xbin for every app to find, and apps for money refuse to work on
+    // a phone that has it (item 411). Here root goes through Loxy Secure only.
+    overrides: ["su"],
     system_ext_specific: true,
 }

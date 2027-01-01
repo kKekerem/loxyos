@@ -651,7 +651,7 @@ public class ParcaJetonAlani extends ViewGroup {
         int zemin = renk != 0 ? renk : LoxyColors.pick(ParcaAvatar.gradyan(ad)[0], koyu());
         mBoya.setColor(zemin);
         mBoya.setAlpha(alfa);
-        c.drawCircle(cx, cy, r, mBoya);
+        ParcaKenar.daireGovde(c, cx, cy, r, mBoya, koyu(), d);
         mHarf.setColor(0xFFFFFFFF);
         mHarf.setAlpha(alfa);
         mHarf.setTextSize(r * 0.9f);

@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h buz ZIL_KAPALI|Güç ve ses açma tuşlarına birlikte bas; çalan telefon hemen susar.
+s gesture_prevent_ringing_category|Susunca

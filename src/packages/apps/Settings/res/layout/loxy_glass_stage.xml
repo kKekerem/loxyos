@@ -12,11 +12,15 @@
     <com.android.settings.loxy.LoxyGlassStage
         android:id="@+id/loxy_glass_stage"
         android:layout_width="match_parent"
-        android:layout_height="296dp" />
+        android:layout_height="248dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp" />
 
     <com.android.internal.loxy.LoxySegment
         android:id="@+id/loxy_glass_parts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" />
+        android:layout_marginStart="1dp"
+        android:layout_marginEnd="1dp"
+        android:layout_marginTop="2dp" />
 </LinearLayout>

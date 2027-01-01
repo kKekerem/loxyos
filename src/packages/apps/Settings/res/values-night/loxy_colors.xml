@@ -2,4 +2,6 @@
 <!-- Loxy theme colours, dark (see values/loxy_colors.xml). -->
 <resources>
     <color name="loxy_switch_track_off">@android:color/system_on_surface_variant_dark</color>
+    <color name="loxy_ink2_glass">#B8EBEBF5</color>
+    <color name="loxy_wrong">#FFFF4245</color>
 </resources>

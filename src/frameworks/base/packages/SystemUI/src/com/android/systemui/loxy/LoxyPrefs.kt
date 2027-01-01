@@ -27,6 +27,7 @@ import android.os.Looper
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyGround
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
@@ -92,15 +93,11 @@ object LoxyPrefs {
             if (appContext != null) return
             val app = context.applicationContext ?: context
             appContext = app
-            try {
-                app.contentResolver.registerContentObserver(
-                    Settings.Secure.CONTENT_URI,
-                    true,
-                    systemMaterialObserver,
-                    UserHandle.USER_ALL,
-                )
-            } catch (e: RuntimeException) {
-                Log.w(TAG, "Unable to observe the system material", e)
+            // The glass file (item 421): the framework reads it by itself; surfaces that draw their own shape
+            // (notification cards, the panel's ground) have to hear that it is another one now.
+            LoxyCam.watch(app) {
+                materialCache.clear()
+                dispatch(LoxyCam.CHANGED)
             }
             try {
                 app.registerReceiver(
@@ -171,7 +168,7 @@ object LoxyPrefs {
 
     /** What stands behind a panel: its kind of glass, its colour and how see-through it is. */
     @JvmStatic
-    fun ground(surface: String): LoxyGround = LoxyGround.read({ getString(it, "") }, surface)
+    fun ground(surface: String): LoxyGround = LoxyGround.read(LoxyCam.now(), surface)
 
     /**
      * The resolved material for a Loxy surface (see [LoxyMaterial]), or `null` before [init] (the
@@ -186,7 +183,6 @@ object LoxyPrefs {
         }
         watch(LoxyKeys.MATERIAL_PREFIX + surface)
         for (k in materialGlobalKeys) watch(k)
-        ground(surface)
         return try {
             val spec =
                 LoxyMaterial.resolve(
@@ -211,26 +207,7 @@ object LoxyPrefs {
     /** True when [key] is one of the keys that change a [material] result. */
     @JvmStatic
     fun isMaterialKey(key: String): Boolean =
-        key.startsWith(LoxyKeys.MATERIAL_PREFIX) || materialGlobalKeys.contains(key) ||
-            key.startsWith(LoxyGround.PREFIX) || key.startsWith(SYSTEM_MATERIAL_PREFIX)
-
-    /**
-     * The system material (com.android.internal.loxy.LoxyMaterial, Settings → Loxy UI → Malzemeler → Sıvı cam):
-     * its keys are read by the framework itself; SystemUI surfaces that draw their own shape (notification cards)
-     * only need to hear that one changed, so they redraw with the new kind / blur / tint / strip.
-     */
-    private const val SYSTEM_MATERIAL_PREFIX = "loxy_cam_"
-
-    private val systemMaterialObserver =
-        object : ContentObserver(mainHandler) {
-            override fun onChange(selfChange: Boolean, uri: Uri?) {
-                val key = uri?.lastPathSegment ?: return
-                if (!key.startsWith(SYSTEM_MATERIAL_PREFIX)) return
-                // pieces resolved through LoxyMaterial.resolve follow the place's kind: drop the cache first
-                materialCache.clear()
-                dispatch(key)
-            }
-        }
+        key.startsWith(LoxyKeys.MATERIAL_PREFIX) || materialGlobalKeys.contains(key) || key == LoxyCam.CHANGED
 
     private fun raw(key: String): String? {
         val ctx = appContext ?: return null

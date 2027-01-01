@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2011 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- 417.4 (Loxy): fields with their name inside, a choice as a row with its value at the end. All ids are AOSP's. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:theme="@style/Theme.Network"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/dialog_alert_subtitle"
+        style="@style/LoxyWindow.Wrong"
+        android:text="@string/vpn_insecure_dialog_subtitle"
+        android:visibility="gone"/>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout android:id="@+id/editor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.android.settings.loxy.LoxyInputLayout
+                    android:id="@+id/name_layout"
+                    style="@style/LoxyWindow.Field"
+                    android:hint="@string/vpn_name"
+                    app:endIconMode="clear_text"
+                    app:helperTextEnabled="true"
+                    app:helperText="@string/vpn_field_required">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords"
+                        android:singleLine="true"/>
+                </com.android.settings.loxy.LoxyInputLayout>
+
+                <LinearLayout style="@style/LoxyWindow.Row">
+                    <TextView
+                        style="@style/LoxyWindow.RowName.Alone"
+                        android:labelFor="@+id/type"
+                        android:text="@string/vpn_type"/>
+
+                    <Spinner
+                        android:id="@+id/type"
+                        style="@style/LoxyWindow.Choice"
+                        android:entries="@array/vpn_types"
+                        android:prompt="@string/vpn_type"/>
+                </LinearLayout>
+
+                <com.android.settings.loxy.LoxyInputLayout
+                    android:id="@+id/server_layout"
+                    style="@style/LoxyWindow.Field"
+                    android:layout_marginTop="2dp"
+                    android:hint="@string/vpn_server"
+                    app:endIconMode="clear_text"
+                    app:helperTextEnabled="true"
+                    app:helperText="@string/vpn_field_required">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/server"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:singleLine="true"/>
+                </com.android.settings.loxy.LoxyInputLayout>
+
+                <LinearLayout android:id="@+id/options_ipsec_identity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <com.android.settings.loxy.LoxyInputLayout
+                        android:id="@+id/ipsec_identifier_layout"
+                        style="@style/LoxyWindow.Field"
+                        android:hint="@string/vpn_ipsec_identifier"
+                        app:endIconMode="clear_text"
+                        app:helperTextEnabled="true"
+                        app:helperText="@string/vpn_field_required">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/ipsec_identifier"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:singleLine="true"/>
+                    </com.android.settings.loxy.LoxyInputLayout>
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/ipsec_psk"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <com.android.settings.loxy.LoxyInputLayout
+                        android:id="@+id/ipsec_secret_layout"
+                        style="@style/LoxyWindow.Field"
+                        android:hint="@string/vpn_ipsec_secret"
+                        app:endIconMode="password_toggle"
+                        app:helperTextEnabled="true"
+                        app:helperText="@string/vpn_field_required">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/ipsec_secret"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textPassword"
+                            android:singleLine="true"/>
+                    </com.android.settings.loxy.LoxyInputLayout>
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/ipsec_user"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <LinearLayout style="@style/LoxyWindow.Row">
+                        <TextView
+                            style="@style/LoxyWindow.RowName.Alone"
+                            android:labelFor="@+id/ipsec_user_cert"
+                            android:text="@string/vpn_ipsec_user_cert"/>
+
+                        <Spinner
+                            android:id="@+id/ipsec_user_cert"
+                            style="@style/LoxyWindow.Choice"
+                            android:prompt="@string/vpn_ipsec_user_cert"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/ipsec_peer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <LinearLayout style="@style/LoxyWindow.Row">
+                        <TextView
+                            style="@style/LoxyWindow.RowName.Alone"
+                            android:labelFor="@+id/ipsec_ca_cert"
+                            android:text="@string/vpn_ipsec_ca_cert"/>
+
+                        <Spinner
+                            android:id="@+id/ipsec_ca_cert"
+                            style="@style/LoxyWindow.Choice"
+                            android:prompt="@string/vpn_ipsec_ca_cert"/>
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/LoxyWindow.Row">
+                        <TextView
+                            style="@style/LoxyWindow.RowName.Alone"
+                            android:labelFor="@+id/ipsec_server_cert"
+                            android:text="@string/vpn_ipsec_server_cert"/>
+
+                        <Spinner
+                            android:id="@+id/ipsec_server_cert"
+                            style="@style/LoxyWindow.Choice"
+                            android:prompt="@string/vpn_ipsec_server_cert"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <CheckBox
+                    android:id="@+id/show_options"
+                    style="@style/LoxyWindow.Check"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/vpn_show_options"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/options"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout style="@style/LoxyWindow.Row">
+                    <TextView
+                        android:id="@+id/vpn_proxy_settings_title"
+                        style="@style/LoxyWindow.RowName.Alone"
+                        android:labelFor="@+id/vpn_proxy_settings"
+                        android:text="@string/proxy_settings_title"/>
+
+                    <Spinner
+                        android:id="@+id/vpn_proxy_settings"
+                        style="@style/LoxyWindow.Choice"
+                        android:entries="@array/vpn_proxy_settings"
+                        android:prompt="@string/proxy_settings_title"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/vpn_proxy_fields"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.android.settings.loxy.LoxyInputLayout
+                        android:id="@+id/vpn_proxy_host_layout"
+                        style="@style/LoxyWindow.Field"
+                        android:layout_marginTop="2dp"
+                        android:hint="@string/proxy_hostname_label"
+                        app:endIconMode="clear_text">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/vpn_proxy_host"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textNoSuggestions"
+                            android:singleLine="true"/>
+                    </com.android.settings.loxy.LoxyInputLayout>
+
+                    <com.android.settings.loxy.LoxyInputLayout
+                        android:id="@+id/vpn_proxy_port_layout"
+                        style="@style/LoxyWindow.Field"
+                        android:hint="@string/proxy_port_label"
+                        app:endIconMode="clear_text">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/vpn_proxy_port"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:singleLine="true"/>
+                    </com.android.settings.loxy.LoxyInputLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/userpass"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.android.settings.loxy.LoxyInputLayout
+                    android:id="@+id/username_layout"
+                    style="@style/LoxyWindow.Field"
+                    android:hint="@string/vpn_username_optional"
+                    app:endIconMode="clear_text">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/username"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:singleLine="true"/>
+                </com.android.settings.loxy.LoxyInputLayout>
+
+                <com.android.settings.loxy.LoxyInputLayout
+                    android:id="@+id/password_layout"
+                    style="@style/LoxyWindow.Field"
+                    android:hint="@string/vpn_password_optional"
+                    app:endIconMode="password_toggle">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/password"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textPassword"
+                        android:singleLine="true"/>
+                </com.android.settings.loxy.LoxyInputLayout>
+
+                <CheckBox
+                    android:id="@+id/save_login"
+                    style="@style/LoxyWindow.Check"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/vpn_save_login"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/connect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <CheckBox
+                    android:id="@+id/always_on_vpn"
+                    style="@style/LoxyWindow.Check"
+                    android:text="@string/vpn_menu_lockdown"/>
+
+                <TextView
+                    android:id="@+id/always_on_invalid_reason"
+                    style="@style/LoxyWindow.Words"
+                    android:paddingBottom="4dp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

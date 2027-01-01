@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h buz EV|Yolculuktayken kilit ekranında evdeki saat de görünür.
+s select_time_zone_category|
+r home_time_zone_region|Bölge|
+r home_time_zone_region_zone|Saat dilimi|

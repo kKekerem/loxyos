@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz TAKVIM|Takvimde ve alarmda hafta bu günle başlar.
+s first_day_of_week_item_category|

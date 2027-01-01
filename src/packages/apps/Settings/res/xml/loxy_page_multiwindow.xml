@@ -6,9 +6,8 @@
     android:key="loxy_page_multiwindow"
     android:title="@string/lxs_page_loxy_page_multiwindow">
 
-    <PreferenceCategory
-        android:key="lxcat_mw"
-        android:title="@string/lxs_cat_mw">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_mw">
         <SwitchPreferenceCompat
             android:key="loxy_v_force_resizable"
             android:title="@string/lxs_loxy_v_force_resizable_t"
@@ -19,5 +18,5 @@
             android:title="@string/lxs_loxy_v_freeform_t"
             android:summary="@string/lxs_loxy_v_freeform_s"
             android:defaultValue="false" />
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

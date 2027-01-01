@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r bluetooth_auto_on_settings_toggle|Yarın kendiliğinden açılsın|Kapatırsan ertesi gün yeniden açılır
+r bluetooth_screen_bt_pair_rename_devices|Telefonun adı|
+r bluetooth_screen_add_bt_devices|Yeni cihaz ekle|

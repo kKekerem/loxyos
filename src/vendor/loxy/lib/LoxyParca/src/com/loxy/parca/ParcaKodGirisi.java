@@ -29,6 +29,7 @@ import android.view.inputmethod.InputMethodManager;
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
+import com.loxy.common.LoxyTint;
 
 /**
  * Code / PIN entry (item 161.4, "Kod / PIN girişi"): one cell per digit, the next cell lit, each digit popping in
@@ -364,7 +365,7 @@ public class ParcaKodGirisi extends View {
             mR.set(cx - en / 2f, cy - h / 2f, cx + en / 2f, cy + h / 2f);
             float b = mBasari.value();
             mBoya.setColor(LoxyColors.mix(ramp.fill | 0xFF000000 & ramp.fill,
-                    LoxyColors.mix(koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF, vurgu, 0.25f), Math.max(0f, Math.min(1f, b))));
+                    LoxyTint.deep(vurgu, koyu), Math.max(0f, Math.min(1f, b))));
             ParcaKenar.govde(c, mR, 16 * d, mBoya, koyu, d);
             // the current cell: an accent ring that comes in on a spring
             boolean simdiki = i == Math.min(mKod.length(), mUzunluk - 1) && isFocused() && mBasari.value() < 0.01f;

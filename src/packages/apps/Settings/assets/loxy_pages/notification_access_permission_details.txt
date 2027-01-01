@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c RED
+s |
+r notification_access_switch|Okuyabilsin|
+s |Hangilerini görsün
+r type_filter_ongoing|Süren işler|Yol tarifi, arama, indirme
+r type_filter_conversation|Konuşmalar|
+r type_filter_alerting|Sesli bildirimler|
+r type_filter_silent|Sessiz bildirimler|
+s |
+r bridged_apps|Uygulama uygulama seç|

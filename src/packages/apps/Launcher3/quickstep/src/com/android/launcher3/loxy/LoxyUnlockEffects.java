@@ -78,10 +78,13 @@ public final class LoxyUnlockEffects implements HomeVisibilityState.VisibilityCh
     @Nullable private SpringAnimation mRippleAnim;
     @Nullable private View mRippleTarget;
     private boolean mDestroyed;
+    /** Item 404.6: the lock screen's clock moves to the one on this page. */
+    private final LoxyHomeClock mClock;
 
     public LoxyUnlockEffects(@NonNull QuickstepLauncher launcher) {
         mLauncher = launcher;
         mSettings = LoxyLauncherSettings.get(launcher);
+        mClock = new LoxyHomeClock(launcher);
     }
 
     @Override
@@ -117,6 +120,7 @@ public final class LoxyUnlockEffects implements HomeVisibilityState.VisibilityCh
     /** Stops everything and restores the views. */
     public void destroy() {
         mDestroyed = true;
+        mClock.destroy();
         mHandler.removeCallbacksAndMessages(null);
         finishRowMotion();
         clearRipple();

@@ -204,25 +204,23 @@ public class ParcaKaydirOnay extends View implements CamliParca {
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
         float t = mKonum.value();
-        // the track: THE glass when the flag is on (drawn behind by the glass layer), else a flat capsule
+        // the track: the system's glass, or a flat capsule
         if (!isLiquidGlass()) {
             mP.setColor(koyu ? 0x33FFFFFF : 0x1F000000);
             LoxySquircle.draw(c, mRay, mRay.height() / 2f, mP);
         }
-        rayIci(c, t, koyu);
         topuzYeri(Math.max(-0.04f, Math.min(1.04f, t)));
-        float b = mBasili.value();
+        float b = Math.max(0f, Math.min(1f, mBasili.value()));
         float kr = mTopuz.height() / 2f;
-        if (b > 0.01f) {
-            // held: the knob becomes the lens over the track (and its label)
-            RectF lens = new RectF(mTopuz);
-            float s = 1f + 0.12f * b;
-            lens.inset(-(s - 1f) * lens.width() / 2f, -(s - 1f) * lens.height() / 2f);
-            mMercek.ciz(c, lens, lens.height() / 2f, mRay, cv -> rayIci(cv, t, koyu), b);
-        }
-        // the white knob fades out while it is the lens, then comes back
+        // held: the knob becomes glass over the track's label
+        RectF lens = new RectF(mTopuz);
+        lens.inset(-0.06f * b * lens.width(), -0.06f * b * lens.height());
+        boolean cambilye = b > 0.01f
+                && mMercek.gezdir(c, lens, lens.height() / 2f, 0.10f, cv -> rayIci(cv, t, koyu), b);
+        if (!cambilye) rayIci(c, t, koyu);
+        // the white knob fades out while it is glass, then comes back
         mP.setColor(mTopuzRenk);
-        mP.setAlpha(Math.round(255 * (1f - 0.85f * b)));
+        mP.setAlpha(Math.round(255 * (cambilye ? 1f - 0.85f * b : 1f)));
         LoxySquircle.draw(c, mTopuz, kr, mP);
         mP.setAlpha(255);
         if (mSembol != null) {
@@ -308,12 +306,5 @@ public class ParcaKaydirOnay extends View implements CamliParca {
         LoxyHaptics.longPress(this);
         ParcaSes.cal(getContext(), ParcaSes.Tur.BASARI);
         if (mDinleyici != null) mDinleyici.tamam(this);
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

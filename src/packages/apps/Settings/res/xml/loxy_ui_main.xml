@@ -6,12 +6,8 @@
     android:key="loxy_ui_main"
     android:title="@string/lxs_page_loxy_ui_main">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
-
-    <PreferenceCategory
-        android:key="lxcat_main"
-        android:title="@string/lxs_cat_main">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_main">
         <Preference
             android:key="lx_c_look"
             android:title="@string/lxs_lx_c_look_t"
@@ -76,5 +72,5 @@
             android:fragment="com.android.settings.loxy.LoxyPageFragment">
             <extra android:name="loxy_page" android:value="loxy_cat_system" />
         </Preference>
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

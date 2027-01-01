@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h buz WIFI|Bilgisayar ve telefon aynı Wi-Fi ağındayken kablo gerekmez.
+s |
+r adb_device_name_pref|Telefonun adı|
+r adb_ip_addr_pref|Adres|Görmek için dokun
+s adb_pairing_methods_category|
+r adb_pair_method_qrcode_pref|Karekodla eşle|
+r adb_pair_method_code_pref|Altı haneli kodla eşle|
+s adb_paired_devices_category|Eşlenenler

@@ -294,13 +294,13 @@ public class ParcaOlcer extends View {
             mDolu.setStyle(Paint.Style.FILL);
             mDolu.setShader(null);
             int renk = LoxyColors.pick(mRenk, koyu);
-            mDolu.setColor((renk & 0x00FFFFFF) | ((koyu ? 0x3D : 0x2E) << 24));
+            mDolu.setColor(com.loxy.common.LoxyTint.deep(renk, koyu));
             mR.set(sol, iy - kal / 2f, sag, iy + kal / 2f);
             LoxySquircle.draw(c, mR, kal / 2f, mDolu);
             if (k > 0.002f) {
                 mDolu.setColor(renk);
                 mR.set(sol, iy - kal / 2f, sol + Math.max(kal, (sag - sol) * k), iy + kal / 2f);
-                LoxySquircle.draw(c, mR, kal / 2f, mDolu);
+                ParcaKenar.dolu(c, mR, kal / 2f, mDolu, d);
             }
         }
         if (mMinYazi != null || mMaxYazi != null) {
@@ -355,7 +355,7 @@ public class ParcaOlcer extends View {
             c.drawCircle(mx, my, mr, mIsaret);
         } else {
             int renk = LoxyColors.pick(mRenk, koyu);
-            mIz.setColor((renk & 0x00FFFFFF) | ((koyu ? 0x3D : 0x2E) << 24));
+            mIz.setColor(com.loxy.common.LoxyTint.deep(renk, koyu));
             c.drawArc(mR, bas, sup, false, mIz);
             if (k > 0.002f) {
                 mDolu.setColor(renk);

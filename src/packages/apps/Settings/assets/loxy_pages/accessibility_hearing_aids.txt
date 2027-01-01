@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s hearing_device_routing_category|
+r hearing_device_notification_routing|Bildirimler cihazdan duyulsun|
+r hearing_device_ringtone_alarm_routing|Alarmlar cihazdan duyulsun|
+s hearing_options_category|
+r hearing_aid|Telekoil uyumu|Aramada cızırtıyı azaltır
+r hearing_aids_shortcut_preference|Hızlı açma|

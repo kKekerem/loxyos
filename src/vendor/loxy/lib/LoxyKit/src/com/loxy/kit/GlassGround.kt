@@ -25,12 +25,15 @@ import kotlin.math.min
 /**
  * THE system glass as the ground of something: put it behind the content, as large as it. Which of the three kinds it is,
  * the user chooses in Loxy UI for [place]; when the glass is off there, the same shape is solid, [solid], with its thin
- * lit edge.
+ * lit edge. [tint] dyes the glass (its alpha says how much); without one it takes its place's own.
  */
 @Composable
-fun GlassGround(place: String, radius: Dp, solid: Color, modifier: Modifier = Modifier) {
+fun GlassGround(place: String, radius: Dp, solid: Color, modifier: Modifier = Modifier, tint: Color? = null) {
     val r = with(LocalDensity.current) { radius.toPx() }
-    AndroidView({ GlassGroundView(it, place) }, modifier, update = { it.shape(r, solid.toArgb()) })
+    AndroidView({ GlassGroundView(it, place) }, modifier, update = {
+        it.shape(r, solid.toArgb())
+        it.dye(tint?.toArgb() ?: 0)
+    })
 }
 
 private class GlassGroundView(context: Context, private val place: String) : View(context) {
@@ -42,7 +45,7 @@ private class GlassGroundView(context: Context, private val place: String) : Vie
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        LoxyEdge.follow(context)
+        LoxyEdge.watch(context)
     }
 
     fun shape(r: Float, color: Int) {
@@ -55,6 +58,14 @@ private class GlassGroundView(context: Context, private val place: String) : Vie
         }
         invalidateOutline()
         invalidate()
+    }
+
+    private var dyed = 0
+
+    fun dye(color: Int) {
+        if (!glass || color == dyed) return
+        dyed = color
+        setLoxyGlassTint(color)
     }
 
     override fun onDraw(c: Canvas) {

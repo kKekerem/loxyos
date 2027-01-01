@@ -364,8 +364,8 @@ public class ParcaMedyaKutusu extends View implements CamliParca, TahtaParcasi {
             // the output always stands on its disc; the others show one under the finger
             float r = cikis ? 17 * d * (1f + 0.08f * b) : y.width() / 2f * (0.7f + 0.3f * Math.min(1f, b));
             mBoya.setColor(murekkep(cikis ? 0.14f + 0.10f * Math.min(1f, b) : 0.16f * Math.min(1f, b)));
-            c.drawCircle(y.centerX(), y.centerY(), r, mBoya);
-            if (cikis) ParcaKenar.daire(c, y.centerX(), y.centerY(), r, mBoya.getColor(), mZeminKoyu, d);
+            if (cikis) ParcaKenar.daireGovde(c, y.centerX(), y.centerY(), r, mBoya, mZeminKoyu, d);
+            else c.drawCircle(y.centerX(), y.centerY(), r, mBoya);
         }
         float g = boy * (1f - 0.12f * b);
         s.setBounds(Math.round(y.centerX() - g / 2f), Math.round(y.centerY() - g / 2f),
@@ -526,12 +526,5 @@ public class ParcaMedyaKutusu extends View implements CamliParca, TahtaParcasi {
     @Override
     public AccessibilityNodeProvider getAccessibilityNodeProvider() {
         return mOkuyucu;
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

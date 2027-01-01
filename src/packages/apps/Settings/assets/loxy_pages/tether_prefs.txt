@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz ERISIM_NOKTASI|Telefonun internetini başka cihazlar da kullanır.
+s |
+r wifi_tether|Wi-Fi ile|
+r usb_tether_settings|USB ile|
+r enable_bluetooth_tethering|Bluetooth ile|
+r enable_ethernet_tethering|Ethernet ile|
+f Veri tasarrufu açıkken paylaşılamaz.

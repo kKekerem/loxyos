@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4: an app asks for one certain network: why, and which. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/network_request_summary_text"
+        style="@style/LoxyWindow.Words" />
+
+    <LinearLayout
+        style="@style/LoxyWindow.Row"
+        android:layout_marginTop="4dp">
+
+        <ImageView
+            style="@style/LoxyWindow.RowSymbol"
+            android:src="@*android:drawable/ic_wifi_signal_4" />
+
+        <TextView
+            android:id="@android:id/text1"
+            style="@style/LoxyWindow.RowName"
+            android:layout_width="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+</LinearLayout>

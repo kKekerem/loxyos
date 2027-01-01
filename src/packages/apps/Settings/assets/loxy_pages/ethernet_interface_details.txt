@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h yanyana ethernet_tx_link_speed:Gönderme;ethernet_rx_link_speed:Alma
+s |
+r metered|Ağ kullanımı|
+s ip_details_category|
+r ethernet_ip_address|IP adresi|
+r ethernet_gateway|Ağ geçidi|
+r ethernet_dns|DNS|
+r ethernet_mac_address|MAC adresi|Görmek için dokun

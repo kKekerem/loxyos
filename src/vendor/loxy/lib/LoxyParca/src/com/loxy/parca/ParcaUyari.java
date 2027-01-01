@@ -42,8 +42,7 @@ import java.util.List;
  * other parts of the interface"): a panel anchored to its source that grows out of it, stacked capsule buttons,
  * no dimming.
  *
- * <p>{@link #setLiquidGlass}: card, panel, buttons and field are our glass, each with its own recipe
- * ({@link ParcaCamTarifi.Uyari}); off: flat raised card and filled capsules.
+ * <p>{@link #setLiquidGlass}: the card or the panel is our glass; off: flat raised card and filled capsules.
  */
 public class ParcaUyari extends View implements CamliParca {
 
@@ -73,6 +72,10 @@ public class ParcaUyari extends View implements CamliParca {
     private final Path mYol = new Path();
     private final RectF mKart = new RectF();
     private final RectF mAlan = new RectF();
+    /** What the host puts into the card itself (rows, fields, a wheel), edge to edge. */
+    private final RectF mGovde = new RectF();
+    private float mGovdeBoy;
+    private float mEnDp = 300f;
     private final RectF mKaynak = new RectF();
     private final RectF mTmp = new RectF();
     private final List<Dugme> mDugmeler = new ArrayList<>();
@@ -187,6 +190,21 @@ public class ParcaUyari extends View implements CamliParca {
         return mAlan;
     }
 
+    /**
+     * Room for the host's own content between the words and the buttons, [boy] px tall: rows to choose from, fields, a
+     * wheel. A card with something to choose from is a little wider ([enDp], 320). The content lies at {@link #govde}.
+     */
+    public void setGovde(float boy, float enDp) {
+        mGovdeBoy = Math.max(0f, boy);
+        mEnDp = enDp;
+        yerlestir();
+        invalidate();
+    }
+
+    public RectF govde() {
+        return mGovde;
+    }
+
     public void setKoyu(Boolean k) {
         mKoyuZorla = k;
         invalidate();
@@ -234,7 +252,7 @@ public class ParcaUyari extends View implements CamliParca {
         float d = mDensity;
         float W = getWidth() > 0 ? getWidth() : 1080f;
         float H = getHeight() > 0 ? getHeight() : 2000f;
-        float w = mEylemSayfasi ? Math.min(270 * d, W - 32 * d) : Math.min(300 * d, W - 48 * d);
+        float w = mEylemSayfasi ? Math.min(270 * d, W - 32 * d) : Math.min(mEnDp * d, W - 48 * d);
         float pad = 20 * d;
         int tw = Math.round(w - 2 * pad);
         mBaslikL = yazi(mBaslikMetni, mBaslik, tw);
@@ -247,7 +265,12 @@ public class ParcaUyari extends View implements CamliParca {
         float gap = 8 * d;
         boolean yanYana = !mEylemSayfasi && mDugmeler.size() == 2 && sigar(w - 2 * pad, gap);
         int satir = yanYana ? 1 : mDugmeler.size();
-        h += (mBaslikL != null || mMesajL != null ? 18 * d : 0f) + satir * bh + Math.max(0, satir - 1) * gap + pad;
+        boolean govde = mGovdeBoy > 0f && !mEylemSayfasi;
+        float govdeUst = mMesajL != null ? 10 * d : mBaslikL != null ? 6 * d : 0f;
+        if (govde) h += govdeUst + mGovdeBoy;
+        // a card without buttons ends where its content ends
+        float dugmeUst = mDugmeler.isEmpty() ? 0f : govde ? 12 * d : mBaslikL != null || mMesajL != null ? 18 * d : 0f;
+        h += dugmeUst + satir * bh + Math.max(0, satir - 1) * gap + (govde && mDugmeler.isEmpty() ? 8 * d : pad);
         float left;
         float top;
         if (mEylemSayfasi) {
@@ -271,18 +294,32 @@ public class ParcaUyari extends View implements CamliParca {
         } else {
             mAlan.setEmpty();
         }
-        if (mBaslikL != null || mMesajL != null) y += 18 * d;
+        if (govde) {
+            y += govdeUst;
+            mGovde.set(left, y, left + w, y + mGovdeBoy);
+            y += mGovdeBoy;
+        } else {
+            mGovde.setEmpty();
+        }
+        y += dugmeUst;
+        // whatever order the host names them in: side by side what cancels is left and what acts right, under each
+        // other what acts is on top and what cancels last
+        List<Dugme> sira = new ArrayList<>(mDugmeler);
+        if (!mEylemSayfasi) sira.sort((a, b) -> yanYana ? yer(b) - yer(a) : yer(a) - yer(b));
         if (yanYana) {
             float bw = (w - 2 * pad - gap) / 2f;
-            // reference order: cancel / secondary left, primary right
-            mDugmeler.get(0).kutu.set(left + pad, y, left + pad + bw, y + bh);
-            mDugmeler.get(1).kutu.set(left + pad + bw + gap, y, left + w - pad, y + bh);
+            sira.get(0).kutu.set(left + pad, y, left + pad + bw, y + bh);
+            sira.get(1).kutu.set(left + pad + bw + gap, y, left + w - pad, y + bh);
         } else {
-            for (Dugme b : mDugmeler) {
+            for (Dugme b : sira) {
                 b.kutu.set(left + pad, y, left + w - pad, y + bh);
                 y += bh + gap;
             }
         }
+    }
+
+    private static int yer(Dugme b) {
+        return b.tur == DugmeTuru.IPTAL ? 2 : b.tur == DugmeTuru.IKINCIL ? 1 : 0;
     }
 
     /** The card as the appear / close spring has it now (scaled like onDraw draws it); its corner. */
@@ -371,9 +408,7 @@ public class ParcaUyari extends View implements CamliParca {
         boolean cam = ParcaCam.camli(this);
         float kose = (mEylemSayfasi ? 26f : 34f) * mDensity;
         if (cam) {
-            // THE glass is the card (ParcaCamKatmani follows its scale and fade through the outline and alpha)
-            ParcaCamKatmani kat = ParcaCam.katman(this);
-            if (kat != null) kat.setAlpha(Math.round(255 * alpha));
+            // the system's glass is the card and follows its scale through the outline
             invalidateOutline();
         } else {
             mPaint.setColor(koyu ? LoxyColors.RAISED_DARK : 0xFFFFFFFF);
@@ -397,7 +432,7 @@ public class ParcaUyari extends View implements CamliParca {
         }
         if (mMesajL != null) {
             y += 6 * mDensity;
-            mMesaj.setColor(ramp.labelSecondary);
+            mMesaj.setColor(ramp.labelOnGlass);
             c.save();
             c.translate(mKart.left + pad, y);
             mMesajL.draw(c);
@@ -428,7 +463,7 @@ public class ParcaUyari extends View implements CamliParca {
             int yazi;
             boolean birincil = b.tur == DugmeTuru.BIRINCIL;
             if (cam) {
-                mPaint.setColor(birincil ? ((vurgu & 0x00FFFFFF) | 0xE6000000) : (koyu ? 0x29FFFFFF : 0x40FFFFFF));
+                mPaint.setColor(birincil ? vurgu | 0xFF000000 : (koyu ? 0x29FFFFFF : 0x40FFFFFF));
                 if (basili > 0f) mPaint.setColor(LoxyColors.mix(mPaint.getColor(), 0xFF000000, 0.1f * basili));
                 ParcaKenar.govde(c, mTmp, r, mPaint, koyu, mDensity);
             } else {
@@ -554,12 +589,5 @@ public class ParcaUyari extends View implements CamliParca {
         mGorunme.stop();
         mBasili.stop();
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

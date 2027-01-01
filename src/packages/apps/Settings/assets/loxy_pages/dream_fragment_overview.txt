@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+s |
+r when_to_start|Ne zaman|
+r dream_complications_toggle|Hava ve tarih de görünsün|
+r low_light_mode|Loş ışıkta|
+r dream_home_controls_toggle|Ev düğmesi görünsün|

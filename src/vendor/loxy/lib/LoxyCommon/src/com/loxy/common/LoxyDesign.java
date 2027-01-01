@@ -73,18 +73,12 @@ public final class LoxyDesign {
     /** No accent tint on neutral surfaces (kept for callers built against the old tables). */
     public static final float[] SURFACE_TINT = {0f, 0f, 0f};
 
-    /** One UI primary blue (FAB, sliders). */
-    public static final int ONEUI_PRIMARY = 0xFF0381FE;
-    /** One UI "primary dark" [light, dark] (contained buttons, sub text links). */
-    public static final int[] ONEUI_PRIMARY_DARK = {0xFF0072DE, 0xFF3E91FF, 0xFF3E91FF};
-    /** One UI "colour control activated" (switches, check boxes). */
-    public static final int ONEUI_CONTROL_ACTIVATED = 0xFF3E91FF;
     /**
-     * Default accent of the Loxy theme: One UI blue. Loxy UI writes it as the Material 3
-     * seed (theme_customization_overlay_packages system_palette) so Material components
-     * get it through their colour roles; "Otomatik" switches back to the wallpaper.
+     * Default accent of the Loxy theme: the palette's blue (item 414: a colour beside glass is pure light, never
+     * soft). Loxy UI writes it as the Material 3 seed (theme_customization_overlay_packages system_palette) so
+     * Material components get it through their colour roles; "Otomatik" switches back to the wallpaper.
      */
-    public static final int ACCENT_DEFAULT = ONEUI_CONTROL_ACTIVATED;
+    public static final int ACCENT_DEFAULT = LoxyColors.BLUE[1];
     /** Fallback accent when there is neither a user colour nor Monet. */
     public static final int ACCENT_FALLBACK = ACCENT_DEFAULT;
 
@@ -161,20 +155,33 @@ public final class LoxyDesign {
 
     public static int accent(Context c) {
         if (sAccentOverride != 0) return sAccentOverride;
+        LoxyEdge.watch(c); // whatever asks for the accent draws bodies: they follow the glass page from here on
         try {
             String v = LoxyKeys.getString(c.getContentResolver(), LoxyKeys.ACCENT_COLOR, "");
             int user = parseAccent(v);
-            if (user != 0) return user;
+            if (user != 0) return current(user);
             if (v == null || !"auto".equalsIgnoreCase(v.trim())) return ACCENT_DEFAULT;
         } catch (RuntimeException ignored) {
             return ACCENT_DEFAULT;
         }
         try {
-            return c.getColor(theme(c) == THEME_LIGHT
-                    ? android.R.color.system_accent1_600 : android.R.color.system_accent1_200);
+            // the wallpaper gives the hue; its own tone (200 on dark) is a pastel, so the palette's purity goes with it
+            return LoxyTint.vivid(c.getColor(android.R.color.system_accent1_500), theme(c) != THEME_LIGHT);
         } catch (RuntimeException e) {
             return ACCENT_FALLBACK;
         }
+    }
+
+    /** The accents offered until 1 Jan 2027, each with the palette's colour that took its place (item 414). */
+    private static final int[][] RETIRED = {
+            {0xFF3E91FF, 0xFF0091FF}, {0xFF38BDF8, 0xFF00C0E8}, {0xFF2563EB, 0xFF0091FF}, {0xFF8B5CF6, 0xFF6155F5},
+            {0xFFEC4899, 0xFFFF2D55}, {0xFFEF4444, 0xFFFF383C}, {0xFFF97316, 0xFFFF8D28}, {0xFFFACC15, 0xFFFFCC00},
+            {0xFF10B981, 0xFF00C8B3}, {0xFF22C55E, 0xFF34C759}, {0xFF14B8A6, 0xFF00C3D0}};
+
+    /** A stored accent as it is offered now: a retired one gives its successor, every other stays itself. */
+    public static int current(int accent) {
+        for (int[] r : RETIRED) if (r[0] == accent) return r[1];
+        return accent;
     }
 
     /**

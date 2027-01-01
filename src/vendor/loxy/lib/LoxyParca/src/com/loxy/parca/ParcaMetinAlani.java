@@ -306,6 +306,14 @@ public class ParcaMetinAlani extends ViewGroup implements CamliParca {
         return mAlan;
     }
 
+    /** In a picture ({@link ParcaResim}) no spring runs: [odak] = the ring of the field one writes in, [hata] = the red. */
+    public ParcaMetinAlani resimde(float odak, float hata) {
+        mOdak.snapTo(odak);
+        mHataGor.snapTo(hata);
+        mYukari.snapTo(mEtiket == null || odak > 0f || mAlan.length() > 0 || mTur == Tur.COK_SATIR ? 1f : 0f);
+        return this;
+    }
+
     public ParcaMetinAlani koyu(Boolean k) {
         mKoyuZorla = k;
         int renk = LoxyColors.ramp(koyu()).labelPrimary;
@@ -389,9 +397,21 @@ public class ParcaMetinAlani extends ViewGroup implements CamliParca {
         return mAlan.getMeasuredHeight() + (mEtiket != null ? 34 : 24) * d;
     }
 
-    private float altSatir() {
+    private float altSatir(int w) {
         boolean var = mYardim != null || mHata != null || mSayac > 0;
-        return var ? 24 * d : 0f;
+        if (!var) return 0f;
+        android.text.StaticLayout alt = altYazi(w);
+        return Math.max(24 * d, alt != null ? alt.getHeight() + 9 * d : 0f);
+    }
+
+    /** What stands under the field: a sentence goes on in the next line, it never ends in dots before its point. */
+    private android.text.StaticLayout altYazi(int w) {
+        String alt = mHata != null ? mHata : mYardim;
+        if (alt == null) return null;
+        mAltYazi.setTextAlign(Paint.Align.LEFT);
+        int en = Math.max(1, Math.round(w - 36 * d - (mSayac > 0 ? 60 * d : 0f)));
+        return android.text.StaticLayout.Builder.obtain(alt, 0, alt.length(), mAltYazi, en).setMaxLines(3)
+                .setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(2 * d, 1f).setIncludePad(false).build();
     }
 
     private float solBosluk() {
@@ -414,7 +434,7 @@ public class ParcaMetinAlani extends ViewGroup implements CamliParca {
         mAlan.measure(MeasureSpec.makeMeasureSpec(aw, MeasureSpec.EXACTLY),
                 mTur == Tur.COK_SATIR ? MeasureSpec.UNSPECIFIED
                         : MeasureSpec.makeMeasureSpec(Math.round(28 * d), MeasureSpec.EXACTLY));
-        int h = Math.round(kutuYuksekligi() + altSatir() + 4 * d);
+        int h = Math.round(kutuYuksekligi() + altSatir(w) + 4 * d);
         setMeasuredDimension(w, resolveSize(h, hSpec));
     }
 
@@ -547,13 +567,13 @@ public class ParcaMetinAlani extends ViewGroup implements CamliParca {
         }
         // under the field: help or error, and the counter
         float altY = mKutu.bottom + 13 * d;
-        String alt = mHata != null ? mHata : mYardim;
+        mAltYazi.setColor(mHata != null ? kirmizi : ramp.labelSecondary);
+        android.text.StaticLayout alt = altYazi(Math.round(mKutu.width()));
         if (alt != null) {
-            mAltYazi.setColor(mHata != null ? kirmizi : ramp.labelSecondary);
-            mAltYazi.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
-            float en = mKutu.width() - 36 * d - (mSayac > 0 ? 60 * d : 0f);
-            c.drawText(TextUtils.ellipsize(alt, mAltYazi, en, TextUtils.TruncateAt.END).toString(),
-                    rtl ? mKutu.right - 18 * d : mKutu.left + 18 * d, ParcaYazi.ortaTaban(mAltYazi, altY), mAltYazi);
+            c.save();
+            c.translate(rtl ? mKutu.right - 18 * d - alt.getWidth() : mKutu.left + 18 * d, mKutu.bottom + 6 * d);
+            alt.draw(c);
+            c.restore();
         }
         if (mSayac > 0) {
             int n = mAlan.length();
@@ -617,12 +637,5 @@ public class ParcaMetinAlani extends ViewGroup implements CamliParca {
         mSarsinti.stop();
         setTranslationX(0f);
         super.onDetachedFromWindow();
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

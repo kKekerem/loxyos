@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s touchpad_category|Kenarı
+r stroke_style_white|Beyaz|
+r stroke_style_black|Siyah|
+r stroke_style_none|Yok|

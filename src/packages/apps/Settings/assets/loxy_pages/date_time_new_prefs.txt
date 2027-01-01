@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h sayi saat
+s timezone_preference_category|
+r auto_time|Saati şebekeden al|
+r auto_zone|Saat dilimini kendin bul|
+r timezone|Saat dilimi|
+r home_time_zone|Ev saati|
+s time_more_settings_category|
+r time_format_preference|Saat biçimi|
+r time_notifications_category|Haber ver|

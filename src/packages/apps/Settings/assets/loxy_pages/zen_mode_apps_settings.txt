@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h buz IZGARA|Mod açıkken hangi uygulamalar bildirim gönderebilsin?
+s zen_mode_apps_category|
+r zen_mode_apps_priority|Seçtiklerim|
+r zen_mode_apps_none|Hiçbiri|

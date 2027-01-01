@@ -4,6 +4,8 @@
  */
 package com.loxy.drawing.pick
 
+import com.loxy.common.LoxyCam
+import com.loxy.common.LoxyGlassHue
 import com.loxy.common.LoxyGround
 import com.loxy.common.LoxyKeys
 import com.loxy.common.LoxyMaterial
@@ -37,21 +39,24 @@ object PickScenes {
             "duz" to "Düz", "egri" to "Eğri", "yigin" to "Yığın", "kucuk" to "Küçük", "dikey" to "Deste", "izgara" to "Izgara")
         add("loxy_back_anim", ::BackScene, emptyList(),
             "kart" to "Kart", "sayfa" to "Sayfa", "orta" to "Ortada", "parmak" to "Parmakla")
-        add("loxy_icon_mode", { IconScene("loxy_icon_mode", false) }, listOf(LoxyKeys.ICON_COLOR_BG, LoxyKeys.ICON_SHADE, LoxyKeys.ICON_STRENGTH, LoxyKeys.ICON_COLOR_GLYPH, LoxyKeys.ICON_COLOR_DETAIL),
-            "duo" to "İki renk", "tones" to "Renk tonları", "default" to "Kendi rengi", "auto" to "Otomatik")
+        add(LoxyKeys.ICON_MODE, { IconScene(LoxyKeys.ICON_MODE, false) }, listOf(LoxyKeys.ICON_LIGHT, ClearIcons.THROUGH, LoxyKeys.ICON_COLOR_BG, LoxyKeys.ICON_SHADE,
+            LoxyKeys.ICON_STRENGTH, LoxyKeys.ICON_COLOR_GLYPH, LoxyKeys.ICON_COLOR_DETAIL),
+            "duo" to "İki renk", "default" to "Kendi rengi", "clear" to "Berrak", "dark" to "Koyu", "tinted" to "Tek renk", "tones" to "Renk tonları",
+            "auto" to "Otomatik", "trio" to "Üç renk")
+        add(LoxyKeys.ICON_LIGHT, { IconScene(LoxyKeys.ICON_LIGHT, false) }, listOf(LoxyKeys.ICON_MODE), "auto" to "Otomatik", "light" to "Açık", "dark" to "Koyu")
+        add(LoxyKeys.WIDGET_SHAPE, ::WidgetShapeScene, emptyList(), "loxy" to "Loxy", "round" to "Yuvarlak", "pill" to "Hap", "arch" to "Kemer",
+            "four_sided_cookie" to "Kurabiye")
         add("loxy_v_shape", { IconScene("loxy_v_shape", true) })
-        add("loxy_icon_specular", { IconScene("loxy_icon_specular", true) })
-        add("loxy_icon_shadow", { IconScene("loxy_icon_shadow", false) })
         add("loxy_icon_anim", ::LiveIconScene, emptyList(), "1" to "Canlı", "0" to "Durgun")
         add(LoxyKeys.QS_TILE_SHAPE, { PanelScene(LoxyKeys.QS_TILE_SHAPE) }, emptyList(), "ios" to "Daire", "rounded" to "Yumuşak")
         add(PanelPainter.SLIDERS, { PanelScene(PanelPainter.SLIDERS) }, listOf(LoxyKeys.QS_SLIDER_POSITION),
             "vertical" to "Dikey", "horizontal" to "Yatay")
         add(LoxyKeys.QS_SLIDER_POSITION, { PanelScene(LoxyKeys.QS_SLIDER_POSITION) })
         add(PanelPainter.MEDIA, { PanelScene(PanelPainter.MEDIA) }, emptyList(), "large" to "Büyük")
-        for ((key, drawer) in listOf(LoxyGround.PREFIX + LoxyMaterial.SHADE to false, LoxyGround.PREFIX + LoxyMaterial.DRAWER to true)) {
-            add(key, { GroundScene(drawer) }, listOf(LoxyGround.COLOR, LoxyGround.THROUGH, LoxyGround.THROUGH_SOLID).map { key + it },
-                *(if (drawer) arrayOf("3" to "Yoğun cam", "2" to "Hafif cam") else arrayOf("2" to "Hafif cam", "3" to "Yoğun cam")),
-                "1" to "Şeffaf cam", "0" to "Camsız")
+        for ((surface, drawer) in listOf(LoxyMaterial.SHADE to false, LoxyMaterial.DRAWER to true)) {
+            add(LoxyGround.key(surface, LoxyGround.KIND), { GroundScene(drawer) },
+                listOf(LoxyGround.COLOR, LoxyGround.THROUGH, LoxyGround.THROUGH_SOLID).map { LoxyGround.key(surface, it) },
+                "yogun" to "Yoğun cam", "hafif" to "Hafif cam", "seffaf" to "Şeffaf cam", "yok" to "Camsız")
         }
         add(PanelPainter.LAYOUT, ::PanelLayoutScene, emptyList(), "dual" to "Bölünmüş", "unified" to "Tek panel")
         add(PanelPlan.KEY, ::PanelOpeningScene, listOf(PanelPainter.LAYOUT), "perde" to "Perde", "yay" to "Yaylı", "cam" to "Köşeden",
@@ -64,7 +69,7 @@ object PickScenes {
             "none" to "Kapalı")
         add("loxy_kb_theme", ::KeyboardThemeScene, listOf(LoxyKeys.KB_KEY_COLOR, LoxyKeys.KB_TEXT_COLOR), "auto" to "Sistem", "dark" to "Koyu",
             "light" to "Açık", "amoled" to "Siyah", "accent" to "Vurgu", "aosp" to "Android")
-        add("loxy_kb_bg", ::KeyboardGroundScene, listOf(LoxyKeys.KB_BG_COLOR), "theme" to "Tema", "solid" to "Düz renk", "gradient" to "Geçişli")
+        add("loxy_kb_bg", ::KeyboardGroundScene, listOf(LoxyKeys.KB_BG_COLOR), "theme" to "Tema", "solid" to "Düz renk")
         add("loxy_island_mode", ::IslandScene, emptyList(), "auto" to "Otomatik", "island" to "Dinamik ada", "notch" to "Çentik",
             "pill" to "Hap", "nowbar" to "Alt şerit", "off" to "Kapalı")
         add("loxy_edge_style", ::EdgeLightScene, listOf("loxy_edge_width"), "line" to "Çizgi", "wave" to "Dalga",
@@ -107,18 +112,22 @@ object PickScenes {
         add(LoxyKeys.MENU_STYLE, ::MenuScene, emptyList(), "loxy" to "Loxy", "aosp" to "Android")
         add(LOCK_CLOCK, ::LockClockScene, LOCK_CLOCK_PARTS.map { LOCK_CLOCK + it })
         add(ThemeScene.MODE, { ThemeScene(ThemeScene.MODE) }, emptyList(), "solar" to "Güneşe göre", "light" to "Açık", "dark" to "Koyu", "extra_dark" to "Siyah")
-        add(ThemeScene.ACCENT, { ThemeScene(ThemeScene.ACCENT) }, listOf("loxy_v_accent_hex"), "auto" to "Duvar kağıdı", "#3E91FF" to "Mavi", "#38BDF8" to "Siyan",
-            "#2563EB" to "Kobalt", "#8B5CF6" to "Ametist", "#EF4444" to "Kırmızı", "#F97316" to "Turuncu", "#FACC15" to "Sarı", "#10B981" to "Zümrüt",
-            "#22C55E" to "Çimen", "#FFFFFF" to "Beyaz")
+        add(ThemeScene.ACCENT, { ThemeScene(ThemeScene.ACCENT) }, listOf("loxy_v_accent_hex"), "auto" to "Duvar kağıdı", "#0091FF" to "Mavi", "#00C0E8" to "Camgöbeği",
+            "#6155F5" to "Çivit", "#CB30E0" to "Mor", "#FF2D55" to "Pembe", "#FF383C" to "Kırmızı", "#FF8D28" to "Turuncu", "#FFCC00" to "Sarı",
+            "#34C759" to "Yeşil", "#00C8B3" to "Nane", "#00C3D0" to "Turkuaz", "#FFFFFF" to "Beyaz")
         add(ThemeScene.ICONS, { ThemeScene(ThemeScene.ICONS) }, emptyList(), "category" to "Kategori", "accent" to "Vurgu", "mono" to "Siyah / beyaz",
             "gray" to "Gri", "aosp" to "Android")
-        add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.rubik" to "Rubik", "com.loxy.overlay.font.round" to "Google Sans",
+        add("loxy_v_font", ::FontScene, emptyList(), "com.loxy.overlay.font.rubik" to "Rubik", "com.loxy.overlay.font.round" to "Yuvarlak",
             "com.loxy.overlay.font.plain" to "Google Sans", "default" to "Roboto",
             "com.loxy.overlay.font.inter" to "Inter", "com.loxy.overlay.font.manrope" to "Manrope", "com.loxy.overlay.font.condensed" to "Dar",
             "com.loxy.overlay.font.source" to "Source Sans", "com.android.theme.font.notoserifsource" to "Noto Serif",
             "com.loxy.overlay.font.casual" to "Rahat", "com.loxy.overlay.font.cursive" to "El yazısı")
-        for ((place, scene) in GlassScene.PLACES) add(GlassScene.PREFIX + place, scene, emptyList(), LoxyMaterial.camDefaultKind(place).toString() to "",
-            "0" to "Camsız", "1" to "Şeffaf", "2" to "Hafif", "3" to "Yoğun")
+        add(CardHueScene.KEY, ::CardHueScene, listOf(LoxyCam.KEY + "renk.guc", CardHueScene.OWN) + LoxyCam.parts("renkli").map { LoxyCam.KEY + "parca.$it.renkli" },
+            LoxyGlassHue.FROM_BEHIND to "Arkadan", LoxyGlassHue.FROM_APP to "Uygulama", LoxyGlassHue.FROM_ACCENT to "Vurgu",
+            LoxyGlassHue.FROM_OWN to "Seçtiğin", LoxyGlassHue.NONE to "Renksiz")
+        add(GlassLookScene.KEY, ::GlassLookScene, emptyList(), "buz" to "Buz", "duru" to "Duru", "bugu" to "Buğu", "kar" to "Kar", "kristal" to "Kristal")
+        for ((place, scene) in GlassScene.PLACES) add(GlassScene.key(place), scene, emptyList(),
+            "yok" to "Camsız", "seffaf" to "Şeffaf", "hafif" to "Hafif", "yogun" to "Yoğun")
     }
 
     /** Not a setting of its own: a view of the clock in the lock screen's document. */
@@ -132,11 +141,13 @@ object PickScenes {
     fun related(key: String): List<String> = all[key]?.related ?: emptyList()
 
     /** What the phone does as long as nobody has chosen. */
-    fun first(key: String): String = all[key]?.names?.keys?.firstOrNull() ?: ""
+    fun first(key: String): String = if (LoxyCam.isKey(key)) LoxyCam.factory(key) ?: "" else all[key]?.names?.keys?.firstOrNull() ?: ""
 
     /** Item 346.4: the options that wait behind "Daha fazla", where a choice has more than a few. */
     private val more: Map<String, Set<String>> = HashMap<String, Set<String>>().apply {
         put("loxy_v_shape", listOf("teardrop", "hexagon", "cookie7", "clover", "flower", "sunny").map { "com.loxy.overlay.shape.$it" }.toSet())
+        put(LoxyKeys.ICON_MODE, setOf("trio", "pixel"))
+        put(LoxyKeys.WIDGET_SHAPE, setOf("arch", "four_sided_cookie"))
         put("loxy_notif_anim", setOf("pop", "droplet", "fade_rise", "flip", "aosp"))
         for (key in listOf("loxy_screen_off_anim", "loxy_screen_on_anim")) {
             put(key, setOf("crt", "notch", "iris", "liquid_curtain", "squircle"))
@@ -165,6 +176,6 @@ object PickScenes {
         return rest.replaceFirstChar { it.titlecase(TURKISH) }
     }
 
-    /** A short name for a row; the list's own [name] when it is short enough already. */
-    fun name(key: String, value: String, name: String): String = all[key]?.names?.get(value) ?: name
+    /** A short name for a button; without one, what the list's own [name] says before the brackets. */
+    fun name(key: String, value: String, name: String): String = all[key]?.names?.get(value)?.ifEmpty { null } ?: name.substringBefore(" (")
 }

@@ -147,6 +147,20 @@ public class HighlightablePreferenceGroupAdapter extends SettingsPreferenceGroup
         mLoxyValueColor = valueColor;
     }
 
+    /** Loxy (417.3): the sections follow the rows that came, went or were hidden, before the list is made anew. */
+    @Override
+    public void onPreferenceHierarchyChange(@NonNull Preference preference) {
+        com.android.settings.loxy.home.LoxyPagePlan.changed(mRootGroup);
+        super.onPreferenceHierarchyChange(preference);
+    }
+
+    /** Loxy (417.3): the main switch stands beside the title and not in the list. */
+    @Override
+    public void onPreferenceChange(@NonNull Preference preference) {
+        com.android.settings.loxy.home.LoxyPagePlan.touched(mRootGroup, preference);
+        super.onPreferenceChange(preference);
+    }
+
     @Override
     public void onBindViewHolder(@NonNull PreferenceViewHolder holder, int position) {
         super.onBindViewHolder(holder, position);

@@ -577,8 +577,9 @@ public class SetupActivity extends Activity {
         // glass button); the secondary is a plain text button, as Apple's "Not Now". Its own spring press.
         com.android.internal.loxy.LoxyButton b = new com.android.internal.loxy.LoxyButton(this).setKind(primary ? com.android.internal.loxy.LoxyButton.KIND_PRIMARY : com.android.internal.loxy.LoxyButton.KIND_PLAIN);
         if (primary) {
-            b.setLoxyGlassTint((mAccent & 0x00FFFFFF) | 0xB8000000);
-            b.setTextColor(0xFFFFFFFF);
+            // 414: the accent at its full strength, as every main button of the system
+            b.setLoxyGlassTint(mAccent | 0xFF000000);
+            b.setTextColor(com.loxy.common.LoxyColors.onColor(mAccent));
         } else {
             b.setTextColor(0xCCFFFFFF);
         }

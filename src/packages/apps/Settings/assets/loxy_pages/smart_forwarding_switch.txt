@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz TELEFON|Bir hatta konuşurken öteki hatta gelen arama da sana ulaşır.
+s |
+r smart_forwarding_switch|Akıllı yönlendirme|

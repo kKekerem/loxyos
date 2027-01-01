@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -114,7 +115,8 @@ class LoxyAppStyleFragment : SettingsPreferenceFragment() {
     private lateinit var color: LoxyColorRowPreference
     private lateinit var edge: LoxyColorRowPreference
     private lateinit var arrival: ListPreference
-    private lateinit var options: LoxyPickOptions
+    private lateinit var choice: LoxyPickPanel
+    private lateinit var picture: LoxyPickTop
     private lateinit var reset: Preference
 
     override fun getMetricsCategory(): Int = SettingsEnums.PAGE_UNKNOWN
@@ -141,6 +143,7 @@ class LoxyAppStyleFragment : SettingsPreferenceFragment() {
 
         arrival = ListPreference(c).apply {
             key = ANIM
+            title = getString(R.string.loxy_app_style_anim)
             isPersistent = false
             entries = arrayOf<CharSequence>(getString(R.string.loxy_app_style_anim_global)) +
                 resources.getStringArray(R.array.loxy_notif_anim_entries)
@@ -151,12 +154,16 @@ class LoxyAppStyleFragment : SettingsPreferenceFragment() {
                 true
             }
         }
+        picture = LoxyPickTop(requireContext())
+        picture.room(listOf(ANIM))
         // like all others: the picture shows what all others do
-        options = LoxyPickOptions(c, arrival) {
+        choice = LoxyPickPanel(c, arrival) {
             Settings.Secure.getString(requireContext().contentResolver, ANIM)?.ifEmpty { null } ?: PickScenes.first(ANIM)
         }
-        screen.addPreference(options)
-        options.fill()
+        choice.followed = { picture.show(it.key, it.shown, it.name) }
+        category(null).addPreference(choice.preference)
+        choice.fill(saved == null, "$pkg/$ANIM")
+        choice.open(true)
 
         val rest = category(null)
         rest.addPreference(Preference(c).apply {
@@ -176,7 +183,7 @@ class LoxyAppStyleFragment : SettingsPreferenceFragment() {
                 color.set(0)
                 edge.set(0)
                 arrival.value = ""
-                options.refresh()
+                choice.refresh()
                 true
             }
         }
@@ -198,7 +205,9 @@ class LoxyAppStyleFragment : SettingsPreferenceFragment() {
     override fun onViewCreated(view: View, saved: Bundle?) {
         super.onViewCreated(view, saved)
         listView?.itemAnimator = LoxyRowSprings()
-        setPinnedHeaderView(options.stage())
+        // the page can get a new view while it keeps its picture
+        (picture.parent as? ViewGroup)?.removeView(picture)
+        setPinnedHeaderView(picture)
     }
 
     companion object {

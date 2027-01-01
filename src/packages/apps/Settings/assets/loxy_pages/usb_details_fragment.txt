@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s usb_details_data_role|USB'yi kim yönetsin
+s usb_details_functions|Ne için

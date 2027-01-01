@@ -144,11 +144,11 @@ public class LoxyButton extends Button {
     }
 
     private void applyKind() {
-        int accent = themeColor(android.R.attr.colorAccent, 0xFF0A84FF);
+        int accent = themeColor(android.R.attr.colorAccent, 0xFF0091FF);
         switch (mKind) {
             case KIND_PRIMARY:
                 body(this, accent | 0xFF000000);
-                setTextColor(0xFFFFFFFF);
+                setTextColor(LoxyTint.on(accent));
                 break;
             case KIND_DESTRUCTIVE:
                 body(this, RED);
@@ -179,7 +179,8 @@ public class LoxyButton extends Button {
             v.setBackground(null);
             v.setClipToOutline(false);
             v.setLoxyGlassPlace(PLACE);
-            v.setLoxyGlassTint(color == 0 ? 0 : (color & 0x00FFFFFF) | 0xB8000000);
+            // 414: the colour at its full strength; what lies behind still shows as light in it (LoxyMaterial.DYE)
+            v.setLoxyGlassTint(color == 0 ? 0 : color | 0xFF000000);
             return;
         }
         v.setLoxyGlassTint(0);

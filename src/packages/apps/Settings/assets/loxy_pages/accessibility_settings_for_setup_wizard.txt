@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r text_reading_options_in_suw|Yazı ve ekran boyutu|
+r brightness|Parlaklık|
+r auto_brightness_entry|Otomatik parlaklık|
+s |
+r accessibility_display_inversion_enabled|Renkleri ters çevir|
+r screen_magnification_preference|Büyütme|
+r select_to_speak_preference|Seçtiğini okusun|
+r screen_reader_preference|Ekran okuyucu|

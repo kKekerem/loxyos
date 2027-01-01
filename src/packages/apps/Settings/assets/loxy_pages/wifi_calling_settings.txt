@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h buz TELEFON|Çekmeyen yerde aramalar Wi-Fi üzerinden yapılır.
+s |
+r wifi_calling_roaming_mode|Yurt dışında|
+r emergency_address_key|Acil durum adresin|Wi-Fi'den 112 ararsan ekipler buraya gelir

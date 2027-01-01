@@ -121,15 +121,28 @@ public class ParcaAcilirDugme extends View implements CamliParca {
         return mOgeler.length == 0 ? "" : mOgeler[mSecili];
     }
 
+    /** Room at the sides: a body (grey capsule or glass) needs its round ends, a plain value only a finger's edge. */
+    private float yanPay() {
+        return (mKapsul || ParcaCam.camli(this) ? 14 : 2) * mDensity;
+    }
+
     private float hedefGenislik() {
-        float pay = mKapsul ? 14 * mDensity : 2 * mDensity;
-        return pay * 2 + mYazi.measureText(metin()) + 6 * mDensity + 13 * mDensity;
+        return yanPay() * 2 + mYazi.measureText(metin()) + 6 * mDensity + 13 * mDensity;
     }
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
+        // the glass can come or go after the words were given; the width follows without a movement
+        if (mGecis.value() >= 1f && mEski == null) mGenislik.snapTo(hedefGenislik());
+        // the edge line belongs to a body: a plain value in a row has none, an empty frame around it says nothing
+        SistemCam.serit(this, mKapsul || ParcaCam.camli(this));
         int h = Math.round((mKapsul ? 36 : 32) * mDensity);
-        setMeasuredDimension(Math.round(mGenislik.value()), resolveSize(h, hSpec));
+        setMeasuredDimension(resolveSize(Math.round(mGenislik.value()), wSpec), resolveSize(h, hSpec));
+    }
+
+    /** A value longer than the row leaves room for ends with dots instead of running out of its body. */
+    private String sigan(String s, float en) {
+        return android.text.TextUtils.ellipsize(s, mYazi, Math.max(0f, en), android.text.TextUtils.TruncateAt.END).toString();
     }
 
     @Override
@@ -151,7 +164,8 @@ public class ParcaAcilirDugme extends View implements CamliParca {
         }
         int renk = mKapsul ? ramp.labelPrimary : vurgu;
         float soluk = 1f - 0.65f * b;
-        float pay = mKapsul ? 14 * mDensity : 2 * mDensity;
+        float pay = yanPay();
+        float en = w - 2 * pay - 19 * mDensity;
         Paint.FontMetrics fm = mYazi.getFontMetrics();
         float taban = h / 2f - (fm.ascent + fm.descent) / 2f;
         float g = Math.max(0f, Math.min(1.2f, mGecis.value()));
@@ -165,7 +179,8 @@ public class ParcaAcilirDugme extends View implements CamliParca {
         }
         mYazi.setColor(renk);
         mYazi.setAlpha(Math.round(255 * soluk * Math.min(1f, mEski != null ? g : 1f)));
-        c.drawText(metin(), pay, taban + (mEski != null ? (1f - Math.min(1f, g)) * h * 0.55f : 0f), mYazi);
+        // while the width is still springing to a new word the clip does the cutting, dots would flicker
+        c.drawText(mEski == null ? sigan(metin(), en) : metin(), pay, taban + (mEski != null ? (1f - Math.min(1f, g)) * h * 0.55f : 0f), mYazi);
         c.restore();
         int os = Math.round(13 * mDensity);
         float ox = w - pay - os;
@@ -226,12 +241,5 @@ public class ParcaAcilirDugme extends View implements CamliParca {
         super.onInitializeAccessibilityNodeInfo(info);
         info.setClassName("android.widget.Spinner");
         info.setText(metin());
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

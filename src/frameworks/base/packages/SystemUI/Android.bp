@@ -413,6 +413,7 @@ android_library {
         "res-product",
         "res-keyguard",
         "res",
+        "res-loxy", // Loxy: Android's Turkish words the way the phone speaks (tools/liste/sen.py)
     ],
     static_libs: [
         "SystemUISharedLib",

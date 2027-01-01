@@ -61,7 +61,8 @@ fun rememberLoxyPlaceSystemGlass(place: String): Boolean {
 /**
  * 215e-6h: THE system glass of [place] behind Compose content (the media card's "medya_kontrol"): a plain View in
  * that place shaped as a rounded rect of [radius]; Compose has no per-node glass flag. [tint]: the colour inside the
- * glass (0 = none). [strength]: how much of it is there; a Compose layer's alpha does not reach the glass.
+ * glass (0 = none). [appHue]: the colour of what the card shows, for cards in the colour of their content (404.2).
+ * [strength]: how much of it is there; a Compose layer's alpha does not reach the glass.
  */
 @Composable
 fun LoxyPlaceSystemGlass(
@@ -69,6 +70,7 @@ fun LoxyPlaceSystemGlass(
     radius: Dp,
     modifier: Modifier = Modifier,
     tint: Int = 0,
+    appHue: Int = 0,
     strength: () -> Float = { 1f },
 ) {
     val radiusPx = with(LocalDensity.current) { radius.toPx() }
@@ -78,6 +80,7 @@ fun LoxyPlaceSystemGlass(
         update = { v ->
             v.shape(false, radiusPx)
             v.setLoxyGlassTint(tint)
+            v.setLoxyGlassAppHue(appHue, false)
         },
         modifier = modifier.loxyGlassOfPart(strength) { glass[0] },
     )

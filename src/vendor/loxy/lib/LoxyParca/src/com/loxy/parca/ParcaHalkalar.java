@@ -17,6 +17,7 @@ import android.view.View;
 
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxySpringValue;
+import com.loxy.common.LoxyTint;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -209,12 +210,12 @@ public class ParcaHalkalar extends View {
         for (int i = 0; i < n; i++) {
             Halka h = mHalkalar.get(i);
             int renk = LoxyColors.pick(h.renk, koyu);
-            int derin = LoxyColors.mix(renk, koyu ? 0xFF000000 : 0xFF000000, 0.18f);
-            int acik = LoxyColors.mix(renk, 0xFFFFFFFF, koyu ? 0.22f : 0.12f);
+            int derin = LoxyTint.sunk(renk);
+            int acik = LoxyTint.lit(renk);
             mR.set(cx - r, cy - r, cx + r, cy + r);
             // track
             mIz.setStrokeWidth(kal);
-            mIz.setColor((renk & 0x00FFFFFF) | ((koyu ? 0x48 : 0x30) << 24));
+            mIz.setColor(LoxyTint.deep(renk, koyu));
             c.drawOval(mR, mIz);
             float v = Math.max(0f, h.yay.value());
             if (v > 0.001f) {

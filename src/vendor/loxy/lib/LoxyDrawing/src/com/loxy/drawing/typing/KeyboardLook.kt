@@ -18,13 +18,11 @@ class KeyboardLook {
     @JvmField var night = true
     @JvmField var glass = false
 
-    /** The ground, and its lower end when it runs into the accent colour. On glass 0. */
+    /** The ground, one even colour. On glass 0. */
     @JvmField var ground = 0
-    @JvmField var groundEnd = 0
 
-    /** On glass: the colour inside it (0 = neutral), and the colour its lower end runs into (0 = none). */
+    /** On glass: the colour inside it (0 = neutral). */
     @JvmField var tint = 0
-    @JvmField var veil = 0
 
     // plates; 0 = none, the letter stands on the ground
     @JvmField var key = 0
@@ -57,10 +55,9 @@ class KeyboardLook {
         const val ACCENT = "accent"
         const val STOCK = "aosp"
 
-        /** Values of loxy_kb_bg. */
+        /** Values of loxy_kb_bg. No surface runs from one colour into another (item 419). */
         const val BG_THEME = "theme"
         const val BG_SOLID = "solid"
-        const val BG_GRADIENT = "gradient"
 
         private const val WHITE = Color.WHITE
         private const val BLACK = Color.BLACK
@@ -94,7 +91,7 @@ class KeyboardLook {
             val chosen = if (bg != BG_THEME) ownGround else 0
             // the letters lie on the ground when there are no plates, or when the theme has nothing to say
             o.night = if (chosen != 0 && (glass || theme == AUTO)) inkOn(chosen) == WHITE else style != LIGHT
-            if (glass) onGlass(o, style, accent, bg, chosen) else onGround(o, style, accent, bg, chosen)
+            if (glass) onGlass(o, style, accent, chosen) else onGround(o, style, accent, chosen)
             o.inkOnAction = o.ink
             if (style == ACCENT) {
                 o.action = accent or OPAQUE
@@ -129,10 +126,9 @@ class KeyboardLook {
             return o
         }
 
-        private fun onGlass(o: KeyboardLook, style: String, accent: Int, bg: String, chosen: Int) {
+        private fun onGlass(o: KeyboardLook, style: String, accent: Int, chosen: Int) {
             o.glass = true
             o.tint = if (chosen != 0) chosen or OPAQUE else if (style == AMOLED) BLACK else 0
-            o.veil = if (bg == BG_GRADIENT) LoxyDesign.withAlpha(accent, 0.55f) else 0
             o.ink = if (o.night) WHITE else BLACK
             o.inkOnGround = o.ink
             // only the space bar has nothing on it that would show where it is
@@ -143,7 +139,7 @@ class KeyboardLook {
             o.panelPressed = LoxyDesign.tint(o.panel, accent, 0.55f)
         }
 
-        private fun onGround(o: KeyboardLook, style: String, accent: Int, bg: String, chosen: Int) {
+        private fun onGround(o: KeyboardLook, style: String, accent: Int, chosen: Int) {
             val t = if (o.night) LoxyDesign.THEME_DARK else LoxyDesign.THEME_LIGHT
             val tint = LoxyDesign.SURFACE_TINT[t]
             o.ink = LoxyDesign.TEXT_PRIMARY[t]
@@ -170,7 +166,6 @@ class KeyboardLook {
                 }
             }
             if (chosen != 0) o.ground = chosen or OPAQUE
-            o.groundEnd = if (bg == BG_GRADIENT) LoxyDesign.tint(o.ground, accent, 0.55f) or OPAQUE else o.ground
             o.inkOnGround = inkOn(o.ground)
             o.action = o.function
             o.actionPressed = o.functionPressed
@@ -184,7 +179,6 @@ class KeyboardLook {
         /** Android's own keyboard ("Material Dark"): no plates. */
         private fun stock() = KeyboardLook().apply {
             ground = 0xFF263238.toInt()
-            groundEnd = ground
             keyPressed = 0xFF37474F.toInt()
             functionPressed = keyPressed
             space = 0x26FFFFFF

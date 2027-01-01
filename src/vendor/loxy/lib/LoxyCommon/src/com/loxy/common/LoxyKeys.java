@@ -37,11 +37,8 @@ public final class LoxyKeys {
     public static final String FIRST_BOOT_DONE = "loxy_first_boot_done";
 
     // ---------------------------------------------------------------- materials
+    /** Of a surface that is not one of the glass file's parts; everything about glass itself is in that file ({@link LoxyCam}). */
     public static final String MATERIAL_PREFIX = "loxy_material_";
-    /** Before {@link LoxyGround}: only read to bring an older phone or theme over. */
-    static final String GLASS_BLUR_RADIUS = "loxy_glass_blur";
-    static final String GLASS_TINT_ALPHA = "loxy_glass_tint";
-    static final String TRANSLUCENT_ALPHA = "loxy_translucent";
 
     // ---------------------------------------------------------------- lock screen
     public static final String CLOCK_STYLE = "loxy_clock_style";          // template id
@@ -61,6 +58,8 @@ public final class LoxyKeys {
     /** Home screen version (item 272): "loxy" = the system image Launcher3, "yedek" = the 16 Dec backup. */
     public static final String HOME_VERSION = "loxy_home_version";
     public static final String AOD_STYLE = "loxy_aod_style"; // lock|dim_wallpaper|tam_ekran|black|orta|dots|led
+    /** Item 404.7: the screen goes straight into the AOD, nothing gets dark in between; 1 by default. */
+    public static final String AOD_DIRECT = "loxy_aod_direct";
     /** Akıllı AOD: no AOD in hours the user never looks at it (LoxyServices SmartAodController). */
     public static final String SMART_AOD = "loxy_smart_aod";               // 0/1 (1)
     /** Screen on, phone put in a pocket: the screen goes off. */
@@ -71,14 +70,16 @@ public final class LoxyKeys {
     public static final String LED_MATRIX_FLICKER = "loxy_led_flicker";   // 0/1
 
     // ---------------------------------------------------------------- charging & biometrics
-    /** Item 149 (3 Dec 2026): glass transparency 0 (fully tinted) .. 100 (ultra clear), default 70. */
-    public static final String GLASS_TRANSPARENCY = "loxy_glass_transparency";
     /** Item 149: 1 = every material becomes opaque acrylic (accessibility). */
     public static final String REDUCE_TRANSPARENCY = "loxy_reduce_transparency";
     public static final String CHARGE_ANIM = "loxy_charge_anim"; // energy (default)|notch (island only)|capsule|crystal|liquid|wave|rings|bolt|off
     public static final String CHARGE_ENERGY_HEIGHT = "loxy_charge_height"; // 0..100 % of screen
     public static final String FP_ANIM = "loxy_fp_anim";
     public static final String UNLOCK_ANIM = "loxy_unlock_anim";          // zoom|slide
+    /** Item 404.6: while unlocking, the clock moves to the clock of the home screen or of the status bar; 1 by default. */
+    public static final String UNLOCK_CLOCK = "loxy_unlock_clock";
+    /** Written by the launcher: the clock on the home screen's open page ({@link LoxyClockPlaces.HomeClock}), "" without one. */
+    public static final String HOME_CLOCK_AT = "loxy_home_clock_at";
     /** The wallpaper moves from the AOD over the lock screen to the home screen (item 281); 1 by default. */
     public static final String WALL_FLOW = "loxy_wall_flow";
     public static final String SCREEN_OFF_ANIM = "loxy_screen_off_anim";  // crt|crystal|fade|dots|off
@@ -116,8 +117,8 @@ public final class LoxyKeys {
     public static final String KB_EMOJI_ANIM = "loxy_kb_emoji_anim"; // 0/1 animated emoji
     /** Keyboard height in percent of the stock height. */
     public static final String KB_HEIGHT = "loxy_kb_height";    // 60..140 (100)
-    /** Keyboard background: the theme's, a solid colour or a gradient into the accent. */
-    public static final String KB_BG = "loxy_kb_bg";            // theme|solid|gradient (theme)
+    /** Keyboard background: the theme's or a colour of the user's. */
+    public static final String KB_BG = "loxy_kb_bg";            // theme|solid (theme)
     /** Custom colours ("#RRGGBB", "" = the theme's). */
     public static final String KB_BG_COLOR = "loxy_kb_bg_color";
     public static final String KB_KEY_COLOR = "loxy_kb_key_color";
@@ -175,7 +176,12 @@ public final class LoxyKeys {
 
     // ---------------------------------------------------------------- launcher
     public static final String HOME_GRID = "loxy_home_grid";              // "4x5".."7x8"
-    public static final String ICON_SIZE = "loxy_icon_size";              // 70..130 %
+    public static final String ICON_SIZE = "loxy_icon_size";              // ICON_LEAST..ICON_MOST %
+    /** Item 390: from small ones to as large as the grid has room for (the launcher never lets two touch). */
+    public static final int ICON_LEAST = 70;
+    public static final int ICON_MOST = 200;
+    public static final int ICON_USUAL = 112;
+    public static final String WIDGET_SHAPE = "loxy_widget_shape";        // item 391: loxy|round|pill|arch|four_sided_cookie
     public static final String ICON_LABELS = "loxy_icon_labels";          // show|hide|single
     public static final String ICON_BIG = "loxy_icon_big";                // item 347: 0 small with names, 1 large without
     public static final String FOLDER_STYLE = "loxy_folder_style";        // normal|large2|large3
@@ -188,7 +194,8 @@ public final class LoxyKeys {
     public static final String HOME_LOCK = "loxy_home_lock";              // 0/1 lock the home layout
 
     // ------------------------------------------------ icon glass renderer (LOXY_SIMGE_VE_ANIMASYON_SARTNAMESI.md §1)
-    public static final String ICON_MODE = "loxy_icon_mode";  // tones|default|pixel|dark|clear_light|clear_dark|tinted|duo|trio
+    public static final String ICON_MODE = "loxy_icon_mode";  // default|dark|clear|tinted|tones|auto|duo|trio|pixel (older: clear_light|clear_dark)
+    public static final String ICON_LIGHT = "loxy_icon_light";              // auto|light|dark: clear and one-colour icons
     public static final String ICON_SHADE = "loxy_icon_shade";              // 0..100 (50) tones: deep .. pale
     public static final String ICON_STRENGTH = "loxy_icon_strength";        // 0..100 (100) tones: own colours .. only this one
     public static final String ICON_COLOR_BG = "loxy_icon_color_bg";        // "accent1_600" style role or "#RRGGBB"
@@ -197,21 +204,9 @@ public final class LoxyKeys {
     // Per-app colours of the flat modes (Loxy İkon Stüdyosu): {"pkg": {"bg": role, "glyph": role}}
     public static final String ICON_APP_COLORS = "loxy_icon_app_colors";
     public static final String ICON_GLASS = "loxy_icon_glass";              // 0/1 glass coat in default mode (1)
-    public static final String ICON_SPECULAR = "loxy_icon_specular";        // off|auto|inside|outside (auto)
-    public static final String ICON_HL_TOP = "loxy_icon_hl_top";            // 0..100 (60)
-    public static final String ICON_HL_BOTTOM = "loxy_icon_hl_bottom";      // 0..100 (35)
-    public static final String ICON_EDGE_DEF = "loxy_icon_edge_def";        // 0..100 (50)
-    public static final String ICON_REFRACTION = "loxy_icon_refraction";    // -100..100 (30)
-    public static final String ICON_REFR_HEIGHT = "loxy_icon_refr_height";  // 0..100 (40)
-    public static final String ICON_DISPERSION = "loxy_icon_dispersion";    // 0..100 (15)
-    public static final String ICON_TRANSLUCENCY = "loxy_icon_translucency";// 0..100 (40)
-    public static final String ICON_FROST = "loxy_icon_frost";              // 0..100 (30)
-    public static final String ICON_SHADOW = "loxy_icon_shadow";            // none|neutral|chromatic (neutral)
-    public static final String ICON_SHADOW_AMT = "loxy_icon_shadow_amt";    // 0..100 (35)
+    // what the coat, the clear icons and the line on an icon's edge are like stands in the glass file (LoxyCam)
     public static final String ICON_DEPTH = "loxy_icon_depth";              // 0..100 (40) layer separation
-    public static final String ICON_LIGHT_ANGLE = "loxy_icon_light_angle";  // 0..359 (90 = from above)
-    public static final String ICON_TILT = "loxy_icon_tilt";                // 0..100 (0) gyro shimmer/parallax
-    public static final String GLASS_LIQUID = "loxy_glass_liquid";          // 0..100 (70) how strongly the icons' own glass bends and shines
+    public static final String ICON_TILT = "loxy_icon_tilt";                // 0..100 (0) gyro parallax
 
     // ---------------------------------------------------------------- motion
     public static final String MOTION_APP_OPEN = "loxy_motion_open";      // variant id

@@ -1,0 +1,12 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r bluetooth_switchbar_screen|Bluetooth|
+r nfc_and_payment_settings|NFC|
+r wifi_display_settings|Ekranı yansıt|
+r connected_device_printing|Yazdırma|
+s |
+r audio_sharing_settings|Sesi paylaş|
+r audio_streams_settings|Yakındaki yayınlar|
+r thread_network_settings|Thread|
+r uwb_settings|Ultra geniş bant|

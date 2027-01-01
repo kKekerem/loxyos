@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2027 Loxy OS
+  SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- The big title of a page: 16 dp of the page and 22 dp of a row in from the edge, its baseline 26 dp over the
+         lower edge of the bar. -->
+    <dimen name="loxy_title_side">38dp</dimen>
+    <dimen name="loxy_title_bottom">18dp</dimen>
+</resources>

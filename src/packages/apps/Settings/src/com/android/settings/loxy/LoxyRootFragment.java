@@ -158,11 +158,30 @@ public class LoxyRootFragment extends SettingsPreferenceFragment {
     // ------------------------------------------------------------------ changes
 
     private void warn(String pkg, CharSequence label) {
+        if (LoxyMoneyApps.has(getContext(), pkg, label)) {
+            warnMoney(pkg, label);
+            return;
+        }
         new AlertDialog.Builder(getContext())
                 .setTitle(getString(R.string.loxy_root_give, label))
                 .setMessage(R.string.loxy_root_give_s)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.loxy_root_give_yes, (d, w) -> ask(pkg))
+                .show();
+    }
+
+    /** A bank or a wallet: first what it does to the app, then what it does to the money, each with a no of its own. */
+    private void warnMoney(String pkg, CharSequence label) {
+        new AlertDialog.Builder(getContext())
+                .setTitle(getString(R.string.loxy_root_money, label))
+                .setMessage(getString(R.string.loxy_root_money_s, label))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.loxy_root_money_next, (d, w) -> new AlertDialog.Builder(getContext())
+                        .setTitle(R.string.loxy_root_money_sure)
+                        .setMessage(getString(R.string.loxy_root_money_sure_s, label))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.loxy_root_money_yes, (d2, w2) -> ask(pkg))
+                        .show())
                 .show();
     }
 

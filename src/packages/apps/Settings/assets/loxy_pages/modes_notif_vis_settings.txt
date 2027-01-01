@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h buz GOZ_KAPALI|Sustuğun bildirimler nerede görünsün?
+s zen_mode_block_screen_off|Ekran kapalıyken
+r zen_effect_intent|Ekranı açmasın|
+r zen_effect_light|Işık yakmasın|
+s zen_mode_block_screen_on|Ekran açıkken
+r zen_effect_peek|Üstte belirmesin|
+r zen_effect_status|Üst barda simgesi olmasın|
+r zen_effect_badge|Simgede nokta olmasın|
+r zen_effect_list|Panelde görünmesin|

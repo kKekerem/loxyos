@@ -251,7 +251,7 @@ public class Hotseat extends CellLayout implements Insettable {
         LoxyLauncherSettings.Surface surface = mLoxySettings.getMaterial(LoxyMaterial.DOCK);
         mLoxyDockPainter.setSurface(surface, LoxyLauncherSettings.surfaceTint(getContext()));
         boolean wantSystem = surface.isGlass()
-                && LoxyMaterial.camKind(getContext().getContentResolver(), LOXY_DOCK_PLACE) > 0;
+                && com.android.launcher3.loxy.LoxySystemGlass.placeOn(this, LOXY_DOCK_PLACE);
         boolean system = wantSystem && setLoxyGlassPlace(mLoxyDockGlass, LOXY_DOCK_PLACE);
         if (!system && mLoxyDockSystemGlass) setLoxyGlassPlace(mLoxyDockGlass, null);
         mLoxyDockSystemGlass = system;

@@ -1,0 +1,14 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s software_update_category|
+r system_update_settings|Yazılım güncellemesi|
+r language_and_region_settings|Dil ve bölge|
+r date_time_settings|Tarih ve saat|
+s interaction_category|
+r gesture_settings|Hareketler|
+r game_controller_settings|Oyun kolu|
+r system_multiuser|Kullanıcılar|
+s manage_data_category|
+r developer_options|Geliştirici seçenekleri|
+r device_diagnostics|Sorun bul|
+r reset_dashboard|Sıfırlama|

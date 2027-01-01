@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c RED
+h buz GOZ|Bu uygulamalar bildirimlerini okuyabilir, yanıtlayabilir ve silebilir.
+s allowed|İzin verdiklerin
+s not_allowed|İsteyenler

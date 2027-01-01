@@ -25,7 +25,6 @@ import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyDesign;
 import com.loxy.common.LoxyEdge;
 import com.loxy.common.LoxyHaptics;
-import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
 
@@ -77,6 +76,9 @@ public class ParcaKaydirici extends View implements CamliParca {
 
     private static final int[] RENK_RAYI = {0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00, 0xFF34C759, 0xFF007AFF, 0xFFAF52DE,
             0xFFFF2D55};
+
+    /** How much larger the track looks through the held thumb (LoxySeekBar has the same). */
+    private static final float BUYUTME = 0.25f;
 
     /** How much a round thumb grows while it is held (dp). */
     private static final float YUVARLAK_BUYUME = LoxyDesign.SLIDER_KNOB_PRESSED - LoxyDesign.SLIDER_KNOB;
@@ -372,7 +374,7 @@ public class ParcaKaydirici extends View implements CamliParca {
     private void icerikCiz(Canvas c) {
         boolean koyu = koyu();
         LoxyColors.Ramp ramp = LoxyColors.ramp(koyu);
-        // glass: THE glass is behind (ParcaCamKatmani, shape = the track); the slider draws no body of its own
+        // a slider that is glass (shape = the track) draws no body of its own
         boolean cam = ParcaCam.camli(this);
         if (mBicim == Bicim.KALIN) {
             // the thick track swells with the thumb
@@ -401,13 +403,7 @@ public class ParcaKaydirici extends View implements CamliParca {
             sag.setTint(ramp.labelSecondary);
             sag.draw(c);
         }
-        if (cam) {
-            camRay(c, koyu, ramp);
-            topuzCiz(c, koyu, ramp);
-        } else {
-            rayCiz(c, koyu, ramp);
-            topuzCiz(c, koyu, ramp);
-        }
+        topuzluRay(c, koyu, cam ? cv -> camRay(cv, koyu, ramp) : cv -> rayCiz(cv, koyu, ramp));
         if (isFocused() && !isInTouchMode()) {
             mPaint.setStyle(Paint.Style.STROKE);
             mPaint.setStrokeWidth(2f * mDensity);
@@ -541,8 +537,12 @@ public class ParcaKaydirici extends View implements CamliParca {
         }
     }
 
-    private void topuzCiz(Canvas c, boolean koyu, LoxyColors.Ramp ramp) {
-        if (mBicim == Bicim.SEVIYE) return;
+    /** The track and the thumb on it. */
+    private void topuzluRay(Canvas c, boolean koyu, ParcaMercek.Icerik ray) {
+        if (mBicim == Bicim.SEVIYE) {
+            ray.ciz(c);
+            return;
+        }
         float basili = Math.max(0f, Math.min(1.15f, mBasili.value())) * ParcaYay.sismeCarpani(getContext());
         float b1 = Math.min(1f, basili);
         float x = topuzX();
@@ -551,7 +551,9 @@ public class ParcaKaydirici extends View implements CamliParca {
         float th = (topuzY() + (yuvarlakTopuz() ? YUVARLAK_BUYUME : 8f) * b1) * mDensity;
         mTopuz.set(x - tw / 2f, cy - th / 2f, x + tw / 2f, cy + th / 2f);
         float kr = th / 2f;
-        boolean cambilye = b1 > 0.01f && mMercek.ciz(c, mTopuz, kr, mRay, cv -> rayCiz(cv, koyu, ramp), b1);
+        // held: the thumb is glass and the track bends under it
+        boolean cambilye = b1 > 0.01f && mMercek.gezdir(c, mTopuz, kr, BUYUTME, ray, b1);
+        if (!cambilye) ray.ciz(c);
         float dolu = cambilye ? 1f - b1 : 1f;
         if (dolu > 0.01f) {
             int govde = mBicim == Bicim.INCE ? mVurgu | 0xFF000000 : 0xFFFFFFFF;
@@ -801,12 +803,5 @@ public class ParcaKaydirici extends View implements CamliParca {
     /** Whether the user is dragging right now. */
     public boolean surukleniyor() {
         return mSurukleniyor;
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

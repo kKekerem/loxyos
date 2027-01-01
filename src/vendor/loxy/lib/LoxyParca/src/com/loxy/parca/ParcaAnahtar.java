@@ -23,7 +23,6 @@ import android.widget.Checkable;
 
 import com.loxy.common.LoxyColors;
 import com.loxy.common.LoxyEdge;
-import com.loxy.common.LoxyLiquidGlass;
 import com.loxy.common.LoxySpringValue;
 import com.loxy.common.LoxySquircle;
 
@@ -35,8 +34,7 @@ import com.loxy.common.LoxySquircle;
  * off), centred in the strip the knob leaves free (v3 fix: they sat under the knob's edge before).
  *
  * <p>Motion (Apple: "the knob transforms into Liquid Glass during interaction"): when the finger lands, the knob
- * lifts 4 dp, stretches 8 dp and turns into our glass lens — the track under it is rendered into a small bitmap
- * every frame and bent by {@link LoxyLiquidGlass}, so the green edge visibly magnifies inside the knob. Dragging
+ * lifts 4 dp, stretches 8 dp and turns into glass ({@link ParcaMercek}) that bends the track under it. Dragging
  * moves it; on release it turns white again and travels on the {@link ParcaYay#ANAHTAR} spring, overshooting a
  * little and settling. With reduced motion the knob does not swell and the spring is critically damped.
  *
@@ -45,6 +43,8 @@ import com.loxy.common.LoxySquircle;
  * every change, and a 44 dp minimum touch target.
  */
 public class ParcaAnahtar extends View implements Checkable, CamliParca {
+    /** How much larger the track looks through the held knob (LoxySwitch has the same). */
+    private static final float BUYUTME = 0.10f;
 
     /** Visual styles kept from the round (the others were dropped: no translucent tracks, rule 165.1). */
     public enum Bicim {
@@ -317,20 +317,9 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
     @Override
     protected void onDraw(Canvas c) {
         boolean koyu = koyu();
-        // glass: THE glass is behind (ParcaCamKatmani); the switch draws no body of its own, only its colour
         boolean cam = ParcaCam.camli(this);
         if (!isEnabled() && !cam) c.saveLayerAlpha(null, 110);
         float p = konum();
-        if (cam) {
-            if (p > 0.001f) {
-                mPaint.setStyle(Paint.Style.FILL);
-                mPaint.setColor((mAcikRenk & 0x00FFFFFF) | (Math.round(255 * 0.9f * p) << 24));
-                LoxySquircle.draw(c, mRay, mRay.height() / 2f, mPaint);
-            }
-            if (mBicim.etiket) isaretler(c, mRay, p);
-        } else {
-            rayCiz(c, mRay);
-        }
         float yerlesim = rtl() ? 1f - p : p;
         float basili = Math.max(0f, Math.min(1.15f, mBasili.value())) * ParcaYay.sismeCarpani(getContext());
         float kw = mBicim.topuzG * mDensity;
@@ -344,7 +333,10 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         float kalk = ParcaYay.Sisme.TOPUZ_KALKMA_DP * mDensity * Math.min(1f, basili);
         mTopuz.set(kx - kalk / 2f, mRay.top + inset - kalk, kx + kw + gerilme + kalk / 2f, mRay.top + inset + kh + kalk);
         float kr = mTopuz.height() / 2f;
-        boolean cambilye = basili > 0.01f && camTopuz(c, Math.min(1f, basili), kr);
+        // held: the knob is glass and the track bends under it
+        boolean cambilye = basili > 0.01f
+                && mMercek.gezdir(c, mTopuz, kr, BUYUTME, this::rayVeyaCam, Math.min(1f, basili));
+        if (!cambilye) rayVeyaCam(c);
         float dolu = cambilye ? 1f - Math.min(1f, basili) : 1f;
         if (dolu > 0.01f) {
             mPaint.setColor(0xFFFFFFFF);
@@ -371,10 +363,19 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         if (!isEnabled() && !cam) c.restore();
     }
 
-
-    /** The held knob: the track under it rendered into a bitmap and bent by our glass. */
-    private boolean camTopuz(Canvas c, float t, float kr) {
-        return mMercek.ciz(c, mTopuz, kr, mRay, cv -> rayCiz(cv, mRay), t);
+    /** What the knob lies on. A switch that is glass draws no body of its own, only its colour. */
+    private void rayVeyaCam(Canvas c) {
+        if (!ParcaCam.camli(this)) {
+            rayCiz(c, mRay);
+            return;
+        }
+        float p = konum();
+        if (p > 0.001f) {
+            mPaint.setStyle(Paint.Style.FILL);
+            mPaint.setColor((mAcikRenk & 0x00FFFFFF) | (Math.round(255 * p) << 24));
+            ParcaKenar.dolu(c, mRay, mRay.height() / 2f, mPaint, mDensity);
+        }
+        if (mBicim.etiket) isaretler(c, mRay, p);
     }
 
     /**
@@ -385,11 +386,6 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
         mKonum.snapTo(konum);
         mBasili.snapTo(basili);
         mHiz = hiz;
-    }
-
-    /** What is around the track (for the lens edge): the list cell colour of the theme. */
-    private int arkaRenk(boolean koyu) {
-        return koyu ? LoxyColors.CELL_DARK : 0xFFFFFFFF;
     }
 
     private void sembolCiz(Canvas c, float p, boolean koyu) {
@@ -556,12 +552,5 @@ public class ParcaAnahtar extends View implements Checkable, CamliParca {
     /** Whether the finger is on the switch right now (for hosts that want to delay a re-layout). */
     public boolean dokunuluyor() {
         return mDokunuyor;
-    }
-
-    /** The real glass: a glass part is drawn in its stage's glass layer, not with the content. */
-    @Override
-    public void draw(android.graphics.Canvas c) {
-        if (ParcaCamSahnesi.atla(this, c)) return;
-        super.draw(c);
     }
 }

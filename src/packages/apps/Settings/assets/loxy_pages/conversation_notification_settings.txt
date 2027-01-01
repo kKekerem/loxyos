@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c RED
+s |
+r high_importance|Ekranın üstünde belirsin|
+r ringtone|Ses|
+r vibrate|Titreşim|
+r visibility_override|Kilit ekranında|
+r badge|Simgede nokta|
+s |
+r demote|Bu bir konuşma değil|Öteki bildirimlerin arasına alınır

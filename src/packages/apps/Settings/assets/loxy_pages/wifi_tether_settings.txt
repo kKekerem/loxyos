@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s |
+r wifi_tether_network_name|Ağın adı|
+r wifi_tether_network_password|Şifre|Görmek için dokun
+r wifi_tether_security,wifi_hotspot_security|Güvenlik|
+r wifi_hotspot_speed|Hız ve uyumluluk|
+s |
+r wifi_tether_auto_turn_off|Kimse yokken kapansın|
+r wifi_tether_maximize_compatibility|Eski cihazlar da bağlansın|
+r wifi_hotspot_instant|Kendi cihazlarım şifresiz bağlansın|

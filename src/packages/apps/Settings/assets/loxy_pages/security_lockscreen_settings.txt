@@ -1,0 +1,16 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s lockscreen_what_to_show|Neler görünsün
+r security_setting_lock_screen_notif,security_lock_screen_notifications_page|Bildirimler|
+r owner_info_settings|Kilit ekranına yazı|
+r customizable_lock_screen_quick_affordances|Kısayollar|
+r lockscreen_privacy_wallet_switch|Cüzdan|
+r lock_screen_show_qr_scanner|Karekod okuyucu|
+s |Kilitliyken yapılabilsin
+r lockscreen_privacy_controls_switch|Ev cihazlarını yönet|
+r security_lockscreen_add_users_when_locked|Kullanıcı ekle|
+s ambient_display_category_when_to_show|Ne zaman açılsın
+r ambient_display_tap|Dokununca|
+r ambient_display_double_tap|İki kez dokununca|
+r ambient_display_pick_up|Kaldırınca|
+r ambient_display_notification|Bildirim gelince|

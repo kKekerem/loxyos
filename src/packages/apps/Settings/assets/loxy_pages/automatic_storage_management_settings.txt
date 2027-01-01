@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c TEAL
+h buz COP|Yedeklenmiş eski fotoğraf ve videolar telefondan silinir; yedekleri yerinde kalır.
+s |
+r days|Ne zaman silinsin|
+r freed_bytes|Şimdiye kadar|

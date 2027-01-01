@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz SIMSEK|Bir erişilebilirlik özelliğini tek hareketle aç ve kapat.
+s |
+r accessibility_button_preference|Ekrandaki düğme|
+r accessibility_shortcut_on_lock_screen|Ses tuşlarıyla kilitliyken de açılsın|

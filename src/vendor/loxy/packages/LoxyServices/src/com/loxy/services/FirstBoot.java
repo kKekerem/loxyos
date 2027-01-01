@@ -10,9 +10,7 @@ import android.provider.Settings;
 import android.util.Log;
 
 import com.loxy.common.LoxyDefaults;
-import com.loxy.common.LoxyGround;
 import com.loxy.common.LoxyKeys;
-import com.loxy.common.LoxyMaterial;
 
 /** One-time factory defaults that cannot be expressed as resource overlays. */
 final class FirstBoot {
@@ -96,12 +94,13 @@ final class FirstBoot {
         }
         // 24 Dec (item 382): the panel's ground is light glass, its tiles and cards are the heavy one. Build 34 wrote the
         // heavy ground itself while it brought the older rows over; without a colour of the user's it was no choice.
+        // (The rows are in the glass file since; GlassFileKeeper moves what is left of them after this.)
         if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 8) {
-            String ground = LoxyGround.PREFIX + LoxyMaterial.SHADE;
+            String ground = "loxy_ground_shade";
             if ("3".equals(Settings.Secure.getString(cr, ground))
-                    && android.text.TextUtils.isEmpty(Settings.Secure.getString(cr, ground + LoxyGround.COLOR))) {
+                    && android.text.TextUtils.isEmpty(Settings.Secure.getString(cr, ground + "_color"))) {
                 Settings.Secure.putString(cr, ground, null);
-                Settings.Secure.putString(cr, ground + LoxyGround.THROUGH, null);
+                Settings.Secure.putString(cr, ground + "_through", null);
             }
             Settings.Secure.putInt(cr, MIGRATION_KEY, 8);
         }
@@ -120,6 +119,11 @@ final class FirstBoot {
                 Log.w(LoxyApp.TAG, "Could not set the system font", e);
             }
             Settings.Secure.putInt(cr, MIGRATION_KEY, 9);
+        }
+        // 1 Jan (item 419): no ground runs from one colour into another any more; the keyboard keeps the colour it began with.
+        if (LoxyKeys.getInt(cr, MIGRATION_KEY, 0) < 10) {
+            if ("gradient".equals(Settings.Secure.getString(cr, LoxyKeys.KB_BG))) Settings.Secure.putString(cr, LoxyKeys.KB_BG, "solid");
+            Settings.Secure.putInt(cr, MIGRATION_KEY, 10);
         }
         int done = LoxyKeys.getInt(cr, LoxyKeys.FIRST_BOOT_DONE, 0);
         if (done >= BOOT_VERSION) return;

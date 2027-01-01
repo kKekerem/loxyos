@@ -57,7 +57,7 @@ internal object NotificationScenes {
     /** A card of the system's own ([ParcaBildirimKarti]) from one of the phone's apps; its words say that it is an example. */
     fun card(c: Canvas, r: RectF, radius: Float, i: Int, k: PickKit, alpha: Float = 1f, toScene: Matrix? = null) {
         if (alpha <= 0.01f) return
-        k.placed(c, r, radius, "bildirim", alpha, toScene = toScene)
+        k.placed(c, r, radius, "bildirim", alpha, toScene = toScene, app = hueOf(i, k))
         says(c, r, i, k, alpha)
     }
 
@@ -78,6 +78,9 @@ internal object NotificationScenes {
         // the part keeps a margin around its card
         k.parts.row(c, v, r.left - k.dp(MARGIN), r.top + k.dp(HEIGHT) / 2f, r.width() + k.dp(2f * MARGIN), on)
     }
+
+    /** The colour of the app of card [i]. */
+    fun hueOf(i: Int, k: PickKit): Int = if (k.icons.isEmpty()) 0 else k.icons[(i + 3) % k.icons.size].hue
 
     private const val MARGIN = 6f
 }

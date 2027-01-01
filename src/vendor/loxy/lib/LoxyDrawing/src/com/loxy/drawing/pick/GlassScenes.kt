@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import com.loxy.common.LoxyCam
 import com.loxy.common.LoxyColors
 import com.loxy.common.LoxyDesign
 import com.loxy.common.LoxyKeys
@@ -16,7 +17,6 @@ import com.loxy.parca.ParcaDugme
 import com.loxy.parca.ParcaSatir
 import com.loxy.parca.ParcaSekmeCubugu
 import com.loxy.parca.ParcaSembol
-import com.loxy.common.LoxyMaterial
 import com.loxy.drawing.pick.PickKit.Companion.clamp
 import com.loxy.drawing.volume.VolumePlan
 import kotlin.math.min
@@ -24,9 +24,10 @@ import kotlin.math.roundToInt
 
 /**
  * Item 318: which glass a thing is made of, chosen on the thing itself. [thing] is the scene that shows it, with [value] as
- * its own option; whatever that scene draws at the place [key] it draws in the kind of the card.
+ * its own option; whatever that scene draws at [place] (a part of the glass file) it draws in the kind of the card.
  */
-class GlassScene(private val key: String, private val thing: PickScene, private val value: String, private val when_: String = value) : PickScene() {
+class GlassScene(private val place: String, private val thing: PickScene, private val value: String, private val when_: String = value) : PickScene() {
+    private val key = key(place)
     override val stageHeight = thing.stageHeight
     override val cycle = thing.cycle
     override val still = thing.still
@@ -35,52 +36,46 @@ class GlassScene(private val key: String, private val thing: PickScene, private 
     override fun pose(value: String) = thing.pose(when_)
 
     override fun cell(c: Canvas, r: RectF, value: String, t: Float, k: PickKit) =
-        made(k, value) { thing.cell(c, r, this.value, t, k) }
+        k.glassed(key, value) { thing.cell(c, r, this.value, t, k) }
 
     /** The new glass comes over the old one: the thing itself stays where it is. */
     override fun stage(c: Canvas, r: RectF, from: String, to: String, p: Float, t: Float, k: PickKit) {
         val q = clamp(p)
-        if (from == to || q >= 1f) return made(k, to) { thing.stage(c, r, value, value, 1f, t, k) }
-        made(k, from) { thing.stage(c, r, value, value, 1f, t, k) }
+        if (from == to || q >= 1f) return k.glassed(key, to) { thing.stage(c, r, value, value, 1f, t, k) }
+        k.glassed(key, from) { thing.stage(c, r, value, value, 1f, t, k) }
         if (q <= 0.01f) return
         val n = c.saveLayerAlpha(r, (255 * q).toInt())
-        made(k, to) { thing.stage(c, r, value, value, 1f, t, k) }
+        k.glassed(key, to) { thing.stage(c, r, value, value, 1f, t, k) }
         c.restoreToCount(n)
     }
 
-    private inline fun made(k: PickKit, kind: String, draw: () -> Unit) {
-        val all = k.values
-        k.values = { if (it == key) kind else all(it) }
-        draw()
-        k.values = all
-    }
-
     companion object {
-        const val PREFIX = LoxyMaterial.CAM_PREFIX + "yer_"
+        /** The row of Settings that says which glass [place] is. */
+        fun key(place: String) = LoxyCam.KEY + "parca." + place + ".tur"
 
         /** The things that have a glass of their own to choose. */
         val PLACES: Map<String, () -> PickScene> = linkedMapOf(
             "kilit_dugme" to { of("kilit_dugme") },
             "medya_kontrol" to { of("medya_kontrol") },
-            "tutamak" to { GlassScene(PREFIX + "tutamak", SliderScene(), "loxy") },
-            "dock" to { GlassScene(PREFIX + "dock", HomeBottomScene(LoxyKeys.DOCK_STYLE), "float") },
+            "tutamak" to { GlassScene("tutamak", SliderScene(), "loxy") },
+            "dock" to { GlassScene("dock", HomeBottomScene(LoxyKeys.DOCK_STYLE), "float") },
             "klasor" to { of("klasor") },
             "simge" to { of("simge") },
             "sekme_cubugu" to { of("sekme_cubugu") },
             "arama" to { of("arama") },
             "dugme" to { of("dugme") },
-            "ses_paneli" to { GlassScene(PREFIX + "ses_paneli", CloseUp(VolumeScene(), 0.22f), VolumePlan.STREAMS) },
-            "denetim_merkezi" to { GlassScene(PREFIX + "denetim_merkezi", PanelScene(LoxyKeys.QS_TILE_SHAPE), "ios") },
+            "ses_paneli" to { GlassScene("ses_paneli", CloseUp(VolumeScene(), 0.22f), VolumePlan.STREAMS) },
+            "denetim_merkezi" to { GlassScene("denetim_merkezi", PanelScene(LoxyKeys.QS_TILE_SHAPE), "ios") },
             "widget" to { of("widget") },
-            "bildirim" to { GlassScene(PREFIX + "bildirim", NotificationCardScene(), "pixel") },
-            "menu" to { GlassScene(PREFIX + "menu", MenuScene(), "loxy") },
+            "bildirim" to { GlassScene("bildirim", NotificationCardScene(), "pixel") },
+            "menu" to { GlassScene("menu", MenuScene(), "loxy") },
             "popover" to { of("popover") },
             "alt_sayfa" to { of("alt_sayfa") },
-            "uyari" to { GlassScene(PREFIX + "uyari", AlertScene(), "loxy") },
-            "klavye" to { GlassScene(PREFIX + "klavye", KeyboardGroundScene(), "theme") },
+            "uyari" to { GlassScene("uyari", AlertScene(), "loxy") },
+            "klavye" to { GlassScene("klavye", KeyboardGroundScene(), "theme") },
         )
 
-        private fun of(place: String): PickScene = GlassScene(PREFIX + place, GlassThing(place), "")
+        private fun of(place: String): PickScene = GlassScene(place, GlassThing(place), "")
     }
 }
 
@@ -213,24 +208,13 @@ internal class GlassThing(private val place: String) : ScreenScene(
     private fun clear(c: Canvas, s: RectF, k: PickKit) {
         val size = Home.iconSize(s, k)
         val half = size / 2f
-        val clarity = 1f - k.number(LoxyKeys.ICON_TRANSLUCENCY, 40).coerceIn(0, 100) / 100f
-        val dark = k.values(LoxyKeys.ICON_MODE) == "clear_dark"
-        val ink = if (dark || k.wallDark) Color.WHITE else ICON_DARK
-        val dye = if (dark) LoxyDesign.withAlpha(LoxyColors.CELL_DARK, 0.32f + 0.48f * clarity)
-            else LoxyDesign.withAlpha(if (k.wallDark) Color.BLACK else Color.WHITE, 0.08f + 0.27f * clarity)
+        val dark = ClearIcons.darkAlways(k)
         for (i in GLYPHS.indices) {
             val x = s.left + s.width() * (i % 4 + 0.5f) / 4f
             val y = s.centerY() + (if (i < 4) -1 else 1) * size * 0.8f
             r.set(x - half, y - half, x + half, y + half)
-            if (k.kind(place) != 0) {
-                k.placed(c, r, half, place, tint = dye, n = 2.6f)
-            } else {
-                k.body(c, r, half, dye, 2.6f)
-                k.line.strokeWidth = k.dp(0.5f)
-                k.line.color = LoxyDesign.withAlpha(ink, 0.34f)
-                c.drawPath(k.outline(r, half, 2.6f), k.line)
-            }
-            picture(c, GLYPHS[i], x, y, size * 0.5f / k.unit, ink, k)
+            ClearIcons.plate(c, r, dark, k)
+            picture(c, GLYPHS[i], x, y, size * 0.5f / k.unit, ClearIcons.ink(dark, k), k)
         }
     }
 
@@ -311,7 +295,6 @@ internal class GlassThing(private val place: String) : ScreenScene(
     }
 
     private companion object {
-        const val ICON_DARK = LoxyColors.INK
         val PLAYER = intArrayOf(ParcaSembol.GERI_SAR, ParcaSembol.DURAKLAT, ParcaSembol.ILERI)
         val GLYPHS = arrayOf("ic_camera", "ic_audio_media", "ic_signal_location", "ic_audio_alarm",
             "ic_qs_flashlight", "ic_notifications", "ic_wifi_signal_4", "ic_qs_night_display_on")

@@ -24092,6 +24092,20 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
+     * Loxy OS: the colour of the app whose card this glass is. It shows only while the user wants cards in their app's
+     * colour; see com.android.internal.loxy.LoxyGlassHue. 0 = it has none.
+     * @param always the user gave this app the colour: it shows whatever the other cards take theirs from
+     * @hide
+     */
+    public void setLoxyGlassAppHue(@ColorInt int color, boolean always) {
+        if (mLoxyMaterial == null) {
+            if (color == 0) return;
+            mLoxyMaterial = new com.android.internal.loxy.LoxyMaterial(this, mRenderNode);
+        }
+        mLoxyMaterial.setAppHue(color, always);
+    }
+
+    /**
      * Loxy OS: glass whose kind the user chooses for this place in Loxy UI (for example "dock", "bildirim",
      * "menu"; see com.android.internal.loxy.LoxyMaterial#PLACES). Null takes the glass off.
      * @hide

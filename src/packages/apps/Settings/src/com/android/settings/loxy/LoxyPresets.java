@@ -7,6 +7,7 @@ package com.android.settings.loxy;
 import android.content.ContentResolver;
 import android.provider.Settings;
 
+import com.loxy.common.LoxyCam;
 import com.loxy.common.LoxyDefaults;
 import com.loxy.common.LoxyKeys;
 import com.loxy.common.LoxyMaterial;
@@ -20,7 +21,7 @@ final class LoxyPresets {
     /** Not a choice: what the system notes for itself, and what the user made. */
     private static final Set<String> KEPT = Set.of(LoxyKeys.FIRST_BOOT_DONE, LoxyKeys.SOLAR_LEVEL,
             LoxyKeys.EXTRA_DARK_ACTIVE, LoxyKeys.QUALITY_TIER, LoxyKeys.ISLAND_VISIBLE,
-            LoxyKeys.SAVED_THEMES, LoxyKeys.CLOCK_STYLE,
+            LoxyKeys.SAVED_THEMES, LoxyKeys.CLOCK_STYLE, LoxyKeys.HOME_CLOCK_AT, LoxyKeys.ISLAND_ROOM,
             // a look goes back to its defaults, the protections stay
             LoxyKeys.SECURE_POWER, LoxyKeys.SECURE_NETWORK, LoxyKeys.SECURE_PIN, LoxyKeys.SECURE_RESTART);
 
@@ -40,6 +41,8 @@ final class LoxyPresets {
         for (String s : LoxyMaterial.SURFACES) {
             Settings.Secure.putString(cr, LoxyKeys.MATERIAL_PREFIX + s, null);
         }
+        // all glass as the phone was made (item 421)
+        LoxyCam.reset(cr);
         LoxyDefaults.write(cr);
         LoxySecureDataStore store = new LoxySecureDataStore(cr);
         store.putString(LoxySecureDataStore.V_SHAPE, LoxyDefaults.SHAPE);

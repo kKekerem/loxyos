@@ -95,6 +95,8 @@ public class ParcaSatir extends ViewGroup {
     private boolean mBas;
     private Integer mAltRengi;
     private android.text.StaticLayout mAltYazi;
+    /** The name in two lines; null while it fits into one. */
+    private android.text.StaticLayout mAdYazi;
     /** Side space of the content, px (none when the row sits in somebody else's card). */
     private float mYan;
     // avatar
@@ -438,6 +440,12 @@ public class ParcaSatir extends ViewGroup {
         return mSecili;
     }
 
+    /** The tick in the colour of its page instead of the accent (one lead colour per page). */
+    public ParcaSatir onayRengi(int renk) {
+        if (mOnayCizer != null) mOnayCizer.setVurgu(renk);
+        return this;
+    }
+
     public ParcaAnahtar anahtar() {
         return mAnahtar;
     }
@@ -590,18 +598,44 @@ public class ParcaSatir extends ViewGroup {
                     MeasureSpec.makeMeasureSpec(tam, MeasureSpec.AT_MOST));
         }
         mAltYazi = null;
+        mAdYazi = null;
+        float en = w - 2 * mYan - (mDaire != null ? (DAIRE + 14f) * mDensity : mKapakVar ? (KAPAK + 14f) * mDensity : simgeli() ? 46f * mDensity : 0f) - sondaki(tail);
+        if (mFerah && (mDeger == null || mDeger.isEmpty())) {
+            // a name that is longer than the row goes on in a second line instead of ending in dots
+            mText.setTypeface(ParcaYazi.yuz(mBas ? 600 : 400));
+            mText.setTextSize((mBas ? BAS_FERAH : AD_FERAH) * mDensity);
+            mText.setLetterSpacing(-0.01f);
+            if (mText.measureText(mBaslik) > en) {
+                mAdYazi = android.text.StaticLayout.Builder.obtain(mBaslik, 0, mBaslik.length(), new TextPaint(mText),
+                        Math.max(1, Math.round(en))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END)
+                        .setLineSpacing(1f * mDensity, 1f).setIncludePad(false).build();
+                tam = Math.max(tam, Math.round(mAdYazi.getHeight() + 36f * mDensity));
+            }
+            mText.setLetterSpacing(0f);
+        }
         if (mFerah && mAlt != null) {
             // an explanation may take a second line; it is never cut in the middle of a thought
-            float en = w - 2 * mYan - (mDaire != null ? (DAIRE + 14f) * mDensity : mKapakVar ? (KAPAK + 14f) * mDensity : simgeli() ? 46f * mDensity : 0f) - (tail != null ? tail.getMeasuredWidth() : 0);
             mText.setTypeface(ParcaYazi.yuz(400));
             mText.setTextSize(ALT_FERAH * mDensity);
             mAltYazi = android.text.StaticLayout.Builder.obtain(mAlt, 0, mAlt.length(), new TextPaint(mText),
                     Math.max(1, Math.round(en))).setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END)
                     .setLineSpacing(2f * mDensity, 1f).setIncludePad(false).build();
-            tam = Math.max(tam, Math.round(mAltYazi.getHeight() + (mCamda ? 48f : 58f) * mDensity));
+            float ad = mAdYazi != null ? mAdYazi.getHeight() - 22f * mDensity : 0f;
+            tam = Math.max(tam, Math.round(ad + mAltYazi.getHeight() + (mCamda ? 48f : 58f) * mDensity));
         }
         int h = Math.round(tam * Math.max(0f, Math.min(1f, mCokme.value())));
         setMeasuredDimension(w, resolveSize(h, hSpec));
+    }
+
+    /** The room the words leave at the end of the row, as onDraw takes it. */
+    private float sondaki(View tail) {
+        float s = mIsaretler == null ? 0f : mIsaretler.length * (ISARET + 10f);
+        if (tail != null) return s * mDensity + tail.getMeasuredWidth() + 8f * mDensity;
+        if (mAksesuar == Aksesuar.ONAY) s += 28f;
+        else if (mAksesuar == Aksesuar.BILGI || mAksesuar == Aksesuar.SEMBOL) s += 30f;
+        else if (mAksesuar == Aksesuar.OK) s += 22f;
+        else if (mAksesuar == Aksesuar.ROZET) s += 44f;
+        return s * mDensity;
     }
 
     private boolean simgeli() {
@@ -708,8 +742,7 @@ public class ParcaSatir extends ViewGroup {
             float acik = Math.max(0f, Math.min(1f, mDaireAcik.value()));
             int on = LoxyColors.pick(mDaireRengi, koyu);
             mPaint.setColor(LoxyColors.mix(koyu ? 0x2EFFFFFF : 0x1F000000, on, acik));
-            c.drawCircle(cx, cy, yari, mPaint);
-            ParcaKenar.daire(c, cx, cy, yari, mPaint.getColor(), koyu, mDensity);
+            ParcaKenar.daireGovde(c, cx, cy, yari, mPaint, koyu, mDensity);
             mPaint.setAlpha(255);
             float g = DAIRE * ParcaOlcu.DAIREDE * mDensity;
             mDaire.setBounds(Math.round(cx - g / 2f), Math.round(cy - g / 2f), Math.round(cx + g / 2f),
@@ -839,6 +872,22 @@ public class ParcaSatir extends ViewGroup {
             mText.setTextAlign(r2l ? Paint.Align.RIGHT : Paint.Align.LEFT);
             mText.setColor(mYikici ? LoxyColors.pick(LoxyColors.RED, koyu) : ramp.labelPrimary);
         }
+        if (mAdYazi != null) {
+            float ara = 4f * mDensity;
+            float ust = cy - (mAdYazi.getHeight() + (mAltYazi != null ? ara + mAltYazi.getHeight() : 0f)) / 2f;
+            mAdYazi.getPaint().setColor(mText.getColor());
+            c.save();
+            c.translate(r2l ? w - x - mAdYazi.getWidth() : x, ust);
+            mAdYazi.draw(c);
+            if (mAltYazi != null) {
+                mAltYazi.getPaint().setColor(mAltRengi != null ? mAltRengi : mCamda ? ramp.labelOnGlass : ramp.labelSecondary);
+                c.translate(0f, mAdYazi.getHeight() + ara);
+                mAltYazi.draw(c);
+            }
+            c.restore();
+            mText.setLetterSpacing(0f);
+            return;
+        }
         String ad = TextUtils.ellipsize(mBaslik, mText, sag - x, TextUtils.TruncateAt.END).toString();
         if (mAltYazi == null) {
             c.drawText(ad, tx, ParcaYazi.ortaTaban(mText, cy), mText);
@@ -847,7 +896,7 @@ public class ParcaSatir extends ViewGroup {
             float ara = 4f * mDensity;
             float ust = cy - (satir + ara + mAltYazi.getHeight()) / 2f;
             c.drawText(ad, tx, ParcaYazi.ortaTaban(mText, ust + satir / 2f), mText);
-            mAltYazi.getPaint().setColor(mAltRengi != null ? mAltRengi : ramp.labelSecondary);
+            mAltYazi.getPaint().setColor(mAltRengi != null ? mAltRengi : mCamda ? ramp.labelOnGlass : ramp.labelSecondary);
             c.save();
             c.translate(r2l ? w - x - mAltYazi.getWidth() : x, ust + satir + ara);
             mAltYazi.draw(c);

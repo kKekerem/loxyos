@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h buz IZGARA|Seçtiklerin panelde düğme olarak kullanılabilir.

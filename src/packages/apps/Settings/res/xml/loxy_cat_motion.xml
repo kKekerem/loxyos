@@ -6,12 +6,8 @@
     android:key="loxy_cat_motion"
     android:title="@string/lxs_page_loxy_cat_motion">
 
-    <com.android.settings.loxy.LoxyPreviewPreference
-        android:key="loxy_preview" />
-
-    <PreferenceCategory
-        android:key="lxcat_motion"
-        android:title="@string/lxs_cat_motion">
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_motion">
         <Preference
             android:key="lx_p_motion"
             android:title="@string/lxs_lx_p_motion_t"
@@ -36,5 +32,5 @@
             android:fragment="com.android.settings.loxy.LoxyPageFragment">
             <extra android:name="loxy_page" android:value="loxy_page_boot" />
         </Preference>
-    </PreferenceCategory>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
 </PreferenceScreen>

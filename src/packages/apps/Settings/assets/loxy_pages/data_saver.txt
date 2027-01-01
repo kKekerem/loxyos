@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h buz YAPRAK|Arka plandaki uygulamalar mobil veri kullanamaz. Ekrandaki uygulama çalışır, resimler dokununca gelebilir.
+s |
+r unrestricted_access|Serbest uygulamalar|

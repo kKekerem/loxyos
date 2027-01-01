@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c RED
+s channels|Bildirim türleri
+s app_wide|
+r bubble_pref_link|Baloncuklar|
+r promoted_switch|Canlı bilgiler|Süren işler adada ve kilit ekranında görünür
+r fsi_permission|Tam ekran açılabilsin|
+r bypass_dnd|Modlar açıkken de gelsin|
+s |
+r app_link|Uygulamanın kendi ayarları|

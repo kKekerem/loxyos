@@ -33,6 +33,7 @@ public final class ParcaAyarSimgesi {
             case "top_level_storage": return ParcaSembol.DEPOLAMA;
             case "top_level_battery": return ParcaSembol.PIL;
             case "top_level_system": return ParcaSembol.AYARLAR;
+            case "top_level_update": return ParcaSembol.GUNCELLEME;
             case "top_level_about_device": return ParcaSembol.HAKKINDA;
             case "top_level_safety_center": return ParcaSembol.KILIT;
             case "top_level_security": return ParcaSembol.KILIT;
@@ -57,6 +58,7 @@ public final class ParcaAyarSimgesi {
             case "top_level_location":
             case "top_level_privacy":
             case "top_level_support":
+            case "top_level_update":
                 return LoxyColors.BLUE;
             case "top_level_connected_devices":
             case "top_level_wallpaper":

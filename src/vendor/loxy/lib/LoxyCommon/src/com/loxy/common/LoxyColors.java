@@ -57,6 +57,8 @@ public final class LoxyColors {
         public final int labelPrimary;
         public final int labelSecondary;
         public final int labelTertiary;
+        /** The second ink on glass: what lies behind takes some of the contrast away, so it is a step stronger. */
+        public final int labelOnGlass;
         public final int fill;
 
         Ramp(boolean dark, boolean extra) {
@@ -72,6 +74,7 @@ public final class LoxyColors {
                 labelPrimary = 0xFFFFFFFF;
                 labelSecondary = 0x99EBEBF5;
                 labelTertiary = 0x4DEBEBF5;
+                labelOnGlass = 0xB8EBEBF5;
                 fill = 0x3D767680;
             } else {
                 background = 0xFFFFFFFF;
@@ -84,6 +87,7 @@ public final class LoxyColors {
                 labelPrimary = 0xFF000000;
                 labelSecondary = 0x993C3C43;
                 labelTertiary = 0x4D3C3C43;
+                labelOnGlass = 0xCC3C3C43;
                 fill = 0x33787880;
             }
         }
@@ -206,14 +210,17 @@ public final class LoxyColors {
                 Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }
 
-    /** A system colour for small words: a step lighter on dark, darker on light, so that they read as easily as grey. */
+    /**
+     * A system colour for small words, at its full purity: only its lightness moves, and only where it would not read
+     * (414: it used to be mixed with white, which made every value on a dark page pastel).
+     */
     public static int words(int[] pair, boolean dark) {
-        return dark ? mix(pair[1], 0xFFFFFFFF, 0.26f) : mix(pair[0], INK, 0.22f);
+        return LoxyTint.ink(pick(pair, dark), dark);
     }
 
-    /** The empty part of a level that fills with [color]: the same colour, nearly out. */
+    /** The empty part of a level that fills with [color]: a clear well. The colour is only where the level is (414). */
     public static int track(int color, boolean dark) {
-        return mix(ramp(dark).raised, color | 0xFF000000, dark ? 0.24f : 0.20f);
+        return dark ? 0xFF1B1B1F : 0xFFE2E2E8;
     }
 
     /** Same hue and saturation, lightness set to [l] (0..1). Used for tinted tone ramps. */
