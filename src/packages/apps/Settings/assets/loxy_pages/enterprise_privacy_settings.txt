@@ -1,0 +1,22 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Bu telefonu bir kuruluş yönetiyor. Neyi görebildiğini ve neyi değiştirdiğini burada bulursun.
+s exposure_category|Neleri görebilir
+r enterprise_privacy_enterprise_data|İş hesabının verisi|E-posta ve takvim gibi
+r enterprise_privacy_installed_packages|Uygulamaların listesi|
+r enterprise_privacy_usage_stats|Uygulamalarda geçen süre ve veri|
+r network_logs|Ağ günlüğü|
+r bug_reports|Hata raporu|
+r security_logs|Güvenlik günlüğü|
+s exposure_changes_category|Neleri değiştirdi
+r number_enterprise_installed_packages|Kurulan uygulamalar|
+r enterprise_privacy_number_location_access_packages|Konum izinleri|
+r enterprise_privacy_number_microphone_access_packages|Mikrofon izinleri|
+r enterprise_privacy_number_camera_access_packages|Kamera izinleri|
+r number_enterprise_set_default_apps|Varsayılan uygulamalar|
+r always_on_vpn_primary_user,always_on_vpn_managed_profile|Sürekli VPN|
+r input_method|Klavye|
+s device_access_category|Neler yapabilir
+r enterprise_privacy_lock_device|Telefonu kilitleyip şifreyi sıfırlar|
+r enterprise_privacy_wipe_device|Bütün verileri siler|
+r failed_password_wipe_current_user,failed_password_wipe_managed_profile|Yanlış şifrede siler|

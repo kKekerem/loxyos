@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h soz Evdeyken ya da saatin yanındayken telefon kendi kendine kilitlenmez.

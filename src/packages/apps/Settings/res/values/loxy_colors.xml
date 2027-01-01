@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy theme colours, light. They point at the system palette (the roles AOSP Settings uses)
+     so Loxy pages always match the rest of Settings; "Ekstra koyu" turns that palette black /
+     white / accent (frameworks ThemeOverlayHelper). -->
+<resources>
+    <!-- "Hap" switch: off track (used at reduced alpha) and the white thumb. -->
+    <color name="loxy_switch_track_off">@android:color/system_on_surface_variant_light</color>
+    <!-- The second ink on a glass card: LoxyColors.labelOnGlass, a step stronger than on a page. -->
+    <color name="loxy_ink2_glass">#CC3C3C43</color>
+    <!-- What is wrong: LoxyColors.RED. -->
+    <color name="loxy_wrong">#FFFF383C</color>
+</resources>

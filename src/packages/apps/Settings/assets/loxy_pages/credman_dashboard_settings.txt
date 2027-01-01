@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Girişlerini bir yer kaydeder ve doldurur. İstersen birkaç yer daha önerebilir.
+s default_service_category|Kaydeden
+r default_credman_autofill_main||
+s credman_category|Öneri verenler

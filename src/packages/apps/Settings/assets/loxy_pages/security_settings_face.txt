@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h soz Ön kamera yüzünü iki boyutlu görür. Parmak izi kadar güvenli değildir; ödemede kullanılamaz.
+s biometric_settings_use_face_to|
+r biometric_settings_face_keyguard|Telefonu açarken|
+r biometric_settings_face_app|Uygulamalarda|
+s security_settings_face_manage_category|
+r security_settings_face_require_attention|Gözler açık olsun|Uyurken açılmasın
+r security_settings_face_require_confirmation|Her seferinde onay iste|
+r security_lockscreen_bypass,biometric_settings_lockscreen_bypass|Doğrudan son ekrana geç|

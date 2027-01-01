@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c TEAL
+s |
+r app_ops_settings_switch|Bütün dosyalara erişsin|Okur, değiştirir ve siler; her seferinde sana sormaz

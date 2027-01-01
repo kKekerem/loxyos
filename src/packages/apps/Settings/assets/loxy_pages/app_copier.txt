@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Seçtiğin uygulamalar yeni kullanıcıda hazır kurulu olur. Verilerin kopyalanmaz.

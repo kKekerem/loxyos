@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: the system glass and its three kinds (item 337). Lines of the glass file (item 421). -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_materials"
+    android:title="@string/lxs_page_loxy_page_materials">
+
+    <com.android.settings.loxy.LoxyGlassStagePreference
+        android:key="loxy_glass_stage" />
+
+    <!-- The two rows speak of the kind picked under the stage (LoxyGlassPage) -->
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_cam_tur">
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.malzeme.bulaniklik_hafif"
+            android:title="Bulanıklık"
+            app:showSeekBarValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.tur.hafif.ton"
+            android:title="Renk"
+            android:summary="Açık temada beyaz, koyu temada siyah"
+            app:showSeekBarValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_cam_sayfalar"
+        android:title="Dahası">
+        <Preference
+            android:key="lx_p_glass_look"
+            android:title="@string/lxs_page_loxy_page_glass_look"
+            android:summary="@string/lxs_page_loxy_page_glass_look_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_glass_look" />
+        </Preference>
+        <Preference
+            android:key="lx_p_card_hue"
+            android:title="@string/lxs_page_loxy_page_card_hue"
+            android:summary="@string/lxs_page_loxy_page_card_hue_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_card_hue" />
+        </Preference>
+        <Preference
+            android:key="lx_p_glass_places"
+            android:title="Cam nerede"
+            android:summary="Dock, bildirimler, menüler… her birinin camı ayrı seçilir"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_glass_places" />
+        </Preference>
+        <Preference
+            android:key="lx_p_glass_detail"
+            android:title="Kenar ve mercek"
+            android:summary="Kenar çizgisi, ışık, kırılma, büyütme"
+            android:persistent="false"
+            android:fragment="com.android.settings.loxy.LoxyPageFragment">
+            <extra android:name="loxy_page" android:value="loxy_page_glass_detail" />
+        </Preference>
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="lxcat_cam_sifirla"
+        android:title="Sıfırla">
+        <Preference
+            android:key="loxy_action_cam_reset"
+            android:title="Varsayılana dön"
+            android:summary="Telefondaki bütün cam ilk hâline döner"
+            android:persistent="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

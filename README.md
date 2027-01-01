@@ -1,38 +1,61 @@
-# LoxyOS Android 17 manifest
+# LoxyOS
 
-Use this repository with Google's `repo` tool. The manifest pins Loxy components to specific Git commits and fetches unchanged Android 17.0.0 r1 projects from AOSP. [LoxyOS project hub](https://github.com/kKekerem/loxy)
+LoxyOS is an Android 17 system with its own interface: its own glass, motion, icons, lock screen, control center, settings and apps. This is the one repository of the project. Everything LoxyOS changes or adds in Android is here, with the whole history of the work.
 
-## Download the source
+*Türkçe: LoxyOS'un tek ana deposu burası. Bütün kod, bütün geçmiş ve kurulum burada; aşağıdaki üç komut gereken her şeyi indirir ve derler.*
 
-Use an x86-64 Linux host with the AOSP build dependencies. Google's current AOSP guidelines call for 400 GB of free disk space and 64 GB of RAM for a full checkout and build. In WSL 2, keep the source and build outputs on a Linux filesystem. [AOSP development requirements](https://source.android.com/docs/setup/start/requirements)
+## Get everything and build it
 
 ```bash
-mkdir loxyos
+git clone https://github.com/kKekerem/loxyos.git
 cd loxyos
-repo init -u https://github.com/kKekerem/loxyos.git -b main --depth=1
-repo sync -c -j4
-bash .repo/manifests/apply-patches.sh
+./setup.sh
+./build.sh
 ```
 
-The last command applies the LoxyOS changes to AOSP projects that have no repository of their own. They are stored as one patch per project in `patches/`. Running it again is safe: projects that already have their patch are skipped.
+`setup.sh` downloads Android 17 (`android-17.0.0_r1`) from Google into `aosp/` and puts LoxyOS on top of it. `build.sh` builds the system for the Android emulator. For the Redmi Note 8 Pro, use `./setup.sh begonia`.
 
-The shallow checkout reduces the initial download. Each published Loxy repository exposes its source history separately. To record the commits in your checkout, run `repo manifest -r -o loxyos-pinned.xml`.
+You need an x86-64 Linux computer (WSL 2 works) with about 400 GB of free space and, as Google recommends, 64 GB of memory. The packages Android needs are listed in the [AOSP setup guide](https://source.android.com/docs/setup/start/requirements). To keep the source somewhere else, set `LOXY_TREE=/path` for both commands.
 
-## Build and run the x86-64 emulator
-
-From the synced source directory, run these commands in Bash.
+To update later:
 
 ```bash
-source build/envsetup.sh
-lunch sdk_phone64_x86_64-trunk_staging-userdebug
-m -j4
-emulator -no-snapshot
+git pull
+./setup.sh
+./build.sh
 ```
 
-The first build can take several hours. Run `m nothing` to check the build graph without generating system images. The built-in emulator uses the build outputs from the current lunch target. For emulator packaging, use `m emu_img_zip`. [AOSP build guide](https://source.android.com/docs/setup/build/building) · [Android Emulator images](https://source.android.com/docs/setup/test/avd)
+Android is not downloaded again, and only the files that changed in LoxyOS are copied.
 
-## Redmi Note 8 Pro development
+## What is where
 
-The optional `begonia.xml` manifest adds the Begonia device and MediaTek source dependencies. In a fresh directory, use the same download commands with `-m begonia.xml` added to `repo init`.
+| Folder | What it is |
+| --- | --- |
+| `src/vendor/loxy` | LoxyOS itself: the shared parts, glass, drawings, sounds, services and apps |
+| `src/frameworks/base` | Android's framework and the system interface: lock screen, control center, notifications, motion |
+| `src/packages/apps/Settings` | Settings and the Loxy UI pages |
+| `src/packages/apps/Launcher3` | The home screen |
+| `src/packages/inputmethods/LatinIME` | The keyboard |
+| `src/device/redmi/begonia` | Redmi Note 8 Pro |
+| the rest of `src` | Smaller changes, each in its place in the Android source tree |
+| `REMOVED` | Android files LoxyOS leaves out |
 
-The physical-device target requires local copies of the matching vendor files in `vendor/redmi/begonia` and `vendor/redmi/begonia-ims`, the compatible kernel image, DTBs, DTBO and modules in `device/redmi/begonia-kernel`, and the two compatible `libion.so` prebuilts referenced by the device tree. The stock files and signing keys are excluded from the public repositories. A verified flashable Begonia release is pending.
+`src` holds every file that differs from Android 17, whole and under the same path as in the source tree. So the history of this repository is the history of LoxyOS: each commit shows what one piece of work changed, in every part of the system.
+
+## What is not here
+
+Signing keys, Google's apps and other makers' ready-made files are not in this repository. The Redmi Note 8 Pro also needs these files of its maker in the source tree before it can be built:
+
+- the vendor files in `vendor/redmi/begonia` and `vendor/redmi/begonia-ims`
+- the kernel image, device trees and modules in `device/redmi/begonia-kernel`
+- the two `libion.so` libraries named in the device tree
+
+There is no ready-made image to install yet.
+
+## Contributing
+
+Change the files under `src`, run `./setup.sh` to put them into the source tree, build, and open a pull request here. Pull requests for any part of the system belong in this repository.
+
+## Licence
+
+LoxyOS's own code is under the [Apache License 2.0](LICENSE). Files that come from Android and other projects keep their own licences, which are in the files or next to them.

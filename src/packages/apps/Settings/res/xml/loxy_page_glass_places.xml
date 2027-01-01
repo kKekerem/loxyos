@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: which kind of glass each thing is made of (item 337). The values are lines of the glass file (item 421),
+     [parca.…] tur: what a row stands at without the user is the file's, not written here again. -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_glass_places"
+    android:title="@string/lxs_page_loxy_page_glass_places">
+
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_glass_places_entries"
+        android:entryValues="@array/loxy_tabs_glass_places_values" />
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_cam_ev">
+        <ListPreference
+            android:key="loxy_cam.parca.dock.tur"
+            android:title="Dock"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.klasor.tur"
+            android:title="Klasörler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.simge.tur"
+            android:title="Berrak simgeler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.widget.tur"
+            android:title="Widget'lar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_cam_kilit">
+        <ListPreference
+            android:key="loxy_cam.parca.kilit_dugme.tur"
+            android:title="Kilit ekranı düğmeleri"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.medya_kontrol.tur"
+            android:title="Medya denetimleri"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_cam_panel">
+        <ListPreference
+            android:key="loxy_cam.parca.bildirim.tur"
+            android:title="Bildirimler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.denetim_merkezi.tur"
+            android:title="Denetim merkezi"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.ses_paneli.tur"
+            android:title="Ses paneli"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_cam_uygulama">
+        <ListPreference
+            android:key="loxy_cam.parca.dugme.tur"
+            android:title="Düğmeler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.arama.tur"
+            android:title="Arama alanları"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.sekme_cubugu.tur"
+            android:title="Sekme çubukları"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.menu.tur"
+            android:title="Menüler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.popover.tur"
+            android:title="Açılır pencereler"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.alt_sayfa.tur"
+            android:title="Alt sayfalar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.uyari.tur"
+            android:title="Uyarılar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.klavye.tur"
+            android:title="Klavye"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_cam.parca.tutamak.tur"
+            android:title="Dokunulan kaydırıcı ve anahtar"
+            android:entries="@array/loxy_cam_tur_adlar"
+            android:entryValues="@array/loxy_cam_tur_degerler"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <!-- In no tab: they change all of them -->
+    <PreferenceCategory
+        android:key="lxcat_quick"
+        android:title="@string/lxs_cat_quick">
+        <Preference
+            android:key="loxy_action_materials_all_glass"
+            android:title="@string/lxs_loxy_action_materials_all_glass_t"
+            android:summary="@string/lxs_loxy_action_materials_all_glass_s"
+            android:persistent="false" />
+        <Preference
+            android:key="loxy_action_materials_all_opaque"
+            android:title="@string/lxs_loxy_action_materials_all_opaque_t"
+            android:summary="@string/lxs_loxy_action_materials_all_opaque_s"
+            android:persistent="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

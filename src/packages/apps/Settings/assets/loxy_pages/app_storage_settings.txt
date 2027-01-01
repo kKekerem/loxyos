@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c TEAL
+s storage_category|
+r app_size|Uygulama|
+r data_size|Veri|
+r cache_size|Önbellek|

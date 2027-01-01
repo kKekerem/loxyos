@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+     A value one can change in a row of a window (Stüdyo's "Açılır düğme" in a row): no box around it, only the two
+     small arrows after the accent-coloured words. Under the finger a round ground shows. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <corners android:radius="20dp" />
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
+    <item
+        android:width="16dp"
+        android:height="16dp"
+        android:end="2dp"
+        android:gravity="center_vertical|end">
+        <vector
+            android:width="16dp"
+            android:height="16dp"
+            android:tint="?android:attr/colorAccent"
+            android:viewportWidth="24"
+            android:viewportHeight="24">
+            <path
+                android:fillColor="@android:color/white"
+                android:pathData="M12,5.83L15.17,9l1.41,-1.41L12,3 7.41,7.59 8.83,9 12,5.83zM12,18.17L8.83,15l-1.41,1.41L12,21l4.59,-4.59L15.17,15 12,18.17z" />
+        </vector>
+    </item>
+</ripple>

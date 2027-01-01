@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Yanlış yazılan sözcüğün altı çizilir, dokununca doğrusu önerilir.
+s |
+r spellchecker_language|Dil|

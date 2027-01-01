@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c TEAL
+y
+s |
+r pref_apps|Uygulamalar|
+r pref_images|Resimler|
+r pref_videos|Videolar|
+r pref_audio|Müzik ve ses|
+r pref_documents|Belgeler|
+s |Yer aç
+r pref_trash|Çöp|

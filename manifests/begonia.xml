@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Projects the Redmi Note 8 Pro needs besides Android and LoxyOS. setup.sh begonia puts this in place. -->
+<manifest>
+  <remote name="github" fetch="https://github.com" />
+  <project path="kernel/xiaomi/mt6785" name="crdroidandroid/android_kernel_xiaomi_mt6785" remote="github" revision="7a6d4095c7b58a8f7445483b894ec36b1fb9bd89" upstream="refs/heads/14.0" />
+  <project path="packages/resources/devicesettings" name="LineageOS/android_packages_resources_devicesettings" remote="github" revision="625deca0bfd868e227cfc7367ac22d0a1a2e6013" upstream="refs/heads/lineage-24.0" />
+  <project path="tools/extract-utils" name="LineageOS/android_tools_extract-utils" remote="github" revision="50beec1b4689fe670f27721f4e427e8458224651" upstream="refs/heads/lineage-21.0" />
+</manifest>

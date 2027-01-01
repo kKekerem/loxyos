@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h soz Telefonun saati kendiliğinden değişince haber verir.
+s |
+r time_zone_change_notifications|Saat dilimi değişince|
+r time_zone_offset_change_notification|Yaz saatine geçince|
+r time_zone_offset_change_footer|Sıradaki değişiklik|

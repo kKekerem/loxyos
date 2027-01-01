@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2025 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+<!-- Loxy OS: this page is Loxy Secure (items 290 and 349.4). -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:title="@string/loxy_secure_t">
+    <com.android.settings.loxy.LoxySecureHero
+        android:key="loxy_secure_hero"
+        settings:controller="com.android.settings.loxy.LoxySecureController" />
+
+    <com.android.settingslib.widget.BannerMessagePreferenceGroup
+        android:key="issues_banner_group" />
+
+    <!-- what is not as it should be moves here from the groups below -->
+    <PreferenceCategory
+        android:key="loxy_look"
+        android:title="@string/loxy_secure_look" />
+
+    <PreferenceCategory
+        android:key="loxy_lock"
+        android:title="@string/loxy_secure_lock">
+        <Preference
+            android:key="device_unlock_subpage"
+            android:title="@string/device_unlock_subpage_title"
+            android:fragment="com.android.settings.safetycenter.ui.DeviceUnlockSubpageFragment"
+            settings:controller="com.android.settings.safetycenter.ui.SourceListSubpagePreferenceController"/>
+        <SwitchPreferenceCompat
+            android:key="loxy_secure_pin"
+            android:persistent="false"
+            android:title="@string/loxy_secure_pin_t"
+            android:summary="@string/loxy_secure_pin_s" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="loxy_while_locked"
+        android:title="@string/loxy_secure_while_locked">
+        <SwitchPreferenceCompat
+            android:key="loxy_secure_power"
+            android:persistent="false"
+            android:title="@string/loxy_secure_power_t"
+            android:summary="@string/loxy_secure_power_s" />
+        <SwitchPreferenceCompat
+            android:key="loxy_secure_network"
+            android:persistent="false"
+            android:title="@string/loxy_secure_network_t"
+            android:summary="@string/loxy_secure_network_s" />
+        <ListPreference
+            android:key="loxy_secure_restart"
+            android:persistent="false"
+            android:title="@string/loxy_secure_restart_t"
+            android:dialogTitle="@string/loxy_secure_restart_t"
+            android:entries="@array/loxy_secure_restart_names"
+            android:entryValues="@array/loxy_secure_restart_hours" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="loxy_apps"
+        android:title="@string/loxy_secure_apps">
+        <Preference
+            android:key="loxy_app_lock"
+            android:title="@string/loxy_app_lock_t"
+            android:summary="@string/loxy_app_lock_s"
+            android:fragment="com.android.settings.loxy.LoxyAppLockFragment" />
+        <com.android.settingslib.safetycenter.SafetySourcePreference
+            android:key="private_space"
+            settings:controller="com.android.settings.safetycenter.ui.SafetySourcePreferenceController"
+            settings:keywords="@string/safety_center_private_space_search_terms"
+            settings:safetySource="AndroidPrivateSpace"
+            settings:profile="personal_profile" />
+        <Preference
+            android:key="app_security_subpage"
+            android:title="@string/app_security_subpage_title"
+            android:fragment="com.android.settings.safetycenter.ui.AppSecuritySubpageFragment"
+            settings:controller="com.android.settings.safetycenter.ui.SubpagePreferenceController"/>
+        <Preference
+            android:key="privacy_permissions_usage"
+            android:summary="@string/permissions_usage_summary"
+            android:title="@string/permissions_usage_title"
+            settings:controller="com.android.settings.privacy.PrivacyHubPreferenceController"
+            settings:keywords="@string/safety_center_permission_usage_search_terms"/>
+        <Preference
+            android:key="privacy_controls_page"
+            android:title="@string/privacy_sources_title"
+            android:fragment="com.android.settings.safetycenter.ui.PrivacyControlsFragment"
+            settings:controller="com.android.settings.safetycenter.ui.PrivacyControlsPreferenceController"/>
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="loxy_system"
+        android:title="@string/loxy_secure_system">
+        <Preference
+            android:key="system_and_updates_subpage"
+            android:order="0"
+            android:title="@string/system_and_updates_subpage_title"
+            android:fragment="com.android.settings.safetycenter.ui.SystemAndUpdatesSubpageFragment"
+            settings:controller="com.android.settings.safetycenter.ui.SubpagePreferenceController"/>
+        <Preference
+            android:key="loxy_state_patch"
+            android:order="1"
+            android:title="@string/loxy_state_patch" />
+        <Preference
+            android:key="loxy_state_data"
+            android:order="2"
+            android:title="@string/loxy_state_data" />
+        <Preference
+            android:key="loxy_state_boot"
+            android:order="3"
+            android:title="@string/loxy_state_boot" />
+        <Preference
+            android:key="loxy_state_rules"
+            android:order="4"
+            android:title="@string/loxy_state_rules" />
+        <Preference
+            android:key="loxy_state_marks"
+            android:order="5"
+            android:title="@string/loxy_state_marks" />
+        <Preference
+            android:key="loxy_state_adb"
+            android:order="6"
+            android:title="@string/loxy_state_adb" />
+        <Preference
+            android:key="loxy_state_root"
+            android:order="7"
+            android:title="@string/loxy_root_t" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="loxy_account"
+        android:title="@string/loxy_secure_account">
+        <Preference
+            android:key="account_security_subpage"
+            android:title="@string/account_security_subpage_title"
+            android:fragment="com.android.settings.safetycenter.ui.AccountSecuritySubpageFragment"
+            settings:controller="com.android.settings.safetycenter.ui.SubpagePreferenceController"/>
+        <Preference
+            android:key="device_finders_subpage"
+            android:title="@string/device_finders_subpage_title"
+            android:fragment="com.android.settings.safetycenter.ui.DeviceFindersSubpageFragment"
+            settings:controller="com.android.settings.safetycenter.ui.SourceListSubpagePreferenceController"/>
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="loxy_more"
+        android:title="@string/loxy_secure_more">
+        <com.android.settingslib.safetycenter.SafetySourcePreference
+            android:key="advanced_protection"
+            settings:controller="com.android.settings.safetycenter.ui.SafetySourcePreferenceController"
+            settings:safetySource="@string/config_safety_center_advanced_protection_source_id"
+            settings:profile="personal_profile" />
+        <com.android.settingslib.safetycenter.SafetySourcePreference
+            android:key="work_policy_info"
+            settings:controller="com.android.settings.safetycenter.ui.SafetySourcePreferenceController"
+            settings:safetySource="AndroidWorkPolicyInfo"
+            settings:profile="personal_profile" />
+        <Preference
+            android:key="safety_center_more_security_privacy"
+            android:summary="@string/more_security_privacy_summary"
+            android:title="@string/more_security_privacy_settings"
+            settings:controller="com.android.settings.safetycenter.ui.MoreSecurityPrivacyPreferenceController"/>
+    </PreferenceCategory>
+</PreferenceScreen>

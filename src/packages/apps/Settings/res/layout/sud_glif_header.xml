@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6 and 420: the head of every page that leads through something: a title and one sentence. Takes the place of
+     setupdesign's layout of the same name. The place of its picture keeps its ids, because the library looks for them,
+     but no height: a padlock or a magnifier above the title says nothing the title doesn't.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/sud_layout_header"
+    style="@style/SudGlifHeaderContainer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:filterTouchesWhenObscured="true"
+    android:orientation="vertical">
+
+    <ProgressBar
+        android:id="@+id/sud_glif_top_progress_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="?attr/sudMarginStart"
+        android:layout_marginRight="?attr/sudMarginStart"
+        android:visibility="gone"
+        android:indeterminate="true" />
+
+    <ViewStub
+        android:id="@+id/sud_glif_top_progress_indicator_stub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="?attr/sudMarginStart"
+        android:layout_marginRight="?attr/sudMarginStart"
+        android:paddingBottom="@dimen/sud_glif_expressive_progress_indicator_padding_bottom"
+        android:inflatedId="@+id/sud_layout_progress_indicator"
+        android:layout="@layout/sud_progress_indicator" />
+
+    <FrameLayout
+        android:id="@+id/sud_layout_icon_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:importantForAccessibility="noHideDescendants"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/sud_layout_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@null"
+            android:visibility="gone" />
+
+        <com.airbnb.lottie.LottieAnimationView
+            android:id="@+id/sud_layout_animation_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:lottie_autoPlay="false"
+            app:lottie_loop="false" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/suc_layout_title"
+        style="?attr/sudGlifHeaderTitleStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <include layout="@layout/sud_glif_profile" />
+
+    <ViewStub
+        android:id="@+id/sud_layout_progress_stub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="?attr/sudMarginStart"
+        android:layout_marginTop="16dp"
+        android:layout_marginRight="?attr/sudMarginStart"
+        android:inflatedId="@+id/sud_layout_progress"
+        android:layout="@layout/sud_progress_bar" />
+
+    <com.google.android.setupdesign.view.RichTextView
+        android:id="@+id/sud_layout_subtitle"
+        style="?attr/sudGlifDescriptionStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/sud_glif_progress_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="?attr/sudMarginStart"
+        android:layout_marginTop="16dp"
+        android:layout_marginRight="?attr/sudMarginStart"
+        android:visibility="gone"
+        android:indeterminate="true" />
+
+    <ViewStub
+        android:id="@+id/sud_glif_progress_indicator_stub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="?attr/sudMarginStart"
+        android:layout_marginTop="@dimen/sud_glif_expressive_progress_indicator_margin_top"
+        android:layout_marginRight="?attr/sudMarginStart"
+        android:layout_marginBottom="@dimen/sud_glif_expressive_progress_indicator_margin_bottom"
+        android:paddingBottom="@dimen/sud_glif_expressive_progress_indicator_padding_bottom"
+        android:inflatedId="@+id/sud_layout_progress_indicator"
+        android:layout="@layout/sud_progress_indicator" />
+
+</LinearLayout>

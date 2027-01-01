@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h sayi konum
+s recent_location_access|Son kullananlar
+s |
+r app_level_permissions_personal|Uygulama izinleri|
+r location_services|Konum hizmetleri|

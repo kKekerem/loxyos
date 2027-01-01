@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: a memory card is being formatted or filled: how far it is, large, and the bar under it. Takes the place of the
+     layout of the same name in res/.
+-->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/storage_wizard_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fitsSystemWindows="true">
+
+    <com.google.android.setupdesign.GlifLayout
+        android:id="@+id/setup_wizard_layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            style="@style/SudContentFrame"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/storage_wizard_body"
+                style="@style/LoxyFlowWords.Inside"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/storage_wizard_progress_summary"
+                style="@style/LoxyFlowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                android:accessibilityHeading="false"
+                android:fontFeatureSettings="tnum"
+                android:textSize="44sp" />
+
+            <ProgressBar
+                android:id="@+id/storage_wizard_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:indeterminate="false" />
+
+            <FrameLayout
+                android:id="@+id/storage_wizard_aux"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </LinearLayout>
+    </com.google.android.setupdesign.GlifLayout>
+</RelativeLayout>

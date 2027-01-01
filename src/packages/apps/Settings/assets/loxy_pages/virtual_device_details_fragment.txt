@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s recent_apps_category|Yöneten uygulama
+r virtual_device_companion_app||

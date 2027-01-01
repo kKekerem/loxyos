@@ -1,0 +1,19 @@
+# esle.py üretir; elle değiştirme
+c PURPLE
+h soz Bir tuşa dokun, onun yerine geçecek tuşu seç.
+s game_controller_key_remapping|Tuşlar
+r controller_button_a|A|
+r controller_button_b|B|
+r controller_button_x|X|
+r controller_button_y|Y|
+r controller_button_l1|L1|
+r controller_button_r1|R1|
+r controller_button_l2|L2|
+r controller_button_r2|R2|
+r controller_button_thumbl|Sol çubuğa basma|
+r controller_button_thumbr|Sağ çubuğa basma|
+s game_controller_axis_remapping|Yönler
+r controller_dpad|Yön tuşları|
+r controller_stick_left|Sol çubuk|
+r controller_stick_right|Sağ çubuk|
+h ikincil İlk hâline döndür|reset_to_default

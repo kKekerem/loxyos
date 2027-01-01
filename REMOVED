@@ -1,0 +1,5 @@
+frameworks/base/packages/SystemUI/res/layout/notif_half_shelf.xml
+frameworks/base/packages/SystemUI/res/layout/notif_half_shelf_row.xml
+frameworks/base/packages/SystemUI/src/com/android/systemui/screencapture/record/smallscreen/player/ui/compose/DefaultVideoPlayerControls.kt
+frameworks/base/packages/SystemUI/src/com/android/systemui/screencapture/record/smallscreen/ui/compose/PostRecordSnackbar.kt
+frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ChannelEditorListView.kt

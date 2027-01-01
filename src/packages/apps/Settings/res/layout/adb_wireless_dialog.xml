@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2020 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- 417.4 (Loxy): one sentence, the code large, the address as a row. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dialog_scrollview"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fadeScrollbars="false">
+
+    <LinearLayout
+        android:id="@+id/l_adbwirelessdialog"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/l_pairing_six_digit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/LoxyWindow.Words"
+                android:text="@string/loxy_dlg_adb_code"
+                android:textDirection="locale" />
+
+            <TextView
+                android:id="@+id/pairing_code"
+                style="@style/LoxyWindow.Code" />
+
+            <LinearLayout style="@style/LoxyWindow.Row">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/loxy_adb_address"
+                    android:textDirection="locale" />
+
+                <TextView
+                    android:id="@+id/ip_addr"
+                    style="@style/LoxyWindow.RowValue"
+                    android:text="@string/summary_placeholder"
+                    android:textDirection="ltr" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/l_pairing_failed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/pairing_failed_label"
+                style="@style/LoxyWindow.Words"
+                android:textDirection="locale" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/l_qrcode_pairing_failed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/LoxyWindow.Words"
+                android:text="@string/adb_qrcode_pairing_device_failed_msg"
+                android:textDirection="locale" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

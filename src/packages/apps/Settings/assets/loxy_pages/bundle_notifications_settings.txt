@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c RED
+h soz Önemsiz bildirimler sessizce bir araya toplanır. Ayırma işi telefonda yapılır, hiçbir yere gönderilmez.
+s enabled_classification_types|Toplansın
+s enabled_settings|Paketler açılsın mı
+r auto_expand_pref|Telefon karar versin|
+r always_expand_pref|Hep açık|
+r never_expand_pref|Hep kapalı|
+s notification_bundle_excluded_apps_list|
+r notification_bundle_manage_apps|Dokunulmayacak uygulamalar|
+r work_profile_pref|İş uygulamalarında da|

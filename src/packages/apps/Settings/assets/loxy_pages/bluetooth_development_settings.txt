@@ -1,0 +1,22 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h soz Ses biçimi ve günlükler. Değişiklik için Bluetooth'u kapatıp aç.
+s bluetooth_audio_category|Ses
+r bluetooth_audio_codec_settings_list|Biçim|
+r bluetooth_sample_rate_settings|Örnekleme|
+r bluetooth_bit_per_sample_settings|Bit|
+r bluetooth_channel_mode_settings|Kanal|
+r bluetooth_a2dp_ldac_playback_quality|LDAC kalitesi|
+r bluetooth_hd_audio_settings|HD ses|
+r bluetooth_max_connected_audio_devices|Aynı anda en çok|
+s bluetooth_general_category|Donanım
+r bluetooth_disable_a2dp_hw_offload|Donanımla çözmeyi kapat|
+r bluetooth_disable_le_audio_hw_offload|LE Audio donanımını kapat|
+r bluetooth_leaudio_mode|LE Audio|
+r bluetooth_show_devices_without_names|Adsız cihazları göster|
+r bluetooth_disable_absolute_volume|Sesi telefondan ayarla|
+s bluetooth_logging_category|Günlük
+r bt_hci_snoop_log|Paketleri kaydet|
+r snoop_logger_filters_dashboard|Süzgeçler|
+r bluetooth_select_avrcp_version|AVRCP|
+r bluetooth_select_map_version|MAP|

@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r restrict_background|Veri tasarrufu|

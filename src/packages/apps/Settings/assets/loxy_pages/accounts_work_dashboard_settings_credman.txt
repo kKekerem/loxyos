@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s default_service_category|Kaydeden
+r default_credman_autofill_main_work||
+s |
+r auto_sync_account_data|Kendiliğinden eşitlensin|

@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h soz Kilit ekranını sola kaydır, widget'ların orada. Bir uygulama açmak için yine kilidi açarsın.
+s |
+r when_to_start_hubmode|Ne zaman görünsün|

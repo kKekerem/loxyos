@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s |
+r always_on_vpn|Hep açık kalsın|
+r lockdown_vpn|VPN yokken internet kesilsin|
+r version|Sürüm|
+h yikici VPN'i unut|forget_vpn

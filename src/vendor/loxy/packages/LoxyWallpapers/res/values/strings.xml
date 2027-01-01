@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Loxy Duvar Kağıtları</string>
+    <string name="live_crystal">Hareketli kristal</string>
+    <string name="live_aurora">Hareketli kutup ışığı</string>
+    <string name="live_video">Video duvar kağıdı</string>
+    <string name="live_parallax">Derinlikli resim</string>
+    <string name="live_parallax_desc">Telefonu eğince önündeki cisim arkasından ayrılır</string>
+    <string name="section_parallax">Derinlikli resim</string>
+    <string name="parallax_hint">Telefonu eğince önündeki cisim arkasından ayrılır.</string>
+    <string name="parallax_own_photo">Fotoğraflarından seç</string>
+    <string name="parallax_own_photo_sub">Kendi fotoğrafın tek parça kayar.</string>
+</resources>

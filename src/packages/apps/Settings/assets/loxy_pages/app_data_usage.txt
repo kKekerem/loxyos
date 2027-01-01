@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s app_data_usage_settings_category|
+r restrict_background|Arka planda veri kullansın|
+r unrestricted_data_saver|Veri tasarrufunda da serbest|
+s |
+r app_settings|Uygulamanın kendi ayarları|

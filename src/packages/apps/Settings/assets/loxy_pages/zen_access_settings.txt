@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h soz Bu uygulamalar modları açıp kapatabilir.

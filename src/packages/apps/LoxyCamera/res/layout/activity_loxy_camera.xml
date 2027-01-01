@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/camera_background">
+
+    <!-- Live Camera Viewfinder (TextureView) -->
+    <TextureView
+        android:id="@+id/camera_texture_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_centerInParent="true" />
+
+    <!-- Shutter Flash Overlay for tactile shutter visual feedback -->
+    <View
+        android:id="@+id/shutter_flash_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FFFFFFFF"
+        android:visibility="gone" />
+
+    <!-- Top Action Bar (One UI Glassmorphic Pill) -->
+    <LinearLayout
+        android:id="@+id/layout_top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_alignParentTop="true"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:layout_marginTop="28dp"
+        android:background="#4D000000">
+
+        <TextView
+            android:id="@+id/btn_flash"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:text="@string/flash_auto"
+            android:textColor="@color/camera_text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/btn_timer"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:text="@string/timer_off"
+            android:textColor="@color/camera_text_primary"
+            android:textSize="13sp"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/btn_ratio"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:text="@string/ratio_4_3"
+            android:textColor="@color/camera_text_primary"
+            android:textSize="13sp"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/btn_hdr"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:text="@string/hdr_on"
+            android:textColor="@color/camera_accent"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:gravity="center" />
+    </LinearLayout>
+
+    <!-- Lens Zoom Switcher (0.6x, 1x, 3x, 5x) -->
+    <LinearLayout
+        android:id="@+id/layout_lens_switcher"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_above="@id/layout_modes"
+        android:layout_centerHorizontal="true"
+        android:layout_marginBottom="20dp"
+        android:orientation="horizontal"
+        android:background="@drawable/bg_camera_pill"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:gravity="center">
+
+        <TextView
+            android:id="@+id/lens_06"
+            android:layout_width="44dp"
+            android:layout_height="match_parent"
+            android:text="0.6x"
+            android:textColor="@color/camera_text_secondary"
+            android:gravity="center"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/lens_10"
+            android:layout_width="44dp"
+            android:layout_height="match_parent"
+            android:text="1x"
+            android:textColor="@color/camera_accent"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/lens_30"
+            android:layout_width="44dp"
+            android:layout_height="match_parent"
+            android:text="3x"
+            android:textColor="@color/camera_text_secondary"
+            android:gravity="center"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/lens_50"
+            android:layout_width="44dp"
+            android:layout_height="match_parent"
+            android:text="5x"
+            android:textColor="@color/camera_text_secondary"
+            android:gravity="center"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Camera Mode Carousel -->
+    <HorizontalScrollView
+        android:id="@+id/layout_modes"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_above="@id/layout_bottom_controls"
+        android:layout_marginBottom="16dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp">
+
+            <TextView
+                android:id="@+id/mode_pro"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="@string/mode_pro"
+                android:textColor="@color/camera_text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/mode_night"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="@string/mode_night"
+                android:textColor="@color/camera_text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/mode_photo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="@string/mode_photo"
+                android:textColor="@color/camera_accent"
+                android:textStyle="bold"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/mode_video"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="@string/mode_video"
+                android:textColor="@color/camera_text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/mode_portrait"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="@string/mode_portrait"
+                android:textColor="@color/camera_text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/mode_50mp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="@string/mode_50mp"
+                android:textColor="@color/camera_text_secondary"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Bottom Controls: Gallery, Shutter, Flip -->
+    <RelativeLayout
+        android:id="@+id/layout_bottom_controls"
+        android:layout_width="match_parent"
+        android:layout_height="110dp"
+        android:layout_alignParentBottom="true"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:paddingBottom="16dp"
+        android:background="#80000000">
+
+        <!-- Gallery Thumbnail Preview (ImageView with real MediaStore thumbnail) -->
+        <ImageView
+            android:id="@+id/btn_gallery"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_centerVertical="true"
+            android:layout_alignParentStart="true"
+            android:background="@drawable/bg_gallery_thumb"
+            android:scaleType="centerCrop"
+            android:clipToOutline="true"
+            android:contentDescription="Galeri" />
+
+        <!-- Shutter Button -->
+        <View
+            android:id="@+id/btn_shutter"
+            android:layout_width="78dp"
+            android:layout_height="78dp"
+            android:layout_centerInParent="true"
+            android:background="@drawable/bg_shutter_btn" />
+
+        <!-- Flip Camera -->
+        <TextView
+            android:id="@+id/btn_flip"
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_centerVertical="true"
+            android:layout_alignParentEnd="true"
+            android:text="🔄"
+            android:textSize="26sp"
+            android:gravity="center"
+            android:textColor="@color/camera_text_primary" />
+    </RelativeLayout>
+</RelativeLayout>

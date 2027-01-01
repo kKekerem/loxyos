@@ -1,0 +1,22 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h yanyana @telefon
+s basic_info_category|
+r device_name|Telefonun adı|
+r phone_number|Telefon numarası|Görmek için dokun
+s device_identifiers_category|Yazılım
+r firmware_version|Android sürümü|
+r build_number|Yapı numarası|
+r up_time|Açık kaldığı süre|
+s device_detail_category|Donanım
+r device_model|Model|
+r battery_info|Pil bilgileri|
+s |Kimlik
+r imei_info|IMEI|Görmek için dokun
+r eid_info|eSIM kimliği|
+r wifi_ip_address|IP adresi|Görmek için dokun
+r saved_accesspoints_wifi_mac_address|Wi-Fi adresi|Görmek için dokun
+r bt_address|Bluetooth adresi|Görmek için dokun
+s legal_category|
+r legal_container|Yasal bilgiler|
+r safety_info|Güvenlik ve mevzuat kılavuzu|

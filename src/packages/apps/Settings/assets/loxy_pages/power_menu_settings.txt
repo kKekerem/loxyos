@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s gesture_power_menu_long_press_category|Basılı tutunca
+r gesture_power_menu_long_press_for_power_menu|Güç menüsü|
+r gesture_power_menu_long_press_for_assistant|Yardımcı|
+f Yardımcıyı seçersen güç menüsü için güç ve ses açma tuşlarına birlikte bas.

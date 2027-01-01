@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h soz Güç tuşuna iki kez bas; hangi ekranda olursan ol kamera açılır.

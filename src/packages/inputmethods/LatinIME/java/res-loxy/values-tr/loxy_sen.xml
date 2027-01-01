@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="spoken_emoji_1F6AE" msgid="3152087280678694330">"Çöpe at işareti"</string>
+    <string name="spoken_emoji_1F6AF" msgid="4945663909776631758">"Yere çöp atma işareti"</string>
+    <string name="spoken_use_headphones" msgid="2455138206280962514">"Şifre tuşlarının sesli okunmasını dinlemek için kulaklık tak."</string>
+    <string name="use_contacts_for_spellchecking_option_summary" msgid="3637428873952490597">"Yazım denetleyici, kişi listendeki girişleri kullanır"</string>
+    <string name="cloud_sync_summary_disabled" msgid="3437796499578155725">"Kişisel sözlüğünü cihazlar arasında senkronize et"</string>
+    <string name="clear_sync_data_summary" msgid="2737229599235212381">"Senkronize edilmiş verilerini Google\'dan siler"</string>
+    <string name="clear_sync_data_confirmation" msgid="6815059501949766995">"Senkronize edilmiş verilerin buluttan silinecek. Emin misin?"</string>
+    <string name="cloud_sync_cancel" msgid="3437544314029636750">"Vazgeç"</string>
+    <string name="cloud_sync_opt_in_text" msgid="5443081647469720267">"Kişisel sözlüğün senkronize edilecek ve Google sunucularına yedeklenecektir. Ürünlerimizi iyileştirmeye yardımcı olması için kelime sıklığına ilişkin istatistiksel bilgiler toplanabilir. Tüm bilgilerin toplanması ve kullanımı "<a href="https://www.google.com/policies/privacy">"Google\'ın Gizlilik Politikası"</a>"\'na uygun olarak gerçekleştirilir."</string>
+    <string name="add_account_to_enable_sync" msgid="1657487000451860348">"Bu özelliği etkinleştirmek için cihaza bir Google Hesabı ekle"</string>
+    <string name="gesture_input_summary" msgid="2654809358251269108">"Kelime girmek için parmağını harflerin üzerinde kaydır"</string>
+    <string name="gesture_space_aware_summary" msgid="3761626092188724512">"Hareketle girişte boşlukları, boşluk tuşuna kaydırarak gir"</string>
+    <string name="voice_input_disabled_summary" msgid="6419192385407621291">"Hiçbir ses girişi yöntemi etkinleştirilmedi. Dil ve giriş ayarlarını kontrol et."</string>
+    <string name="hint_add_to_dictionary" msgid="7401455990016135640">"Kaydetmek için tekrar dokun"</string>
+    <string name="hint_add_to_dictionary_without_word" msgid="899422279733408687">"Kaydetmek için buraya dokun"</string>
+    <string name="account_select_cancel" msgid="8877103220502603643">"Vazgeç"</string>
+    <string name="account_select_title" msgid="5355659391942386459">"Kullanmak için bir hesap seç"</string>
+    <string name="custom_input_style_note_message" msgid="7172574301336711360">"Kullanmaya başlamadan önce özel giriş stilinin etkinleştirilmesi gerekiyor. Şimdi etkinleştirmek ister misin?"</string>
+    <string name="setup_welcome_title" msgid="6678758294706106216">"<xliff:g id="APPLICATION_NAME">%s</xliff:g> uygulamasına hoş geldin"</string>
+    <string name="setup_start_action" msgid="4261815646635054773">"Başla"</string>
+    <string name="setup_step1_title" msgid="7160930459489282227">"<xliff:g id="APPLICATION_NAME">%s</xliff:g> uygulamasını etkinleştir"</string>
+    <string name="setup_step1_instruction" msgid="7576103876848322594">"Lütfen \"<xliff:g id="APPLICATION_NAME">%s</xliff:g>\" uygulamasını Dil ve giriş ayarlarında işaretle. Bu, uygulamaya telefonunda çalışma yetkisi verecektir."</string>
+    <string name="setup_step1_finished_instruction" msgid="9170737556500224736">"<xliff:g id="APPLICATION_NAME">%s</xliff:g>, Dil ve giriş ayarlarında önceden etkinleştirildiği için bu adım tamamlandı. Bir sonraki adıma ilerle!"</string>
+    <string name="setup_step2_title" msgid="6087917340371885886">"<xliff:g id="APPLICATION_NAME">%s</xliff:g> uygulamasına geç"</string>
+    <string name="setup_step2_instruction" msgid="1656822854161841686">"Sonra, \"<xliff:g id="APPLICATION_NAME">%s</xliff:g>\" uygulamasını etkin metin giriş yöntemin olarak seç."</string>
+    <string name="setup_step3_title" msgid="8037349177063816231">"Tebrikler, bitirdin!"</string>
+    <string name="setup_step3_instruction" msgid="6738330437227290519">"Artık <xliff:g id="APPLICATION_NAME">%s</xliff:g> ile tüm favori uygulamalarında yazabilirsin."</string>
+    <string name="setup_step3_action" msgid="1049832326490515701">"Ek dilleri yapılandır"</string>
+    <string name="cancel" msgid="5611033781118852820">"Vazgeç"</string>
+    <string name="cancel_download_dict" msgid="8877923127773611502">"Vazgeç"</string>
+    <string name="should_download_over_metered_prompt" msgid="2055970799464394373">"Telefonunda seçili dile ait kullanılabilir bir sözlük var.&lt;br/&gt; Yazma deneyimini iyileştirmek için <xliff:g id="LANGUAGE_NAME">%1$s</xliff:g> sözlüğünü &lt;b&gt;indirmeni&lt;/b&gt; öneririz.&lt;br/&gt; &lt;br/&gt; İndirme işlemi 3G üzerinden bir veya iki dakika sürebilir. &lt;b&gt;Sınırsız veri tarifen&lt;/b&gt; yoksa ücret alınabilir.&lt;br/&gt; Ne tür bir veri tarifesine sahip olduğundan emin değilsen otomatik olarak indirmeye başlamak için bir Wi-Fi ağı bulmanı öneririz.&lt;br/&gt; &lt;br/&gt; İpucu: Sözlükleri, telefonunun &lt;b&gt;Ayarlar&lt;/b&gt; menüsünde &lt;b&gt;Dil ve giriş&lt;/b&gt; seçeneğine giderek indirebilir ve kaldırabilirsin."</string>
+    <string name="do_not_download_over_metered" msgid="3581560726170361477">"Wi-Fi üzerinden indir"</string>
+    <string name="dict_available_notification_description" msgid="5360056805680595057">"İncelemek ve indirmek için bas"</string>
+    <string name="user_dict_settings_add_word_hint" msgid="4186108932162183595">"Bir kelime yaz"</string>
+    <string name="user_dict_settings_empty_text" msgid="2730443669360549945">"Kullanıcı sözlüğünde kelime yok. Kelime eklemek için Ekle (+) düğmesine dokun."</string>
+</resources>

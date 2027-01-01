@@ -1,0 +1,24 @@
+# esle.py üretir; elle değiştirme
+c PINK
+h kip zil
+h sutunlar ses
+x media_volume,separate_ring_volume,notification_volume,alarm_volume
+s sound_patterns_category|Sesler
+r phone_ringtone|Zil sesi|
+r notification_ringtone|Bildirim sesi|
+r alarm_ringtone|Alarm sesi|
+s vibration_category|Titreşim
+r vibration_and_haptics|Titreşim gücü|
+r vibrate_icon|Titreşimdeyken simgesi görünsün|
+s system_sounds_and_vibrations_category|Sistem sesleri
+r dtmf_tone|Tuş takımı|
+r lockscreen_sounds_enabled|Ekran kilitlenince|
+r charging_sounds_enabled|Şarja takılınca|
+r sound_effects_enabled|Dokununca|
+r boot_sounds|Telefon açılırken|
+s audio_category|
+r spatial_audio_summary|Üç boyutlu ses|
+r media_controls|Çalan parça|
+r gesture_prevent_ringing_sound|Güç ve ses açma birlikte|
+r media_output|Medyanın çaldığı yer|
+k volume_controls_category

@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h soz Mod açıkken bunlar yine duyulsun.
+s |
+r modes_category_alarm|Alarmlar|
+r modes_category_reminders|Hatırlatıcılar|
+r modes_category_events|Takvim etkinlikleri|
+r modes_category_media|Film, müzik ve oyun|
+r modes_category_system|Dokunma sesleri|

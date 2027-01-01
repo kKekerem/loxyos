@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+s zen_modes_list|
+s |
+r add_mode|Yeni mod|

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: what the glass is made of (item 415); always opened as the page of its choice. A line of the glass file,
+     [cam] malzeme (item 421). -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_glass_look"
+    android:title="@string/lxs_page_loxy_page_glass_look">
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_doku">
+        <ListPreference
+            android:key="loxy_cam.cam.malzeme"
+            android:title="@string/lxs_page_loxy_page_glass_look"
+            android:entries="@array/loxy_cam_doku_entries"
+            android:entryValues="@array/loxy_cam_doku_values"
+            app:useSimpleSummaryProvider="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+</PreferenceScreen>

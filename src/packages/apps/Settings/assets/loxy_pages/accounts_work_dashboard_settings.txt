@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s autofill_work_app_defaults|Şifreleri dolduran
+r autofill_work_app_defaults,default_autofill_work||
+s dashboard_tile_placeholder|Hesaplar
+s |
+r auto_sync_account_data|Kendiliğinden eşitlensin|

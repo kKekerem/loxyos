@@ -1,0 +1,34 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Loxy wallpapers: the moving ones (crystal, aurora, video, a picture with depth). Pictures are
+// chosen in Settings > Duvar kağıtları (LoxyWallpaperFragment); this app has no icon.
+android_app {
+    name: "LoxyWallpapers",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+    ],
+    // Platform APIs: WallpaperService.Engine.shouldZoomOutWallpaper (hidden) and
+    // onAmbientModeChanged (system) for the parallax wallpaper.
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    product_specific: true,
+    required: [
+        "privapp-permissions-com.loxy.wallpapers.xml",
+    ],
+    optimize: {
+        enabled: false,
+    },
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-com.loxy.wallpapers.xml",
+    src: "privapp-permissions-com.loxy.wallpapers.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}

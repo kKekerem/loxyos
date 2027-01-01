@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r external_sources_settings_switch|Uygulama kurabilsin|
+f Mağaza dışından gelen bir uygulama telefonuna ve verilerine zarar verebilir.

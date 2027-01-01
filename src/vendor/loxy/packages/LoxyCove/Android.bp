@@ -1,0 +1,47 @@
+// Cove (289): the phone's link to the user's computer and to the phones around. A part of the system: it starts with the
+// phone, its pages open from Settings > Cove. The PC half of the protocol is the user's own Cove for Windows.
+
+android_app {
+    name: "LoxyCove",
+    defaults: ["loxy_shrunk_app_defaults"],
+    manifest: "AndroidManifest.xml",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    product_specific: true,
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+        "LoxyKit",
+        "androidx.core_core-ktx",
+        "androidx.activity_activity-compose",
+        "androidx.lifecycle_lifecycle-runtime-ktx",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.material3_material3",
+        "kotlinx_coroutines_android",
+        "kotlin-stdlib",
+    ],
+    kotlincflags: ["-Xjvm-default=all"],
+    required: [
+        "privapp-permissions-loxy-cove.xml",
+        "default-permissions-loxy-cove.xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy-cove.xml",
+    src: "privapp-permissions-loxy-cove.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-loxy-cove.xml",
+    src: "default-permissions-loxy-cove.xml",
+    sub_dir: "default-permissions",
+    product_specific: true,
+}

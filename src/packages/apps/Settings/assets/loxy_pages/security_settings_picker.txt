@@ -1,0 +1,14 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h soz Kısa bir PIN bile kaydırmaktan çok daha güvenlidir.
+s |
+r unlock_set_off|Yok|
+r unlock_set_none|Kaydırma|Koruma yok
+r unlock_set_pattern|Desen|Orta güvenli
+r unlock_set_pin|PIN|Güvenli
+r unlock_set_password|Şifre|En güvenli
+s unlock_settings|
+r auto_pin_confirm|Basamak tamamlanınca açılsın|
+r enhancedPinPrivacy|Tuşlara basınca iz görünmesin|
+r lock_after_timeout|Ekran kapandıktan sonra kilitle|
+r power_button_instantly_locks|Güç tuşu hemen kilitlesin|

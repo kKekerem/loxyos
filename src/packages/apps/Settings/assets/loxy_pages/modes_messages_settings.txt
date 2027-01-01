@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h soz Mod açıkken kimin mesajı gelsin?
+s zen_mode_settings_category_messages|

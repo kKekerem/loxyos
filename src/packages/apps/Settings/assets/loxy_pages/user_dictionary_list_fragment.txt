@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Buradaki sözcükler yanlış sayılmaz ve önerilir.

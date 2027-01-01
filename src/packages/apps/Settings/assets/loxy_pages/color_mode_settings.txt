@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h soz Ekranın renkleri ne kadar canlı göstersin?

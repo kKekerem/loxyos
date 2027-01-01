@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h soz Kapalı ekrana bir kez dokun: saat ve bildirimler kısa süre görünür.

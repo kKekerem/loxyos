@@ -1,0 +1,18 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+s |Gezinme
+r gesture_system_navigation_input_summary|Gezinme biçimi|
+r gesture_one_handed|Tek elle kullanma|
+s |Ekran
+r gesture_double_tap_screen_input_summary|Çift dokununca aç ve kapat|
+r gesture_tap_screen_input_summary|Dokununca saati göster|
+r gesture_pick_up_input_summary|Kaldırınca aç|
+r gesture_swipe_down_fingerprint_input_summary|Parmak iziyle bildirimleri aç|
+s |Tuşlar
+r gesture_double_tap_power_input_summary|Güç tuşuna iki kez|
+r gesture_power_menu_summary|Güç tuşunu basılı tut|
+r gesture_prevent_ringing_summary|Güç ve ses açma birlikte|
+s |
+r lx_aosp_back_tap|Arkaya vur|
+r lx_aosp_nav|Kenardan yukarı ve aşağı|
+r gesture_double_twist_input_summary|Bileğini çevir|

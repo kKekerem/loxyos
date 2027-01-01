@@ -1,0 +1,9 @@
+service bootanim /system/bin/bootanimation
+    class core animation
+    user graphics
+    # Loxy 406.8: input and log for the last stage of an update (touches, the real log)
+    group graphics audio input log
+    disabled
+    oneshot
+    ioprio rt 0
+    task_profiles MaxPerformance

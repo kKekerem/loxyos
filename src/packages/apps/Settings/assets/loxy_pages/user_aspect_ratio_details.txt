@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r app_default_pref|Uygulamanın kendi oranı|
+r fullscreen_pref|Tam ekran|
+r half_screen_pref|Yarım ekran|
+r 16_9_pref|16:9|
+r 4_3_pref|4:3|
+r 3_2_pref|3:2|
+f Değiştirince uygulama yeniden başlar; kaydetmediğin bir şey varsa gider.

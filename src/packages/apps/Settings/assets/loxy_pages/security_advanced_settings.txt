@@ -1,0 +1,14 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s security_settings_device_admin_category|
+r content_protection_preference|Aldatan uygulamaları ara|
+r manage_device_admin|Yönetici uygulamalar|
+r sim_lock_settings|SIM kilidi|
+r encryption_and_credential|Şifreleme ve sertifikalar|
+r manage_trust_agents|Açık tutan yerler ve cihazlar|
+r screen_pinning_settings|Uygulamayı sabitle|
+s work_profile_category|İş profili
+r unification|Tek kilit kullan|
+r unlock_set_or_change_profile|İş profilinin kilidi|
+r visiblepattern_profile|Deseni göster|
+r fingerprint_settings_profile|Parmak izi|

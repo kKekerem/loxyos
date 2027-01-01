@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (353.1): a row of the first page: the Stüdyo's list row; the card around it is the list's. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.loxy.parca.ParcaSatir
+        android:id="@+id/loxy_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</FrameLayout>

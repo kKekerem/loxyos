@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: how paying with the telephone works: title, what to do, one button. Takes the place of the layout of the same
+     name in res/, which had its own light blue ground in both themes.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/nfc_how_it_works_title"
+                style="@style/LoxyFlowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/nfc_how_it_works_title" />
+
+            <TextView
+                android:id="@+id/nfc_how_it_works_content"
+                style="@style/LoxyFlowWords"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/nfc_how_it_works_content" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        style="@style/LoxyFlowButtonRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.android.settings.loxy.LoxyLeadButton
+            android:id="@+id/nfc_how_it_works_button"
+            style="@style/LoxyFlowButtonRow.Last"
+            android:text="@string/nfc_how_it_works_got_it" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+     403.15: the page of a long-pressed notification; everything on it is LoxyNotifPage. -->
+<com.android.systemui.statusbar.notification.row.NotificationInfo
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/notification_guts"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusable="true"
+    android:orientation="vertical">
+    <com.android.systemui.loxy.notification.LoxyNotifPage
+        android:id="@+id/loxy_notif_page"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</com.android.systemui.statusbar.notification.row.NotificationInfo>

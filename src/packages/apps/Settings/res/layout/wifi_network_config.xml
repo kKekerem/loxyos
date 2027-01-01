@@ -1,0 +1,646 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2022 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<!-- 417.4 (Loxy): every field has its name inside, every choice is a row with its value at the end, and the advanced
+     part opens under its own row instead of in a box of another colour. All ids and views are AOSP's. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:theme="@style/Theme.Network"
+    android:id="@+id/l_wifidialog"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="4dp">
+
+    <LinearLayout android:id="@+id/wep_warning_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+        <TextView
+            style="@style/LoxyWindow.Words"
+            android:text="@string/wifi_settings_warning_wep_network"/>
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/wifi_section"/>
+
+    <LinearLayout android:id="@+id/type"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/wifi_section"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+            <com.android.settings.loxy.LoxyInputLayout
+                android:id="@+id/ssid_layout"
+                style="@style/LoxyWindow.Field"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:hint="@string/wifi_ssid"
+                android:textDirection="locale"
+                app:helperTextEnabled="true"
+                app:helperText="@string/wifi_field_required"
+                app:endIconMode="clear_text">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/ssid"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+
+            <ImageButton
+                android:id="@+id/ssid_scanner_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="15dp"
+                android:layout_marginStart="-8dp"
+                android:layout_marginEnd="12dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_scan_24dp"
+                android:tint="?android:attr/colorAccent"
+                android:contentDescription="@string/wifi_dpp_scan_qr_code"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/ssid_too_long_warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                style="@style/LoxyWindow.Wrong"
+                android:text="@string/wifi_ssid_too_long"/>
+        </LinearLayout>
+
+        <LinearLayout style="@style/LoxyWindow.Row">
+            <TextView
+                style="@style/LoxyWindow.RowName.Alone"
+                android:text="@string/wifi_security"/>
+
+            <Spinner
+                android:id="@+id/security"
+                style="@style/LoxyWindow.Choice"
+                android:prompt="@string/wifi_security"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/security_fields"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/wifi_section"
+        android:visibility="gone">
+
+        <LinearLayout android:id="@+id/eap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/wifi_section"
+            android:visibility="gone">
+
+            <LinearLayout android:id="@+id/l_method"
+                style="@style/LoxyWindow.Row"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_eap_method"/>
+
+                <Spinner
+                    android:id="@+id/method"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_eap_method"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_sim"
+                style="@style/LoxyWindow.Row"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/sim_card"/>
+
+                <Spinner
+                    android:id="@+id/sim"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/sim_card"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_phase2"
+                style="@style/LoxyWindow.Row"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/please_select_phase2"/>
+
+                <Spinner
+                    android:id="@+id/phase2"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/please_select_phase2"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_ca_cert"
+                style="@style/LoxyWindow.Row"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_eap_ca_cert"/>
+
+                <Spinner
+                    android:id="@+id/ca_cert"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_eap_ca_cert"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_min_tls_ver"
+                style="@style/LoxyWindow.Row"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_eap_min_tls_ver"/>
+
+                <Spinner
+                    android:id="@+id/min_tls_ver"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_eap_min_tls_ver"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_ocsp"
+                style="@style/LoxyWindow.Row"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_eap_ocsp"/>
+
+                <Spinner
+                    android:id="@+id/ocsp"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_eap_ocsp"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_domain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/wifi_section">
+                <com.android.settings.loxy.LoxyInputLayout
+                    style="@style/LoxyWindow.Field"
+                    android:hint="@string/wifi_eap_domain">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/domain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textNoSuggestions"
+                        android:maxLength="500"
+                        android:singleLine="true"/>
+                </com.android.settings.loxy.LoxyInputLayout>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/no_domain_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.Wrong"
+                    android:text="@string/wifi_no_domain_warning"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_user_cert"
+                style="@style/LoxyWindow.Row"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_eap_user_cert"/>
+
+                <Spinner
+                    android:id="@+id/user_cert"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_eap_user_cert"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/no_user_cert_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    style="@style/LoxyWindow.Wrong"
+                    android:text="@string/wifi_no_user_cert_warning"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_identity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/wifi_section"
+                android:visibility="gone">
+                <com.android.settings.loxy.LoxyInputLayout
+                    style="@style/LoxyWindow.Field"
+                    android:hint="@string/wifi_eap_identity">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/identity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textNoSuggestions"
+                        android:maxLength="500"
+                        android:singleLine="true"/>
+                </com.android.settings.loxy.LoxyInputLayout>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/l_anonymous"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/wifi_section"
+                android:visibility="gone">
+                <com.android.settings.loxy.LoxyInputLayout
+                    style="@style/LoxyWindow.Field"
+                    android:hint="@string/wifi_eap_anonymous">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/anonymous"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textNoSuggestions"
+                        android:maxLength="500"
+                        android:singleLine="true"/>
+                </com.android.settings.loxy.LoxyInputLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/password_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/wifi_section">
+            <com.android.settings.loxy.LoxyInputLayout
+                android:id="@+id/password_input_layout"
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/wifi_password"
+                android:textDirection="locale"
+                app:endIconMode="password_toggle">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/password"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textPassword"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+        </LinearLayout>
+
+        <!-- The eye inside the field shows the password; the check box stays for the code that asks it. -->
+        <LinearLayout android:id="@+id/show_password_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/wifi_section">
+            <CheckBox android:id="@+id/show_password"
+                style="@style/LoxyWindow.Check"
+                android:text="@string/wifi_show_password"
+                android:visibility="gone"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/advanced_options_layout"
+        style="@style/LoxyWindow.Row"
+        android:layout_marginTop="6dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/wifi_advanced_toggle_description">
+
+        <TextView
+            style="@style/LoxyWindow.RowName"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/wifi_show_advanced"/>
+
+        <ImageView
+            android:id="@+id/advanced_options_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_keyboard_arrow_down"
+            android:tint="@color/loxy_ink2_glass"/>
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/wifi_advanced_fields"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/sharing_toggle_fields"
+            style="@style/LoxyWindow.Row"
+            android:visibility="gone"
+            android:focusable="true"
+            android:clickable="true">
+
+            <LinearLayout style="@style/LoxyWindow.RowWords">
+                <TextView
+                    style="@style/LoxyWindow.RowName"
+                    android:text="@string/wifi_share_preference_title"/>
+
+                <TextView
+                    style="@style/LoxyWindow.RowNote"
+                    android:text="@string/wifi_share_preference_summary"/>
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/share_wifi_network"
+                style="@style/SettingslibSwitchStyle.Expressive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/edit_wifi_network_configuration_fields"
+            style="@style/LoxyWindow.Row"
+            android:visibility="gone"
+            android:focusable="true"
+            android:clickable="true">
+
+            <LinearLayout style="@style/LoxyWindow.RowWords">
+                <TextView
+                    style="@style/LoxyWindow.RowName"
+                    android:text="@string/wifi_allow_edit_configuration_title"/>
+
+                <TextView
+                    style="@style/LoxyWindow.RowNote"
+                    android:text="@string/wifi_allow_edit_configuration_summary"/>
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/edit_wifi_network_configuration"
+                style="@style/SettingslibSwitchStyle.Expressive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/hidden_settings_field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout style="@style/LoxyWindow.Row">
+                <TextView android:id="@+id/hidden_settings_title"
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_hidden_network"
+                    android:accessibilityHeading="true"/>
+
+                <Spinner
+                    android:id="@+id/hidden_settings"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_hidden_network"/>
+            </LinearLayout>
+
+            <TextView android:id="@+id/hidden_settings_warning"
+                style="@style/LoxyWindow.Words"
+                android:paddingBottom="8dp"
+                android:text="@string/wifi_hidden_network_warning"
+                android:visibility="gone"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/metered_settings_fields"
+            style="@style/LoxyWindow.Row"
+            android:visibility="gone">
+
+            <TextView android:id="@+id/metered_settings_title"
+                style="@style/LoxyWindow.RowName.Alone"
+                android:text="@string/data_usage_metered_yes"
+                android:accessibilityHeading="true"/>
+
+            <Spinner
+                android:id="@+id/metered_settings"
+                style="@style/LoxyWindow.Choice"
+                android:prompt="@string/data_usage_metered_yes"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/proxy_settings_fields"
+            style="@style/LoxyWindow.Row"
+            android:visibility="gone">
+
+            <TextView android:id="@+id/proxy_settings_title"
+                style="@style/LoxyWindow.RowName.Alone"
+                android:text="@string/proxy_settings_title"
+                android:accessibilityHeading="true"/>
+
+            <Spinner
+                android:id="@+id/proxy_settings"
+                style="@style/LoxyWindow.Choice"
+                android:prompt="@string/proxy_settings_title"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/proxy_warning_limited_support"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                style="@style/LoxyWindow.Words"
+                android:text="@string/proxy_warning_limited_support"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/proxy_pac_field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/wifi_section"
+            android:visibility="gone">
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/proxy_url_title"
+                app:placeholderText="@string/proxy_url_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/proxy_pac"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/proxy_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/wifi_section"
+            android:visibility="gone">
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/proxy_hostname_label"
+                app:placeholderText="@string/proxy_hostname_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/proxy_hostname"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/proxy_port_label"
+                app:placeholderText="@string/proxy_port_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/proxy_port"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/proxy_exclusionlist_label"
+                app:placeholderText="@string/proxy_exclusionlist_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/proxy_exclusionlist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/ip_fields"
+            style="@style/LoxyWindow.Row"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/LoxyWindow.RowName.Alone"
+                android:text="@string/wifi_ip_settings"
+                android:accessibilityHeading="true"/>
+
+            <Spinner
+                android:id="@+id/ip_settings"
+                style="@style/LoxyWindow.Choice"
+                android:prompt="@string/wifi_ip_settings"/>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/staticip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/wifi_section"
+            android:visibility="gone">
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/wifi_ip_address"
+                app:placeholderText="@string/wifi_ip_address_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/ipaddress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/wifi_gateway"
+                app:placeholderText="@string/wifi_gateway_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/gateway"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/wifi_network_prefix_length"
+                app:placeholderText="@string/wifi_network_prefix_length_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/network_prefix_length"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/wifi_dns1"
+                app:placeholderText="@string/wifi_dns1_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/dns1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+
+            <com.android.settings.loxy.LoxyInputLayout
+                style="@style/LoxyWindow.Field"
+                android:hint="@string/wifi_dns2"
+                app:placeholderText="@string/wifi_dns2_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/dns2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="500"
+                    android:singleLine="true"/>
+            </com.android.settings.loxy.LoxyInputLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/privacy_settings_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout style="@style/LoxyWindow.Row">
+                <TextView android:id="@+id/privacy_settings_title"
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_privacy_settings"
+                    android:accessibilityHeading="true"/>
+
+                <Spinner
+                    android:id="@+id/privacy_settings"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_privacy_settings"
+                    android:entries="@array/wifi_privacy_entries"/>
+            </LinearLayout>
+
+            <LinearLayout style="@style/LoxyWindow.Row">
+                <TextView
+                    style="@style/LoxyWindow.RowName.Alone"
+                    android:text="@string/wifi_privacy_device_name_settings"/>
+
+                <Spinner
+                    android:id="@+id/dhcp_settings"
+                    style="@style/LoxyWindow.Choice"
+                    android:prompt="@string/wifi_privacy_device_name_settings"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

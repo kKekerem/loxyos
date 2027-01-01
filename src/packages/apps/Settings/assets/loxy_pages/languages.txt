@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r add_a_language|Dil ekle|
+s key_category_terms_of_address|
+r key_terms_of_address|Sana nasıl seslensin|

@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+s |
+r force_swcrypto_fallback|Yazılımla çöz|Donanım yerine; yalnız deneme için

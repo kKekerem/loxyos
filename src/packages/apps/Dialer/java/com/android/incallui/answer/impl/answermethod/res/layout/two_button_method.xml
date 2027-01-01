@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2016 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License
+  -->
+
+<!-- Loxy: incoming-call answer / decline as two Material 3 Expressive filled icon buttons with
+     labels. Decline uses the error role; the answer colour is set in TwoButtonMethod (call green
+     harmonised with the theme primary). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:gravity="bottom|center_horizontal"
+  android:orientation="vertical">
+  <TextView
+    android:id="@+id/two_button_hint_text"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="32dp"
+    android:accessibilityLiveRegion="polite"
+    android:textAppearance="@style/Dialer.Incall.TextAppearance"
+    android:alpha="0"/>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="@dimen/two_button_bottom_padding"
+    android:gravity="bottom|center_horizontal"
+    android:orientation="horizontal">
+
+    <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="@dimen/loxy_two_button_gap"
+      android:clipChildren="false"
+      android:clipToPadding="false"
+      android:gravity="center_horizontal"
+      android:orientation="vertical">
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/two_button_decline_button"
+        style="@style/Widget.Loxy.Answer.Decline"
+        android:contentDescription="@string/a11y_call_incoming_decline_description"/>
+
+      <TextView
+        android:id="@+id/two_button_decline_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/two_button_label_padding"
+        android:importantForAccessibility="no"
+        android:text="@string/call_incoming_decline"
+        android:textAppearance="@style/Dialer.Incall.TextAppearance.Label"/>
+
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:clipChildren="false"
+      android:clipToPadding="false"
+      android:gravity="center_horizontal"
+      android:orientation="vertical">
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/two_button_answer_button"
+        style="@style/Widget.Loxy.Answer.Answer"
+        android:contentDescription="@string/a11y_call_incoming_answer_description"/>
+
+      <TextView
+        android:id="@+id/two_button_answer_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/two_button_label_padding"
+        android:importantForAccessibility="no"
+        android:text="@string/call_incoming_answer"
+        android:textAppearance="@style/Dialer.Incall.TextAppearance.Label"/>
+
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

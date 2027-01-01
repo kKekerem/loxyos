@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz İşitme cihazını eşleme durumuna al ve telefonun yanında tut.

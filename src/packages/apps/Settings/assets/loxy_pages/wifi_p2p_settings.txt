@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz İki cihaz, aralarında bir ağ olmadan doğrudan bağlanır.
+s |
+r p2p_this_device|Bu telefonun adı|
+s p2p_peer_devices|Yakındakiler
+s |
+r p2p_persistent_group|Hatırlanan gruplar|

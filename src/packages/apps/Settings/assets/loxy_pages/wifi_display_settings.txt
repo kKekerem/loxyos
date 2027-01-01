@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Televizyon ya da başka bir ekran aynı Wi-Fi ağındaysa burada görünür.

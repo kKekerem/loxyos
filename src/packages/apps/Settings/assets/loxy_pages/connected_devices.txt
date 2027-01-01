@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s previously_connected_devices|
+r add_bt_devices|Yeni cihaz ekle|Bluetooth kendiliğinden açılır
+r previously_connected_devices_see_all|Kayıtlı cihazlar|
+s |Cove
+r lx_cove|Cihazlarım|
+s |
+r connection_preferences|Bağlantı tercihleri|

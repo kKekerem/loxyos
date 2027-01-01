@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h soz Ekran sıcak bir renge döner. Loş yerde gözün daha az yorulur.
+k night_display_temperature
+s |
+r night_display_auto_mode|Ne zaman|
+r night_display_start_time|Başlangıç|
+r night_display_end_time|Bitiş|

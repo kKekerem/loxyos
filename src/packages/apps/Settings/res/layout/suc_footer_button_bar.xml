@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: the end of every page that leads through something. Takes the place of setupcompat's layout of the same
+     name; the buttons themselves still come from FooterBarMixin.
+-->
+<com.android.settings.loxy.LoxyFlowButtons
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/suc_footer_button_bar"
+    style="@style/SucPartnerCustomizationButtonBar.Stackable"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content" />

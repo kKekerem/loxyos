@@ -1,0 +1,13 @@
+# esle.py üretir; elle değiştirme
+c PINK
+h soz Telefon çalınca, bildirim gelince ve ekrana dokununca ne zaman titresin?
+s toggle_vibration_category_call|Aramalar
+r toggle_ring_vibration_intensity|Zil çalarken|
+r toggle_apply_ramping_ringer|Önce titret, sonra sesi aç|
+s toggle_vibration_category_notification_alarm|Bildirimler ve alarmlar
+r toggle_notification_vibration_intensity|Bildirim|
+r toggle_alarm_vibration_intensity|Alarm|
+s toggle_vibration_category_haptics|Dokunma
+r toggle_haptic_feedback_intensity|Ekrana dokununca|
+r toggle_media_vibration_intensity|Medyayla birlikte|
+r toggle_keyboard_vibration_enabled|Klavyede yazarken|

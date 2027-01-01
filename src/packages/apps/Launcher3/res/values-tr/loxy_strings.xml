@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="loxy_search_hint">Ara</string>
+    <string name="loxy_search_expected">Önerilenler</string>
+    <string name="loxy_search_elsewhere">Başka yerde ara</string>
+    <string name="loxy_search_web">Web\'de ara</string>
+    <string name="loxy_search_store">%1$s içinde ara</string>
+    <string name="loxy_search_apps">Uygulamalar</string>
+    <string name="loxy_search_settings">Ayarlar</string>
+    <string name="loxy_search_contacts">Kişiler</string>
+    <string name="loxy_search_contacts_permission">Kişilerde aramak için erişim izni ver</string>
+    <string name="loxy_search_no_results">Sonuç yok</string>
+    <string name="loxy_widget_mix">Karıştır</string>
+    <string name="loxy_widget_unmix">Ayır</string>
+    <string name="loxy_widget_mix_pick">Karıştırmak için başka bir widget\'a dokunun</string>
+    <string name="loxy_widget_mix_cancel">İptal</string>
+    <string name="loxy_widget_stack_rotate">Otomatik döndür</string>
+    <string name="loxy_home_locked">Ana ekran düzeni kilitli</string>
+    <!-- Long-press entry: the app icon becomes two cells wide (2x1) / back to one cell. -->
+    <string name="loxy_icon_wide">Geniş simge</string>
+    <string name="loxy_icon_normal">Normal simge</string>
+    <string name="loxy_icon_wide_no_room">Bu simgenin yanında boş yer yok</string>
+    <!-- Long-press entry: dot handles around the app icon, like a widget. -->
+    <string name="loxy_icon_resize">Boyutlandır</string>
+    <!-- Widget frame: Material 3 shape of the widget (item 109). -->
+    <string name="loxy_widget_shape">Şekil</string>
+    <string name="loxy_widget_shape_default">Varsayılan</string>
+    <string name="loxy_widget_shape_done">Bitti</string>
+    <!-- Long press on the home screen (item 262): opens the home screen's section in Settings. -->
+    <string name="loxy_customize">Özelleştir</string>
+</resources>

@@ -1,0 +1,19 @@
+android_app {
+    // Superseded on 10 Nov by vendor/loxy/packages/LoxyCamera (CameraX + Compose M3); kept,
+    // not in any product.
+    name: "LoxyCameraOld",
+    srcs: ["src/**/*.kt", "src/**/*.java"],
+    resource_dirs: ["res"],
+    static_libs: [
+        "androidx.appcompat_appcompat",
+        "androidx.core_core-ktx",
+        "com.google.android.material_material",
+    ],
+    overrides: [
+        "Camera2",
+        "LegacyCamera",
+    ],
+    sdk_version: "current",
+    product_specific: true,
+    certificate: "platform",
+}

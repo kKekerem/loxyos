@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r alarms_and_reminders_switch|Alarm kurabilsin|Tam saatinde çalar, arka planda biraz pil harcar

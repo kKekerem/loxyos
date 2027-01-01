@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h soz Uygulamaların içinde açılan sayfaları gösteren motor.

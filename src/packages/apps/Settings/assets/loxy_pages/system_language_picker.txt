@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s system_language_suggested_category|Önerilenler
+s system_language_all_supported_category|Bütün diller

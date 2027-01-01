@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s installed_apps_web_action|
+r instant_app_web_action_toggle|Kurmadan açılan uygulamalar|

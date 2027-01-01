@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Loxy OS
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="loxy_power_restart_recovery">Kurtarma modu</string>
+    <string name="loxy_power_restart_bootloader">Önyükleyici</string>
+    <string name="loxy_power_restart_systemui">Arayüzü yenile</string>
+    <string name="loxy_power_safe_mode">Güvenli mod</string>
+    <string name="loxy_power_slide_to_power_off">kapatmak için kaydırın</string>
+    <string name="loxy_power_cancel">İptal</string>
+    <string name="loxy_power_again_off">Kapatmak için yeniden dokun</string>
+    <string name="loxy_power_again_restart">Yeniden başlatmak için yeniden dokun</string>
+    <string name="loxy_lock_app_shortcut_1">Uygulama kısayolu 1</string>
+    <string name="loxy_lock_app_shortcut_2">Uygulama kısayolu 2</string>
+    <!-- Loxy lock screen, "only the number" (item 285): stands after the figure, as in "4 notifications". -->
+    <plurals name="loxy_lock_notifications">
+        <item quantity="one">bildirim</item>
+        <item quantity="other">bildirim</item>
+    </plurals>
+    <!-- Arranging the panel (item 383). -->
+    <string name="loxy_panel_edit_title">Denetimler</string>
+    <string name="loxy_panel_edit_reset">İlk düzene dön</string>
+    <string name="loxy_panel_edit_done">Bitti</string>
+    <string name="loxy_panel_edit_add">Denetim ekle</string>
+    <string name="loxy_panel_edit_add_apps">Uygulamalarından</string>
+    <string name="loxy_panel_edit_add_one"><xliff:g id="tile">%1$s</xliff:g> ekle</string>
+    <!-- The pages the tiles of the panel open (item 384.9). -->
+    <string name="loxy_page_wifi">Wi\u2011Fi</string>
+    <string name="loxy_page_share">Paylaş</string>
+    <string name="loxy_page_volume">Ses düzeyi</string>
+    <string name="loxy_page_cast_stop">Yayını durdur</string>
+    <string name="loxy_sound_title">Ses</string>
+    <string name="loxy_sound_plays">%1$s burada çalıyor</string>
+    <string name="loxy_sound_call">Arama burada</string>
+    <string name="loxy_sound_idle">Ses buradan çıkar</string>
+    <string name="loxy_sound_mic">Mikrofon</string>
+    <string name="loxy_sound_output">Ses çıkışı</string>
+    <string name="loxy_record_camera">Ön kamera</string>
+    <string name="loxy_record_touches">Dokunuşları göster</string>
+    <string name="loxy_record_no_color">Renk yok</string>
+    <string name="loxy_record_warns_screen">Ekranda görünen ve duyulan her şey kaydedilir; şifreler ve mesajlar da.</string>
+    <string name="loxy_record_warns_app">Uygulamada görünen ve duyulan her şey kaydedilir; şifreler ve mesajlar da.</string>
+    <!-- Turning an app's notifications off (item 372). -->
+    <string name="loxy_channels_all">Bütün bildirimler</string>
+    <string name="loxy_channels_this">Bu bildirim</string>
+    <!-- the button on a notification that brings a one-time code, and what it says once it is copied -->
+    <string name="loxy_code_copy">Kodu kopyala</string>
+    <string name="loxy_code_copied">Kopyalandı</string>
+    <string name="loxy_code_label">Kod</string>
+
+    <!-- 403.14: a notification swiped away can be taken back -->
+    <string name="loxy_undo">Geri al</string>
+    <plurals name="loxy_undo_many">
+        <item quantity="one">%d bildirimi geri al</item>
+        <item quantity="other">%d bildirimi geri al</item>
+    </plurals>
+    <string name="loxy_undo_said">Bildirim silindi</string>
+    <!-- 403.15: the page of a long-pressed notification -->
+    <string name="loxy_way_first">Öncelikli</string>
+    <string name="loxy_way_loud">Sesli</string>
+    <string name="loxy_way_silent">Sessiz</string>
+    <string name="loxy_way_first_says">Listenin en üstünde, sesli gelir.</string>
+    <string name="loxy_way_first_bubble">Balon olarak açılır.</string>
+    <string name="loxy_way_first_dnd">Rahatsız Etme açıkken de gelir.</string>
+    <string name="loxy_way_loud_says">Ses veya titreşimle gelir.</string>
+    <string name="loxy_way_silent_says">Ses ve titreşim yok, listede bekler.</string>
+    <string name="loxy_quiet_hour">1 saat sustur</string>
+    <string name="loxy_quiet_until">%1$s olana kadar sessiz</string>
+    <string name="loxy_notif_off">Bildirimleri kapat</string>
+    <string name="loxy_live_says">İş sürdükçe ekranda kalır.</string>
+    <string name="loxy_live_off">Canlı bildirimleri kapat</string>
+</resources>

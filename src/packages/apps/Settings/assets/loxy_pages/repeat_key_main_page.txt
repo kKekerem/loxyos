@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k repeat_keys_timeout_preference,repeat_keys_delay_preference

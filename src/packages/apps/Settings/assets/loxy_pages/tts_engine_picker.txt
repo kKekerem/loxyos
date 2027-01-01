@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Yazıları sesli okuyan uygulama.
+f Mağazadan başka sesler kurabilirsin.

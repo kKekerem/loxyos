@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h yanyana @cozunurluk
+f Değiştirince bazı uygulamalar yeniden başlar.

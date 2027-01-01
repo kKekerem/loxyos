@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     Loxy keyboard themes. They inherit the Material (LXX) themes so keyboard layouts, icons
+     and the Keyboard.themeId used by <case keyboardTheme=...> stay identical; the Loxy look
+     (colours, key shapes, gaps, glass) is applied in code by
+     com.android.inputmethod.keyboard.loxy.LoxyKbStyler; a style only says light or dark signs.
+     The ids must match LoxyKbTokens.STYLE_*.
+-->
+<resources>
+    <style name="KeyboardTheme.Loxy_Dark" parent="KeyboardTheme.LXX_Dark">
+        <item name="loxyKeyboardStyle">2</item>
+    </style>
+    <style name="KeyboardTheme.Loxy_Light" parent="KeyboardTheme.LXX_Light">
+        <item name="loxyKeyboardStyle">3</item>
+    </style>
+</resources>

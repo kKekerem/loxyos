@@ -1,0 +1,19 @@
+package {
+    // http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app {
+    name: "CertInstaller",
+    static_libs: [
+        "bouncycastle-unbundled",
+    ],
+    srcs: ["src/**/*.java"],
+    // Loxy: res-loxy has Android's Turkish words the way the phone speaks (tools/liste/sen.py); the last one wins
+    resource_dirs: [
+        "res",
+        "res-loxy",
+    ],
+    platform_apis: true,
+    certificate: "platform",
+}

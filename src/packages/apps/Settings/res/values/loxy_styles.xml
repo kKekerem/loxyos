@@ -1,0 +1,413 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4: what stands inside the windows of Settings. One set of measures for all of them, the same as the system's
+     alert (LoxyAlert) and Stüdyo's parts: words begin 20 dp from the card's edge, 15 sp in the second ink; a row is
+     17 sp, airy, without a line under it; a value one can change is in the accent colour; a field is the system's
+     capsule with its name inside. Every layout of a window takes its clothes from here. -->
+<resources>
+    <dimen name="loxy_window_side">20dp</dimen>
+    <!-- A field's body reaches a little further out than the words: its own round ends need the room. -->
+    <dimen name="loxy_window_field_side">16dp</dimen>
+
+    <!-- 417.4.6: the pages that lead through something (LoxyFlow in themes_suw.xml). One thing per page: what it is about
+         in the middle, airy, and the buttons at the end. -->
+    <dimen name="loxy_flow_side">24dp</dimen>
+
+    <style name="LoxyFlowTitle">
+        <item name="android:layout_gravity">top</item>
+        <item name="android:layout_marginLeft">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginRight">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginTop">44dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textAlignment">gravity</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:lineSpacingMultiplier">1.04</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="LoxyFlowWords">
+        <item name="android:layout_gravity">top</item>
+        <item name="android:layout_marginLeft">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginRight">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textAlignment">gravity</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/loxy_ink2_glass</item>
+        <item name="android:lineSpacingMultiplier">1.14</item>
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:hyphenationFrequency">none</item>
+    </style>
+
+    <!-- The same words inside the page's own frame, which has the sides already. -->
+    <style name="LoxyFlowWords.Inside">
+        <item name="android:layout_marginLeft">0dp</item>
+        <item name="android:layout_marginRight">0dp</item>
+        <item name="android:layout_marginTop">0dp</item>
+    </style>
+
+    <!-- Several sentences, or a list: read from the start of the line. -->
+    <style name="LoxyFlowWords.Read" parent="LoxyFlowWords.Inside">
+        <item name="android:gravity">start</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:layout_marginBottom">14dp</item>
+    </style>
+
+    <style name="LoxyFlowWords.Wrong" parent="LoxyFlowWords.Inside">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/loxy_wrong</item>
+    </style>
+
+    <!-- A field of a page, and its name above it. -->
+    <style name="LoxyFlowFieldName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginEnd">@dimen/loxy_flow_side</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow</item>
+    </style>
+
+    <style name="LoxyFlowField" parent="@android:style/Widget.Material.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">20dp</item>
+        <item name="android:layout_marginEnd">20dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- The name of a part of a page. -->
+    <style name="LoxyFlowSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <!-- One of several answers: its words at the start, the mark at the end of the row. -->
+    <style name="LoxyFlowChoice" parent="@android:style/Widget.Material.CompoundButton.RadioButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textAlignment">textStart</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">66dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <!-- Two buttons of equal width at the end of a page that is no setup page; one alone is as wide as the page. -->
+    <style name="LoxyFlowButtonRow">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:paddingLeft">15dp</item>
+        <item name="android:paddingRight">15dp</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">18dp</item>
+    </style>
+
+    <style name="LoxyFlowButtonRow.First" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginLeft">5dp</item>
+        <item name="android:layout_marginRight">5dp</item>
+    </style>
+
+    <style name="LoxyFlowButtonRow.Last" parent="LoxyFlowButtonRow.First" />
+
+    <style name="TextAppearance.LoxyWindow" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/loxy_ink2_glass</item>
+    </style>
+
+    <style name="TextAppearance.LoxyWindow.Row">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="TextAppearance.LoxyWindow.Value">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">?android:attr/colorAccent</item>
+    </style>
+
+    <style name="TextAppearance.LoxyWindow.Small">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="TextAppearance.LoxyWindow.Wrong">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/loxy_wrong</item>
+    </style>
+
+    <!-- A code to compare or to type on the other device. -->
+    <style name="TextAppearance.LoxyWindow.Code">
+        <item name="android:textSize">34sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="TextAppearance.LoxyWindow.Title">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="TextAppearance.LoxyWindow.FieldName">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- What the window says. -->
+    <style name="LoxyWindow" />
+
+    <style name="LoxyWindow.Words">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/loxy_window_side</item>
+        <item name="android:paddingEnd">@dimen/loxy_window_side</item>
+        <item name="android:lineSpacingMultiplier">1.12</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow</item>
+    </style>
+
+    <style name="LoxyWindow.Wrong" parent="LoxyWindow.Words">
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Wrong</item>
+        <item name="android:paddingTop">4dp</item>
+    </style>
+
+    <style name="LoxyWindow.Code" parent="LoxyWindow.Words">
+        <item name="android:textAlignment">center</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Code</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <!-- One thing per row: its name, and at the end its value or its switch. -->
+    <style name="LoxyWindow.Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">@dimen/loxy_window_side</item>
+        <item name="android:paddingEnd">@dimen/loxy_window_side</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <style name="LoxyWindow.RowWords">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">14dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="LoxyWindow.RowName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+    </style>
+
+    <!-- The name directly in the row, without words under it. -->
+    <style name="LoxyWindow.RowName.Alone">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_marginEnd">14dp</item>
+    </style>
+
+    <!-- The symbol at the row's beginning: bare, in the accent colour. -->
+    <style name="LoxyWindow.RowSymbol">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_marginEnd">14dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">?android:attr/colorAccent</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <!-- A title the window writes itself, in the measures of the alert's own. -->
+    <style name="LoxyWindow.Title" parent="LoxyWindow.Words">
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Title</item>
+    </style>
+
+    <style name="LoxyWindow.RowNote">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow</item>
+    </style>
+
+    <!-- A value one can only read, after its name. -->
+    <style name="LoxyWindow.RowValue">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textAlignment">viewEnd</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+        <item name="android:textColor">@color/loxy_ink2_glass</item>
+    </style>
+
+    <!-- Something one only reads: its name, and the value under it in the accent colour. -->
+    <style name="LoxyWindow.InfoName">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/loxy_window_side</item>
+        <item name="android:paddingEnd">@dimen/loxy_window_side</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+    </style>
+
+    <style name="LoxyWindow.InfoValue" parent="LoxyWindow.InfoName">
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow</item>
+        <item name="android:textColor">?android:attr/colorAccent</item>
+        <item name="android:textIsSelectable">true</item>
+    </style>
+
+    <!-- A row of a list the window builds itself: one line, pressed as a whole. -->
+    <style name="LoxyWindow.ListRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:paddingStart">@dimen/loxy_window_side</item>
+        <item name="android:paddingEnd">@dimen/loxy_window_side</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
+
+    <!-- A field whose title already says what it is: the capsule with its example in it. -->
+    <style name="LoxyWindow.PlainField" parent="@android:style/Widget.Material.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/loxy_window_field_side</item>
+        <item name="android:layout_marginEnd">@dimen/loxy_window_field_side</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+        <item name="android:textColorHint">@color/loxy_field_name</item>
+    </style>
+
+    <!-- A value with several choices, after its name. -->
+    <style name="LoxyWindow.Choice" parent="@android:style/Widget.Material.Spinner">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/loxy_window_value</item>
+        <item name="android:dropDownVerticalOffset">44dp</item>
+        <item name="android:gravity">end|center_vertical</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+    </style>
+
+    <!-- The chosen value's words; the room at their end is the two arrows'. -->
+    <style name="LoxyWindow.ChoiceWords" parent="@android:style/Widget.DeviceDefault.TextView.SpinnerItem">
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Value</item>
+        <item name="android:textAlignment">viewEnd</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">24dp</item>
+    </style>
+
+    <style name="LoxyWindow.Check">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/loxy_window_field_side</item>
+        <item name="android:layout_marginEnd">@dimen/loxy_window_side</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="LoxyWindow.Radio" parent="LoxyWindow.Check">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <!-- A field with its name inside (com.android.settings.loxy.LoxyInputLayout). Material moves the name; the ground
+         is the system's capsule (LoxyField), so Material's own box and its underline are not there. -->
+    <style name="Widget.Loxy" parent="" />
+
+    <style name="Widget.Loxy.TextInputLayout" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.Loxy.TextInputEditText</item>
+        <item name="boxBackgroundColor">@android:color/transparent</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="boxCollapsedPaddingTop">9dp</item>
+        <item name="hintTextAppearance">@style/TextAppearance.LoxyWindow.FieldName</item>
+        <item name="hintTextColor">?android:attr/colorAccent</item>
+        <item name="android:textColorHint">@color/loxy_field_name</item>
+        <item name="placeholderTextColor">@color/loxy_field_name</item>
+        <item name="helperTextTextAppearance">@style/TextAppearance.LoxyWindow.Small</item>
+        <item name="helperTextTextColor">@color/loxy_field_name</item>
+        <item name="errorTextAppearance">@style/TextAppearance.LoxyWindow.Small</item>
+        <item name="errorTextColor">@color/loxy_wrong</item>
+        <item name="errorIconDrawable">@null</item>
+        <item name="startIconTint">@color/loxy_field_name</item>
+        <item name="endIconTint">@color/loxy_field_name</item>
+    </style>
+
+    <style name="ThemeOverlay.Loxy" parent="" />
+
+    <style name="ThemeOverlay.Loxy.TextInputEditText">
+        <item name="editTextStyle">@style/Widget.Loxy.TextInputEditText</item>
+    </style>
+
+    <style name="Widget.Loxy.TextInputEditText" parent="Widget.Material3.TextInputEditText.FilledBox">
+        <!-- the theme's own ground: the system puts its capsule in that place -->
+        <item name="android:background">?android:attr/editTextBackground</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:paddingTop">26dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.LoxyWindow.Row</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="LoxyWindow.Field">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/loxy_window_field_side</item>
+        <item name="android:layout_marginEnd">@dimen/loxy_window_field_side</item>
+        <item name="android:layout_marginTop">10dp</item>
+    </style>
+</resources>

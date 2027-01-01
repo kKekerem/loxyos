@@ -1,0 +1,13 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r captioning_font_size|Boyut|
+r captioning_preset|Görünüş|
+s captioning_custom_options_category|Kendin ayarla
+r captioning_typeface|Yazı tipi|
+r captioning_foreground_color|Yazı rengi|
+r captioning_foreground_opacity|Yazı saydamlığı|
+r captioning_edge_type|Kenar|
+r captioning_background_color|Zemin rengi|
+r captioning_background_opacity|Zemin saydamlığı|
+r captioning_window_color|Pencere rengi|

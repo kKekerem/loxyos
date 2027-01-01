@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+s feature_flag_category|
+f Deneysel; bazıları yeniden başlatınca geçerli olur.

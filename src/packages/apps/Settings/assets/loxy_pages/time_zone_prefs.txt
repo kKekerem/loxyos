@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h sayi saat
+s time_zone_fixed_offset_preference_category|
+r fixed_offset|GMT farkına göre|
+s time_zone_region_preference_category|
+r time_zone_region|Bölge|
+r time_zone_region_zone|Saat dilimi|
+f Türkiye'de yaz saati uygulanmıyor.

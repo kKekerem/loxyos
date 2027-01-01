@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: what goes when the telephone is erased. Takes the place of the layout of the same name in res/.
+-->
+<com.google.android.setupdesign.GlifLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/setup_wizard_layout"
+    style="?attr/face_layout_theme"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="true"
+    android:orientation="vertical"
+    app:sucHeaderText="@string/main_clear_title">
+
+    <LinearLayout
+        android:id="@+id/main_clear_container"
+        style="@style/SudContentFrame"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/sud_layout_subtitle"
+            style="@style/LoxyFlowWords.Read"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_clear_desc" />
+
+        <TextView
+            android:id="@+id/also_erases_external"
+            style="@style/LoxyFlowWords.Read"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_clear_desc_also_erases_external"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/also_erases_esim"
+            style="@style/LoxyFlowWords.Read"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_clear_desc_also_erases_esim"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/accounts_label"
+            style="@style/LoxyFlowWords.Read"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_clear_accounts"
+            android:visibility="gone" />
+
+        <!-- MainClear.java puts the accounts in here and takes everything else out -->
+        <LinearLayout
+            android:id="@+id/accounts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/other_users_present"
+            style="@style/LoxyFlowWords.Read"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_clear_other_users_present"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/no_cancel_mobile_plan"
+            style="@style/LoxyFlowWords.Read"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_clear_desc_no_cancel_mobile_plan"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/erase_external_option_text"
+            style="@style/LoxyFlowWords.Read"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/main_clear_desc_erase_external_storage" />
+
+        <LinearLayout
+            android:id="@+id/erase_external_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="66dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/LoxyWindow.RowName"
+                    android:text="@string/erase_external_storage" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/erase_external_storage_description"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.LoxyWindow.Small" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/erase_external"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:duplicateParentState="true"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <include layout="@layout/reset_esim_checkbox" />
+    </LinearLayout>
+
+</com.google.android.setupdesign.GlifLayout>

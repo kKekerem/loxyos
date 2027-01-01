@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h soz Ekran koruyucu ne zaman gelsin?

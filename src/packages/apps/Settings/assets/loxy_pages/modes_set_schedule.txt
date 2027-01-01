@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+s |
+r exit_at_alarm|Alarm çalınca bitsin|Alarm daha erkense mod da erken biter

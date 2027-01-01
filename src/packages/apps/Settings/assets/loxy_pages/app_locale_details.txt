@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r app_locale_disclaimer|Dil|
+f Uygulama seçtiğin dili bilmiyorsa kendi dilinde açılır.

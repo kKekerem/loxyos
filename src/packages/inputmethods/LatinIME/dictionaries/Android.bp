@@ -1,0 +1,22 @@
+// Copyright (C) 2026 Loxy OS
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["packages_inputmethods_LatinIME_license"],
+}
+
+// Loxy OS: the Turkish main dictionary (word completion and correction). AOSP ships the
+// Turkish word list but no main_tr.dict; this builds it with dicttool at build time.
+// tr_wordlist.combined is tr_wordlist.combined.gz unpacked (dicttool reads no gzip).
+genrule {
+    name: "LatinIME_loxy_dict_tr",
+    tools: [
+        "dicttool_aosp",
+        "soong_zip",
+    ],
+    srcs: ["tr_wordlist.combined"],
+    out: ["loxy_dict_tr.zip"],
+    cmd: "mkdir -p $(genDir)/res/raw && " +
+        "$(location dicttool_aosp) makedict -s $(in) -d $(genDir)/res/raw/main_tr.dict && " +
+        "$(location soong_zip) -o $(out) -C $(genDir)/res -D $(genDir)/res/raw",
+}

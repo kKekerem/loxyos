@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c PINK
+h soz İş profilindeki uygulamalar kendi sesiyle ayrılsın.
+s |
+r work_use_personal_sounds|Kişisel seslerimi kullan|
+s |
+r work_ringtone|İş telefonu zili|
+r work_notification_ringtone|İş bildirimi|
+r work_alarm_ringtone|İş alarmı|

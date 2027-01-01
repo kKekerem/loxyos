@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6 and 420: a memory card as part of the telephone's own storage, said in words. Takes the place of the layout of
+     the same name in res/.
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/storage_wizard_init_internal_text"
+    style="@style/LoxyFlowWords.Inside"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="@string/storage_wizard_init_v2_internal_summary" />

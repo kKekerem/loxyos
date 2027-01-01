@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+s app_list|

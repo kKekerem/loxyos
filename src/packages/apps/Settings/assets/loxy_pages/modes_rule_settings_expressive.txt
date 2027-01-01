@@ -1,0 +1,12 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+s zen_automatic_trigger_category|Kendiliğinden açılsın
+r zen_automatic_trigger_settings||
+s modes_filters|Kimler ulaşabilir
+r zen_mode_people|Kişiler|
+r zen_mode_apps|Uygulamalar|
+r zen_other_settings|Alarmlar ve sesler|
+r allow_all|Her bildirim gelsin|
+s modes_additional_actions|
+r mode_display_settings|Ekran|
+r mode_manual_duration|Panelden açınca|

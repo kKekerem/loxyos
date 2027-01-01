@@ -1,0 +1,22 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s loxy_lock|Kilit
+r device_unlock_subpage|Ekran kilidi|
+r loxy_secure_pin|PIN tuşlarını karıştır|
+s loxy_while_locked|Telefon kilitliyken
+r loxy_secure_power|Kapatmadan önce kilidi sor|
+r loxy_secure_network|Ağ düğmeleri kilitlensin|
+r loxy_secure_restart|Uzun süre kilitli kalınca yeniden başla|
+s loxy_apps|Uygulamalar
+r loxy_app_lock|Uygulama kilidi|
+r private_space|Özel alan|
+r app_security_subpage|Uygulama güvenliği|
+r privacy_controls_page|İzinler|Hangi uygulama neyi görüyor
+s loxy_system|Sistem
+r loxy_state_patch|Güvenlik yaması|
+r loxy_state_root|Root|
+r loxy_state_marks|Banka uygulamaları|Bankaların neye baktığı ve sonuçları
+s loxy_account|
+r account_security_subpage|Hesap güvenliği|
+r device_finders_subpage|Kayıp telefon|
+r safety_center_more_security_privacy|Daha fazlası|

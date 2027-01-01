@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Kapattığında hiçbir uygulama kullanamaz. 112 aramasında mikrofon yine açılır.
+s |
+r privacy_camera_toggle|Kamera|
+r privacy_mic_toggle|Mikrofon|
+r show_clip_access_notification|Pano okununca haber ver|

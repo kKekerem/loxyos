@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h soz Uygulamandaki bellek hatalarını bulur. Telefon yavaşlar ve yeniden başlar.
+s |
+r development_memtag|Kapatana kadar açık|
+r reboot_with_mte|Yalnız bir kez aç|

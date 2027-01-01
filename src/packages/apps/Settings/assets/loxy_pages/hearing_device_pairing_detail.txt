@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz İşitme cihazını eşleme durumuna al ve telefonun yanında tut.
+s device_control_category|
+r list_bt_devices|Bütün Bluetooth cihazları|

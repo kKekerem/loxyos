@@ -1,0 +1,72 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app {
+    name: "LoxyServices",
+    defaults: ["loxy_shrunk_app_defaults"],
+    srcs: [
+        "src/**/*.java",
+        // Kestirmeler data / run contract, shared with com.loxy.shortcuts.
+        ":LoxyShortcutsContract",
+        // The user's words for notifications, shared with the island (SystemUI).
+        ":LoxyIslandRules",
+    ],
+    resource_dirs: ["res"],
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+        // AOSP's brightness curve for the shortcuts' brightness step
+        "SettingsLibDisplayUtils",
+        // Glass clock depth effect: MediaPipe DeepLab-v3 on the lock wallpaper.
+        "tensorflowlite_java",
+    ],
+    jni_libs: [
+        "libtensorflowlite_jni",
+        "libloxy_sahne_jni",
+    ],
+    // Inside the APK (uncompressed), not in /system/lib64: the GSI system image only holds
+    // its own files (generic_system.mk artifact path requirement).
+    use_embedded_native_libs: true,
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    required: [
+        "privapp-permissions-loxy.xml",
+        "default-permissions-loxy.xml",
+    ],
+}
+
+// Item 406.9: the update screen of recovery and the boot animation, drawn inside Software update.
+cc_library_shared {
+    name: "libloxy_sahne_jni",
+    srcs: ["jni/sahne_jni.cpp"],
+    static_libs: ["libloxy_serit"],
+    shared_libs: [
+        "libjnigraphics",
+        "liblog",
+        "libz",
+    ],
+    stl: "libc++_static",
+    system_ext_specific: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy.xml",
+    src: "privapp-permissions-loxy.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-loxy.xml",
+    src: "default-permissions-loxy.xml",
+    sub_dir: "default-permissions",
+    system_ext_specific: true,
+}

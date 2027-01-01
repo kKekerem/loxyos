@@ -1,0 +1,19 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s privacy_category|Gizlilik
+r privacy_accessibility_usage|Erişilebilirliği kullananlar|
+r privacy_lock_screen_notifications,more_security_lock_screen_notifications_page|Kilit ekranında bildirimler|
+r privacy_media_controls_lockscreen|Çalan parça kilit ekranında|
+r content_capture,content_capture_custom_settings|Uygulamalar içerik önerebilsin|
+s |Güvenlik
+r content_protection_preference|Aldatan uygulamaları ara|
+r manage_device_admin|Yönetici uygulamalar|
+r sim_lock_settings|SIM kilidi|
+r encryption_and_credential|Şifreleme ve sertifikalar|
+r manage_trust_agents|Açık tutan yerler ve cihazlar|
+r screen_pinning_settings|Uygulamayı sabitle|
+r cellular_security_settings_privacy|Mobil ağ güvenliği|
+s work_profile_category|İş profili
+r unification|Tek kilit kullan|
+r unlock_set_or_change_profile|İş profilinin kilidi|
+r interact_across_profiles_privacy|İş ve kişisel uygulamalar konuşabilsin|

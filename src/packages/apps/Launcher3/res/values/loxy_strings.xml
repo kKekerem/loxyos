@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="loxy_search_hint">Search</string>
+    <string name="loxy_search_expected">Suggested</string>
+    <string name="loxy_search_elsewhere">Search elsewhere</string>
+    <string name="loxy_search_web">Search the web</string>
+    <string name="loxy_search_store">Search in %1$s</string>
+    <string name="loxy_search_apps">Apps</string>
+    <string name="loxy_search_settings">Settings</string>
+    <string name="loxy_search_contacts">Contacts</string>
+    <string name="loxy_search_contacts_permission">Allow access to contacts to search them</string>
+    <string name="loxy_search_no_results">No results</string>
+    <string name="loxy_widget_mix">Mix</string>
+    <string name="loxy_widget_unmix">Unmix</string>
+    <string name="loxy_widget_mix_pick">Tap another widget to mix it in</string>
+    <string name="loxy_widget_mix_cancel">Cancel</string>
+    <string name="loxy_widget_stack_rotate">Auto rotate</string>
+    <string name="loxy_home_locked">Home screen layout is locked</string>
+    <!-- Long-press entry: the app icon becomes two cells wide (2x1) / back to one cell. -->
+    <string name="loxy_icon_wide">Wide icon</string>
+    <string name="loxy_icon_normal">Normal icon</string>
+    <string name="loxy_icon_wide_no_room">No room beside this icon</string>
+    <!-- Long-press entry: dot handles around the app icon, like a widget. -->
+    <string name="loxy_icon_resize">Resize</string>
+    <!-- Widget frame: Material 3 shape of the widget (item 109). -->
+    <string name="loxy_widget_shape">Shape</string>
+    <string name="loxy_widget_shape_default">Default</string>
+    <string name="loxy_widget_shape_done">Done</string>
+    <!-- Long press on the home screen (item 262): opens the home screen's section in Settings. -->
+    <string name="loxy_customize">Customize</string>
+</resources>

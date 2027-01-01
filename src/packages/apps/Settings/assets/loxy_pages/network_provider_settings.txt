@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s wifi_category|
+r main_toggle_wifi|Wi-Fi|
+s access_points|Yakındaki ağlar
+r add_wifi_network|Ağ ekle|
+s wifi_ext_category|
+r saved_networks|Kayıtlı ağlar|
+r configure_network_settings|Ağ tercihleri|
+r non_carrier_data_usage|Wi-Fi veri kullanımı|

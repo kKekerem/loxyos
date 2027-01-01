@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="action_bar_label" msgid="2023171629563754892">"Ağda oturum aç"</string>
+    <string name="action_bar_title" msgid="2566334512545554724">"%1$s üzerinde oturum aç"</string>
+    <string name="ssl_error_warning" msgid="494203210316238046">"Katılmaya çalıştığın ağda güvenlik sorunları var."</string>
+    <string name="custom_scheme_warning" msgid="1809266150423969087">"Katılmaya çalıştığın ağ, başka bir uygulamayı açmak istiyor."</string>
+</resources>

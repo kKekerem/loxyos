@@ -1,0 +1,20 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Telefonu taksitle aldın. Ödeme gecikirse satıcı onu kilitleyebilir.
+s restrictions_category|Taksit bitene kadar yapamazsın
+r financed_privacy_install_apps|Mağaza dışından uygulama kurmak|
+r financed_privacy_safe_mode|Güvenli kipte başlatmak|
+r financed_privacy_multi_users|Başka kullanıcı eklemek|
+r financed_privacy_config_date_time|Saati ve saat dilimini değiştirmek|
+r financed_privacy_developer_options|Geliştirici seçeneklerini açmak|
+s credit_provider_capabilities_category|Satıcı yapabilir
+r financed_privacy_IMEI|IMEI numaranı görür|
+r financed_privacy_factory_reset|Sorun çıkarsa telefonu sıfırlar|
+s locked_mode_category|Kilitlenirse yalnız bunlar çalışır
+r financed_privacy_emergency_calls|Acil arama|
+r financed_privacy_system_info|Saat, şebeke ve pil bilgisi|
+r financed_privacy_notifications|Bildirimler ve mesajlar|
+r financed_privacy_allowlisted_apps|Satıcının izin verdiği uygulamalar|
+s fully_paid_category|Taksit bitince
+r financed_privacy_restrictions_removed|Bütün kısıtlamalar kalkar|
+r financed_privacy_uninstall_creditor_app|Satıcının uygulamasını kaldırabilirsin|

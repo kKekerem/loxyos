@@ -1,0 +1,3 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+f Bir banka ya da cüzdan uygulaması kurunca burada görünür.

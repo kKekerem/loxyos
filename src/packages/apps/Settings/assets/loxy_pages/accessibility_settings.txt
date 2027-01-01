@@ -1,0 +1,23 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s display_category|Görme
+r text_reading_options_in_a11y|Yazı ve ekran boyutu|
+r accessibility_color_and_motion|Renk ve hareket|
+r magnification_preference_screen|Büyütme|
+r reduce_bright_colors_preference|Daha da loş|
+s audio_category|Duyma
+r captioning_preference_screen|Altyazı|
+r live_caption|Canlı altyazı|
+r hearing_aid_preference|İşitme cihazları|
+r audio_adjustment_preference_screen|Mono ses ve denge|
+r flash_notifications_preference_accessibility|Işıkla haber ver|
+r toggle_audio_description|Sesli betimleme|
+s interaction_control_category|Dokunma
+r tap_assistance_preference_screen|Dokunma süreleri|
+r system_controls_preference_screen|Tuşlar ve gezinme|
+r vibration_preference_screen|Titreşim gücü|
+r pointer_and_touchpad|İmleç|
+r physical_keyboard_a11y|Takılı klavye|
+s |
+r tts_settings_preference|Metin okuma|
+r accessibility_shortcuts_preference_screen|Hızlı açma|

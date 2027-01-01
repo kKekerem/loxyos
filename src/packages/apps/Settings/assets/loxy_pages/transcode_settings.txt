@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+s |
+r transcode_user_control|Varsayılanı değiştir|
+r transcode_enable_all|Dönüştür|
+r transcode_default|Uygulamalar yeni biçimi biliyor say|
+r transcode_notification|Dönüştürürken haber ver|
+r transcode_disable_cache|Sonucu saklama|

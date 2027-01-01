@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r media_management_apps_toggle|Sormadan değiştirebilsin|Başka uygulamaların fotoğraf ve videolarını da siler

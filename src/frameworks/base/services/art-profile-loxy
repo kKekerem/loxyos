@@ -1,0 +1,23 @@
+# Loxy OS, item 411.3: our classes and the ones we changed in the system server
+# Written by Loxy-HQ/tools/cizim/aot_profil_uret.py, not by hand.
+HSPLcom/android/server/display/DisplayManagerService;->*
+HSPLcom/android/server/graphics/fonts/FontManagerService;->*
+HSPLcom/android/server/input/KeyboardLayoutManager;->*
+HSPLcom/android/server/input/LoxyCoveDevices;->*
+HSPLcom/android/server/notification/NotificationAttentionHelper;->*
+HSPLcom/android/server/power/hint/HintManagerService;->*
+HSPLcom/android/server/theming/ThemeEventDispatcher;->*
+HSPLcom/android/server/theming/ThemeEventObserver;->*
+HSPLcom/android/server/theming/ThemeManagerImpl;->*
+HSPLcom/android/server/theming/ThemeOverlayHelper;->*
+HSPLcom/android/server/theming/ThemeStateManager;->*
+HSPLcom/android/server/vibrator/HalVibration;->*
+HSPLcom/android/server/vibrator/RampDownAdapter;->*
+HSPLcom/android/server/wm/ActivityRecord;->*
+HSPLcom/android/server/wm/DisplayContent;->*
+HSPLcom/android/server/wm/StartingSurfaceController;->*
+HSPLcom/android/server/wm/Task;->*
+HSPLcom/android/server/wm/TaskSnapshotCache;->*
+HSPLcom/android/server/wm/TaskSnapshotController;->*
+HSPLcom/android/server/wm/Transition;->*
+HSPLcom/android/server/wm/WindowManagerService;->*

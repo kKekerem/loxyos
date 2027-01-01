@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h soz Yönlendirme için iki hattın numarasını yaz.
+s |
+r slot0_phone_number|1. SIM|Numarayı yaz
+r slot1_phone_number|2. SIM|Numarayı yaz

@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Bir tuşun yerine başka bir tuşun işini ver.
+s |
+r modifier_keys_caps_lock|Caps Lock|
+r modifier_keys_ctrl|Ctrl|
+r modifier_keys_alt|Alt|
+r modifier_keys_meta|Windows ya da Command|
+h ikincil İlk hâline döndür|modifier_keys_restore

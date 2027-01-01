@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h soz Telefonu nasıl açacağını seç. PIN ya da şifre her zaman yedekte kalır.
+s |
+r android_lock_screen|Ekran kilidi|
+r android_fingerprint_unlock_personal|Parmak izi|
+r android_face_unlock_personal|Yüz|
+r android_wear_unlock_personal|Saatle açma|

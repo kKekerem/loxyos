@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="whichViewApplicationNamed" msgid="8231810543224200555">"<xliff:g id="APP">%1$s</xliff:g> ile aç"</string>
+    <string name="whichEditApplicationNamed" msgid="3150137489226219100">"<xliff:g id="APP">%1$s</xliff:g> ile düzenle"</string>
+    <string name="whichSendApplicationNamed" msgid="495577664218765855">"<xliff:g id="APP">%1$s</xliff:g> ile paylaş"</string>
+    <string name="whichSendToApplicationNamed" msgid="1996548940365954543">"<xliff:g id="APP">%1$s</xliff:g> uygulamasını kullanarak gönder"</string>
+    <string name="whichHomeApplication" msgid="8797832422254564739">"Ana Ekran uygulaması seç"</string>
+    <string name="whichHomeApplicationNamed" msgid="3943122502791761387">"<xliff:g id="APP">%1$s</xliff:g> uygulamasını ana ekran olarak kullan"</string>
+    <string name="whichImageCaptureApplicationNamed" msgid="5927801386307049780">"Fotoğraf çekmek için <xliff:g id="APP">%1$s</xliff:g> uygulamasını kullan"</string>
+    <string name="chooseActivity" msgid="6659724877523973446">"İşlem seç"</string>
+    <string name="forward_intent_to_owner" msgid="6454987608971162379">"Bu uygulamayı iş profilinin dışında kullanıyorsun"</string>
+    <string name="forward_intent_to_work" msgid="2906094223089139419">"Bu uygulamayı iş profilinde kullanıyorsun"</string>
+    <string name="select_items_to_share" msgid="1026071777275022579">"Paylaşılacak öğeleri seç"</string>
+    <string name="resolver_cross_profile_blocked" msgid="3515194063758605377">"BT yöneticin tarafından engellendi"</string>
+    <string name="miniresolver_open_in_personal" msgid="8397377137465016575">"<xliff:g id="APP">%s</xliff:g> uygulaması kişisel profilinde açılsın mı?"</string>
+    <string name="miniresolver_open_in_work" msgid="4271638122142624693">"<xliff:g id="APP">%s</xliff:g> uygulaması iş profilinde açılsın mı?"</string>
+</resources>

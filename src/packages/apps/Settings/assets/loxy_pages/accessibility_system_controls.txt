@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r gesture_system_navigation_input_summary_accessibility|Gezinme biçimi|
+r gesture_system_navigation_one_handed_accessibility|Tek elle kullanma|
+r incall_power_button_behavior|Güç tuşu aramayı bitirsin|
+r toggle_lock_screen_rotation_preference|Otomatik döndürme|

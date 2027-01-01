@@ -1,0 +1,11 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s keyboards_category|
+r virtual_keyboard_pref|Klavyeler|
+r physical_keyboard_pref|Takılı klavye|
+r ime_switcher_button_in_navbar_enabled|Klavye değiştirme düğmesi|
+s input_assistance_category|
+r spellcheckers_settings|Yazım denetimi|
+r key_user_dictionary_settings|Kişisel sözlük|
+s |Loxy Klavye
+r lx_aosp_kb|Görünüş ve hareket|

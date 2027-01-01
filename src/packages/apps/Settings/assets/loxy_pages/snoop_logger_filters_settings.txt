@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+s snoop_logger_filters_category|
+f Değişiklik için Bluetooth'u kapatıp aç.

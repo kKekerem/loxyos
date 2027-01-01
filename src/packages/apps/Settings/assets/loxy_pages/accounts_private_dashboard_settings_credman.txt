@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c PURPLE
+s default_service_category|Kaydeden
+r default_credman_autofill_private||
+s |
+r auto_sync_account_data|Kendiliğinden eşitlensin|

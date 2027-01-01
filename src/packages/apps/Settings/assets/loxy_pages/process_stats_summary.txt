@@ -1,0 +1,9 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+h sayi bellek
+s memory_info|
+r performance|Durum|
+r free|Boş|
+r apps_list|Uygulamalar|Hangisi ne kadar kullanıyor
+s |
+r force_enable_pss_profiling|Kullanımı sürekli ölç|

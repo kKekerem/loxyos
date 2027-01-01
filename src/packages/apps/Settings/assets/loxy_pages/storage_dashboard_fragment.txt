@@ -1,0 +1,17 @@
+# esle.py üretir; elle değiştirme
+c TEAL
+y
+s |Ne kadar yer tutuyor
+r pref_apps|Uygulamalar|
+r pref_games|Oyunlar|
+r pref_images|Resimler|
+r pref_videos|Videolar|
+r pref_audio|Müzik ve ses|
+r pref_documents|Belgeler|
+s storage_category_splitter|Sistem
+r pref_system|Loxy|
+r temporary_files|Geçici dosyalar|
+s |Yer aç
+r pref_trash|Çöp|
+r free_up_space|Büyük dosyalar|
+r toggle_asm|Kendiliğinden yer aç|

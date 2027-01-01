@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c CYAN
+h soz Mobil ağ da Wi-Fi da yokken telefon uyduya bağlanır; mesaj gönderebilirsin.
+s key_category_how_it_works|Nasıl çalışır
+r key_supported_service|Telefon uyduyu kendi bulur|
+s key_category_satellite_apps|
+r key_see_all_satellite_apps|Uyduyla çalışan uygulamalar|

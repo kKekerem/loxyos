@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r managed_profile_location_switch|İş profilinin konumu|
+s recent_location_access|Son kullananlar
+s |
+r app_level_permissions_work|Uygulama izinleri|
+r location_services_for_work|Konum hizmetleri|

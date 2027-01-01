@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2014 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<!-- Layout of a single item for displaying sim cards. 417.4 (Loxy): a row of the alert's own list (text1/text2 are
+     dressed by LoxyAlert); the tick at its end stands on the SIM in use. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/LoxyWindow.Row">
+
+    <LinearLayout style="@style/LoxyWindow.RowWords">
+        <TextView
+            android:id="@android:id/text1"
+            style="@style/LoxyWindow.RowName" />
+        <TextView
+            android:id="@android:id/text2"
+            style="@style/LoxyWindow.RowNote" />
+    </LinearLayout>
+
+    <CheckedTextView
+        android:id="@+id/mark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:checkMark="?android:attr/listChoiceIndicatorSingle"
+        android:clickable="false"
+        android:focusable="false" />
+</LinearLayout>

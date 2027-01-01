@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.loxy.services"
+    android:sharedUserId="android.uid.system">
+
+    <!-- Nice Catch activity log: only apps signed with the platform key (Settings) read it. -->
+    <permission
+        android:name="com.loxy.permission.READ_ACTIVITY_LOG"
+        android:label="@string/activity_log_permission"
+        android:protectionLevel="signature" />
+
+    <!-- Kestirmeler (com.loxy.shortcuts) <-> LoxyServices: run shortcuts, read its data, the
+         bridge provider. Platform-signed apps only. -->
+    <permission
+        android:name="com.loxy.permission.SHORTCUTS"
+        android:label="@string/shortcuts_permission"
+        android:protectionLevel="signature" />
+
+    <!-- Lock screen / AOD layout document (LayoutProvider): the editor in Settings writes it,
+         SystemUI draws it (LOXY_KILIT_AOD_DUZENLEYICI.md §9). -->
+    <permission
+        android:name="com.loxy.permission.LAYOUT"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="com.loxy.permission.READ_ACTIVITY_LOG" />
+    <uses-permission android:name="com.loxy.permission.LAYOUT" />
+    <uses-permission android:name="com.loxy.permission.SHORTCUTS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.MODIFY_DAY_NIGHT_MODE" />
+    <uses-permission android:name="android.permission.CHANGE_OVERLAY_PACKAGES" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER_COMPONENT" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER_DIM_AMOUNT" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Item 399: the event and the step piece of the lock screen; read only while one of them is on it. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.STATUS_BAR_SERVICE" />
+    <uses-permission android:name="android.permission.INTERNAL_SYSTEM_WINDOW" />
+    <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- Grants LiveActivityListener to itself (signature|installer, no privapp entry needed). -->
+    <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS" />
+    <!-- An update and the restart of a locked phone wait for a call to end. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Kestirmeler steps: Wi-Fi, Bluetooth, Do Not Disturb, ringer, brightness. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.CONTROL_DISPLAY_BRIGHTNESS" />
+    <!-- Edge gestures: back / home / recents keys, the shade, SystemUI's screenshot service,
+         flashlight and screen off (all signature level, granted by the platform key). -->
+    <uses-permission android:name="android.permission.INJECT_EVENTS" />
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <uses-permission android:name="android.permission.DEVICE_POWER" />
+    <uses-permission android:name="com.android.systemui.permission.SELF" />
+    <!-- Kestirmeler steps and automations: mobile data, the foreground app (app opened), exact
+         alarms that fire in idle (time of day), the Wi-Fi SSID (network joined). -->
+    <uses-permission android:name="android.permission.MODIFY_PHONE_STATE" />
+    <uses-permission android:name="android.permission.REAL_GET_TASKS" />
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS" />
+    <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS" />
+    <uses-permission android:name="android.permission.NETWORK_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 2D face unlock (face/): the front camera, and being a trust agent. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.PROVIDE_TRUST_AGENT" />
+    <!-- Loxy Güncelleme (madde 235): sunucu, sessiz kurulum, sistem paketi -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.RECOVERY" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- plain http is asked only of a computer in the user's own network (GuncellemeSunucusu.duzelt); what comes from it is
+         taken only with Loxy's signature -->
+    <application
+        android:name=".LoxyApp"
+        android:usesCleartextTraffic="true"
+        android:label="@string/app_name"
+        android:persistent="true"
+        android:directBootAware="true"
+        android:defaultToDeviceProtectedStorage="true">
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Commands from Settings (same uid only: protected by signature). -->
+        <receiver
+            android:name=".CommandReceiver"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="com.loxy.services.action.IMPORT_BOOTANIM" />
+                <action android:name="com.loxy.services.action.RESET_BOOTANIM" />
+                <action android:name="com.loxy.services.action.APPLY_THEME" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The activity log and the "hide" words of the user. Enabled for the system user at startup by
+             LiveActivityListener.ensureGranted. -->
+        <service
+            android:name=".LiveActivityListener"
+            android:label="@string/notification_listener_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!-- Nice Catch activity log: content://com.loxy.services.log/events (read by Settings;
+             delete clears it). Rows live in device protected storage. -->
+        <provider
+            android:name=".LayoutProvider"
+            android:authorities="com.loxy.services.layout"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="com.loxy.permission.LAYOUT"
+            android:writePermission="com.loxy.permission.LAYOUT" />
+
+        <!-- Item 399: what the small pieces of the lock screen and the AOD say (weather, steps, the next event ...). -->
+        <provider
+            android:name=".FactsProvider"
+            android:authorities="com.loxy.services.facts"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="com.loxy.permission.LAYOUT"
+            android:writePermission="com.loxy.permission.LAYOUT" />
+
+        <provider
+            android:name=".ActivityLogProvider"
+            android:authorities="com.loxy.services.log"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="com.loxy.permission.READ_ACTIVITY_LOG"
+            android:writePermission="com.loxy.permission.READ_ACTIVITY_LOG" />
+        <!-- Kestirmeler: run a shortcut (id or draft steps). -->
+        <receiver
+            android:name=".ShortcutReceiver"
+            android:exported="true"
+            android:permission="com.loxy.permission.SHORTCUTS">
+            <intent-filter>
+                <action android:name="com.loxy.services.action.RUN_SHORTCUT" />
+            </intent-filter>
+        </receiver>
+        <!-- Kestirmeler editor: saved Wi-Fi networks, paired Bluetooth devices, hardware.
+             call() checks com.loxy.permission.SHORTCUTS itself. -->
+        <provider
+            android:name=".ShortcutBridgeProvider"
+            android:authorities="com.loxy.services.bridge"
+            android:exported="true"
+            android:readPermission="com.loxy.permission.SHORTCUTS"
+            android:writePermission="com.loxy.permission.SHORTCUTS" />
+        <!-- Glass clock depth effect: subject layer of the lock wallpaper (PNG, read only). -->
+        <provider
+            android:name=".DepthProvider"
+            android:authorities="com.loxy.services.depth"
+            android:exported="true"
+            android:directBootAware="true"
+            android:readPermission="android.permission.READ_WALLPAPER_INTERNAL" />
+        <provider
+            android:name=".GservicesCompatProvider"
+            android:authorities="com.google.android.gsf.gservices;com.google.settings"
+            android:exported="true"
+            android:directBootAware="true"
+            android:multiprocess="false" />
+        <!-- 2D face unlock: trust agent (enabled by Settings > Loxy UI > Guvenlik after the
+             risk warning), its enrollment and the delete command. -->
+        <service
+            android:name=".face.LoxyFaceTrustAgent"
+            android:label="@string/face2d_title"
+            android:exported="true"
+            android:permission="android.permission.BIND_TRUST_AGENT">
+            <intent-filter>
+                <action android:name="android.service.trust.TrustAgentService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.trust.trustagent"
+                android:resource="@xml/face_trust_agent" />
+        </service>
+        <!-- Settings → Yazılım güncellemesi (tek yer: sistem, özellik, uygulama güncellemeleri) -->
+        <activity
+            android:name=".guncelleme.GuncellemeEkrani"
+            android:exported="true"
+            android:label="@string/guncelleme_baslik"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.LoxyPage">
+            <intent-filter android:priority="1">
+                <action android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".guncelleme.GuncellemeAkisi"
+            android:exported="false"
+            android:label="@string/guncelleme_indir_kur"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeUygulamalari"
+            android:exported="false"
+            android:label="@string/guncelleme_uygulamalar"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeAltEkrani"
+            android:exported="false"
+            android:label="@string/guncelleme_baslik"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeMerakliEkrani"
+            android:exported="false"
+            android:label="@string/merakli_baslik"
+            android:theme="@style/Theme.LoxyPage" />
+        <activity
+            android:name=".guncelleme.GuncellemeDenemesi"
+            android:exported="false"
+            android:label="@string/merakli_ekran"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.LoxyPage" />
+        <receiver
+            android:name=".guncelleme.GuncellemeSaati"
+            android:exported="false" />
+        <service
+            android:name=".guncelleme.GuncellemeIsi"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <activity
+            android:name=".face.FaceEnrollActivity"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS"
+            android:label="@string/face2d_title"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true" />
+        <receiver
+            android:name=".face.FaceCommandReceiver"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="com.loxy.services.face.action.DELETE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

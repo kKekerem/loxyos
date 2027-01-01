@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: the password of a backup made with a computer: three fields under each other, each with its name above it,
+     and two buttons of equal width. Takes the place of the layout of the same name in res/.
+-->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="8dp">
+
+        <TextView
+            android:id="@+id/prompt1"
+            style="@style/LoxyFlowFieldName"
+            android:text="@string/current_backup_pw_prompt" />
+
+        <EditText
+            android:id="@+id/current_backup_pw"
+            style="@style/LoxyFlowField"
+            android:inputType="textPassword" />
+
+        <TextView
+            android:id="@+id/prompt2"
+            style="@style/LoxyFlowFieldName"
+            android:text="@string/new_backup_pw_prompt" />
+
+        <EditText
+            android:id="@+id/new_backup_pw"
+            style="@style/LoxyFlowField"
+            android:inputType="textPassword" />
+
+        <TextView
+            android:id="@+id/prompt3"
+            style="@style/LoxyFlowFieldName"
+            android:text="@string/confirm_new_backup_pw_prompt" />
+
+        <EditText
+            android:id="@+id/confirm_new_backup_pw"
+            style="@style/LoxyFlowField"
+            android:inputType="textPassword" />
+
+        <LinearLayout
+            style="@style/LoxyFlowButtonRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp">
+
+            <com.android.internal.loxy.LoxyButton
+                android:id="@+id/backup_pw_cancel_button"
+                style="@style/LoxyFlowButtonRow.First"
+                android:text="@string/backup_pw_cancel_button_text" />
+
+            <com.android.settings.loxy.LoxyLeadButton
+                android:id="@+id/backup_pw_set_button"
+                style="@style/LoxyFlowButtonRow.Last"
+                android:text="@string/backup_pw_set_button_text" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

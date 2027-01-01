@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s battery_optimization_mode_category|
+r optimized_preference|Telefon ayarlar|Kullanımına göre; önerilen
+r unrestricted_preference|Serbest|Hep çalışır, daha çok pil harcar
+f Kapatınca bu uygulamanın bildirimleri geç gelebilir.

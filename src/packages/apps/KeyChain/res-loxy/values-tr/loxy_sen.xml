@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="title_select_cert" msgid="3588447616418041699">"Sertifika seç"</string>
+    <string name="requesting_server" msgid="5832565605998634370">"Uygulama, istekte bulunan sunucuyu %s olarak tanımladı, ancak sertifikaya erişim iznini sadece uygulamaya güveniyorsan vermelisin."</string>
+    <string name="install_new_cert_message" msgid="4451971501142085495">"Sertifikaları harici depolama biriminde bulunan %1$s veya %2$s uzantılı bir PKCS#12 dosyasından yükleyebilirsin."</string>
+</resources>

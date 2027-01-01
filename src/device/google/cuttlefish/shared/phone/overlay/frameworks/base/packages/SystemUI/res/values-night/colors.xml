@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Loxy OS: Pure Matte Obsidian Dark Aesthetic (Zero Transparent Glass) -->
+    <color name="shade_scrim_background_dark">#FF0B0F14</color>
+    <color name="notification_scrim_base">#FF0B0F14</color>
+    <color name="notification_scrim_fallback">#FF0B0F14</color>
+    <color name="notification_legacy_background_color">#FF161D26</color>
+    <color name="notification_divider_color">#FF222B38</color>
+    <color name="global_actions_separated_background">#FF161D26</color>
+    <color name="global_actions_grid_background">#FF161D26</color>
+    <color name="notif_pill_text">#FFF0F4F8</color>
+</resources>

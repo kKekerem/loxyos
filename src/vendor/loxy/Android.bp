@@ -1,0 +1,776 @@
+// Loxy OS - Soong side of the product.
+// aosp_x86_64 uses a Soong-defined system image (build/make/target/product/gsi
+// aosp_system_image) that only contains its explicit deps, and the build checks
+// that make (PRODUCT_PACKAGES) and Soong install the same files. Therefore every
+// Loxy module is listed BOTH here (loxy_system_image_defaults) and in
+// config/common.mk. Regenerate both with tools/gen_loxy_bp.py (D:/Loxy-HQ).
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_filesystem_defaults {
+    name: "loxy_system_image_defaults",
+    deps: [
+        "LoxyFrameworkThemeOverlay",
+        "LoxyServices",
+        "LoxyCove",
+        "LoxyAI",
+        "loxy_secured",
+        "LoxySetup",
+        "LoxyCamera",
+        "LoxyCalculator",
+        "LoxyIconStudio",
+        "privapp-permissions-loxy.xml",
+        "default-permissions-loxy.xml",
+        "init.loxy.rc",
+        "loxy_cam.conf",
+        "LoxyWallpapers",
+        "privapp-permissions-com.loxy.wallpapers.xml",
+        "LoxyWidgets",
+        "LoxyShapeSquircleOverlay",
+        "LoxyShapeCircleOverlay",
+        "LoxyShapeRoundedOverlay",
+        "LoxyShapeTeardropOverlay",
+        "LoxyShapeHexagonOverlay",
+        "LoxyShapePebbleOverlay",
+        "LoxyFontRoundOverlay",
+        "LoxyFontPlainOverlay",
+        "LoxyFontCondensedOverlay",
+        "LoxyFontSourceOverlay",
+        "LoxyFontCasualOverlay",
+        "LoxyFontCursiveOverlay",
+        "LoxyFontInterOverlay",
+        "LoxyFontManropeOverlay",
+        "LoxyFontRubikOverlay",
+        "LoxyFontLoxySansOverlay",
+        "loxy_bootanimation",
+        "loxy_shutdownanimation",
+        "loxy_fonts_customization.xml",
+        "privapp-permissions-loxy-google.xml",
+        "default-permissions-loxy-google.xml",
+        "sysconfig-loxy-google.xml",
+        "loxy_depth_extra_fluid_crystal_dark",
+        "loxy_depth_extra_prism_crystal_light",
+        "loxy_depth_extra_spatial_ribbon_dark",
+        "loxy_depth_pair00_pearl_wave_dark",
+        "loxy_depth_pair00_pearl_wave_light",
+        "loxy_depth_pair01_loxy_genesis_dark",
+        "loxy_depth_pair01_loxy_genesis_light",
+        "loxy_depth_pair02_fluid_void_dark",
+        "loxy_depth_pair02_fluid_void_light",
+        "loxy_depth_pair03_prismatic_caustics_dark",
+        "loxy_depth_pair03_prismatic_caustics_light",
+        "loxy_depth_pair04_geometric_obsidian_dark",
+        "loxy_depth_pair04_geometric_obsidian_light",
+        "loxy_depth_pair05_spectral_aurora_dark",
+        "loxy_depth_pair05_spectral_aurora_light",
+        "loxy_depth_pair06_matrix_dark",
+        "loxy_depth_pair06_matrix_light",
+        "loxy_deeplab_v3.tflite",
+        "loxy_derinlik.lxm",
+        "loxy_face_detector.tflite",
+        "loxy_mobilefacenet.tflite",
+        "loxy_wall_extra_fluid_crystal_dark",
+        "loxy_wall_extra_prism_crystal_light",
+        "loxy_wall_extra_spatial_ribbon_dark",
+        "loxy_wall_pair00_pearl_wave_dark",
+        "loxy_wall_pair00_pearl_wave_light",
+        "loxy_wall_pair01_loxy_genesis_dark",
+        "loxy_wall_pair01_loxy_genesis_light",
+        "loxy_wall_pair02_fluid_void_dark",
+        "loxy_wall_pair02_fluid_void_light",
+        "loxy_wall_pair03_prismatic_caustics_dark",
+        "loxy_wall_pair03_prismatic_caustics_light",
+        "loxy_wall_pair04_geometric_obsidian_dark",
+        "loxy_wall_pair04_geometric_obsidian_light",
+        "loxy_wall_pair05_spectral_aurora_dark",
+        "loxy_wall_pair05_spectral_aurora_light",
+        "loxy_wall_pair06_matrix_dark",
+        "loxy_wall_pair06_matrix_light",
+        "loxy_font_inter_variable_italic",
+        "loxy_font_inter_variable",
+        "loxy_font_manrope_variable",
+        "loxy_font_rubik_regular",
+        "loxy_font_rubik_italic",
+        "loxy_font_rubik_medium",
+        "loxy_font_rubik_medium_italic",
+        "loxy_font_rubik_bold",
+        "loxy_font_rubik_bold_italic",
+        "loxy_font_loxy_sans",
+        "loxy_font_google_sans_flex",
+        "loxy_font_fraunces",
+        "loxy_snd_kristal_alarm",
+        "loxy_snd_kristal_charging",
+        "loxy_snd_kristal_lock",
+        "loxy_snd_kristal_low_battery",
+        "loxy_snd_kristal_notification",
+        "loxy_snd_kristal_ringtone",
+        "loxy_snd_kristal_unlock",
+        "loxy_snd_klasik_alarm",
+        "loxy_snd_klasik_charging",
+        "loxy_snd_klasik_lock",
+        "loxy_snd_klasik_low_battery",
+        "loxy_snd_klasik_notification",
+        "loxy_snd_klasik_ringtone",
+        "loxy_snd_klasik_unlock",
+        "loxy_snd_minimal_alarm",
+        "loxy_snd_minimal_charging",
+        "loxy_snd_minimal_lock",
+        "loxy_snd_minimal_low_battery",
+        "loxy_snd_minimal_notification",
+        "loxy_snd_minimal_ringtone",
+        "loxy_snd_minimal_unlock",
+        "loxy_snd_retro_alarm",
+        "loxy_snd_retro_charging",
+        "loxy_snd_retro_lock",
+        "loxy_snd_retro_low_battery",
+        "loxy_snd_retro_notification",
+        "loxy_snd_retro_ringtone",
+        "loxy_snd_retro_unlock",
+    ],
+}
+
+prebuilt_media {
+    name: "loxy_bootanimation",
+    src: "prebuilt/bootanimation/bootanimation.zip",
+    filename: "bootanimation.zip",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_shutdownanimation",
+    src: "prebuilt/bootanimation/shutdownanimation.zip",
+    filename: "shutdownanimation.zip",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "init.loxy.rc",
+    src: "config/init.loxy.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
+
+// The one file all glass is made from (item 421), as it comes: /system/etc/loxy/cam.conf. The same file is in LoxyCommon.
+prebuilt_etc {
+    name: "loxy_cam.conf",
+    src: "lib/LoxyCommon/res-java/loxy/cam.conf",
+    filename: "cam.conf",
+    sub_dir: "loxy",
+}
+
+// Installed by device/redmi/begonia/loxy_begonia.mk only.
+prebuilt_etc {
+    name: "loxy_begonia_kernel.rc",
+    src: "config/loxy_begonia_kernel.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_extra_fluid_crystal_dark",
+    src: "prebuilt/wallpapers/extra_fluid_crystal_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_extra_prism_crystal_light",
+    src: "prebuilt/wallpapers/extra_prism_crystal_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_extra_spatial_ribbon_dark",
+    src: "prebuilt/wallpapers/extra_spatial_ribbon_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair00_pearl_wave_dark",
+    src: "prebuilt/wallpapers/pair00_pearl_wave_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair00_pearl_wave_light",
+    src: "prebuilt/wallpapers/pair00_pearl_wave_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair01_loxy_genesis_dark",
+    src: "prebuilt/wallpapers/pair01_loxy_genesis_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair01_loxy_genesis_light",
+    src: "prebuilt/wallpapers/pair01_loxy_genesis_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair02_fluid_void_dark",
+    src: "prebuilt/wallpapers/pair02_fluid_void_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair02_fluid_void_light",
+    src: "prebuilt/wallpapers/pair02_fluid_void_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair03_prismatic_caustics_dark",
+    src: "prebuilt/wallpapers/pair03_prismatic_caustics_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair03_prismatic_caustics_light",
+    src: "prebuilt/wallpapers/pair03_prismatic_caustics_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair04_geometric_obsidian_dark",
+    src: "prebuilt/wallpapers/pair04_geometric_obsidian_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair04_geometric_obsidian_light",
+    src: "prebuilt/wallpapers/pair04_geometric_obsidian_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair05_spectral_aurora_dark",
+    src: "prebuilt/wallpapers/pair05_spectral_aurora_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair05_spectral_aurora_light",
+    src: "prebuilt/wallpapers/pair05_spectral_aurora_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair06_matrix_dark",
+    src: "prebuilt/wallpapers/pair06_matrix_dark.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_wall_pair06_matrix_light",
+    src: "prebuilt/wallpapers/pair06_matrix_light.jpg",
+    sub_dir: "wallpaper/loxy",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_extra_fluid_crystal_dark",
+    src: "prebuilt/wallpapers/depth/extra_fluid_crystal_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_extra_prism_crystal_light",
+    src: "prebuilt/wallpapers/depth/extra_prism_crystal_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_extra_spatial_ribbon_dark",
+    src: "prebuilt/wallpapers/depth/extra_spatial_ribbon_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair00_pearl_wave_dark",
+    src: "prebuilt/wallpapers/depth/pair00_pearl_wave_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair00_pearl_wave_light",
+    src: "prebuilt/wallpapers/depth/pair00_pearl_wave_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair01_loxy_genesis_dark",
+    src: "prebuilt/wallpapers/depth/pair01_loxy_genesis_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair01_loxy_genesis_light",
+    src: "prebuilt/wallpapers/depth/pair01_loxy_genesis_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair02_fluid_void_dark",
+    src: "prebuilt/wallpapers/depth/pair02_fluid_void_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair02_fluid_void_light",
+    src: "prebuilt/wallpapers/depth/pair02_fluid_void_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair03_prismatic_caustics_dark",
+    src: "prebuilt/wallpapers/depth/pair03_prismatic_caustics_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair03_prismatic_caustics_light",
+    src: "prebuilt/wallpapers/depth/pair03_prismatic_caustics_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair04_geometric_obsidian_dark",
+    src: "prebuilt/wallpapers/depth/pair04_geometric_obsidian_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair04_geometric_obsidian_light",
+    src: "prebuilt/wallpapers/depth/pair04_geometric_obsidian_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair05_spectral_aurora_dark",
+    src: "prebuilt/wallpapers/depth/pair05_spectral_aurora_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair05_spectral_aurora_light",
+    src: "prebuilt/wallpapers/depth/pair05_spectral_aurora_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair06_matrix_dark",
+    src: "prebuilt/wallpapers/depth/pair06_matrix_dark.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_depth_pair06_matrix_light",
+    src: "prebuilt/wallpapers/depth/pair06_matrix_light.png",
+    sub_dir: "wallpaper/loxy/depth",
+    product_specific: true,
+}
+
+// U²-Netp (Apache-2.0, from rembg's u2netp.onnx) in Loxy's LXM1 format (items 143 / 187, 16 Dec): the subject of
+// ANY lock photo for the clock's depth effect (LoxyServices DepthMaskController + LoxyCommon LoxyDerinlikAgi, the
+// same network Stüdyo runs). DeepLab below stays as the fallback.
+prebuilt_etc {
+    name: "loxy_derinlik.lxm",
+    src: "prebuilt/models/loxy_derinlik.lxm",
+    sub_dir: "loxy",
+    filename: "loxy_derinlik.lxm",
+    product_specific: true,
+}
+
+// MediaPipe DeepLab-v3 (Apache-2.0): subject layer of the user's lock photo (LoxyServices).
+prebuilt_etc {
+    name: "loxy_deeplab_v3.tflite",
+    src: "prebuilt/models/deeplab_v3.tflite",
+    sub_dir: "loxy",
+    filename: "deeplab_v3.tflite",
+    product_specific: true,
+}
+
+// Loxy 2D face unlock (LoxyServices com.loxy.services.face): MediaPipe BlazeFace (Apache-2.0)
+// and MobileFaceNet (MIT, prebuilt/models/LICENSE.mobilefacenet).
+prebuilt_etc {
+    name: "loxy_face_detector.tflite",
+    src: "prebuilt/models/face_detector.tflite",
+    sub_dir: "loxy",
+    filename: "face_detector.tflite",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "loxy_mobilefacenet.tflite",
+    src: "prebuilt/models/mobilefacenet.tflite",
+    sub_dir: "loxy",
+    filename: "mobilefacenet.tflite",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_inter_variable_italic",
+    src: "prebuilt/fonts/Inter-Variable-Italic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_inter_variable",
+    src: "prebuilt/fonts/Inter-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_manrope_variable",
+    src: "prebuilt/fonts/Manrope-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_regular",
+    src: "prebuilt/fonts/Rubik-Regular.ttf",
+    filename: "Rubik-Regular.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_italic",
+    src: "prebuilt/fonts/Rubik-Italic.ttf",
+    filename: "Rubik-Italic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_medium",
+    src: "prebuilt/fonts/Rubik-Medium.ttf",
+    filename: "Rubik-Medium.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_medium_italic",
+    src: "prebuilt/fonts/Rubik-MediumItalic.ttf",
+    filename: "Rubik-MediumItalic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_bold",
+    src: "prebuilt/fonts/Rubik-Bold.ttf",
+    filename: "Rubik-Bold.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_rubik_bold_italic",
+    src: "prebuilt/fonts/Rubik-BoldItalic.ttf",
+    filename: "Rubik-BoldItalic.ttf",
+    product_specific: true,
+}
+
+// Loxy's own typeface, drawn by tools/font (items 340.8b, 426)
+prebuilt_font {
+    name: "loxy_font_loxy_sans",
+    src: "prebuilt/fonts/LoxySans-Variable.ttf",
+    filename: "LoxySans-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_google_sans_flex",
+    src: "prebuilt/fonts/GoogleSansFlex-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "loxy_font_fraunces",
+    src: "prebuilt/fonts/Fraunces-Variable.ttf",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "loxy_fonts_customization.xml",
+    src: "config/fonts_customization.xml",
+    filename: "fonts_customization.xml",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-loxy-google.xml",
+    src: "config/google/privapp-permissions-loxy-google.xml",
+    sub_dir: "permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "default-permissions-loxy-google.xml",
+    src: "config/google/default-permissions-loxy-google.xml",
+    sub_dir: "default-permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "sysconfig-loxy-google.xml",
+    src: "config/google/sysconfig-loxy-google.xml",
+    sub_dir: "sysconfig",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_alarm",
+    src: "prebuilt/sounds/kristal/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Kristal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_charging",
+    src: "prebuilt/sounds/kristal/charging.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_lock",
+    src: "prebuilt/sounds/kristal/lock.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_low_battery",
+    src: "prebuilt/sounds/kristal/low_battery.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_notification",
+    src: "prebuilt/sounds/kristal/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Kristal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_ringtone",
+    src: "prebuilt/sounds/kristal/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Kristal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_kristal_unlock",
+    src: "prebuilt/sounds/kristal/unlock.wav",
+    sub_dir: "audio/ui/loxy/kristal",
+    filename: "unlock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_alarm",
+    src: "prebuilt/sounds/klasik/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Klasik.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_charging",
+    src: "prebuilt/sounds/klasik/charging.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_lock",
+    src: "prebuilt/sounds/klasik/lock.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_low_battery",
+    src: "prebuilt/sounds/klasik/low_battery.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_notification",
+    src: "prebuilt/sounds/klasik/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Klasik.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_ringtone",
+    src: "prebuilt/sounds/klasik/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Klasik.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_klasik_unlock",
+    src: "prebuilt/sounds/klasik/unlock.wav",
+    sub_dir: "audio/ui/loxy/klasik",
+    filename: "unlock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_alarm",
+    src: "prebuilt/sounds/minimal/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Minimal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_charging",
+    src: "prebuilt/sounds/minimal/charging.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_lock",
+    src: "prebuilt/sounds/minimal/lock.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_low_battery",
+    src: "prebuilt/sounds/minimal/low_battery.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_notification",
+    src: "prebuilt/sounds/minimal/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Minimal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_ringtone",
+    src: "prebuilt/sounds/minimal/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Minimal.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_minimal_unlock",
+    src: "prebuilt/sounds/minimal/unlock.wav",
+    sub_dir: "audio/ui/loxy/minimal",
+    filename: "unlock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_alarm",
+    src: "prebuilt/sounds/retro/alarm.wav",
+    sub_dir: "audio/alarms",
+    filename: "Loxy-Retro.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_charging",
+    src: "prebuilt/sounds/retro/charging.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "charging.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_lock",
+    src: "prebuilt/sounds/retro/lock.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "lock.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_low_battery",
+    src: "prebuilt/sounds/retro/low_battery.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "low_battery.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_notification",
+    src: "prebuilt/sounds/retro/notification.wav",
+    sub_dir: "audio/notifications",
+    filename: "Loxy-Retro.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_ringtone",
+    src: "prebuilt/sounds/retro/ringtone.wav",
+    sub_dir: "audio/ringtones",
+    filename: "Loxy-Retro.wav",
+    product_specific: true,
+}
+
+prebuilt_media {
+    name: "loxy_snd_retro_unlock",
+    src: "prebuilt/sounds/retro/unlock.wav",
+    sub_dir: "audio/ui/loxy/retro",
+    filename: "unlock.wav",
+    product_specific: true,
+}

@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c INDIGO
+h soz Takvimindeki bir etkinlik başlayınca mod da başlar.
+s zen_mode_event_category|
+r calendar|Takvim|
+r reply|Yanıtım|

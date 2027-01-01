@@ -1,0 +1,16 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+k touchpad_pointer_speed,mouse_scrolling_speed
+h ikincil Hareketleri göster|touchpad_touch_gesture
+s |Dokunmatik yüzey
+r touchpad_tap_to_click|Dokununca tıkla|
+r touchpad_reverse_scrolling|Ters kaydır|
+r touchpad_bottom_right_tap|Sağ alt köşe menüyü açsın|
+r touchpad_tap_dragging|İki kez dokunup sürükle|
+r three_finger_tap|Üç parmakla dokununca|
+s |Fare
+r mouse_reverse_vertical_scrolling|Ters kaydır|
+r mouse_scrolling_acceleration|Eşit adımlarla kaydır|
+r mouse_swap_primary_button|Sol ve sağ düğme yer değiştirsin|
+s |
+r pointer_and_touchpad|İmlecin görünüşü|

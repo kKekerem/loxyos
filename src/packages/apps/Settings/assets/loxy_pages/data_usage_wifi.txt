@@ -1,0 +1,4 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s wifi_category|
+r wifi_data_usage|Uygulamalar|Hangisi ne kadar harcadı

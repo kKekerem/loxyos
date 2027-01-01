@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c ORANGE
+s |
+r disable_network|disableNetwork|
+r disconnect|disconnect|
+r enable_network|enableNetwork|
+r getConfiguredNetworks|getConfiguredNetworks|
+r getConnectionInfo|getConnectionInfo|

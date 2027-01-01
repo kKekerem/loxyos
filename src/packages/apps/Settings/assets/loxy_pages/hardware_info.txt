@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r hardware_info_device_model|Model|
+r hardware_info_device_revision|Donanım sürümü|
+r hardware_info_device_serial|Seri numarası|Görmek için dokun

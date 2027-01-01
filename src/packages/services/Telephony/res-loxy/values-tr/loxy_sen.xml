@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy (417.3.6): tools/liste/sen.py üretir; elle değiştirme -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="search_menu" msgid="1914043873178389845">"Ayarlarda ara"</string>
+    <string name="wifi_check_password_try_again" msgid="8817789642851605628">"Şifreyi kontrol et ve tekrar dene"</string>
+    <string name="tap_to_sign_up" msgid="5356397741063740395">"Kaydolmak için dokun"</string>
+    <string name="osu_sign_up_failed" msgid="5605453599586001793">"Kayıt işlemi tamamlanamadı. Tekrar denemek için dokun."</string>
+    <string name="bluetooth_pairing_decline" msgid="6483118841204885890">"Vazgeç"</string>
+    <string name="bluetooth_pairing_will_share_phonebook" msgid="3064334458659165176">"Eşleme işlemi, bağlantı kurulduğunda kişilerine ve çağrı geçmişine erişim izni verir."</string>
+    <string name="accessibility_wifi_off" msgid="1195445715254137155">"Wi-Fi kapalı."</string>
+    <string name="accessibility_no_wifi" msgid="5297119459491085771">"Wi-Fi bağlantısı kesildi."</string>
+    <string name="accessibility_wifi_one_bar" msgid="6025652717281815212">"Wi-Fi sinyal gücü tek çubuk."</string>
+    <string name="accessibility_wifi_two_bars" msgid="687800024970972270">"Wi-Fi sinyal gücü iki çubuk."</string>
+    <string name="accessibility_wifi_three_bars" msgid="779895671061950234">"Wi-Fi sinyal gücü üç çubuk."</string>
+    <string name="accessibility_wifi_signal_full" msgid="7165262794551355617">"Wi-Fi sinyal gücü tam."</string>
+    <string name="accessibility_wifi_other_device" msgid="2815627624555795918">"Telefonuna bağlandı."</string>
+    <string name="tts_play_example_title" msgid="1599468547216481684">"Bir örnek dinle"</string>
+    <string name="tts_reset_speech_pitch_summary" msgid="6822904157021406449">"Metin sesli okuma tonunu varsayılan ayara sıfırla."</string>
+    <string name="choose_profile" msgid="343803890897657450">"Profil seç"</string>
+    <string name="enable_adb_wireless_summary" msgid="7344391423657093011">"Wi-Fi bağlandığında hata ayıklama modu"</string>
+    <string name="adb_wireless_list_empty_off" msgid="1713707973837255490">"Mevcut cihazları görmek ve kullanmak için kablosuz hata ayıklamayı aç"</string>
+    <string name="adb_pair_method_qrcode_summary" msgid="7130694277228970888">"Yeni cihazları QR kodu tarayıcıyı kullanarak eşle"</string>
+    <string name="adb_pair_method_code_summary" msgid="6370414511333685185">"Yeni cihazları altı basamaklı kodu kullanarak eşle"</string>
+    <string name="adb_wireless_connection_failed_message" msgid="9213896700171602073">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazının aynı ağa bağlı olduğundan emin ol"</string>
+    <string name="adb_pairing_device_dialog_failed_msg" msgid="6611097519661997148">"Cihazın aynı ağa bağlı olduğundan emin ol."</string>
+    <string name="adb_wireless_qrcode_summary" msgid="8051414549011801917">"QR kodu tarayarak Wi-Fi üzerinden cihaz eşle"</string>
+    <string name="adb_wireless_unavailable_disconnected" msgid="8819105186435736128">"Kullanılamıyor (Wi-Fi yok)"</string>
+    <string name="adb_wireless_qrcode_pairing_description" msgid="6014121407143607851">"QR kodu tarayarak Wi-Fi üzerinden cihaz eşle"</string>
+    <string name="adb_wireless_no_network_msg" msgid="2365795244718494658">"Bir Wi-Fi ağına bağlan"</string>
+    <string name="bt_hci_snoop_log_summary" msgid="6808538971394092284">"Bluetooth paketlerini yakala. (Bu ayarı değiştirdikten sonra Bluetooth seçimini değiştir)"</string>
+    <string name="wifi_verbose_logging" msgid="1785910450009679371">"Wi-Fi ayrıntılı günlük kaydını etkinleştir"</string>
+    <string name="wifi_scan_throttling" msgid="2985624788509913617">"Wi-Fi taramasını sınırlandır"</string>
+    <string name="wifi_non_persistent_mac_randomization" msgid="7482769677894247316">"Wi-Fi kalıcı olmayan MAC rastgele hale getirme modu"</string>
+    <string name="bluetooth_select_avrcp_version_dialog_title" msgid="7846922290083709633">"Bluetooth AVRCP Sürümünü seç"</string>
+    <string name="bluetooth_select_map_version_dialog_title" msgid="7085934373987428460">"Bluetooth MAP Sürümünü seç"</string>
+    <string name="select_private_dns_configuration_dialog_title" msgid="3731422918335951912">"Gizli DNS Modunu Seç"</string>
+    <string name="private_dns_mode_provider_hostname_hint" msgid="6564868953748514595">"DNS sağlayıcının ana makine adını gir"</string>
+    <string name="wifi_verbose_logging_summary" msgid="4993823188807767892">"Wi-Fi günlük kaydı seviyesini artır. Wi-Fi Seçici\'de her bir SSID RSSI için göster."</string>
+    <string name="dev_logpersist_clear_warning_message" msgid="6447590867594287413">"Kalıcı günlük kaydediciyle artık izlemediğimizde, telefonunda bulunan günlük kaydedici verilerini silmemiz gerekmektedir."</string>
+    <string name="select_logpersist_dialog_title" msgid="7745193591195485594">"Cihazda kalıcı olarak depolanacak günlük arabelleklerini seç"</string>
+    <string name="mobile_data_always_on_summary" msgid="1112156365594371019">"Wi-Fi etkin bile olsa mobil veri kullanımını her zaman etkin tut (ağlar arasında hızlı geçiş yapmak için)"</string>
+    <string name="adb_warning_message" msgid="8145270656419669221">"USB hata ayıklaması yalnızca geliştirme amaçlıdır. Verileri bilgisayarınla telefonun arasında kopyalamak, bildirim göndermeksizin uygulamaları telefonuna yüklemek ve günlük verilerini okumak için kullan."</string>
+    <string name="adbwifi_warning_message" msgid="8005936574322702388">"Kablosuz hata ayıklama işlevi yalnızca geliştirme amaçlıdır. Verileri bilgisayarınla telefonun arasında kopyalamak, bildirim göndermeksizin uygulamaları telefonuna yüklemek ve günlük verilerini okumak için kullan."</string>
+    <string name="adb_keys_warning_message" msgid="7827514623080777814">"Daha önce yetki verdiğin tüm bilgisayarların ve ağların adb hata ayıklama erişimini iptal etmek istiyor musun?"</string>
+    <string name="dev_settings_warning_message" msgid="37741686486073668">"Bu ayarlar yalnızca geliştirme amaçlıdır. Telefonunun veya cihazdaki uygulamaların bozulmasına veya hatalı çalışmasına neden olabilir."</string>
+    <string name="enable_linux_terminal_summary" msgid="2029479880888108902">"(Deneysel) Android\'de Linux terminali çalıştır"</string>
+    <string name="disable_linux_terminal_disclaimer" msgid="3054320531778388231">"Devre dışı bırakırsan Linux terminali verileri temizlenir"</string>
+    <string name="select_application" msgid="2543228890535466325">"Uygulama seç"</string>
+    <string name="local_backup_password_summary_change" msgid="1707357670383995567">"Masaüstü tam yedeklemelerinin şifresini değiştirmek veya kaldırmak için dokun"</string>
+    <string name="inactive_app_inactive_summary" msgid="3161222402614236260">"Etkin değil. Geçiş yapmak için dokun."</string>
+    <string name="inactive_app_active_summary" msgid="8047630990208722344">"Etkin. Geçiş yapmak için dokun."</string>
+    <string name="runningservices_settings_summary" msgid="1046080643262665743">"Şu anda çalışan hizmetleri görüntüle ve denetle"</string>
+    <string name="select_webview_provider_toast_text" msgid="8512254949169359848">"Bu seçenek artık geçerli değil. Tekrar dene."</string>
+    <string name="accessibility_display_daltonizer_preference_subtitle" msgid="1522101114585266455">"Renk düzeltme aşağıdaki durumlarda faydalı olabilir:&lt;br/&gt; &lt;ol&gt; &lt;li&gt;&amp;nbsp;Renkleri daha doğru görmek istediğinde&lt;/li&gt; &lt;li&gt;&amp;nbsp;Odaklanmak için renkleri kaldırmak istediğinde&lt;/li&gt; &lt;/ol&gt;"</string>
+    <string name="power_incompatible_charging_settings_home_page" msgid="1322050766135126880">"<xliff:g id="LEVEL">%1$s</xliff:g> - Şarj aksesuarını kontrol et"</string>
+    <string name="power_remaining_duration_only_enhanced" msgid="2527842780666073218">"Kullanımına dayalı olarak yaklaşık <xliff:g id="TIME_REMAINING">%1$s</xliff:g> kaldı"</string>
+    <string name="power_discharging_duration_enhanced" msgid="1800465736237672323">"Kullanımına dayalı olarak yaklaşık <xliff:g id="TIME_REMAINING">%1$s</xliff:g> kaldı (<xliff:g id="LEVEL">%2$s</xliff:g>)"</string>
+    <string name="power_discharge_by_enhanced" msgid="563438403581662942">"Kullanımına göre pilin <xliff:g id="TIME">%1$s</xliff:g> civarına kadar yeteceği tahmin ediliyor (<xliff:g id="LEVEL">%2$s</xliff:g>)"</string>
+    <string name="power_discharge_by_only_enhanced" msgid="3268796172652988877">"Kullanımına göre pilin <xliff:g id="TIME">%1$s</xliff:g> civarına kadar yeteceği tahmin ediliyor"</string>
+    <string name="retail_demo_reset_message" msgid="5392824901108195463">"Demo modunda sıfırlamak için şifreyi gir"</string>
+    <string name="ime_security_warning" msgid="6547562217880551450">"Bu giriş yöntemi, şifreler ve kredi kartı numaraları gibi kişisel veriler de dahil olmak üzere yazdığın tüm metni toplayabilir. Bu yöntem, <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> uygulamasının bir özelliğidir. Bu giriş yöntemini kullanmak istiyor musun?"</string>
+    <string name="direct_boot_unaware_dialog_message" msgid="7845398276735021548">"Not: Yeniden başlatma sonrasında, telefonunun kilidi açılıncaya kadar bu uygulama başlatılamaz"</string>
+    <string name="cancel" msgid="8984206397635155197">"Vazgeç"</string>
+    <string name="alarms_and_reminders_footer_title" msgid="6302587438389079695">"Bu uygulamanın alarm kurmasına ve zamana bağlı işlemler programlamasına izin ver. Bu izin, uygulamanın arka planda çalışmasına olanak sağlayarak daha fazla pil harcanmasına neden olabilir.\n\nBu izin verilmezse bu uygulama tarafından programlanmış mevcut alarmlar ve zamana bağlı etkinlikler çalışmaz."</string>
+    <string name="zen_mode_do_not_disturb_name" msgid="6798711401734798283">"Rahatsız Etme"</string>
+    <string name="zen_mode_settings_title" msgid="7374070457626419755">"Rahatsız Etme"</string>
+    <string name="zen_mode_settings_turn_on_dialog_title" msgid="2760567063190790696">"Rahatsız Etmeyin\'i aç"</string>
+    <string name="zen_alarm_warning_indef" msgid="4146527909616457163">"<xliff:g id="WHEN">%1$s</xliff:g> olarak ayarlanmış bir sonraki alarmından önce bu işlevi kapatmazsan alarmı duymayacaksın"</string>
+    <string name="zen_alarm_warning" msgid="245729928048586280">"<xliff:g id="WHEN">%1$s</xliff:g> olarak ayarlanmış bir sonraki alarmını duymayacaksın"</string>
+    <string name="zen_mode_forever" msgid="3339224497605461291">"Sen kapatana kadar"</string>
+    <string name="media_output_status_require_premium" msgid="8411255800047014822">"Geçiş yapmak için hesabı yükselt"</string>
+    <string name="media_output_status_try_after_ad" msgid="8312579066856015441">"Reklamdan sonra tekrar dene"</string>
+    <string name="media_output_status_device_in_low_power_mode" msgid="8184631698321758451">"Burada oynatmak için cihazı uyandır"</string>
+    <string name="profile_connect_timeout_subtext" msgid="4043408193005851761">"Bağlanırken sorun oluştu. Cihazı kapatıp tekrar aç"</string>
+    <string name="shared_data_summary" msgid="5516326713822885652">"Paylaşılan verileri görüntüle ve değiştir"</string>
+    <string name="shared_data_query_failure_text" msgid="3489828881998773687">"Paylaşılan veri alınırken hata oluştu. Tekrar dene."</string>
+    <string name="shared_data_no_accessors_dialog_text" msgid="8903738462570715315">"Bu paylaşılan veri için alınmış kiralama bulunmuyor. Bunu silmek ister misin?"</string>
+    <string name="delete_blob_confirmation_text" msgid="7807446938920827280">"Bu paylaşılan verileri silmek istediğinden emin misin?"</string>
+    <string name="user_add_profile_item_summary" msgid="5418602404308968028">"Hesabındaki uygulamalara ve içeriğe erişimi kısıtlayabilirsin"</string>
+    <string name="user_add_user_message_long" msgid="1527434966294733380">"Ek kullanıcılar oluşturarak bu cihazı başkalarıyla paylaşabilirsin. Her kullanıcının uygulamalarla, duvar kağıdıyla ve başka ayarlarla özelleştirebileceği kendi alanı olur. Kullanıcılar ayrıca Wi-Fi ağı gibi herkesi etkileyen cihaz ayarlarını değiştirebilirler.\n\nYeni bir kullanıcı eklediğinde, ilgili kişinin kendi alanını ayarlaması gerekir.\n\nHer kullanıcı diğer tüm kullanıcılar için uygulamaları güncelleyebilir. Erişilebilirlik ayarları ve hizmetleri yeni kullanıcıya aktarılamayabilir."</string>
+    <string name="user_add_user_message_short" msgid="3295959985795716166">"Yeni bir kullanıcı eklediğinde, bu kişinin kendi alanını ayarlaması gerekir.\n\nHerhangi bir kullanıcı, diğer tüm kullanıcılar için uygulamaları güncelleyebilir."</string>
+    <string name="user_setup_dialog_message" msgid="269931619868102841">"İlgili kişinin cihazı almak ve kendi alanını ayarlamak için müsait olduğundan emin ol"</string>
+    <string name="user_need_lock_message" msgid="4311424336209509301">"Kısıtlanmış bir profil oluşturabilmen için uygulamalarını ve kişisel verilerini korumak üzere bir ekran kilidi oluşturman gerekir."</string>
+    <string name="edit_user_info_message" msgid="6677556031419002895">"Seçtiğin ad ve resim bu cihazı kullanan herkese görünür."</string>
+    <string name="guest_exit_dialog_message_non_ephemeral" msgid="223385323235719442">"Oturumdaki etkinliği kaydedebilir ya da tüm uygulama ve verileri silebilirsin"</string>
+    <string name="guest_notification_non_ephemeral" msgid="6843799963012259330">"Etkinliklerini çıkarken kaydedebilir veya silebilirsin"</string>
+    <string name="guest_notification_non_ephemeral_non_first_login" msgid="8009307983766934876">"Oturum etkinliklerini silmek için sıfırlayabilir ya da çıkarken kaydedebilir veya silebilirsin"</string>
+    <string name="failed_attempts_now_wiping_profile" msgid="7626589520888963129">"Çok fazla sayıda hatalı denemede yapıldı. İş profilin ve verileri silinecek."</string>
+    <string name="cached_apps_freezer_reboot_dialog_text" msgid="695330563489230096">"Bu değişikliğin geçerli olması için telefonunun yeniden başlatılması gerekir. Şimdi yeniden başlat veya iptal et."</string>
+    <string name="allow_turn_screen_on_description" msgid="43834403291575164">"Bir uygulamanın ekranı açmasına izin ver. İzin verildiğinde, uygulama senin belirgin niyetin olmadan istediği zaman ekranı açabilir."</string>
+    <string name="bt_le_audio_broadcast_dialog_sub_title" msgid="268234802198852753">"<xliff:g id="SWITCHAPP">%1$s</xliff:g> uygulamasında anons yapar veya çıkışı değiştirirsen mevcut anonsun duraklatılır"</string>
+    <string name="bt_le_audio_broadcast_dialog_switch_app" msgid="5749813313369517812">"<xliff:g id="SWITCHAPP">%1$s</xliff:g> uygulamasında anons yap"</string>
+    <string name="enter_input" msgid="6193628663039958990">"USSD mesajları <xliff:g id="MIN_LEN">%1$d</xliff:g>-<xliff:g id="MAX_LEN">%2$d</xliff:g> arası karakter içermelidir. Tekrar dene."</string>
+    <string name="puk_unlocked" msgid="4627340655215746511">"SIM kartının engellemesi kaldırıldı. Telefonunun kilidi açılıyor..."</string>
+    <string name="phone_accounts_all_calling_accounts_summary" msgid="2214134955430107240">"Hangi hesapların telefon edebileceğini seç"</string>
+    <string name="voip_call_log_integration_summary" msgid="196486049335079938">"Diğer uygulamaların aramaları çağrı geçmişinde göstermesine izin ver. Devre dışı bırakılırsa bu aramalar yalnızca ilgili uygulamalarda gösterilir."</string>
+    <string name="wifi_calling" msgid="3650509202851355742">"Wi-Fi araması"</string>
+    <string name="smart_forwarding_settings_menu_summary" msgid="5096947726032885325">"Bir numaraya ulaşılamadığında arama her zaman diğer numarana yönlendirilir"</string>
+    <string name="disable_cfb_forbidden" msgid="4831494744351633961">"Operatörün, telefonun meşgul olduğunda çağrı yönlendirmenin devre dışı bırakılmasını desteklemiyor."</string>
+    <string name="disable_cfnry_forbidden" msgid="3174731413216550689">"Operatörün, telefonun yanıt vermediğinde çağrı yönlendirmenin devre dışı bırakılmasını desteklemiyor."</string>
+    <string name="disable_cfnrc_forbidden" msgid="775348748084726890">"Operatörün, telefonuna ulaşılamadığında çağrı yönlendirmenin devre dışı bırakılmasını desteklemiyor."</string>
+    <string name="registration_cf_forbidden" msgid="4386482610771190420">"Operatörün arama yönlendirmeyi desteklemiyor."</string>
+    <string name="enable_cdma_call_waiting_setting" msgid="5906811747921744307">"Bir arama sırasında gelen aramalarla ilgili olarak bilgilendirilirsin"</string>
+    <string name="disable_cdma_cw" msgid="7119290446496301734">"Vazgeç"</string>
+    <string name="fdn_check_failure" msgid="1833769746374185247">"Telefon uygulamanın Sabit Arama Numaraları ayarı açık. Bu nedenle çağrıyla ilgili bazı özellikler çalışmıyor."</string>
+    <string name="radio_off_error" msgid="8321564164914232181">"Bu ayarları görüntülemeden önce radyoyu aç."</string>
+    <string name="vm_change_failed" msgid="7877733929455763566">"Sesli mesaj numarası değiştirilemedi.\nBu sorun devam ederse operatörünle bağlantı kur."</string>
+    <string name="fw_change_failed" msgid="9179241823460192148">"Yönlendirme numarası değiştirilemedi.\nBu sorun devam ederse operatörünle bağlantı kur."</string>
+    <string name="voicemail_default" msgid="6427575113775462077">"Operatörün"</string>
+    <string name="vm_change_pin_progress_message" msgid="626015184502739044">"Bekle."</string>
+    <string name="vvm_unsupported_message_format" msgid="4206402558577739713">"Desteklenmeyen mesaj türü. Dinlemek için <xliff:g id="NUMBER">%s</xliff:g> numaralı telefonu ara."</string>
+    <string name="network_query_error" msgid="3862515805115145124">"Ağlar bulunamadı. Tekrar dene."</string>
+    <string name="not_allowed" msgid="8541221928746104798">"SIM kartın bu ağa bağlanmaya izin vermiyor."</string>
+    <string name="connect_later" msgid="1950138106010005425">"Şu an bu ağa bağlanılamıyor. Daha sonra tekrar dene."</string>
+    <string name="enhanced_4g_lte_mode_summary" msgid="7725708511804143638">"Sesi ve diğer iletişimleri iyileştirmek için LTE hizmetlerini kullan (önerilir)"</string>
+    <string name="enhanced_4g_lte_mode_summary_o2" msgid="2521108446409016542">"Sesi ve diğer iletişimleri iyileştirmek için 4G hizmetlerini kullan (önerilir)"</string>
+    <string name="roaming_reenable_message" msgid="1951802463885727915">"Veri dolaşımı devre dışı bırakıldı. Etkinleştirmek için dokun."</string>
+    <string name="roaming_enabled_message" msgid="9022249120750897">"Dolaşım ücretleri alınabilir. Değiştirmek için dokun."</string>
+    <string name="roaming_warning" msgid="7855681468067171971">"Kayda değer ücretler ödeyebilirsin."</string>
+    <string name="roaming_check_price_warning" msgid="8212484083990570215">"Fiyat bilgisi için ağ sağlayıcına başvur."</string>
+    <string name="sip_accounts_removed_notification_message" msgid="1916856744869791592">"SIP araması, Android platformunda artık desteklenmemektedir.\nMevcut SIP hesapların <xliff:g id="REMOVED_SIP_ACCOUNTS">%s</xliff:g> kaldırıldı.\nVarsayılan arama hesabı ayarını onayla."</string>
+    <string name="sim_selection_required_pref" msgid="6985901872978341314">"Seçim yapman gerekiyor"</string>
+    <string name="wifi_calling_settings_title" msgid="5800018845662016507">"Wi-Fi araması"</string>
+    <string name="throttle_help_subtext" msgid="2817114897095534807">"Operatörünün mobil ağ üzerinden veri kullanımı politikası hakkında daha fazla bilgi edin"</string>
+    <string name="list_language_summary" msgid="7921756070782277559">"Haber dilini seç"</string>
+    <string name="cdma_system_select_dialogtitle" msgid="5524639510676501802">"Sistem seç"</string>
+    <string name="get_pin2" msgid="4221654606863196332">"PIN2\'yi yaz"</string>
+    <string name="simContacts_empty" msgid="1135632055473689521">"SIM kartında kişi yok."</string>
+    <string name="simContacts_title" msgid="2714029230160136647">"İçe aktarılacak kişileri seç"</string>
+    <string name="simContacts_airplaneMode" msgid="4654884030631503808">"SIM karttaki kişileri içe aktarmak için uçak modunu kapat."</string>
+    <string name="badPin" msgid="4549286285015892321">"Yazdığın eski PIN doğru değil. Tekrar dene."</string>
+    <string name="mismatchPin" msgid="1467254768290323845">"Yazdığın PIN\'ler eşleşmiyor. Tekrar dene."</string>
+    <string name="invalidPin" msgid="7363723429414001979">"4 ila 8 haneli bir PIN yaz."</string>
+    <string name="badPuk2" msgid="6438182906645832235">"PUK2 hatalı. Tekrar dene."</string>
+    <string name="badPin2" msgid="2760917538643074635">"Eski PIN2 hatalı. Tekrar dene."</string>
+    <string name="mismatchPin2" msgid="4952718725266700631">"PIN2\'ler eşleşmiyor. Tekrar dene."</string>
+    <string name="invalidPin2" msgid="6467957903056379343">"4-8 arası rakam içeren bir PIN2 gir."</string>
+    <string name="invalidPuk2" msgid="713729511903849544">"8 rakam içeren bir PUK2 gir."</string>
+    <string name="label_puk2_code" msgid="2852217004288085562">"PUK2 kodunu gir"</string>
+    <string name="fdn_enable_puk2_requested" msgid="5793652792131588041">"Şifre hatalı. PIN2 Engellendi. Tekrar denemek için PIN2\'yi değiştir."</string>
+    <string name="puk2_requested" msgid="6992374450720307514">"Şifre hatalı. SIM kilitlendi. PUK2\'yi gir."</string>
+    <string name="pin2_blocked" msgid="1179589285280498087">"PIN2 engellendi. Engellemeyi kaldırmak için PUK2 kodunu gir."</string>
+    <string name="pin2_attempts" msgid="5625178102026453023">\n"<xliff:g id="NUMBER">%d</xliff:g> deneme hakkın kaldı."</string>
+    <string name="puk2_locked" msgid="6497760825455461057">"PUK2 kilitlendi. Kilidi açmak için servis sağlayıcıyla iletişime geç."</string>
+    <string name="incall_error_power_off" msgid="8131672264311208673">"Telefon etmek için uçak modunu kapat."</string>
+    <string name="incall_error_power_off_wfc" msgid="9125661184694727052">"Telefon etmek için uçak modunu kapat veya Wi-Fi ağına bağlan."</string>
+    <string name="incall_error_power_off_thermal" product="default" msgid="8695809601655300168"><b>"Telefon çok ısındı"</b>\n\n"Bu arama tamamlanamıyor. Telefonun soğuyana kadar bekleyip tekrar dene.\n\nBu süre zarfında acil durum aramaları yapabilirsin."</string>
+    <string name="incall_error_ecm_emergency_only" msgid="5622379058883722080">"Acil durum çağrısı dışında bir çağrı yapmak için acil durumda geri aranma modundan çık."</string>
+    <string name="incall_error_out_of_service_2g" msgid="904434080740846116">"Mobil ağ kullanılamıyor.\n\nArama yapmak için Wi-Fi ağına bağlan.\n\nBu cihazda 2G devre dışı olduğundan bağlantın etkilenebilir. Devam etmek için Ayarlar\'a gidip \"2G\'ye izin ver\" ayarını etkinleştir."</string>
+    <string name="incall_error_out_of_service_wfc" msgid="4497663185857190885">"Mobil ağ kullanılamıyor. Telefon etmek için Wi-Fi ağına bağlan."</string>
+    <string name="incall_error_out_of_service_wfc_2g_user" msgid="8218768986365299663">"Mobil ağ kullanılamıyor.\n\nArama yapmak için Wi-Fi ağına bağlan.\n\nBu cihazda 2G devre dışı olduğundan bağlantın etkilenebilir. Devam etmek için Ayarlar\'a gidip \"2G\'ye izin ver\" ayarını etkinleştir."</string>
+    <string name="incall_error_no_phone_number_supplied" msgid="8680831089508851894">"Arama yapmak için geçerli bir numara gir."</string>
+    <string name="incall_error_cannot_add_call" msgid="5425764862628655443">"Çağrı şu anda eklenemiyor. Mesaj göndererek ulaşmayı deneyebilirsin."</string>
+    <string name="incall_error_wfc_only_no_wireless_network" msgid="5860742792811400109">"Telefon etmek için Wi-Fi ağına bağlan."</string>
+    <string name="incall_error_promote_wfc" msgid="9164896813931363415">"Telefon etmek için Wi-Fi aramasını etkinleştir."</string>
+    <string name="incall_error_satellite_enabled" msgid="5247740814607087814">"Arama yapmak için önce uydu bağlantısını sonlandır."</string>
+    <string name="incall_error_carrier_roaming_satellite_mode" msgid="678603203562886361">"Mobil veya Wi-Fi ağına bağlı olmadan mesaj alıp gönderebilirsin."</string>
+    <string name="emergency_information_confirm_hint" msgid="5109017615894918914">"Bilgileri görüntülemek için tekrar dokun"</string>
+    <string name="emergency_call_shortcut_hint" msgid="1290485125107779500">"<xliff:g id="EMERGENCY_NUMBER">%s</xliff:g> numaralı telefonu aramak için tekrar dokun"</string>
+    <string name="dial_emergency_empty_error" msgid="2785803395047793634">"Aranamıyor. Bir acil durum numarasını ara."</string>
+    <string name="ota_title_activate" msgid="4049645324841263423">"Telefonunu aktive et"</string>
+    <string name="ota_touch_activate" msgid="838764494319694754">"Telefon hizmetinin aktive edilmesi için özel bir çağrı yapılması gerekiyor. \n\n“Aktive Et”e bastıktan sonra, telefonunun aktive edilmesi için sağlanan talimatları dinle."</string>
+    <string name="ota_hfa_activation_dialog_message" msgid="7921718445773342996">"Telefon, mobil veri hizmetini etkinleştiriyor.\n\nBu işlem 5 dakika kadar sürebilir."</string>
+    <string name="ota_skip_activation_dialog_message" msgid="6691722887019708713">"Etkinleştirmeyi atlarsan, arama yapamaz veya mobil veri ağlarına bağlanamazsın (yine de Wi-Fi ağlarına bağlanabilirsin). Telefonunu etkinleştirinceye kadar, telefonu her açışında ürünü etkinleştirip etkinleştirmeyeceğin sorulur."</string>
+    <string name="ota_listen" msgid="2772252405488894280">"Etkinleştirmenin tamamlandığını duyuncaya kadar söylenen talimatları izle."</string>
+    <string name="ota_progress" msgid="8837259285255700132">"Telefonun programlanıyor…"</string>
+    <string name="ota_failure" msgid="5674217489921481576">"Telefonun programlanamadı"</string>
+    <string name="ota_successful" msgid="1106825981548107774">"Telefonun şimdi aktive edildi. Hizmetin başlaması 15 dakika sürebilir."</string>
+    <string name="ota_unsuccessful" msgid="8531037653803955754">"Telefonun etkinleştirilemedi. \nDaha iyi çeken bir yer (pencere kenarı veya dış mekan) bulman gerekebilir. \n\nTekrar dene veya daha fazla seçenek için müşteri hizmetlerini ara."</string>
+    <string name="alert_dialog_exit_ecm" msgid="7661603870224398025">"{count,plural, =1{Telefon bir dakika boyunca acil geri arama modunda olacak. Bu moddayken, veri bağlantısı kullanan uygulamalar kullanılamaz. Şimdi çıkmak istiyor musun?}other{Telefon %s dakika boyunca acil geri arama modunda olacak. Bu moddayken, veri bağlantısı kullanan uygulamalar kullanılamaz. Şimdi çıkmak istiyor musun?}}"</string>
+    <string name="alert_dialog_not_avaialble_in_ecm" msgid="8717711120099503279">"{count,plural, =1{Seçilen işlem acil geri arama modunda kullanılamaz. Telefon bir dakika boyunca bu modda kalacak. Şimdi çıkmak istiyor musun?}other{Seçilen işlem acil geri arama modunda kullanılamaz. Telefon %s dakika boyunca bu modda kalacak. Şimdi çıkmak istiyor musun?}}"</string>
+    <string name="alert_dialog_exit_ecm_without_data_restriction_hint" msgid="7549850847524907932">"{count,plural, =1{Telefon bir dakika boyunca acil geri arama modunda olacak.\nŞimdi çıkmak istiyor musun?}other{Telefon %s dakika boyunca acil geri arama modunda olacak.\nŞimdi çıkmak istiyor musun?}}"</string>
+    <string name="selectContact" msgid="1527612842599767382">"kişi seç"</string>
+    <string name="voicemail_set_pin_dialog_title" msgid="7005128605986960003">"PIN\'i ayarla"</string>
+    <string name="voicemail_change_pin_dialog_title" msgid="4633077715231764435">"PIN\'i değiştir"</string>
+    <string name="enable_video_calling_dialog_msg" msgid="7141478720386203540">"Video görüşmesini açmak için ağ ayarlarında Geliştirilmiş 4G LTE Modu\'nu etkinleştirmen gerekir."</string>
+    <string name="status_hint_label_incoming_wifi_call" msgid="2606052595898044071">"Gelen çağrı (Wi-Fi):"</string>
+    <string name="status_hint_label_wifi_call" msgid="942993035689809853">"Wi-Fi araması"</string>
+    <string name="callFailed_cdma_activation" msgid="5392057031552253550">"Bir SIM kart, hizmetini etkinleştirdi ve telefonunun dolaşım özelliklerini güncelledi."</string>
+    <string name="callFailed_cdma_call_limit" msgid="1074219746093031412">"Etkin çağrıların sayısı çok fazla. Yeni bir çağrı yapmadan önce mevcut çağrıları sonlandır veya birleştir."</string>
+    <string name="callFailed_imei_not_accepted" msgid="7257903653685147251">"Bağlantı kurulamadı. Geçerli bir SIM kart tak."</string>
+    <string name="callFailed_wifi_lost" msgid="1788036730589163141">"Wi-Fi koptu. Çağrı sona erdi."</string>
+    <string name="callFailed_emergency_call_over_wfc_not_available" msgid="5944309590693432042">"Bu konumda, Wi-Fi araması üzerinden acil durum araması yapılamaz."</string>
+    <string name="callFailed_wfc_service_not_available_in_this_location" msgid="3624536608369524988">"Bu konumda Wi-Fi araması kullanılamaz."</string>
+    <string name="change_pin_title" msgid="3564254326626797321">"Sesli Mesaj PIN\'ini Değiştir"</string>
+    <string name="change_pin_cancel_label" msgid="2301711566758827936">"Vazgeç"</string>
+    <string name="change_pin_enter_old_pin_header" msgid="853151335217594829">"Eski PIN\'ini onayla"</string>
+    <string name="change_pin_enter_old_pin_hint" msgid="8801292976275169367">"Devam etmek için sesli mesaj PIN\'ini gir."</string>
+    <string name="change_pin_enter_new_pin_header" msgid="4739465616733486118">"Yeni PIN oluştur"</string>
+    <string name="change_pin_confirm_pin_header" msgid="2606303906320705726">"PIN\'ini onayla"</string>
+    <string name="mobile_data_activate_footer" msgid="7895874069807204548">"Operatörün (<xliff:g id="PROVIDER_NAME">%s</xliff:g>) üzerinden mobil veri veya dolaşım planı ekleyebilirsin."</string>
+    <string name="mobile_data_activate_diag_message" msgid="3527260988020415441">"<xliff:g id="PROVIDER_NAME">%s</xliff:g> üzerinden veri planı eklemen gerekebilir"</string>
+    <string name="mobile_data_activate_cancel_button" msgid="3530174817572005860">"Vazgeç"</string>
+    <string name="clh_callFailed_unassigned_number_txt" msgid="141967660286695682">"Arama yapmaya çalıştığın telefon numarasıyla ilgili bir sorun var. Hata kodu 1."</string>
+    <string name="call_barring_right_pwd_number" msgid="3860630926460851330">"4 rakamdan oluşan bir şifre gir"</string>
+    <string name="messageCallBarring" msgid="5537730400652466912">"Şifreyi gir"</string>
+    <string name="callFailed_NetworkBusy" msgid="5437103975842913681">"Ağ meşgul. Daha sonra tekrar aramayı dene."</string>
+    <string name="callFailed_NetworkCongested" msgid="6801283142342775380">"Ağ fazla dolu. Yardım almak için cep telefonu operatörünle iletişime geç."</string>
+    <string name="callFailed_already_ringing" msgid="2376603543544289303">"Cevaplanmamış bir gelen arama olduğu için arama yapılamıyor. Yeni bir arama yapmadan önce gelen aramayı cevapla veya reddet."</string>
+    <string name="callFailed_too_many_calls" msgid="2761754044990799580">"Devam eden iki arama olduğu için arama yapılamıyor. Yeni bir arama yapmadan önce aramalardan birini sonlandır veya iki aramayı bir konferans aramasında birleştir."</string>
+    <string name="supp_service_over_ut_precautions" msgid="2145018231396701311">"<xliff:g id="SUPP_SERVICE">%s</xliff:g> hizmetini kullanmak için mobil verinin etkin olduğundan emin ol. Bunu mobil ağ ayarlarından değiştirebilirsin."</string>
+    <string name="supp_service_over_ut_precautions_roaming" msgid="670342104569972327">"<xliff:g id="SUPP_SERVICE">%s</xliff:g> hizmetini kullanmak için mobil verinin ve veri dolaşımının etkin olduğundan emin ol. Bunları mobil ağ ayarlarından değiştirebilirsin."</string>
+    <string name="supp_service_over_ut_precautions_dual_sim" msgid="5166866975550910474">"<xliff:g id="SUPP_SERVICE">%1$s</xliff:g> hizmetini kullanmak üzere, <xliff:g id="SIM_NUMBER">%2$d</xliff:g> numaralı SIM için mobil verinin etkin olduğundan emin ol. Bunu mobil ağ ayarlarından değiştirebilirsin."</string>
+    <string name="supp_service_over_ut_precautions_roaming_dual_sim" msgid="6627654855191817965">"<xliff:g id="SUPP_SERVICE">%1$s</xliff:g> hizmetini kullanmak üzere, <xliff:g id="SIM_NUMBER">%2$d</xliff:g> numaralı SIM için mobil verinin ve veri dolaşımının etkin olduğundan emin ol. Bunları mobil ağ ayarlarından değiştirebilirsin."</string>
+    <string name="wfc_provisioned_switch_string" msgid="3835004640321078988">"Wi-Fi Üzerinden Görüşme Temel Hazırlığını Yap"</string>
+    <string name="dsds_dialog_message" msgid="4047480385678538850">"Bu ayarı değiştirmek için telefonunu yeniden başlat."</string>
+    <string name="dsds_dialog_cancel" msgid="3245958947099586655">"Vazgeç"</string>
+    <string name="satellite_manual_band_label" msgid="4135706517193927388">"Bant seç:"</string>
+    <string name="satellite_channel_label_text" msgid="1999162483250790313">"Kanalı gir:"</string>
+    <string name="satellite_channel_hint_text" msgid="4342575738602358270">"Uydu Kanalını buraya gir"</string>
+    <string name="choose_satellite_data_mode_label" msgid="7403013160079828226">"Uydu verileri modunu taklit et"</string>
+    <string name="esos_satellite_label" msgid="4640776617354089322">"Gerçek uydu eSOS modunu test et"</string>
+    <string name="satellite_enable_non_emergency_mode_label" msgid="2958365217334494066">"Gerçek uydu üzerinde eSOS olmayan modu test et"</string>
+    <string name="demo_esos_satellite_label" msgid="1538811851871457718">"Demo uydu üzerinde eSOS modunu test et"</string>
+    <string name="call_quality_notification_bluetooth_details" msgid="8348950331707346711">"Bluetooth sinyalin zayıf. Hoparlöre geçmeyi dene."</string>
+    <string name="send_from_work_profile_description" msgid="2174402508727161974">"Kuruluşun yalnızca iş uygulamalarından mesaj göndermene izin veriyor"</string>
+    <string name="send_from_work_profile_cancel" msgid="177746511030381711">"Vazgeç"</string>
+    <string name="voice_over_wifi_value" msgid="4958925307364093356">"Wi-Fi üzerinden sesli arama:"</string>
+</resources>

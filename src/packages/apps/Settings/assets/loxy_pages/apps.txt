@@ -1,0 +1,12 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s recent_apps_category|Son açtıkların
+r see_all_apps|Hepsini gör|
+s |
+r default_apps|Varsayılan uygulamalar|
+r hibernated_apps|Kullanmadıkların|
+r app_battery_usage|Pil kullanımı|
+s advanced_category|
+r cloned_apps|Kopyalanan uygulamalar|
+r aspect_ratio_apps|Ekran oranı|
+r special_access|Özel izinler|Üstte gösterme, bütün dosyalar ve ötekiler

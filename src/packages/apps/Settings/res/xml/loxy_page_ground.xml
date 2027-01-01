@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: what lies behind the panel and the app drawer (item 340.7a); lines of the glass file, [zemin.…] (item 421) -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_ground"
+    android:title="@string/lxs_page_loxy_page_ground">
+
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_ground_entries"
+        android:entryValues="@array/loxy_tabs_ground_values" />
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_ground_shade">
+        <ListPreference
+            android:key="loxy_cam.zemin.panel.tur"
+            android:title="@string/lxs_loxy_ground_shade_t"
+            android:entries="@array/loxy_ground_entries"
+            android:entryValues="@array/loxy_ground_values"
+            app:useSimpleSummaryProvider="true" />
+        <com.android.settings.loxy.LoxyColorRolePreference
+            android:key="loxy_cam.zemin.panel.renk"
+            android:title="@string/lxs_loxy_ground_color_t" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.zemin.panel.gorunen"
+            android:title="@string/lxs_loxy_ground_through_t"
+            app:showSeekBarValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.zemin.panel.gorunen_duz"
+            android:title="@string/lxs_loxy_ground_through_t"
+            app:showSeekBarValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_ground_drawer">
+        <ListPreference
+            android:key="loxy_cam.zemin.cekmece.tur"
+            android:title="@string/lxs_loxy_ground_drawer_t"
+            android:entries="@array/loxy_ground_entries"
+            android:entryValues="@array/loxy_ground_values"
+            app:useSimpleSummaryProvider="true" />
+        <com.android.settings.loxy.LoxyColorRolePreference
+            android:key="loxy_cam.zemin.cekmece.renk"
+            android:title="@string/lxs_loxy_ground_color_t" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.zemin.cekmece.gorunen"
+            android:title="@string/lxs_loxy_ground_through_t"
+            app:showSeekBarValue="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_cam.zemin.cekmece.gorunen_duz"
+            android:title="@string/lxs_loxy_ground_through_t"
+            app:showSeekBarValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+</PreferenceScreen>

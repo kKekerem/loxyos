@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c TEAL
+y
+s |
+r toggle_asm|Kendiliğinden yer aç|

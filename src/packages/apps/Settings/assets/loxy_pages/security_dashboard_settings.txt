@@ -1,0 +1,8 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+s security_category|
+r unlock_set_or_change|Ekran kilidi|
+r fingerprint_settings|Parmak izi|
+r face_settings|Yüz|
+s |
+r security_advanced_settings|Daha fazlası|

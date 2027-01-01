@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 Loxy OS
+     SPDX-License-Identifier: Apache-2.0
+
+     417.4.6: the settings of one kind of notification, opened over an app. It holds cards of its own, so the sheet is the
+     page's plain ground and not glass. Takes the place of the layout of the same name in res/.
+-->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main_content"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/notif_channel_panel_max_height"
+    android:clipToPadding="false"
+    android:fitsSystemWindows="true">
+
+    <com.android.settings.loxy.LoxySheet
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="?android:attr/colorBackground">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingTop="10dp">
+
+            <FrameLayout
+                android:id="@android:id/list_container"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/footer"
+                style="@style/LoxyFlowButtonRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <com.android.internal.loxy.LoxyButton
+                    android:id="@+id/see_more"
+                    style="@style/LoxyFlowButtonRow.First"
+                    android:text="@string/see_more" />
+
+                <com.android.settings.loxy.LoxyLeadButton
+                    android:id="@+id/done"
+                    style="@style/LoxyFlowButtonRow.Last"
+                    android:text="@string/done" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.android.settings.loxy.LoxySheet>
+</FrameLayout>

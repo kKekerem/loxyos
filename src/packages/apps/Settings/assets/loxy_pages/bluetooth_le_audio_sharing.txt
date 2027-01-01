@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c PINK
+h soz Çaldığın müziği yanındaki kulaklıklar da dinler. Onların da LE Audio desteklemesi gerekir.
+s audio_sharing_stream_settings_category|
+r audio_sharing_stream_name|Yayının adı|
+r audio_sharing_stream_password|Şifre|Görmek için dokun
+r audio_sharing_stream_compatibility|Eski kulaklıklar da duysun|
+s |
+r calls_and_alarms|Aramaları kim duysun|
+r audio_sharing_play_sound|Deneme sesi çal|Dinleyen herkes duyar

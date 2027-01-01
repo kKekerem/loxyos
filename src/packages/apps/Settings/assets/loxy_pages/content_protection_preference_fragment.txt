@@ -1,0 +1,5 @@
+# esle.py üretir; elle değiştirme
+c GREEN
+h soz Bir uygulama kendini banka gibi gösterip şifreni isterse uyarılırsın. Tarama telefonda yapılır.
+s |
+r content_protection_preference_user_consent_work_profile_switch|İş uygulamalarında da|

@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loxy OS: the lock screen and the always-on display, all in one place (items 375, 404.6, 404.7, 404.8) -->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="loxy_page_aod"
+    android:title="@string/lxs_page_loxy_page_aod">
+
+    <com.android.settings.loxy.LoxyTabsPreference
+        android:key="loxy_tabs"
+        android:entries="@array/loxy_tabs_aod_entries"
+        android:entryValues="@array/loxy_tabs_aod_values" />
+
+    <!-- Kilit -->
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_lock_edit">
+        <Preference
+            android:key="lx_lock_editor"
+            android:title="@string/lxs_lx_lock_editor_t"
+            android:summary="@string/lxs_lx_lock_editor_s"
+            android:persistent="false">
+            <intent android:action="android.intent.action.MAIN"
+                android:targetPackage="com.android.settings"
+                android:targetClass="com.android.settings.loxy.LoxyCanvasEditorActivity" />
+        </Preference>
+        <Preference
+            android:key="lx_lock_gallery"
+            android:title="@string/lxs_lx_lock_gallery_t"
+            android:summary="@string/lxs_lx_lock_gallery_s"
+            android:persistent="false">
+            <intent android:action="android.intent.action.MAIN"
+                android:targetPackage="com.android.settings"
+                android:targetClass="com.android.settings.loxy.LoxyLockGalleryActivity" />
+        </Preference>
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_lock_layout">
+        <ListPreference
+            android:key="loxy_v_lock_clock"
+            android:title="@string/lxs_loxy_v_lock_clock_t"
+            android:entries="@array/loxy_v_lock_clock_entries"
+            android:entryValues="@array/loxy_v_lock_clock_values"
+            android:defaultValue="yumusak"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_v_lock_clock_cam"
+            android:title="@string/lxs_loxy_v_lock_clock_cam_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_cam_s"
+            android:defaultValue="true" />
+        <ListPreference
+            android:key="loxy_v_lock_clock_kind"
+            android:title="@string/lxs_loxy_v_lock_clock_kind_t"
+            android:entries="@array/loxy_v_lock_clock_kind_entries"
+            android:entryValues="@array/loxy_v_lock_clock_kind_values"
+            android:defaultValue="3"
+            app:useSimpleSummaryProvider="true" />
+        <com.android.settings.loxy.LoxyColorRolePreference
+            android:key="loxy_v_lock_clock_color"
+            android:title="@string/lxs_loxy_v_lock_clock_color_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_color_s" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_size"
+            android:title="@string/lxs_loxy_v_lock_clock_size_t"
+            app:min="40"
+            android:max="160"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="100" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_weight"
+            android:title="@string/lxs_loxy_v_lock_clock_weight_t"
+            app:min="100"
+            android:max="1000"
+            app:seekBarIncrement="10"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="600" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_width"
+            android:title="@string/lxs_loxy_v_lock_clock_width_t"
+            app:min="25"
+            android:max="151"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="100" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_v_lock_clock_tall"
+            android:title="@string/lxs_loxy_v_lock_clock_tall_t"
+            app:min="560"
+            android:max="788"
+            app:seekBarIncrement="4"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true"
+            android:defaultValue="700" />
+        <SwitchPreferenceCompat
+            android:key="loxy_v_lock_clock_seconds"
+            android:title="@string/lxs_loxy_v_lock_clock_seconds_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_seconds_s"
+            android:defaultValue="false" />
+        <SwitchPreferenceCompat
+            android:key="loxy_v_lock_clock_depth"
+            android:title="@string/lxs_loxy_v_lock_clock_depth_t"
+            android:summary="@string/lxs_loxy_v_lock_clock_depth_s"
+            android:defaultValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_lock_android">
+        <Preference
+            android:key="lx_lock_android"
+            android:title="@string/lxs_lx_lock_android_t"
+            android:summary="@string/lxs_lx_lock_android_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.security.LockscreenDashboardFragment" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <!-- AOD -->
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_aod">
+        <ListPreference
+            android:key="loxy_aod_style"
+            android:title="@string/lxs_loxy_aod_style_t"
+            android:entries="@array/loxy_aod_style_entries"
+            android:entryValues="@array/loxy_aod_style_values"
+            android:defaultValue="lock"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            android:key="lx_lock_aod_android"
+            android:title="@string/lxs_lx_lock_aod_android_t"
+            android:summary="@string/lxs_lx_lock_aod_android_s"
+            android:persistent="false"
+            android:fragment="com.android.settings.display.AmbientPreferenceFragment" />
+        <SwitchPreferenceCompat
+            android:key="loxy_aod_direct"
+            android:title="@string/lxs_loxy_aod_direct_t"
+            android:summary="@string/lxs_loxy_aod_direct_s"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_smart_aod"
+            android:title="@string/lxs_loxy_smart_aod_t"
+            android:summary="@string/lxs_loxy_smart_aod_s"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="loxy_pocket_off"
+            android:title="@string/lxs_loxy_pocket_off_t"
+            android:summary="@string/lxs_loxy_pocket_off_s"
+            android:defaultValue="true" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <!-- Hareket -->
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_unlock">
+        <SwitchPreferenceCompat
+            android:key="loxy_unlock_clock"
+            android:title="@string/lxs_loxy_unlock_clock_t"
+            android:summary="@string/lxs_loxy_unlock_clock_s"
+            android:defaultValue="true" />
+        <ListPreference
+            android:key="loxy_unlock_effect"
+            android:title="@string/lxs_loxy_unlock_effect_t"
+            android:entries="@array/loxy_unlock_effect_entries"
+            android:entryValues="@array/loxy_unlock_effect_values"
+            android:defaultValue="akis"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_unlock_anim"
+            android:title="@string/lxs_loxy_unlock_anim_t"
+            android:entries="@array/loxy_unlock_anim_entries"
+            android:entryValues="@array/loxy_unlock_anim_values"
+            android:defaultValue="zoom"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_fp_anim"
+            android:title="@string/lxs_loxy_fp_anim_t"
+            android:entries="@array/loxy_fp_anim_entries"
+            android:entryValues="@array/loxy_fp_anim_values"
+            android:defaultValue="rear"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_face_anim"
+            android:title="@string/lxs_loxy_face_anim_t"
+            android:entries="@array/loxy_face_anim_entries"
+            android:entryValues="@array/loxy_face_anim_values"
+            android:defaultValue="ring_sweep"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_screen_off_anim"
+            android:title="@string/lxs_loxy_screen_off_anim_t"
+            android:entries="@array/loxy_screen_anim_entries"
+            android:entryValues="@array/loxy_screen_anim_values"
+            android:defaultValue="fade"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            android:key="loxy_screen_on_anim"
+            android:title="@string/lxs_loxy_screen_on_anim_t"
+            android:entries="@array/loxy_screen_anim_entries"
+            android:entryValues="@array/loxy_screen_anim_values"
+            android:defaultValue="fade"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            android:key="loxy_action_screen_off"
+            android:title="@string/lxs_loxy_unlock_try_t"
+            android:persistent="false" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+
+    <!-- Şarj -->
+    <com.android.settingslib.widget.UntitledPreferenceCategory
+        android:key="lxcat_charge">
+        <ListPreference
+            android:key="loxy_charge_anim"
+            android:title="@string/lxs_loxy_charge_anim_t"
+            android:entries="@array/loxy_charge_anim_entries"
+            android:entryValues="@array/loxy_charge_anim_values"
+            android:defaultValue="energy"
+            app:useSimpleSummaryProvider="true" />
+        <com.android.settings.loxy.ltd.LoxySliderPreference
+            android:key="loxy_charge_height"
+            android:title="@string/lxs_loxy_charge_height_t"
+            app:min="0"
+            android:max="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            android:defaultValue="35" />
+    </com.android.settingslib.widget.UntitledPreferenceCategory>
+</PreferenceScreen>

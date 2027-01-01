@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s dashboard_tile_placeholder|
+s |Kendiliğinden eşitlensin
+r auto_sync_personal_account_data|Kişisel veriler|
+r auto_sync_work_account_data|İş verileri|
+r auto_sync_private_account_data|Özel alan|

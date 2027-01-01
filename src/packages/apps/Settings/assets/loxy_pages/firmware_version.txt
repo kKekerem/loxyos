@@ -1,0 +1,10 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h sayi android
+x os_firmware_version
+s |
+r security_key|Güvenlik yaması|
+r module_version|Google Play sistemi|
+r os_build_number|Yapı numarası|
+r kernel_version|Çekirdek|
+r base_band|Ana bant|

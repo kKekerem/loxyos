@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c PINK
+s vibration_category_haptics|
+r apply_ramping_ringer|Önce titret, sonra sesi aç|
+r keyboard_vibration_enabled|Klavyede yazarken|
+r media_vibration_intensity|Medyayla birlikte|

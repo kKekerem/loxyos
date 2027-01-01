@@ -1,0 +1,23 @@
+# esle.py üretir; elle değiştirme
+c RED
+h sayi bildirim
+h grafik bildirim
+s general_notifications_category|
+r all_notifications|Uygulamalar|Hangisi ne kadar rahatsız edebilsin
+r notification_history|Geçmiş|
+r conversations|Konuşmalar|
+r notification_bubbles|Baloncuklar|
+s advanced_section_header|Akıllı düzen
+r summarization_notifications_preference|Özetler|
+r bundle_notifications_preference|Düzenleyici|
+r polite_notifications_preference|Üst üste gelince kıs|
+s configure_notifications_lock|Görünüş
+r lock_screen_notifications_page,lock_screen_notifications|Kilit ekranında|
+r lx_aosp_notif|Geliş biçimi|
+r notification_badging|Simgede nokta|
+r silent_icons|Sessizler üst barda görünmesin|
+s |
+r show_snooze_options|Erteleme düğmesi|
+r flash_notifications_preference|Işıkla haber ver|
+r notification_access|Bildirimleri okuyanlar|
+r app_and_notif_cell_broadcast_settings|Afet ve hava uyarıları|

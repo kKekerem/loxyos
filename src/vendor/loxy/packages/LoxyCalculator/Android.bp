@@ -1,0 +1,20 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Loxy Hesap Makinesi: its page is made of the parts of Loxy Stüdyo (LoxyParca), its arithmetic is LoxyHesap.
+android_app {
+    name: "LoxyCalculator",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    static_libs: [
+        "LoxyCommon",
+        "LoxyParca",
+    ],
+    platform_apis: true,
+    certificate: "platform",
+    product_specific: true,
+    optimize: {
+        enabled: false,
+    },
+}

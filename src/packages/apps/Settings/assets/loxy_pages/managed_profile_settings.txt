@@ -1,0 +1,6 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+h soz Kapatınca iş uygulamaları durur, bildirim göndermez.
+s |
+r contacts_search|Aramada iş kişileri de çıksın|
+r cross_profile_calendar|İş etkinlikleri takvimimde görünsün|

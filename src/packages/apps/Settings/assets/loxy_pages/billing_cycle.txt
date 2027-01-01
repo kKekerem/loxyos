@@ -1,0 +1,7 @@
+# esle.py üretir; elle değiştirme
+c BLUE
+s |
+r set_data_warning|Uyarı|
+r set_data_limit|Sınır|Dolunca mobil veri kendiliğinden kapanır
+r billing_cycle|Ayın başı|
+f Ölçüm telefonundur; operatörün sayısı biraz farklı olabilir.

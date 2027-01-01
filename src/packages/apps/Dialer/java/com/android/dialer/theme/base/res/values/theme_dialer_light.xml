@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2018 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License
+  -->
+<resources>
+  <!-- Deprecated: ActionBars are clunky and Toolbar (along with Dialer.ThemeBase.NoActionBar)
+      should be used in favor-->
+  <style name="Dialer.ThemeBase.ActionBar">
+    <!-- These are used to style all actionbars in Dialer. These aren't needed in Dialer.ThemeBase.NoActionBar -->
+    <item name="actionBarStyle">@style/DialerActionBarBaseStyle</item>
+    <item name="actionBarSize">@dimen/action_bar_height</item>
+
+    <!-- Loxy: Material 3 surface action bar instead of the blue Holo-era bar. -->
+    <item name="actionBarPopupTheme">@style/ThemeOverlay.Material3</item>
+    <item name="actionBarWidgetTheme">@null</item>
+    <item name="actionBarTheme">@style/DialerActionBarBaseTheme</item>
+  </style>
+
+  <style name="Dialer.ThemeBase.NoActionBar">
+    <!-- Copied from Theme.AppCompat.Light.NoActionBar. We can remove this and update the Dialer
+        base style once none of our activities depend on ActionBar anymore. -->
+    <item name="windowActionBar">false</item>
+    <item name="windowNoTitle">true</item>
+  </style>
+
+  <!-- Activities and Applications should inherit from one of the themes above. -->
+  <style name="Dialer.ThemeBase">
+    <!-- Loxy: every colour below is a Material 3 role of the system dynamic palette
+         (see theme/hidden loxy_colors.xml); no fixed Google greys/blues. -->
+    <item name="android:colorBackground">@color/loxy_background</item>
+    <item name="android:colorBackgroundFloating">@color/loxy_surface_container_high</item>
+
+    <item name="android:textColorPrimary">@color/dialer_primary_text_color</item>
+    <item name="android:textColorSecondary">@color/dialer_secondary_text_color</item>
+    <item name="android:textColorHint">@color/loxy_on_surface_variant</item>
+
+    <item name="android:colorPrimaryDark">@color/loxy_background</item>
+    <item name="colorPrimaryDark">@color/loxy_background</item>
+
+    <!-- Dialer specific attributes. -->
+    <item name="colorIcon">@color/loxy_on_surface_variant</item>
+    <item name="colorIconSecondary">@color/loxy_outline</item>
+    <item name="colorTextOnUnthemedDarkBackground">@color/loxy_on_primary</item>
+    <item name="colorIconOnUnthemedDarkBackground">@color/loxy_on_primary</item>
+    <item name="colorMobileTerminatingChatText">@color/loxy_on_surface</item>
+    <item name="colorMobileTerminatingChatBackground">@color/loxy_surface_container_high</item>
+    <item name="colorMobileOriginatingChatText">@color/loxy_on_primary_container</item>
+    <item name="colorMobileOriginatingChatBackground">@color/loxy_primary_container</item>
+    <item name="colorPrimary20pct">?attr/colorControlHighlight</item>
+  </style>
+
+  <!-- TODO(a bug): investigate making this style's parent Dialer.ThemeBase.NoActionBar -->
+  <style name="Theme.AppCompat.Translucent"
+      parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:colorBackgroundCacheHint">@null</item>
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowAnimationStyle">@android:style/Animation</item>
+  </style>
+
+  <!-- Deprecated: Use Toolbar instead of ActionBar. -->
+  <!-- Used to style all Dialer's action bars. Every actionbar is awarded this for free if the parent
+     activity's theme extends from Dialer.ThemeBase.ActionBar or doesn't specify a theme. -->
+  <style name="DialerActionBarBaseStyle" parent="@style/Widget.Material3.ActionBar.Solid">
+    <item name="android:background">?android:attr/colorBackground</item>
+    <item name="background">?android:attr/colorBackground</item>
+    <item name="elevation">0dp</item>
+  </style>
+  <style name="DialerActionBarBaseTheme" parent="@style/ThemeOverlay.Material3.ActionBar">
+    <item name="colorControlNormal">?attr/colorOnSurface</item>
+  </style>
+</resources>
