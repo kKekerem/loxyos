@@ -8,6 +8,7 @@ import android.animation.ValueAnimator;
 import android.annotation.ColorInt;
 import android.annotation.Nullable;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Outline;
@@ -18,6 +19,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.util.AttributeSet;
 import android.os.Looper;
+import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
@@ -27,10 +29,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.Button;
+import android.widget.CompoundButton;
 
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
 import com.android.internal.dynamicanimation.animation.SpringAnimation;
 
+import java.util.Collections;
+import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
@@ -70,6 +75,9 @@ public class LoxyButton extends Button {
 
     /** The stock buttons [round] already made ours. */
     private static final WeakHashMap<View, Boolean> sRound = new WeakHashMap<>();
+
+    /** What answers the finger by [press] already: a [Stock] under it must not swell it a second time. */
+    private static final Map<View, Boolean> sPressed = Collections.synchronizedMap(new WeakHashMap<>());
 
     private int mKind = KIND_GLASS;
     private boolean mCircle;
@@ -216,8 +224,14 @@ public class LoxyButton extends Button {
         press(v);
     }
 
+    /** Somebody else swells [v] under the finger: what it may bring along of its own ({@link Stock}) stays still. */
+    static void answers(View v) {
+        sPressed.put(v, Boolean.TRUE);
+    }
+
     /** The press of a system button for a view that is none: it swells under the finger and springs back. */
     public static void press(View v) {
+        answers(v);
         final SpringAnimation sx = pressSpring(v, DynamicAnimation.SCALE_X);
         final SpringAnimation sy = pressSpring(v, DynamicAnimation.SCALE_Y);
         // never consumes: the button's own touch handling runs as before
@@ -281,6 +295,133 @@ public class LoxyButton extends Button {
                 break;
         }
         b.setAlpha(b.isEnabled() ? 1f : 0.4f);
+    }
+
+    /**
+     * 417.7: Android's plain button ({@code <Button>} with the theme's own ground, or AppCompat's), just constructed, in
+     * a part of the system: it gets the body, the words and the press of a system button. Its size, its margins, its
+     * icon and what it says of its own (colour, size of the words, a tint) stay. One that was given a ground of its own
+     * is left alone.
+     *
+     * @return what follows its state from then on; null: not ours
+     */
+    public static @Nullable Stock apply(Button b, Context c, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
+        if (b instanceof LoxyButton || b instanceof CompoundButton) return null;
+        try {
+            if (!LoxyMaterial.ours(c) || "aosp".equals(SystemProperties.get("persist.loxy.dugme", ""))) return null;
+            // 396: a widget or a notification of somebody else's app is drawn in our process but stays as its maker drew it
+            // (RemoteViews' context has the app's name over our own application)
+            if (!c.getApplicationInfo().packageName.equals(c.getPackageName())) return null;
+            TypedArray a = c.obtainStyledAttributes(attrs, com.android.internal.R.styleable.View, defStyleAttr, defStyleRes);
+            final int ground = a.getResourceId(com.android.internal.R.styleable.View_background, 0);
+            a.recycle();
+            final int kind = ground == 0 ? -1 : stock(c.getResources().getResourceEntryName(ground));
+            if (kind < 0) return null;
+            a = c.obtainStyledAttributes(attrs, com.android.internal.R.styleable.TextView, defStyleAttr, defStyleRes);
+            final boolean sized = a.hasValue(com.android.internal.R.styleable.TextView_textSize);
+            final boolean inked = a.hasValue(com.android.internal.R.styleable.TextView_textColor);
+            a.recycle();
+            return new Stock(b, kind, sized, inked);
+        } catch (RuntimeException e) {
+            return null; // it keeps the theme's look
+        }
+    }
+
+    /** The kind of button a ground of Android's own stands for, or -1. */
+    private static int stock(String ground) {
+        switch (ground) {
+            case "btn_default_material":
+            case "abc_btn_default_mtrl_shape":
+                return KIND_GLASS;
+            case "btn_colored_material":
+            case "abc_btn_colored_material":
+                return KIND_PRIMARY;
+            case "btn_borderless_material":
+            case "abc_btn_borderless_material":
+                return KIND_PLAIN;
+            default:
+                return -1;
+        }
+    }
+
+    /** A plain button of Android's that looks and answers like the system's. */
+    public static final class Stock {
+        /** Between the view's edge and the body, dp: as Android's own grounds did, so that two of them do not touch. */
+        private static final float IN_X = 4f;
+        private static final float IN_Y = 3f;
+        private static final float PAD_X = 16f;
+
+        private final Button mButton;
+        private final SpringAnimation mX;
+        private final SpringAnimation mY;
+        private final ViewOutlineProvider mShape = new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline o) {
+                final float d = v.getResources().getDisplayMetrics().density;
+                final int x = Math.round(IN_X * d);
+                final int y = Math.round(IN_Y * d);
+                final int w = v.getWidth() - 2 * x;
+                final int h = v.getHeight() - 2 * y;
+                if (w > 0 && h > 0) o.setRoundRect(x, y, x + w, y + h, Math.min(w, h) / 2f);
+            }
+        };
+        private boolean mPressed;
+        private boolean mEnabled = true;
+
+        private Stock(Button b, int kind, boolean sized, boolean inked) {
+            mButton = b;
+            mX = pressSpring(b, DynamicAnimation.SCALE_X);
+            mY = pressSpring(b, DynamicAnimation.SCALE_Y);
+            final float d = b.getResources().getDisplayMetrics().density;
+            final ColorStateList tint = b.getBackgroundTintList();
+            b.setStateListAnimator(null);
+            b.setElevation(0f);
+            b.setAllCaps(false);
+            b.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+            if (!sized) b.setTextSize(TypedValue.COMPLEX_UNIT_SP, LoxySizes.ROW);
+            if (kind == KIND_PLAIN) {
+                b.setBackground(null);
+                state();
+                return;
+            }
+            final int pad = Math.round(PAD_X * d);
+            b.setPaddingRelative(Math.max(pad, b.getPaddingStart()), b.getPaddingTop(),
+                    Math.max(pad, b.getPaddingEnd()), b.getPaddingBottom());
+            b.setOutlineProvider(mShape);
+            final int accent = themeColor(b.getContext(), android.R.attr.colorAccent, 0xFF0091FF) | 0xFF000000;
+            final int color = tint != null ? tint.getDefaultColor() | 0xFF000000 : kind == KIND_PRIMARY ? accent : 0;
+            b.setBackgroundTintList(null);
+            body(b, color);
+            if (color != 0 && (kind == KIND_PRIMARY || !inked)) {
+                b.setTextColor(LoxyTint.on(color));
+            } else if (!inked) {
+                b.setTextColor(themeColor(b.getContext(), android.R.attr.textColorPrimary, 0xFFFFFFFF));
+            }
+            state();
+        }
+
+        /** The code gives the button [ground] of its own after all: the system's body makes room for it. */
+        public void ground(@Nullable Drawable ground) {
+            if (ground == null || mButton.getOutlineProvider() != mShape) return;
+            mButton.setLoxyGlassTint(0);
+            mButton.setLoxyGlassPlace(null);
+            mButton.setLoxyEdge(false);
+            mButton.setClipToOutline(false);
+            mButton.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        }
+
+        /** The button's drawable state changed: pressed (touch and keys alike) it swells, switched off it pales. */
+        public void state() {
+            final boolean enabled = mButton.isEnabled();
+            if (enabled != mEnabled) {
+                mEnabled = enabled;
+                mButton.setAlpha(enabled ? 1f : 0.4f);
+            }
+            final boolean pressed = enabled && mButton.isPressed();
+            if (pressed == mPressed || sPressed.containsKey(mButton)) return;
+            mPressed = pressed;
+            swell(mButton, mX, mY, pressed);
+        }
     }
 
     /**

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS. SPDX-License-Identifier: Apache-2.0
+     417.5: the card of "allow this?": 320 dp wide as the system's alert with choices (its ground brings 16 dp of air on
+     every side), no symbol above the question (420). -->
+<resources>
+    <style name="PermissionGrantDialogMaterial3">
+        <item name="android:layout_width">352dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">?android:attr/windowBackground</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="PermissionGrantTitleIconMaterial3">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>

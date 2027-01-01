@@ -711,6 +711,7 @@ public final class LoxyAlert {
             if (shown == null && !pressed) return;
             SpringAnimation[] s = mPress.get(child);
             if (s == null) {
+                LoxyButton.answers(child);
                 s = new SpringAnimation[] {LoxyButton.pressSpring(child, DynamicAnimation.SCALE_X),
                         LoxyButton.pressSpring(child, DynamicAnimation.SCALE_Y)};
                 mPress.put(child, s);

@@ -7936,8 +7936,9 @@
     <!-- Package name for developer verification policy delegate app [DO NOT TRANSLATE] -->
     <string name="config_developerVerificationPolicyDelegatePackageName" translatable="false"></string>
 
-    <!-- Whether the system package installer supports the material design. -->
-    <bool name="config_enableMaterialDesignInPackageInstaller">true</bool>
+    <!-- Whether the system package installer supports the material design.
+         Loxy (417.5): it asks in the system's own alert, as everything else does. -->
+    <bool name="config_enableMaterialDesignInPackageInstaller">false</bool>
 
     <!-- Whether to enable partial sleep wake locks. -->
     <bool name="config_allowPartialSleepWakeLocks">false</bool>

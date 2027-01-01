@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS. SPDX-License-Identifier: Apache-2.0
+     See values-v31: Android has this one again for the dark. -->
+<resources>
+    <style name="PermissionGrantTitleIconMaterial3">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>
