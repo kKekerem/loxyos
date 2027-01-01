@@ -29,5 +29,5 @@
   <project path="system/bpf" name="loxy-system-bpf" groups="pdk" remote="loxy" revision="c8ccbc880783d4320502e5a7d43aabc3c3e165fa" upstream="refs/heads/android-17" sync-c="true" />
   <project path="packages/apps/LoxyCalendar" name="loxy-packages-apps-loxycalendar" remote="loxy" revision="818e06f0ec53be49b6fba823f3d724b20a2d367e" upstream="refs/heads/android-17" sync-c="true" />
   <project path="packages/apps/LoxyCamera" name="loxy-packages-apps-loxycamera" remote="loxy" revision="1984b2bcb5e2f1b2f2b4dc34defa73312f6ff26e" upstream="refs/heads/android-17" sync-c="true" />
-  <project path="vendor/loxy" name="loxy-vendor-loxy" remote="loxy" revision="d76d40faaf0d0b7cca98f504b6d2dae1e97b8a62" upstream="refs/heads/android-17" sync-c="true" />
+  <project path="vendor/loxy" name="loxy-vendor-loxy" remote="loxy" revision="34dc07e41890cad4143b162160f1583336d5c3ab" upstream="refs/heads/android-17" sync-c="true" />
 </manifest>
