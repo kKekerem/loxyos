@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2027 Loxy OS. SPDX-License-Identifier: Apache-2.0
+     417.5: no lines between the parts of a page, air does that. -->
+<resources>
+    <drawable name="list_divider">@android:color/transparent</drawable>
+    <drawable name="inspector_separator">@android:color/transparent</drawable>
+</resources>
